@@ -517,17 +517,17 @@ export function breadcrumbJsonLd(items: { name: string; url?: string }[]): Recor
 export const SOCIAL_PROFILES: readonly string[] = [];
 
 /**
- * The brand's name in the company and site markup, and the other names people
- * search it by (G2-44). Page titles keep `SITE_NAME`.
+ * The other names people search the brand by (G2-44). The markup's own name
+ * stays `SITE_NAME`, as in the home page title: "GOO" alone is a word other
+ * sites own, and Google trusts a site name that matches the title.
  */
-const BRAND_NAME = "GOO";
-const BRAND_ALTERNATE_NAMES = [SITE_NAME, "goo-fashion.com"];
+const BRAND_ALTERNATE_NAMES = ["GOO", "goo-fashion.com"];
 
 export function organizationJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: BRAND_NAME,
+    name: SITE_NAME,
     alternateName: BRAND_ALTERNATE_NAMES,
     url: SITE_URL,
     // app/icon.png: the real 512×512 brand mark (the site icon), not a
@@ -547,7 +547,7 @@ export function websiteJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: BRAND_NAME,
+    name: SITE_NAME,
     alternateName: BRAND_ALTERNATE_NAMES,
     url: SITE_URL,
   };

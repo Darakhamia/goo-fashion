@@ -32,7 +32,7 @@
 
 **Заголовок главной:** `GOO Fashion — AI Stylist & Outfit Builder`, 41 знак. Название идёт первым, хвост `| GOO Fashion` не добавляется. **Описание:** «One catalog of pieces from many stores, an outfit builder and an AI stylist. Compare prices and buy each piece from the original store.» Оба в `src/app/page.tsx`.
 
-**Разметка компании и сайта** (`organizationJsonLd`, `websiteJsonLd`) стоит только на главной. Название — `GOO`, другие названия (`alternateName`) — `GOO Fashion` и `goo-fashion.com`. По ним Google понимает, что запросы «goo», «goo fashion» и адрес — один сайт. Заголовки страниц по-прежнему кончаются на `| GOO Fashion` (`SITE_NAME`).
+**Разметка компании и сайта** (`organizationJsonLd`, `websiteJsonLd`) стоит только на главной. Название — `GOO Fashion` (`SITE_NAME`), как в заголовке главной. Другие названия (`alternateName`) — `GOO` и `goo-fashion.com`. По ним Google понимает, что запросы «goo», «goo fashion» и адрес — один сайт. Одно слово `GOO` названием не ставим: это слово занято другими сайтами, а Google доверяет названию, которое совпадает с заголовком.
 
 **Соцсети** — список `SOCIAL_PROFILES` в `src/lib/seo.ts`, одна ссылка на строку. Разметка компании отдаёт их как `sameAs`: так Google связывает профили с сайтом. Пока список пуст, `sameAs` в разметке нет.
 
@@ -63,7 +63,7 @@
 - товар: в заголовке и описании есть цена и число магазинов;
 - `/browse?subcat=Hoodies`: есть `noindex, follow`, нет canonical;
 - `/browse`: canonical на себя, `noindex` нет;
-- главная: в двух блоках `application/ld+json` название `GOO`, `alternateName` и, когда соцсети вписаны, `sameAs`. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
+- главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и, когда соцсети вписаны, `sameAs`. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни
 
