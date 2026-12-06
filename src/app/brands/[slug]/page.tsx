@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load(slug);
   if (!found) return {};
   const { page, copy } = found;
-  const cover = page.products.find((p) => p.imageUrl);
+  const cover = page.cover;
   return pageMetadata({
     title: copy.title,
     description: clipText(copy.intro),

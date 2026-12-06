@@ -7,12 +7,14 @@
  * land on. Before them the only lists were `/browse?brand=…` filter states — one
  * client page, empty in its HTML, with the homepage as its canonical.
  *
- * Everything is derived from the catalogue as it is read: a brand gets a page
- * as soon as it has a product, and the page is offered to search engines once
- * it has enough of them to be worth one (`LANDING_MIN_PRODUCTS`).
+ * Everything is derived from the catalogue as it is: a brand gets a page as
+ * soon as it has a product, and the page is offered to search engines once it
+ * has enough of them to be worth one (`LANDING_MIN_PRODUCTS`).
  */
 import { cache } from "react";
-import { readAllProducts } from "@/lib/data/db";
+import { dbToProduct, groupVariants, normalizeRetailers, readAllProducts } from "@/lib/data/db";
+import type { DbProduct } from "@/lib/supabase";
+import { callDbFunction } from "@/lib/server/db-function";
 import { groupForProduct, resolveSubcategory, type CategoryGroup } from "@/lib/categories";
 import { loadCategoryTree } from "@/lib/server/category-tree";
 import {
@@ -50,39 +52,129 @@ export interface Landing {
   lines?: LandingLink[];
   /** The subcategory a page is about, with its group. */
   facet?: { label: string; groupId: string };
-  /** Every product the page covers, newest first. */
+  /**
+   * The products the page lists, newest first: all of them on a brand page,
+   * the first `LANDING_MAX_PRODUCTS` elsewhere. Empty in lists of pages
+   * (`allLandings`) — only the page being built reads its products.
+   */
   products: Product[];
+  /** How many products the page covers. */
+  count: number;
+  /** When the newest of them last changed. */
+  changed?: string;
+  /** The newest of them with a photo — the page's preview image. */
+  cover?: { name: string; imageUrl: string };
   indexable: boolean;
   /** The /browse filter state showing the same products, for "see all". */
   browseHref: string;
+  /** Its products, grouped by brand × category × subcategory. */
+  facets: Facet[];
+  /** Which products it covers, as the database is asked for them. */
+  selection: Selection;
+  /** The numbers its text quotes; on the page being built. */
+  stats?: LandingStats;
 }
 
+// ── What the pages are made of ──────────────────────────────────────────────
+//
+// The pages used to be cut out of the whole catalogue, read for every build:
+// 18 requests and 32 MB for a page of a few dozen products (G2-57). Now the
+// database answers two small questions instead (migration 042):
+//
+//   * facets — how many listed products each brand × category × subcategory
+//     has. Every count, every list of pages (/brands, the sitemap, the links at
+//     the foot of a page) and which pages exist come from these;
+//   * one page — its products, and the few numbers its opening text quotes.
+//
+// Which products belong to which page is still decided here, by the same
+// rules as before (slugs, brand lines, the category tree): the facets carry
+// the raw brand and category values, and a page asks the database for the
+// combinations that make it up. Without migration 042 everything is computed
+// from the whole catalogue as before.
+
+/** Listed products sharing one brand spelling, category value and subcategory label. */
+export interface Facet {
+  brand: string;
+  category: string;
+  /** As stored: null, "" or a label. */
+  sub: string | null;
+  count: number;
+  /** When the newest of them last changed. */
+  changed?: string;
+}
+
+/** The numbers a page's opening text quotes, over every product it covers. */
+export interface LandingStats {
+  /** The cheapest priced piece, newest first among equals: [price, currency]. */
+  low?: [number, string];
+  /** The dearest: [priceMax || priceMin, currency]. */
+  high?: [number, string];
+  /** Pieces per shop, by the name the first shop link shows. */
+  stores: Map<string, number>;
+  /** Pieces per gender. */
+  genders: Map<string, number>;
+}
+
+const NO_STATS: LandingStats = { stores: new Map(), genders: new Map() };
+
 /**
- * The catalogue and the category tree, read once per render. Newest first, so
- * the order — unlike the storefront's shuffled one — is the same on every
- * render and a page's list doesn't reshuffle between crawls.
+ * The facets and the category tree, read once per render. Without migration
+ * 042 the whole catalogue too, to cut pages from as before.
  */
-export const loadLandingCatalog = cache(async (): Promise<{ products: Product[]; tree: CategoryGroup[] }> => {
-  const [{ products, error }, tree] = await Promise.all([readAllProducts(), loadCategoryTree()]);
-  if (error) throw new Error(`Could not read the catalogue: ${error}`);
-  return { products: [...products].sort(newestFirst), tree: tree.groups };
-});
+export const loadLandingCatalog = cache(
+  async (): Promise<{ facets: Facet[]; tree: CategoryGroup[]; fallback: Product[] | null }> => {
+    const [rows, tree] = await Promise.all([
+      callDbFunction<[string, string, string | null, number, string][]>("goo_landing_facets"),
+      loadCategoryTree(),
+    ]);
+    if (rows) {
+      const facets = rows.map(([brand, category, sub, count, changed]) => ({ brand, category, sub, count, changed }));
+      return { facets, tree: tree.groups, fallback: null };
+    }
+    const { products, error } = await readAllProducts();
+    if (error) throw new Error(`Could not read the catalogue: ${error}`);
+    return { facets: facetsOf(products), tree: tree.groups, fallback: [...products].sort(newestFirst) };
+  },
+);
+
+/** The facets of a list of products — what goo_landing_facets counts. */
+function facetsOf(products: Product[]): Facet[] {
+  const out = new Map<string, Facet>();
+  for (const p of products) {
+    const sub = p.subcategory ?? null;
+    const key = JSON.stringify([p.brand, p.category, sub]);
+    const f = out.get(key) ?? { brand: p.brand, category: p.category, sub, count: 0 };
+    f.count += 1;
+    f.changed = laterOf(f.changed, p.updatedAt ?? p.createdAt);
+    out.set(key, f);
+  }
+  return [...out.values()];
+}
+
+function laterOf(a: string | undefined, b: string | undefined): string | undefined {
+  if (!a || !b) return a || b;
+  return Date.parse(b) > Date.parse(a) ? b : a;
+}
 
 function newestFirst(a: Product, b: Product): number {
   return (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || a.name.localeCompare(b.name);
 }
 
+const subOf = (f: Facet) => f.sub ?? undefined;
+const sum = (facets: Facet[]) => facets.reduce((n, f) => n + f.count, 0);
+
 /** The spelling a brand is shown with: the most common one among its products. */
-function brandName(products: Product[]): string {
+function brandName(facets: Facet[]): string {
   const counts = new Map<string, number>();
-  for (const p of products) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+  for (const f of facets) counts.set(f.brand, (counts.get(f.brand) ?? 0) + f.count);
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
 }
 
 interface BrandGroup {
   name: string;
-  /** Its own products and, for a brand with lines, theirs too — newest first. */
-  products: Product[];
+  /** Its own facets and, for a brand with lines, theirs too. */
+  facets: Facet[];
+  count: number;
   /** For a line: the brand it belongs to. */
   parent?: string;
   /** For a brand: its lines that have products. */
@@ -93,30 +185,50 @@ interface BrandGroup {
  * Brands by slug. "Adidas" and "adidas" are one brand. A line in BRAND_LINES
  * keeps a page of its own and is folded into its parent's as well.
  */
-function brandGroups(products: Product[]): Map<string, BrandGroup> {
+function brandGroups(facets: Facet[]): Map<string, BrandGroup> {
   const groups = new Map<string, BrandGroup>();
-  for (const p of products) {
-    const slug = landingSlug(p.brand ?? "");
+  for (const f of facets) {
+    const slug = landingSlug(f.brand ?? "");
     if (!slug) continue;
-    const g = groups.get(slug) ?? { name: "", products: [], lines: [] };
-    g.products.push(p);
+    const g = groups.get(slug) ?? { name: "", facets: [], count: 0, lines: [] };
+    g.facets.push(f);
+    g.count += f.count;
     groups.set(slug, g);
   }
-  for (const g of groups.values()) g.name = brandName(g.products);
+  for (const g of groups.values()) g.name = brandName(g.facets);
 
   for (const [lineSlug, { parent, parentName }] of Object.entries(BRAND_LINES)) {
     const line = groups.get(lineSlug);
     if (!line) continue;
-    const head = groups.get(parent) ?? { name: parentName, products: [], lines: [] };
-    head.products = [...head.products, ...line.products.filter((p) => !head.products.includes(p))].sort(newestFirst);
-    head.lines.push({ name: line.name, path: brandPath(line.name), count: line.products.length });
+    const head = groups.get(parent) ?? { name: parentName, facets: [], count: 0, lines: [] };
+    head.facets = [...head.facets, ...line.facets];
+    head.count += line.count;
+    head.lines.push({ name: line.name, path: brandPath(line.name), count: line.count });
     groups.set(parent, head);
     line.parent = head.name;
   }
   return groups;
 }
 
+/** Which products a page covers: brand spellings and [category, subcategory] pairs; unset means any. */
+interface Selection {
+  brands?: string[];
+  pairs?: [string, string | null][];
+}
+
+function selectionOf(facets: Facet[], by: { brand?: boolean; pair?: boolean }): Selection {
+  const uniq = <T>(list: T[]) => [...new Map(list.map((v) => [JSON.stringify(v), v])).values()];
+  return {
+    ...(by.brand ? { brands: uniq(facets.map((f) => f.brand)) } : {}),
+    ...(by.pair ? { pairs: uniq(facets.map((f): [string, string | null] => [f.category, f.sub])) } : {}),
+  };
+}
+
 /**
+ * A page as listed: what it is, how many products it covers and whether it is
+ * indexed. `products` and `stats` are filled in only for the page being built
+ * (`withProducts`); lists of pages (/brands, the sitemap) leave them empty.
+ *
  * A page is offered to search engines once it has enough products — and, for
  * a page inside another (a brand's boots, a group's subcategory), only when it
  * lists fewer than that page: the same list under two addresses is a duplicate.
@@ -125,126 +237,236 @@ function landing(
   kind: LandingKind,
   name: string,
   path: string,
-  products: Product[],
+  facets: Facet[],
   browseHref: string,
+  selection: Selection,
   extra: Partial<Pick<Landing, "parent" | "lines" | "facet">> & { outerCount?: number } = {},
 ): Landing {
   const { outerCount, ...rest } = extra;
-  const indexable =
-    products.length >= LANDING_MIN_PRODUCTS && (outerCount === undefined || products.length < outerCount);
-  return { kind, name, path, products, indexable, browseHref, ...rest };
+  const count = sum(facets);
+  const indexable = count >= LANDING_MIN_PRODUCTS && (outerCount === undefined || count < outerCount);
+  const changed = facets.reduce<string | undefined>((at, f) => laterOf(at, f.changed), undefined);
+  return { kind, name, path, products: [], count, changed, facets, selection, indexable, browseHref, ...rest };
 }
 
 const browseQuery = (params: Record<string, string>) =>
   `/browse?${new URLSearchParams({ view: "pieces", ...params })}`;
 
-function inGroup(p: Product, group: CategoryGroup, tree: CategoryGroup[]): boolean {
-  return groupForProduct(p.category, p.subcategory, tree)?.id === group.id;
+function inGroup(f: Facet, group: CategoryGroup, tree: CategoryGroup[]): boolean {
+  return groupForProduct(f.category, subOf(f), tree)?.id === group.id;
 }
 
-/** The subcategories the products fall into, each with its group and products, biggest first. */
+/** The subcategories the facets fall into, each with its group and facets, biggest first. */
 function subcategoriesOf(
-  products: Product[],
+  facets: Facet[],
   tree: CategoryGroup[],
-): { label: string; group: CategoryGroup; products: Product[] }[] {
-  const out = new Map<string, { label: string; group: CategoryGroup; products: Product[] }>();
-  for (const p of products) {
-    const group = groupForProduct(p.category, p.subcategory, tree);
-    const label = resolveSubcategory(p.category, p.subcategory, tree);
+): { label: string; group: CategoryGroup; facets: Facet[]; count: number }[] {
+  const out = new Map<string, { label: string; group: CategoryGroup; facets: Facet[]; count: number }>();
+  for (const f of facets) {
+    const group = groupForProduct(f.category, subOf(f), tree);
+    const label = resolveSubcategory(f.category, subOf(f), tree);
     if (!group || !label) continue;
     const key = `${group.id}/${label}`;
-    const entry = out.get(key) ?? { label, group, products: [] };
-    entry.products.push(p);
+    const entry = out.get(key) ?? { label, group, facets: [], count: 0 };
+    entry.facets.push(f);
+    entry.count += f.count;
     out.set(key, entry);
   }
-  return [...out.values()].sort((a, b) => b.products.length - a.products.length || a.label.localeCompare(b.label));
+  return [...out.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
 function brandPage(g: BrandGroup): Landing {
-  return landing("brand", g.name, brandPath(g.name), g.products, browseQuery({ brand: g.name }), {
+  return landing("brand", g.name, brandPath(g.name), g.facets, browseQuery({ brand: g.name }), selectionOf(g.facets, { brand: true }), {
     ...(g.parent ? { parent: { name: g.parent, path: brandPath(g.parent) } } : {}),
     ...(g.lines.length ? { lines: g.lines } : {}),
   });
 }
 
-function brandSubPage(g: BrandGroup, sub: { label: string; group: CategoryGroup; products: Product[] }): Landing {
+function brandSubPage(g: BrandGroup, sub: { label: string; group: CategoryGroup; facets: Facet[] }): Landing {
   return landing(
     "brand-subcategory",
     `${g.name} ${sub.label}`,
     brandSubcategoryPath(g.name, sub.label),
-    sub.products,
+    sub.facets,
     browseQuery({ brand: g.name, subcat: sub.label }),
+    selectionOf(sub.facets, { brand: true, pair: true }),
     {
       parent: { name: g.name, path: brandPath(g.name) },
       facet: { label: sub.label, groupId: sub.group.id },
-      outerCount: g.products.length,
+      outerCount: g.count,
     },
   );
 }
 
-function categoryPage(group: CategoryGroup, products: Product[]): Landing {
-  return landing("category", group.label, categoryPath(group.id), products, browseQuery({ category: group.id }));
+function categoryPage(group: CategoryGroup, facets: Facet[]): Landing {
+  return landing("category", group.label, categoryPath(group.id), facets, browseQuery({ category: group.id }), selectionOf(facets, { pair: true }));
 }
 
-function subcategoryPage(group: CategoryGroup, label: string, products: Product[], groupCount: number): Landing {
-  return landing("subcategory", label, subcategoryPath(group.id, label), products, browseQuery({ subcat: label }), {
+function subcategoryPage(group: CategoryGroup, label: string, facets: Facet[], groupCount: number): Landing {
+  return landing("subcategory", label, subcategoryPath(group.id, label), facets, browseQuery({ subcat: label }), selectionOf(facets, { pair: true }), {
     parent: { name: group.label, path: categoryPath(group.id) },
     facet: { label, groupId: group.id },
     outerCount: groupCount,
   });
 }
 
+// ── One page's products ─────────────────────────────────────────────────────
+
+type PageAnswer = {
+  count: number;
+  products: DbProduct[];
+  siblings: DbProduct[];
+  low: [number, string | null] | null;
+  high: [number, string | null] | null;
+  cover: { name: string; imageUrl: string } | null;
+  stores: [string, unknown, string | null, boolean, number][];
+  genders: [string, number][];
+};
+
+/**
+ * The page with its products — all of them on a brand page, the newest
+ * `LANDING_MAX_PRODUCTS` elsewhere, as the page shows them — and the numbers
+ * its text quotes, over all it covers. One request (goo_landing_page).
+ */
+async function withProducts(page: Landing): Promise<Landing> {
+  const limit = page.kind === "brand" ? null : LANDING_MAX_PRODUCTS;
+  const { fallback } = await loadLandingCatalog();
+  if (fallback) return withProductsFrom(page, fallback, limit);
+
+  const answer = await callDbFunction<PageAnswer>("goo_landing_page", {
+    p_brands: page.selection.brands ?? null,
+    p_pairs: page.selection.pairs ?? null,
+    p_limit: limit,
+  });
+  if (!answer) throw new Error("goo_landing_page is not in the database");
+
+  // A product of a colour group carries every colour, as on the storefront.
+  const byGroup = new Map<string, Product>();
+  for (const p of groupVariants(answer.siblings.map(dbToProduct))) {
+    if (p.variantGroupId) byGroup.set(p.variantGroupId, p);
+  }
+  const products = answer.products
+    .map(dbToProduct)
+    .map((p) => (p.variantGroupId && byGroup.get(p.variantGroupId)) || p)
+    .sort(newestFirst);
+
+  const stores = new Map<string, number>();
+  for (const [brand, name, host, official, n] of answer.stores) {
+    // The name the storefront shows for this link (normalizeRetailers).
+    const shown = normalizeRetailers(
+      [{ name: name as string, url: host ? `https://${host}/` : "", isOfficial: official } as Product["retailers"][number]],
+      brand,
+    )[0]?.name;
+    if (shown) stores.set(shown, (stores.get(shown) ?? 0) + n);
+  }
+  const price = (v: [number, string | null] | null): [number, string] | undefined =>
+    v ? [Number(v[0]), v[1] ?? "USD"] : undefined;
+
+  return {
+    ...page,
+    count: answer.count,
+    products,
+    ...(answer.cover ? { cover: answer.cover } : {}),
+    stats: { low: price(answer.low), high: price(answer.high), stores, genders: new Map(answer.genders) },
+  };
+}
+
+/** `withProducts` from the whole catalogue (newest first), for a database without migration 042. */
+function withProductsFrom(page: Landing, catalogue: Product[], limit: number | null): Landing {
+  const brands = page.selection.brands && new Set(page.selection.brands);
+  const pairs = page.selection.pairs && new Set(page.selection.pairs.map((v) => JSON.stringify(v)));
+  const all = catalogue.filter(
+    (p) =>
+      (!brands || brands.has(p.brand)) &&
+      (!pairs || pairs.has(JSON.stringify([p.category, p.subcategory ?? null]))),
+  );
+  const priced = all.filter((p) => p.priceMin > 0);
+  const low = priced.length ? priced.reduce((a, b) => (a.priceMin <= b.priceMin ? a : b)) : undefined;
+  const high = priced.length
+    ? priced.reduce((a, b) => ((a.priceMax || a.priceMin) >= (b.priceMax || b.priceMin) ? a : b))
+    : undefined;
+  const tally = (key: (p: Product) => string | undefined) => {
+    const m = new Map<string, number>();
+    for (const p of all) {
+      const v = key(p);
+      if (v) m.set(v, (m.get(v) ?? 0) + 1);
+    }
+    return m;
+  };
+  const cover = all.find((p) => p.imageUrl);
+  return {
+    ...page,
+    count: all.length,
+    products: limit === null ? all : all.slice(0, limit),
+    ...(cover ? { cover: { name: cover.name, imageUrl: cover.imageUrl } } : {}),
+    stats: {
+      low: low && [low.priceMin, low.currency],
+      high: high && [high.priceMax || high.priceMin, high.currency],
+      stores: tally((p) => p.retailers?.[0]?.name),
+      genders: tally((p) => p.gender),
+    },
+  };
+}
+
+// ── The pages ───────────────────────────────────────────────────────────────
+
 export async function brandLanding(slug: string): Promise<Landing | undefined> {
-  const { products } = await loadLandingCatalog();
-  const g = brandGroups(products).get(slug);
-  return g?.products.length ? brandPage(g) : undefined;
+  const { facets } = await loadLandingCatalog();
+  const g = brandGroups(facets).get(slug);
+  return g?.count ? withProducts(brandPage(g)) : undefined;
 }
 
 export async function brandSubcategoryLanding(slug: string, subSlug: string): Promise<Landing | undefined> {
-  const { products, tree } = await loadLandingCatalog();
-  const g = brandGroups(products).get(slug);
+  const { facets, tree } = await loadLandingCatalog();
+  const g = brandGroups(facets).get(slug);
   if (!g) return undefined;
-  const sub = subcategoriesOf(g.products, tree).find((s) => landingSlug(s.label) === subSlug);
-  return sub ? brandSubPage(g, sub) : undefined;
+  const sub = subcategoriesOf(g.facets, tree).find((s) => landingSlug(s.label) === subSlug);
+  return sub ? withProducts(brandSubPage(g, sub)) : undefined;
 }
 
 export async function categoryLanding(groupId: string): Promise<Landing | undefined> {
-  const { products, tree } = await loadLandingCatalog();
+  const { facets, tree } = await loadLandingCatalog();
   const group = tree.find((g) => g.id === groupId);
   if (!group) return undefined;
-  return categoryPage(group, products.filter((p) => inGroup(p, group, tree)));
+  const inThis = facets.filter((f) => inGroup(f, group, tree));
+  return inThis.length ? withProducts(categoryPage(group, inThis)) : categoryPage(group, inThis);
 }
 
 export async function subcategoryLanding(groupId: string, slug: string): Promise<Landing | undefined> {
-  const { products, tree } = await loadLandingCatalog();
+  const { facets, tree } = await loadLandingCatalog();
   const group = tree.find((g) => g.id === groupId);
   const item = group?.items.find((i) => landingSlug(i.label) === slug);
   if (!group || !item) return undefined;
-  const inThis = products.filter((p) => inGroup(p, group, tree));
-  const list = inThis.filter((p) => resolveSubcategory(p.category, p.subcategory, tree) === item.label);
-  return subcategoryPage(group, item.label, list, inThis.length);
+  const inThis = facets.filter((f) => inGroup(f, group, tree));
+  const list = inThis.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === item.label);
+  const page = subcategoryPage(group, item.label, list, sum(inThis));
+  return list.length ? withProducts(page) : page;
 }
 
-/** Every landing page with at least one product — the brand index and the sitemap list them. */
+/**
+ * Every landing page with at least one product — the brand index, the sitemap
+ * and the Journal's links list them. Counts only: `products` is empty.
+ */
 export async function allLandings(): Promise<Landing[]> {
-  const { products, tree } = await loadLandingCatalog();
-  return landingsFrom(products, tree);
+  const { facets, tree } = await loadLandingCatalog();
+  return landingsFrom(facets, tree);
 }
 
-/** `allLandings` for a given catalogue: pure, so it can be checked without a database. */
-export function landingsFrom(products: Product[], tree: CategoryGroup[]): Landing[] {
+/** `allLandings` for given facets: pure, so it can be checked without a database. */
+export function landingsFrom(facets: Facet[], tree: CategoryGroup[]): Landing[] {
   const out: Landing[] = [];
-  for (const g of brandGroups(products).values()) {
+  for (const g of brandGroups(facets).values()) {
     out.push(brandPage(g));
-    for (const sub of subcategoriesOf(g.products, tree)) out.push(brandSubPage(g, sub));
+    for (const sub of subcategoriesOf(g.facets, tree)) out.push(brandSubPage(g, sub));
   }
   for (const group of tree) {
-    const inThis = products.filter((p) => inGroup(p, group, tree));
+    const inThis = facets.filter((f) => inGroup(f, group, tree));
     if (!inThis.length) continue;
+    const groupCount = sum(inThis);
     out.push(categoryPage(group, inThis));
     for (const item of group.items) {
-      const list = inThis.filter((p) => resolveSubcategory(p.category, p.subcategory, tree) === item.label);
-      if (list.length) out.push(subcategoryPage(group, item.label, list, inThis.length));
+      const list = inThis.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === item.label);
+      if (list.length) out.push(subcategoryPage(group, item.label, list, groupCount));
     }
   }
   return out;
@@ -262,30 +484,27 @@ export function listPhrase(names: string[], others?: string): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** How many distinct non-empty values the products have. */
-function distinct(products: Product[], key: (p: Product) => string | undefined): number {
-  return new Set(products.map(key).filter(Boolean)).size;
+/** Products per value, from the facets; empty values are skipped. */
+function tally(facets: Facet[], key: (f: Facet) => string | undefined): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const f of facets) {
+    const v = key(f);
+    if (v) counts.set(v, (counts.get(v) ?? 0) + f.count);
+  }
+  return counts;
 }
 
-/** The most common values among the products, most frequent first. */
-function top(products: Product[], key: (p: Product) => string | undefined, n: number): string[] {
-  const counts = new Map<string, number>();
-  for (const p of products) {
-    const v = key(p);
-    if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
-  }
+/** The most common values, most frequent first. */
+function top(counts: Map<string, number>, n: number): string[] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([v]) => v);
 }
 
 /** Lowest and highest price, as the page prints prices. */
-function priceRange(products: Product[]): { from: string; to: string } | undefined {
-  const priced = products.filter((p) => p.priceMin > 0);
-  if (!priced.length) return undefined;
-  const low = priced.reduce((a, b) => (a.priceMin <= b.priceMin ? a : b));
-  const high = priced.reduce((a, b) => ((a.priceMax || a.priceMin) >= (b.priceMax || b.priceMin) ? a : b));
+function priceRange(stats: LandingStats): { from: string; to: string } | undefined {
+  if (!stats.low || !stats.high) return undefined;
   return {
-    from: displayedPriceLabel(low.priceMin, low.currency),
-    to: displayedPriceLabel(high.priceMax || high.priceMin, high.currency),
+    from: displayedPriceLabel(stats.low[0], stats.low[1]),
+    to: displayedPriceLabel(stats.high[0], stats.high[1]),
   };
 }
 
@@ -302,19 +521,19 @@ export interface LandingCopy {
  * every page's products are.
  */
 export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
-  const { products, name } = page;
-  const n = products.length;
-  const range = priceRange(products);
+  const { facets, name } = page;
+  const stats = page.stats ?? NO_STATS;
+  const n = page.count;
+  const range = priceRange(stats);
   const prices = range ? (range.from === range.to ? ` at ${range.from}` : `, priced from ${range.from} to ${range.to}`) : "";
-  const storeOf = (p: Product) => p.retailers?.[0]?.name;
-  const stores = top(products, storeOf, 3);
-  const moreStores = distinct(products, storeOf) > stores.length ? "others" : undefined;
+  const stores = top(stats.stores, 3);
+  const moreStores = stats.stores.size > stores.length ? "others" : undefined;
   const storeBit = stores.length ? ` Sold by ${listPhrase(stores, moreStores)}.` : "";
-  const genders = top(products, (p) => (p.gender === "unisex" ? undefined : p.gender), 2);
+  const genders = top(new Map([...stats.genders].filter(([g]) => g !== "unisex")), 2);
   const forWhom = genders.length === 2 ? " for men and women" : genders.length === 1 ? ` for ${genders[0]}` : "";
 
   if (page.kind === "brand") {
-    const kinds = top(products, (p) => resolveSubcategory(p.category, p.subcategory, tree)?.toLowerCase() ?? p.category, 3);
+    const kinds = top(tally(facets, (f) => resolveSubcategory(f.category, subOf(f), tree)?.toLowerCase() ?? f.category), 3);
     const kindTitle = kinds.slice(0, 2).map((k) => k.replace(/\b\w/g, (c) => c.toUpperCase()));
     const lines = page.lines?.length ? `, including ${listPhrase(page.lines.map((l) => l.name))}` : "";
     const lineOf = page.parent ? ` — a line of ${page.parent.name}` : "";
@@ -337,8 +556,9 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
     };
   }
 
-  const brands = top(products, (p) => p.brand, 3);
-  const moreBrands = distinct(products, (p) => p.brand) > brands.length ? "more" : undefined;
+  const brandCounts = tally(facets, (f) => f.brand);
+  const brands = top(brandCounts, 3);
+  const moreBrands = brandCounts.size > brands.length ? "more" : undefined;
   const what = name.toLowerCase();
   const parentBit = page.parent ? ` in ${page.parent.name.toLowerCase()}` : "";
   return {
@@ -356,8 +576,8 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
  * neighbours and the brands that make it.
  */
 export async function relatedLinks(page: Landing): Promise<{ title: string; links: LandingLink[] }[]> {
-  const { products, tree } = await loadLandingCatalog();
-  const brands = brandGroups(products);
+  const { facets, tree } = await loadLandingCatalog();
+  const brands = brandGroups(facets);
   const sections: { title: string; links: LandingLink[] }[] = [];
 
   if (page.kind === "brand" || page.kind === "brand-subcategory") {
@@ -365,19 +585,19 @@ export async function relatedLinks(page: Landing): Promise<{ title: string; link
     const g = brands.get(brandSlug);
     if (!g) return sections;
     if (page.kind === "brand" && g.lines.length) sections.push({ title: "Lines", links: g.lines });
-    const subs = subcategoriesOf(g.products, tree)
+    const subs = subcategoriesOf(g.facets, tree)
       .filter((s) => s.label !== page.facet?.label)
-      .map((s) => ({ name: s.label, path: brandSubcategoryPath(g.name, s.label), count: s.products.length }));
+      .map((s) => ({ name: s.label, path: brandSubcategoryPath(g.name, s.label), count: s.count }));
     if (subs.length) {
       sections.push({ title: page.kind === "brand" ? "Shop by category" : `More from ${g.name}`, links: subs });
     }
     if (page.kind === "brand-subcategory" && page.facet) {
-      const all = products.filter((p) => resolveSubcategory(p.category, p.subcategory, tree) === page.facet!.label);
+      const all = facets.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === page.facet!.label);
       sections.push({
         title: "See also",
         links: [
-          { name: `All ${page.facet.label.toLowerCase()}`, path: subcategoryPath(page.facet.groupId, page.facet.label), count: all.length },
-          { name: `All ${g.name}`, path: brandPath(g.name), count: g.products.length },
+          { name: `All ${page.facet.label.toLowerCase()}`, path: subcategoryPath(page.facet.groupId, page.facet.label), count: sum(all) },
+          { name: `All ${g.name}`, path: brandPath(g.name), count: g.count },
         ],
       });
     }
@@ -386,26 +606,26 @@ export async function relatedLinks(page: Landing): Promise<{ title: string; link
 
   const group = tree.find((g) => categoryPath(g.id) === (page.parent?.path ?? page.path));
   if (group && page.kind === "category") {
-    const subs = subcategoriesOf(page.products, tree).map((s) => ({
+    const subs = subcategoriesOf(page.facets, tree).map((s) => ({
       name: s.label,
       path: subcategoryPath(group.id, s.label),
-      count: s.products.length,
+      count: s.count,
     }));
     if (subs.length) sections.push({ title: `${group.label} by type`, links: subs });
   }
   if (group && page.kind === "subcategory") {
-    const siblings = subcategoriesOf(products.filter((p) => inGroup(p, group, tree)), tree)
+    const siblings = subcategoriesOf(facets.filter((f) => inGroup(f, group, tree)), tree)
       .filter((s) => s.label !== page.name)
-      .map((s) => ({ name: s.label, path: subcategoryPath(group.id, s.label), count: s.products.length }));
+      .map((s) => ({ name: s.label, path: subcategoryPath(group.id, s.label), count: s.count }));
     if (siblings.length) sections.push({ title: `More ${group.label.toLowerCase()}`, links: siblings });
   }
 
   // Brands of this page's products: on a subcategory, straight to that brand's
   // pieces of it ("Timberland Boots"), elsewhere to the brand.
   const counts = new Map<string, number>();
-  for (const p of page.products) {
-    const slug = landingSlug(p.brand ?? "");
-    if (slug) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+  for (const f of page.facets) {
+    const slug = landingSlug(f.brand ?? "");
+    if (slug) counts.set(slug, (counts.get(slug) ?? 0) + f.count);
   }
   const brandLinks = [...counts.entries()]
     .map(([slug, count]) => {

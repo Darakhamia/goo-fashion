@@ -36,12 +36,10 @@
  * merges such a page into the card before it ever makes one. What the merge
  * leaves — a colour field that is a reading of the photo, a price too far off
  * where one side names no brand — the importer still groups, in any colour
- * (`isSamePieceByName`); the Duplicates screen's colourway test still insists
- * the colours differ (`isColorSiblingByName`), and proposes the rest as merges.
- * The price never enters either: one colourway of a piece often costs more
- * than another.
+ * (`isSamePieceByName`). The price never enters the test: one colourway of a
+ * piece often costs more than another.
  */
-import { colourRelation, sameModelFamily, samePiece, variantsDiffer } from "./piece-name";
+import { sameModelFamily, samePiece } from "./piece-name";
 import { brandsFit } from "./brand-from-name";
 
 export { sameModelFamily };
@@ -82,30 +80,6 @@ export function isSamePieceByName(
   if (!fit && !oneUnbranded) return false;
   const brands = [ours.brand ?? "", candidate.brand ?? ""].filter((b) => b.trim());
   return samePiece(brands, ours, candidate, { strict: !fit });
-}
-
-/**
- * True when `candidate` is our piece in a different colour, by name alone.
- *
- * The Duplicates screen's colourway test: the same piece in the same colour is
- * proposed there as one card to merge, not as a colour group.
- */
-export function isColorSiblingByName(
-  ours: { brand: string; name: string; colors: string[]; category?: string | null },
-  candidate: VariantCandidate,
-): boolean {
-  if (!isSamePieceByName(ours, candidate)) return false;
-
-  // Two names that each state a variant, and different ones — "(Black/White)"
-  // and "(Grey/Black)" — are two colourways, whatever the colour fields read
-  // off the photos.
-  if (variantsDiffer(ours.name, candidate.name)) return true;
-
-  // An unknown colour on either side is not evidence of sameness, but it is not
-  // evidence against it either: the piece is still the same piece, and a group
-  // whose colours are half-known is better than no group at all. Two words for
-  // one base colour ("Navy", "Sky Blue") are two colourways from one store.
-  return colourRelation(ours.colors, candidate.colors) !== "same";
 }
 
 /** A card as far as its colour group goes. */

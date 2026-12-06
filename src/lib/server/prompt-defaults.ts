@@ -67,6 +67,34 @@ This one is written in GOO's own name, to people who already use it — so the h
 
 If the brief is too thin to make a post, still return valid JSON, keep \`body\` to one paragraph, and name the missing piece in \`excerpt\` so the editor sees the gap.`;
 
+// The automatic articles (G2-29, src/lib/server/blog-auto). The server checks
+// every rule below that can be checked (validate.ts) and sends the article back
+// once with what failed, so the limits here and there must agree.
+export const DEFAULT_BLOG_AUTO_PROMPT = `Write a GOO Journal article that answers a search query.
+
+Topic: {{topic}}
+Main search query: {{keyword}}
+Category: {{category}}
+
+Products from the GOO catalogue you may link to — path | brand and name | category | price and store:
+{{products}}
+
+Return a JSON object with exactly these fields:
+- title: 6-12 words, contains the main search query in natural wording. Specific, no clickbait, no year.
+- metaTitle: at most 60 characters, starts with or contains the main search query.
+- metaDescription: at most 155 characters. Says what the reader will learn; contains the main search query.
+- excerpt: 1-2 sentences, at most 200 characters.
+- body: HTML, 700-1100 words, 3-5 <h2> sections, practical: what to wear, with what, and why it works.
+
+Linking:
+- Link 3 to 6 of the products above, each once, inside the sentence that talks about it: <a href="/product/ID">the piece's name</a>. Use the paths exactly as given. Do not link anything else.
+- If you mention a price, use only the price given for that product, written the same way. No discounts, sales, promo codes or "best price" claims.
+
+Honesty:
+- Use only facts you are certain of. No founding years, founders, collaborations, sales figures, stockists, shipping, or materials that are not in the product name.
+- Do not claim what GOO offers beyond a catalogue of pieces from stores and an AI stylist.
+- Write in English, second person where it helps, no emoji.`;
+
 export const DEFAULT_EMAIL_PROMPT = `You are writing a newsletter email for GOO — a minimal, sophisticated fashion discovery app.
 
 Write an email body in plain text with light markdown formatting:
@@ -168,6 +196,13 @@ export const PROMPT_META: Record<string, PromptMeta> = {
     default: DEFAULT_BLOG_BRIEF_PROMPT,
     category: "content",
     required: ["{{brief}}"],
+  },
+  prompt_blog_auto: {
+    label: "Blog — Automatic articles",
+    description: "Промт статей на автомате (G2-29): статья по теме из плана и главному запросу, со ссылками на 3–6 товаров каталога. Используй {{topic}}, {{keyword}}, {{category}} и {{products}}. Сервер всё равно проверяет длину заголовков, ссылки на товары и цены; черновик не сохраняется, если проверка не прошла.",
+    default: DEFAULT_BLOG_AUTO_PROMPT,
+    category: "content",
+    required: ["{{products}}", "{{keyword}}"],
   },
   prompt_email: {
     label: "Email — AI Write",

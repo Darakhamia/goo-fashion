@@ -1,0 +1,25 @@
+== before
+4 cards | p1: sub=T-Shirts store=['shop.example.com'] bg=None; p4: sub=None store=['shop.example.com'] bg=None; p3: sub=T-Shirts store=['shop.example.com'] bg=None; p2: sub=T-Shirts store=['shop.example.com'] bg=None
+== 1. colour group: p1+p2 into one group
+{"groupId":"18632b1a-44db-4558-a300-c8771c986ef0","updated":2}
+3 cards | p4: sub=None store=['shop.example.com'] bg=None; p3: sub=T-Shirts store=['shop.example.com'] bg=None; p1: sub=T-Shirts store=['shop.example.com'] bg=None
+== 2. category rename T-Shirts -> Tees
+{"id":1,"group_id":"tops","label":"Tees","value":"tops","sort_order":1,"productsUpdated":3}
+3 cards | p4: sub=None store=['shop.example.com'] bg=None; p3: sub=Tees store=['shop.example.com'] bg=None; p1: sub=Tees store=['shop.example.com'] bg=None
+== 3. Retailers -> Apply shop.example.com
+{"ok":true,"matched":4,"updated":4,"failed":0,"scanLimit":50000,"scanned":4,"truncated":false}
+3 cards | p4: sub=None store=['Shop Official'] bg=None; p3: sub=Tees store=['Shop Official'] bg=None; p1: sub=Tees store=['Shop Official'] bg=None
+== 4. recategorise (apply)
+{"mode":"apply","scope":"all","scanned":4,"protected":3,"skippedBreakdown":[{"reason":"hand-filed","explanation":"has a subcategory — filed by hand, so the category tree decides its category","count":3},{"reason":"custom-category","explanation":"sits in a category value the classifier does not kno
+[('p4', 'jeans')]
+== 4b. recategorise undo
+{"mode":"undo","restored":1,"movedSince":0,"failures":[]}
+
+[('p4', 'tops')]
+== 5. background (apply)
+{"mode":"apply","scanned":1,"measured":1,"declined":0,"failed":0,"ranOutOfTime":0,"viaThumbnail":0,"applied":1,"undoable":true,"writeFailures":[],"progress":{"total":4,"unmeasured":3,"declined":0,"measured":1},"measuredSample":[{"id":"p4","name":"Slim Denim Jeans","color":"#e62828","reason":"corners
+[('p4', '#e62828')]
+== 5b. background undo
+{"mode":"undo","restored":1,"changedSince":0,"failures":[]}
+
+[('p4', None)]

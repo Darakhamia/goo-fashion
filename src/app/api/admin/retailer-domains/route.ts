@@ -17,6 +17,7 @@ import {
   scanProductRetailers,
   type RetailerRule,
 } from "@/lib/server/retailer-domains";
+import { callDbFunction } from "@/lib/server/db-function";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,23 @@ interface DiscoveredDomain {
 async function discoverDomains(
   rules: Map<string, RetailerRule>,
 ): Promise<{ domains: DiscoveredDomain[]; scanned: number; truncated: boolean }> {
+  const ruleFor = (domain: string) =>
+    domainCandidates(domain).find((c) => rules.has(c));
+
+  // One request: the database groups the links (migration 042, G2-57). The
+  // scan below read every product's links, 18 requests and 3.4 MB, for this.
+  const counted = await callDbFunction<{
+    scanned: number;
+    domains: Omit<DiscoveredDomain, "ruledBy">[];
+  }>("goo_retailer_domains");
+  if (counted) {
+    return {
+      domains: counted.domains.map((d) => ({ ...d, ruledBy: ruleFor(d.domain) })),
+      scanned: counted.scanned,
+      truncated: false,
+    };
+  }
+
   const { rows, truncated } = await scanProductRetailers();
 
   const byDomain = new Map<string, { products: number; names: Map<string, number>; official: number }>();
@@ -76,9 +94,6 @@ async function discoverDomains(
       if (entry?.isOfficial === true) bucket.official += 1;
     }
   }
-
-  const ruleFor = (domain: string) =>
-    domainCandidates(domain).find((c) => rules.has(c));
 
   const domains = [...byDomain.entries()]
     .map(([domain, b]) => ({
