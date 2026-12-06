@@ -23,7 +23,7 @@ const STATUS = {
   Deferred: { label: "Отложено", cls: "planned" },
 };
 const SIZE = { S: { days: 0.5, hint: "до полудня" }, M: { days: 1.5, hint: "1–2 дня" }, L: { days: 4, hint: "3–5 дней" }, XL: { days: 10, hint: "1–2 недели" } };
-const FIELDS = { "Зачем": "why", "Готово, когда": "done", "Объём": "size", "Недели": "weeks", "Кто": "who", "Зависит от": "deps", "Статус": "status", "Связано": "link", "Вопрос": "ask", "Решение": "decision" };
+const FIELDS = { "Зачем": "why", "Готово, когда": "done", "Объём": "size", "Недели": "weeks", "Кто": "who", "Зависит от": "deps", "Статус": "status", "Связано": "link", "Вопрос": "ask", "Решение": "decision", "Ведёт": "lead" };
 
 // ── Parse ────────────────────────────────────────────────────────────────────
 const src = fs.readFileSync(MD, "utf8");
@@ -126,7 +126,7 @@ const detail = stages
       .map(
         (t) => `<article class="task" id="${t.id}" data-size="${t.size}" data-st="${STATUS[t.status].cls}">
 <header><span class="id">${t.id}</span><h3>${esc(t.title)}</h3>${chip(t)}</header>
-<p class="meta"><span>Объём <b>${t.size}</b> · ${SIZE[t.size].hint}</span><span>${weekSpan(t)} · ${esc(weeks[t.from - 1]?.label || "")}</span><span>Кто: ${esc(t.who)}</span>${t.deps && t.deps !== "—" ? `<span>После ${esc(t.deps)}</span>` : ""}</p>
+<p class="meta"><span>Объём <b>${t.size}</b> · ${SIZE[t.size].hint}</span><span>${weekSpan(t)} · ${esc(weeks[t.from - 1]?.label || "")}</span><span>Кто: ${esc(t.who)}</span>${t.lead ? `<span>Ведёт: <b>${esc(t.lead)}</b></span>` : ""}${t.deps && t.deps !== "—" ? `<span>После ${esc(t.deps)}</span>` : ""}</p>
 <p>${md(t.why)}</p><p><span class="k">Готово, когда:</span> ${md(t.done)}</p>${t.ask ? `<p class="ask"><span class="k">Вопрос к Давиду:</span> ${md(t.ask)}</p>` : ""}${t.decision ? `<p><span class="k">Решение:</span> ${md(t.decision)}</p>` : ""}${t.link ? `<p class="muted">${md(t.link)}</p>` : ""}
 </article>`,
       )
