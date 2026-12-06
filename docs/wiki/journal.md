@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/blog/ src/components/blog/ src/app/api/blog/ src/app/goo-studio/blog/ src/lib/blog-render.ts src/lib/blog-categories.ts src/lib/data/blog.ts supabase/migrations/002_blog.sql supabase/migrations/034_delete_old_blog_posts.sql -->
 # Журнал (статьи)
-Сверено с кодом: 2026-12-06, коммит 22d3ed5
+Сверено с кодом: 2026-12-06, коммит 333a21d
 
 ## Как работает
 - Журнал — раздел статей по адресу `/blog`. Статья — `/blog/<slug>`.

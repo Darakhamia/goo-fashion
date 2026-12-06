@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-06, коммит 22d3ed5
+Сверено с кодом: 2026-12-06, коммит 333a21d
 
 Страница описывает, что Google видит у товара и у каталога. Остальное про SEO пока в `README.md`.
 
@@ -43,6 +43,7 @@
 ## Где лежит
 
 - `src/lib/seo.ts`: все помощники для заголовков, описаний и разметки.
+- `src/lib/server/fx.ts`: `cheapestOffer` — самая дешёвая цена среди магазинов. Цены магазинов в разных валютах сравниваются в долларах.
 - `src/app/product/[id]/page.tsx`: метаданные товара.
 - `src/app/browse/page.tsx`: правила индексации каталога.
 - `src/app/robots.ts`: что роботу нельзя даже открывать.
