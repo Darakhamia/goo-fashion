@@ -9,6 +9,8 @@ import { coercePlan, STYLIST_DAILY_LIMITS } from "@/lib/plans";
 import { STYLE_KEYWORD_LIST, normalizeStyleKeywords } from "@/lib/style-keywords";
 import { readStylistIntent, type StylistIntent } from "@/lib/server/stylist/intent";
 import { augmentQuery, candidateParams, requestText, wantsFullLook } from "@/lib/server/stylist/request";
+import { STYLIST_SURFACES, appendTurn, trustedHistory, type StylistSurface } from "@/lib/stylist-history";
+import { loadSavedChats } from "@/lib/server/stylist/saved-chats";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -1003,9 +1005,58 @@ export async function POST(req: Request) {
   }
 
   // ── Sanitize client-supplied context ──────────────────────────────────────
-  const conversationHistory = sanitizeHistory(rawBody.conversationHistory ?? []);
   const currentOutfit = sanitizeOutfit(rawBody.currentOutfit);
   const focusProduct  = sanitizeOutfitPiece(rawBody.focusProduct);
+
+  // ── Saved chat: the stylist's past replies come from the database ─────────
+  // The same row the drawer saves (surface + the product it was opened on).
+  // A stylist turn in the request is kept only if the user's saved chats hold
+  // that reply (this row or a recent one the drawer reopened from history);
+  // without a row (anonymous visitor, no database) only the shopper's own
+  // turns are kept. Each new reply is written here before it is returned, so
+  // the drawer's save (POST /history) can only send back real replies (G2-62).
+  const chatSurface: StylistSurface | null = (STYLIST_SURFACES as readonly string[]).includes(
+    rawBody.surface as string
+  )
+    ? (rawBody.surface as StylistSurface)
+    : null;
+  const chatContextId = focusProduct?.productId ?? "";
+  const canSave = Boolean(userId && chatSurface && isSupabaseConfigured && supabase);
+  let savedChat: unknown = null;
+  let savedMessages: unknown[] = [];
+  let savedLoaded = false;
+  if (canSave) {
+    try {
+      const saved = await loadSavedChats(userId!, chatSurface!, chatContextId);
+      savedChat = saved.current;
+      savedMessages = saved.all;
+      savedLoaded = true;
+    } catch {
+      /* database unreachable: only the shopper's turns are used, and the row
+         is left alone rather than overwritten with this one exchange */
+    }
+  }
+  const conversationHistory = trustedHistory(
+    sanitizeHistory(rawBody.conversationHistory ?? []),
+    savedMessages
+  );
+  const saveReply = async (reply: string, productIds: string[]) => {
+    if (!savedLoaded) return;
+    try {
+      await supabase!.from("stylist_chats").upsert(
+        {
+          user_id: userId!,
+          surface: chatSurface!,
+          context_id: chatContextId,
+          messages: appendTurn(savedChat, userMessage, reply, productIds),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,surface,context_id" }
+      );
+    } catch {
+      /* not saved: the drawer's save of this reply will be refused */
+    }
+  };
   const browseContext = rawBody.browseContext
     ? sanitizeBrowseContext(rawBody.browseContext)
     : undefined;
@@ -1075,6 +1126,7 @@ export async function POST(req: Request) {
         : "How can I help with your style? Tell me what you're looking for.";
 
     if (!raw) {
+      await saveReply(fallbackReply, []);
       return NextResponse.json<StylistChatResponse>({
         reply: fallbackReply,
         suggestedProductIds: [],
@@ -1140,8 +1192,11 @@ export async function POST(req: Request) {
       : anonRemaining;
     const limit = userId ? dailyLimit : anonLimit;
 
+    const finalReply = reply.trim() || fallbackReply;
+    await saveReply(finalReply, suggestedProductIds);
+
     return NextResponse.json<StylistChatResponse & { _debug?: unknown }>({
-      reply: reply.trim() || fallbackReply,
+      reply: finalReply,
       suggestedProductIds,
       suggestedProducts,
       styleKeywords,
