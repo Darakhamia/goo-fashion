@@ -84,4 +84,39 @@ const brands = [...new Set(rows.map((r) => r[0]))]
   .sort((a, b) => a.localeCompare(b))
   .map((name, i) => ({ id: i + 1, name, logo_url: null, logoUrl: null }));
 
-module.exports = { products, brands, IMG, TOTAL_PRODUCTS: 1224 };
+/**
+ * GET /api/admin/products as the server answers it (G2-54), over a fixture
+ * list: a page with the filter's total, the header numbers (`facets=1`), the
+ * ids (`only=ids`) or chosen rows (`ids=`). Search, brand and sort are
+ * applied; the other filters are rare on the stand and pass everything.
+ */
+function adminProductList(list, url) {
+  const q = url.searchParams;
+  if (q.has("ids")) {
+    const ids = q.get("ids").split(",").filter(Boolean);
+    return { rows: ids.map((id) => list.find((p) => p.id === id)).filter(Boolean) };
+  }
+  if (q.get("facets") === "1") {
+    const since = Date.now() - 30 * 864e5;
+    return {
+      total: list.length,
+      recent: list.filter((p) => p.createdAt && Date.parse(p.createdAt) >= since).length,
+      brands: [...new Set(list.map((p) => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    };
+  }
+  const phrase = (q.get("q") || "").toLowerCase();
+  let rows = list.filter((p) => [p.name, p.brand, p.category].some((v) => (v || "").toLowerCase().includes(phrase)));
+  if (q.get("brand")) rows = rows.filter((p) => p.brand === q.get("brand"));
+  const cats = q.getAll("category");
+  if (cats.length) rows = rows.filter((p) => cats.includes(p.category));
+  const key = q.get("sort") || "createdAt";
+  const dir = q.get("dir") === "asc" ? 1 : -1;
+  rows = [...rows].sort((a, b) =>
+    (key === "priceMin" ? (a.priceMin ?? 0) - (b.priceMin ?? 0) : String(a[key] ?? "").toLowerCase().localeCompare(String(b[key] ?? "").toLowerCase())) * dir);
+  if (q.get("only") === "ids") return { ids: rows.map((p) => p.id) };
+  const offset = Number(q.get("offset")) || 0;
+  const limit = Number(q.get("limit")) || 50;
+  return { rows: rows.slice(offset, offset + limit), total: rows.length };
+}
+
+module.exports = { products, brands, IMG, TOTAL_PRODUCTS: 1224, adminProductList };

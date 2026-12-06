@@ -5,7 +5,7 @@
 // migrations, 284/1224 embeddings, last blog post published 2026-06-15, ...).
 const fs = require("fs");
 const path = require("path");
-const { products, IMG, TOTAL_PRODUCTS } = require("./catalog");
+const { products, IMG, TOTAL_PRODUCTS, adminProductList } = require("./catalog");
 
 const NOW = Date.parse("2026-10-05T12:00:00Z");
 const DAY = 86400e3;
@@ -382,7 +382,7 @@ const routes = {
 
   "GET /api/blog": () => blogPosts,
 };
-if (!otherFixtureDefines("GET /api/products?raw=true")) routes["GET /api/products?raw=true"] = products;
+if (!otherFixtureDefines("GET /api/admin/products")) routes["GET /api/admin/products"] = ({ url }) => adminProductList(products, url);
 if (!otherFixtureDefines("GET /api/outfits")) routes["GET /api/outfits"] = OUTFITS;
 
 /* The admin shell is h-dvh with <main> scrolling inside it, so Playwright's

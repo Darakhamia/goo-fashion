@@ -40,11 +40,7 @@ alter default privileges in schema public grant all on sequences to service_role
 alter default privileges in schema public grant all on functions to service_role;
 SQL
 cd "$ROOT"
-for f in supabase-schema.sql supabase-migration-subscriptions.sql \
-         supabase-migration-billing-events.sql supabase-migration-user-data.sql \
-         supabase-migration-brand-logos.sql scripts/ci/tables-without-migration.sql; do
-  psql -v ON_ERROR_STOP=1 -q -f "$f" >/dev/null
-done
+# An empty database: 000_baseline.sql and the rest come through migrate.mjs below.
 PGOPTIONS='-c goo.migration_baseline=skip' psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/026_migration_runner.sql >/dev/null
 
 if [ ! -x "$WORK/postgrest" ]; then
