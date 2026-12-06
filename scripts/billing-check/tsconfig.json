@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/lib/supabase": ["./scripts/billing-check/fakes/supabase.ts"],
+      "@/lib/server/billing-alerts": ["./scripts/billing-check/fakes/alerts.ts"],
+      "@/lib/server/health-alerts": ["./scripts/billing-check/fakes/health.ts"],
+      "@clerk/nextjs/server": ["./scripts/billing-check/fakes/clerk.ts"],
+      "@/*": ["./src/*"]
+    },
+    "baseUrl": "../.."
+  }
+}

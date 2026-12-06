@@ -121,6 +121,13 @@ export async function setClerkPlan(userId: string, plan: PlanId): Promise<void> 
   });
 }
 
+/** The plan Clerk shows for this user — what the paywall lets them use. Throws when Clerk does. */
+export async function getClerkPlan(userId: string): Promise<PlanId> {
+  const cc = await clerkClient();
+  const user = await cc.users.getUser(userId);
+  return coercePlan((user.publicMetadata as Record<string, unknown> | undefined)?.plan);
+}
+
 /**
  * Take a paid plan back to free when its billing ends — but only if Clerk
  * still shows the plan that billing paid for. A plan an admin set by hand
@@ -215,6 +222,11 @@ export async function activateSubscription(args: {
   kind?: "initial" | "renewal";
   /** The period the charge paid for, from the invoice reference: '1d' only for the goo-studio test. */
   interval?: BillingInterval;
+  /**
+   * True only for a payment the customer made at checkout: buying a plan
+   * again turns renewal back on. A renewal charge leaves auto_renew alone.
+   */
+  resumeRenewal?: boolean;
 }): Promise<void> {
   const interval = args.interval ?? "1m";
   const existing = await getSubscription(args.userId);
@@ -242,8 +254,10 @@ export async function activateSubscription(args: {
     updated_at: now,
   };
   // Only overwrite the stored token when we actually have a fresh one.
-  // `auto_renew` is deliberately absent: omitted columns keep their existing
-  // value on conflict, so this cannot silently re-enable a cancelled renewal.
+  // `auto_renew` is absent unless the customer just bought the plan at
+  // checkout: omitted columns keep their existing value on conflict, so a
+  // renewal charge cannot silently re-enable a cancelled renewal.
+  if (args.resumeRenewal) row.auto_renew = true;
   if (args.cardToken) row.card_token = args.cardToken;
   if (args.maskedPan) row.masked_pan = args.maskedPan;
 
@@ -324,13 +338,17 @@ async function withoutBankSubscriptions(
   return (retry.data as SubscriptionRow[]) ?? [];
 }
 
-/** Active subscriptions whose paid period has ended — candidates for renewal. */
+/**
+ * Subscriptions whose paid period has ended — candidates for renewal. A
+ * `past_due` row is one whose last charge failed: it is charged again on each
+ * daily run until it succeeds or recordRenewalFailure gives up (G2-49).
+ */
 export async function getDueSubscriptions(now = new Date()): Promise<SubscriptionRow[]> {
   return withoutBankSubscriptions((excludeBank) => {
     const q = db()
       .from("subscriptions")
       .select("*")
-      .eq("status", "active")
+      .in("status", ["active", "past_due"])
       .eq("auto_renew", true)
       .lte("current_period_end", now.toISOString())
       .not("card_token", "is", null);
@@ -445,26 +463,174 @@ const MAX_FAILED_CHARGES = 3;
 /**
  * Record a failed renewal charge. After too many consecutive failures we give
  * up, downgrade the user to free, and stop trying.
+ *
+ * One invoice counts once (G2-49). The cron sees a failed charge in its own
+ * response and monobank then sends the same failure to the webhook; both call
+ * this. The failed invoice is written to `last_invoice_id`, and the update only
+ * goes through while the row is exactly as this call read it, so the second
+ * caller — or one racing the first — reads again, finds the invoice already
+ * there and reports `recorded: false`. A failure with no
+ * invoice (the charge call itself threw) always counts.
+ *
+ * The downgrade only touches Clerk while it still shows the plan billing paid
+ * for: a plan an admin set by hand stays.
  */
-export async function recordRenewalFailure(userId: string): Promise<void> {
-  const sub = await getSubscription(userId);
-  if (!sub) return;
-  const failed = sub.failed_charges + 1;
-  const downgrade = failed >= MAX_FAILED_CHARGES;
+export async function recordRenewalFailure(
+  userId: string,
+  invoiceId?: string | null,
+): Promise<{ recorded: boolean; downgraded: boolean }> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const sub = await getSubscription(userId);
+    // Not running any more (given up, or never paid): nothing left to count.
+    if (!sub || !isLiveSubscription(sub)) return { recorded: false, downgraded: false };
+    // Already counted. An `active` row naming the invoice is a paid charge
+    // that was reversed afterwards — that one does count.
+    if (invoiceId && sub.last_invoice_id === invoiceId && sub.status === "past_due") {
+      return { recorded: false, downgraded: false };
+    }
+    const failed = sub.failed_charges + 1;
+    const giveUp = failed >= MAX_FAILED_CHARGES;
 
-  const { error } = await db()
-    .from("subscriptions")
-    .update({
+    const patch: Record<string, unknown> = {
       failed_charges: failed,
-      status: downgrade ? "canceled" : "past_due",
+      status: giveUp ? "canceled" : "past_due",
       updated_at: new Date().toISOString(),
-    })
-    .eq("user_id", userId);
-  if (error) throw new Error(error.message);
+    };
+    if (invoiceId) patch.last_invoice_id = invoiceId;
+    let q = db()
+      .from("subscriptions")
+      .update(patch)
+      .eq("user_id", userId)
+      .eq("failed_charges", sub.failed_charges)
+      .eq("status", sub.status);
+    q = sub.last_invoice_id === null ? q.is("last_invoice_id", null) : q.eq("last_invoice_id", sub.last_invoice_id);
+    const { data, error } = await q.select("user_id");
+    if (error) throw new Error(error.message);
+    if (!data?.length) continue; // changed under us — read again and decide
 
-  if (downgrade) {
-    await setClerkPlan(userId, DEFAULT_PLAN);
+    const downgraded = giveUp ? await downgradeIfOnPlan(userId, coercePlan(sub.plan)) : false;
+    return { recorded: true, downgraded };
   }
+  throw new Error(`Could not record a failed charge for ${userId}: the row kept changing`);
+}
+
+/**
+ * Stop renewing a plan whose Clerk plan no longer matches what billing pays
+ * for — an admin changed it by hand in Users (G2-49). Charging would bill a
+ * price the customer is not on and then put the old plan back, so the row is
+ * closed instead and Clerk is left as the admin set it.
+ */
+export async function stopRenewalForManualPlan(userId: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("subscriptions")
+    .update({ status: "canceled", auto_renew: false, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .in("status", ["active", "past_due"])
+    .select("user_id");
+  if (error) throw new Error(error.message);
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Plans on the invoice + saved-card road that were cancelled (auto_renew off)
+ * and whose paid period is over: the row becomes `canceled` and Clerk goes back
+ * to free, unless an admin set another plan by hand (G2-49). Bank-side
+ * subscriptions are not touched — mono-subscriptions.ts ends those.
+ */
+export async function expireLapsedInvoicePlans(
+  now = new Date(),
+): Promise<Array<{ userId: string; plan: PlanId; downgraded: boolean }>> {
+  const rows = await withoutBankSubscriptions((excludeBank) => {
+    const q = db()
+      .from("subscriptions")
+      .select("*")
+      .in("status", ["active", "past_due"])
+      .eq("auto_renew", false)
+      .lt("current_period_end", now.toISOString());
+    return excludeBank ? q.is("mono_subscription_id", null) : q;
+  });
+
+  const out: Array<{ userId: string; plan: PlanId; downgraded: boolean }> = [];
+  for (const row of rows) {
+    const { data, error } = await db()
+      .from("subscriptions")
+      .update({ status: "canceled", updated_at: now.toISOString() })
+      .eq("user_id", row.user_id)
+      .in("status", ["active", "past_due"])
+      .eq("auto_renew", false)
+      .lt("current_period_end", now.toISOString())
+      .select("user_id");
+    if (error) throw new Error(error.message);
+    if (!data?.length) continue; // paid again or changed under us
+    const plan = coercePlan(row.plan);
+    let downgraded = false;
+    let detail: string;
+    try {
+      downgraded = await downgradeIfOnPlan(row.user_id, plan);
+      detail = downgraded
+        ? "paid period ended after cancellation; plan set to free"
+        : "paid period ended after cancellation; Clerk plan left as is (set by hand)";
+    } catch (err) {
+      detail = `paid period ended after cancellation; resetting Clerk to free failed: ${
+        err instanceof Error ? err.message : String(err)
+      } — set the plan by hand in goo-studio → Users`;
+    }
+    await logBillingEvent({
+      userId: row.user_id,
+      eventType: "canceled",
+      plan,
+      status: "ended",
+      detail,
+    });
+    out.push({ userId: row.user_id, plan, downgraded });
+  }
+  return out;
+}
+
+/** Whether billing_events already holds this event for this invoice. False when the log cannot be read. */
+export async function hasBillingEvent(eventType: BillingEventType, invoiceId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase
+    .from("billing_events")
+    .select("id")
+    .eq("event_type", eventType)
+    .eq("invoice_id", invoiceId)
+    .limit(1);
+  if (error) {
+    console.error(`[billing] could not read billing_events (${error.message}); treating ${invoiceId} as unseen`);
+    return false;
+  }
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Invoices opened at checkout since a cut-off, with whose they are. A checkout
+ * by someone whose plan is already running does not touch their
+ * subscriptions row (G2-49), so this log is where such an invoice is found.
+ */
+export async function getCheckoutInvoicesSince(since: Date): Promise<Array<{ userId: string; invoiceId: string }>> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("billing_events")
+    .select("user_id, invoice_id")
+    .eq("event_type", "checkout_started")
+    .not("invoice_id", "is", null)
+    .gte("created_at", since.toISOString())
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) {
+    console.error(`[billing] could not read checkouts from billing_events: ${error.message}`);
+    return [];
+  }
+  return ((data ?? []) as Array<{ user_id: string; invoice_id: string }>).map((r) => ({
+    userId: r.user_id,
+    invoiceId: r.invoice_id,
+  }));
+}
+
+/** Whether a plan is running on this row: paid, or paid and its last renewal failed. */
+export function isLiveSubscription(sub: Pick<SubscriptionRow, "status"> | null | undefined): boolean {
+  return sub?.status === "active" || sub?.status === "past_due";
 }
 
 /** Cancel auto-renewal (keeps access until the current period ends). */
