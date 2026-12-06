@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/migration-smoke.sh scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts -->
+<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh -->
 # База, миграции, деплой
 Сверено с кодом: 2026-12-06, G2-52
 
@@ -38,12 +38,12 @@
 
 **Порядок файлов.** Скрипт сортирует имена файлов как текст и берёт все, которых нет в `schema_migrations`.
 
-- Пропуски в номерах не мешают. Сейчас нет 035, 036 и 039: номер занимает PR, который ещё не влит.
+- Пропуски в номерах не мешают. Сейчас нет 035 и 036: номер занимает PR, который ещё не влит.
 - Два файла с одним номером работают (`019_product_price_usd.sql` и `019_product_source_price.sql`), но новых таких не заводим.
 - Файл с меньшим номером, влитый позже большего, всё равно применится на следующем деплое — после уже применённых. Поэтому новая миграция не должна рассчитывать, что файл с меньшим номером из чужого открытого PR уже есть.
 - Режимы: на деплое (`npm run start`) скрипт всегда выходит с кодом 0. `npm run migrate` и CI запускают его с `--strict`: любая проблема — код 1.
 
-**Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около тридцати важных колонок: есть ли они и что ломается без каждой. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
+**Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около сорока важных колонок: есть ли они и что ломается без каждой. Всё это — один запрос: функция `goo_schema_snapshot` (миграция `039`, G2-59) читает колонки из каталога Postgres, список применённых миграций и итог последнего прогона. Пока `039` нет в базе, проверка идёт по-старому: проба на каждую колонку, около сорока запросов. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
 
 Что может показать блок:
 

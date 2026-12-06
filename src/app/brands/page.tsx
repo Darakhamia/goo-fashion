@@ -61,7 +61,7 @@ export default async function BrandsPage() {
                         className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors duration-150 max-md:flex max-md:h-11 max-md:items-center max-md:justify-between max-md:text-base max-md:text-[var(--foreground)]"
                       >
                         {brand.name}
-                        <span className="ml-2 text-[var(--foreground-subtle)]">{brand.products.length}</span>
+                        <span className="ml-2 text-[var(--foreground-subtle)]">{brand.count}</span>
                       </Link>
                     </li>
                   ))}

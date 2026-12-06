@@ -7,9 +7,11 @@
  * either way and the admin panel can say which of the two it is showing, and
  * why.
  */
+import { cache } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup, type CategoryItem } from "@/lib/categories";
 import { isMissingTable } from "@/lib/server/db-errors";
+import { callDbFunction } from "@/lib/server/db-function";
 
 export type TreeSource = "db" | "default";
 
@@ -52,7 +54,40 @@ async function selectSubcategories() {
   return supabase!.from("category_subcategories").select(SUB_COLUMNS_LEGACY).order("sort_order").order("id");
 }
 
-export async function loadCategoryTree(): Promise<CategoryTree> {
+/**
+ * How long one read of the tree serves every caller (G2-57).
+ *
+ * A page build asked for the tree once per component that needed it, and a
+ * page full of links (/brands) was followed by one build per linked page — up
+ * to 22 reads of two small tables for one screen. The tree changes when an
+ * admin edits it, and every edit drops this copy (`invalidateCategoryTree`),
+ * so a minute costs nothing in freshness. A failed read is not kept.
+ */
+const TREE_TTL_MS = 60_000;
+let treeCache: { at: number; read: Promise<CategoryTree> } | null = null;
+
+/** Drops the remembered tree, so the next read sees an edit just saved. */
+export function invalidateCategoryTree(): void {
+  treeCache = null;
+}
+
+/**
+ * The tree, read at most once per page build (React's per-request cache) and
+ * once a minute across requests.
+ */
+export const loadCategoryTree = cache(async (): Promise<CategoryTree> => {
+  const now = Date.now();
+  if (!treeCache || now - treeCache.at > TREE_TTL_MS) {
+    const read = readCategoryTree();
+    treeCache = { at: now, read };
+    void read.then((tree) => {
+      if (tree.reason === "read-failed" && treeCache?.read === read) treeCache = null;
+    });
+  }
+  return treeCache.read;
+});
+
+async function readCategoryTree(): Promise<CategoryTree> {
   if (!isSupabaseConfigured || !supabase) {
     return { groups: DEFAULT_CATEGORY_GROUPS, source: "default", reason: "no-database" };
   }
@@ -115,6 +150,19 @@ export async function loadSubcategoryCounts(): Promise<{
 }> {
   const empty = { byLabel: {}, unassignedByCategory: {} };
   if (!isSupabaseConfigured || !supabase) return empty;
+
+  // One request: the database counts (migration 042, G2-57). The loop below
+  // read the category of every product, 18 requests, for these few numbers.
+  try {
+    const counted = await callDbFunction<{
+      byLabel: Record<string, number>;
+      unassignedByCategory: Record<string, number>;
+    }>("goo_subcategory_counts");
+    if (counted) return counted;
+  } catch {
+    // Counts are decoration here, as below.
+    return empty;
+  }
 
   const byLabel: Record<string, number> = {};
   const unassignedByCategory: Record<string, number> = {};

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getAllProducts, getAllOutfits, getAllBlogPosts } from "@/lib/data/db";
+import { getAllOutfits, getAllBlogPosts } from "@/lib/data/db";
+import { readSitemapProducts } from "@/lib/server/sitemap-products";
 import { withTimeout } from "@/lib/server/with-timeout";
 import { allLandings } from "@/lib/server/landing";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
@@ -17,9 +18,6 @@ const LEGAL_UPDATED: Record<string, string> = {
   "/cookie": "2026-10-14",
   "/refund": "2026-10-14",
 };
-
-/** How many photos of a product the sitemap lists. */
-const IMAGES_PER_PRODUCT = 5;
 
 /** An entity timestamp as a Date for <lastmod>, or undefined when there is none. */
 function toDate(value: string | undefined): Date | undefined {
@@ -55,24 +53,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // database that goes quiet rather than failing would otherwise hang the deploy
   // until the platform's own timeout kills it. See lib/server/with-timeout.
   const [products, outfits, blogPosts, landings] = await Promise.all([
-    withTimeout(getAllProducts(), [], "sitemap products"),
+    withTimeout(readSitemapProducts(), [], "sitemap products"),
     withTimeout(getAllOutfits(), [], "sitemap outfits"),
     withTimeout(getAllBlogPosts({ publishedOnly: true }), [], "sitemap posts"),
     withTimeout(allLandings(), [], "sitemap landing pages"),
   ]);
 
-  const productRoutes: MetadataRoute.Sitemap = products.map((p) => {
-    const photos = (p.images?.length ? p.images : p.imageUrl ? [p.imageUrl] : [])
-      .filter((src) => /^https?:\/\//.test(src))
-      .slice(0, IMAGES_PER_PRODUCT);
-    return {
-      url: `${SITE_URL}/product/${p.id}`,
-      lastModified: toDate(p.updatedAt ?? p.createdAt),
-      changeFrequency: "weekly",
-      priority: 0.8,
-      ...(photos.length ? { images: photos.map(xmlUrl) } : {}),
-    };
-  });
+  const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
+    url: `${SITE_URL}/product/${p.id}`,
+    lastModified: toDate(p.changed),
+    changeFrequency: "weekly",
+    priority: 0.8,
+    ...(p.photos.length ? { images: p.photos.map(xmlUrl) } : {}),
+  }));
 
   const outfitRoutes: MetadataRoute.Sitemap = outfits.map((o) => ({
     url: `${SITE_URL}/outfit/${o.id}`,
@@ -95,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((l) => l.indexable)
     .map((l) => ({
       url: `${SITE_URL}${l.path}`,
-      lastModified: latest(l.products.map((p) => toDate(p.updatedAt ?? p.createdAt))),
+      lastModified: toDate(l.changed),
       changeFrequency: "weekly",
       priority: l.kind === "brand" || l.kind === "category" ? 0.7 : 0.6,
     }));

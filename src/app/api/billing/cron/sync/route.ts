@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isMonobankConfigured } from "@/lib/server/monobank";
 import { syncAllBankSubscriptions } from "@/lib/server/mono-subscriptions";
 import { reconcilePendingInvoices } from "@/lib/server/invoice-payments";
+import { expireLapsedInvoicePlans } from "@/lib/server/subscriptions";
 import { runHealthAlerts } from "@/lib/server/health-alerts";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,8 @@ export const maxDuration = 60;
  * here: unseen charges recorded, cancellations picked up, unpaid payment pages
  * older than two days invalidated, and plans whose cancelled subscription has
  * run out returned to free. Invoices still pending after a lost webhook are
- * checked too. Charges nothing itself, so running it often is safe — unlike
+ * checked too, and cancelled plans on the invoice + saved-card road whose
+ * period is over end the same way (G2-49). Charges nothing itself, so running it often is safe — unlike
  * /api/billing/cron/renew, which charges saved cards and must stay daily.
  *
  * Every call also checks the services and emails the admins about a broken
@@ -37,8 +39,14 @@ export async function GET(req: Request) {
 
   const bank = await syncAllBankSubscriptions();
   const invoices = await reconcilePendingInvoices();
+  let lapsedInvoicePlans: Awaited<ReturnType<typeof expireLapsedInvoicePlans>> | { error: string };
+  try {
+    lapsedInvoicePlans = await expireLapsedInvoicePlans();
+  } catch (err) {
+    lapsedInvoicePlans = { error: err instanceof Error ? err.message : "ending cancelled plans failed" };
+  }
   return NextResponse.json({
-    ok: bank.errors.length === 0,
+    ok: bank.errors.length === 0 && !("error" in lapsedInvoicePlans),
     subscriptions: {
       synced: bank.synced.length,
       granted: bank.synced.reduce((sum, o) => sum + o.granted, 0),
@@ -46,6 +54,7 @@ export async function GET(req: Request) {
       lapsed: bank.lapsed,
     },
     invoices,
+    lapsedInvoicePlans,
     health,
   });
 }

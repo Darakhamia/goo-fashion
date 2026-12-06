@@ -10,8 +10,9 @@ import { cancelAutoRenew, getSubscription, logBillingEvent } from "@/lib/server/
  * A plan on a monobank subscription is cancelled at the bank first — the bank
  * charges it, not us — and only counts as cancelled once the bank agrees. The
  * plan then returns to free when the paid period ends (the hourly sync). On the
- * invoice + saved-card road the cron simply won't charge again because
- * auto_renew is now false.
+ * invoice + saved-card road the cron won't charge again because auto_renew is
+ * now false, and the plan returns to free the same way once the period is over
+ * (expireLapsedInvoicePlans, G2-49).
  */
 export async function POST() {
   const { userId } = await auth();
