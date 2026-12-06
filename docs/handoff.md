@@ -28,9 +28,8 @@
   - G2-49 — `session_01QyA6RtqAkY8ZrvtQmm9it3`: продление по счёту.
   - G2-51 — `session_01QyA6RuzuRYKPfMhXD5pZ3R`: кэш после правок в админке.
   - G2-54 — `session_01QyA6RwX2BRFzMGLUrK1LHs`: Products в админке — страница вместо каталога (миграция `038`).
-  - G2-58 — `session_01QyA6RvHfUowfN9RFfx4fws`: Analytics считает база (миграция `037`).
   - G2-59 — `session_01QyA6RsTSWWHfWnpHaRWvkx`: Clerk и проверка схемы (миграция `039`).
-- G2-52 (#976) и G2-60 (#982) слиты 06.12. G2-60 ждёт: Дамир смотрит «applied 040_billing_rls.sql» в Settings → Database schema.
+- G2-52 (#976), G2-60 (#982), G2-58 (#984) слиты 06.12. G2-60 ждёт: Дамир смотрит «applied 040_billing_rls.sql» в Settings → Database schema.
 - Ждут людей (Дамиру написано 06.12, ответа ещё нет):
   - разослать команде макеты G2-08, G2-11, G2-13 и включить доступ по ссылке;
   - G2-04: запустить в админке Products → «⋯» → Translate to English (до ~$8), потом фильтр Missing → English text должен показать 0;
