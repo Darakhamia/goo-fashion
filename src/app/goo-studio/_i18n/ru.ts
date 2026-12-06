@@ -11,7 +11,6 @@ import { retailersRu } from "./screens/retailers.ru";
 import { categoriesRu } from "./screens/categories.ru";
 import { emailRu } from "./screens/email.ru";
 import { analyticsRu } from "./screens/analytics.ru";
-import { duplicatesRu } from "./screens/duplicates.ru";
 import { parserRu } from "./screens/parser.ru";
 import { waitlistRu } from "./screens/waitlist.ru";
 
@@ -41,7 +40,6 @@ export const ru: Partial<Record<Key, Message>> = {
   // ── Menu ──────────────────────────────────────────────────────────────────
   "nav.group.overview": "Обзор",
   "nav.group.catalog": "Каталог",
-  "nav.group.quality": "Качество",
   "nav.group.imports": "Импорт",
   "nav.group.content": "Контент",
   "nav.group.users": "Пользователи",
@@ -52,7 +50,6 @@ export const ru: Partial<Record<Key, Message>> = {
   "nav.outfits": "Образы",
   "nav.brands": "Бренды",
   "nav.retailers": "Магазины",
-  "nav.duplicates": "Дубли",
   "nav.categories": "Категории",
   "nav.blog": "Блог",
   "nav.analytics": "Аналитика",
@@ -600,7 +597,6 @@ export const ru: Partial<Record<Key, Message>> = {
   ...categoriesRu,
   ...emailRu,
   ...analyticsRu,
-  ...duplicatesRu,
   ...parserRu,
   ...waitlistRu,
 };
