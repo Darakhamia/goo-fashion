@@ -2,14 +2,17 @@ import Link from "next/link";
 import Image from "@/components/ui/Image";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getAllBlogPosts, getBlogPostBySlug, isDeletedBlogSlug } from "@/lib/data/db";
-import { linkCatalogMentions, renderBlogBody } from "@/lib/blog-render";
+import { getAllBlogPosts, getBlogPostBySlug, getProductsByIds, isDeletedBlogSlug } from "@/lib/data/db";
+import { linkCatalogMentions, linkedProductIds, renderBlogBody, splitBlogSections } from "@/lib/blog-render";
+import { isProductAvailable } from "@/lib/availability";
+import type { Product } from "@/lib/types";
 import { allLandings } from "@/lib/server/landing";
 import { withTimeout } from "@/lib/server/with-timeout";
 import JsonLd from "@/components/seo/JsonLd";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import ShareRow from "@/components/blog/ShareRow";
-import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fittedTitle, blogPostingJsonLd, breadcrumbJsonLd } from "@/lib/seo";
+import ShopTheSection, { type SectionProduct } from "@/components/blog/ShopTheSection";
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fittedTitle, blogPostingJsonLd, breadcrumbJsonLd, displayedPriceLabel } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -35,6 +38,58 @@ function formatDate(iso: string) {
   } catch {
     return "";
   }
+}
+
+/**
+ * A linked product as "Shop this section" shows it, or null when it can't be
+ * bought: sold out everywhere, no price, no photo. The price is the cheapest
+ * store that still has it, as the product page prints it.
+ */
+function toSectionProduct(p: Product): SectionProduct | null {
+  if (!isProductAvailable(p)) return null;
+  const imageUrl = p.imageUrl || p.images?.[0] || "";
+  if (!imageUrl) return null;
+  const live = (p.retailers ?? []).filter((r) => r.availability !== "sold out" && Number(r.price) > 0);
+  const best = live.length ? live.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a)) : null;
+  const amount = best ? Number(best.price) : Number(p.priceMin);
+  if (!(amount > 0)) return null;
+  return {
+    id: p.id,
+    brand: p.brand,
+    name: p.name,
+    priceLabel: displayedPriceLabel(amount, best?.currency ?? p.currency),
+    imageUrl,
+    bgColor: p.bgColor,
+  };
+}
+
+/**
+ * The post body cut into sections at its `<h2>` headings, each with the
+ * products it links to (G2-68). A product linked from two sections shows under
+ * the first only. A catalogue that can't be read costs the rails, not the post.
+ */
+async function bodySections(html: string): Promise<{ html: string; products: SectionProduct[] }[]> {
+  const sections = splitBlogSections(html);
+  const seen = new Set<string>();
+  const idsBySection = sections.map((section) =>
+    linkedProductIds(section, SITE_URL).filter((id) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    }),
+  );
+  const products = seen.size
+    ? await withTimeout(getProductsByIds([...seen]), [], "journal section products")
+    : [];
+  const byId = new Map<string, SectionProduct>();
+  for (const p of products) {
+    const shown = toSectionProduct(p);
+    if (shown) byId.set(p.id, shown);
+  }
+  return sections.map((section, i) => ({
+    html: section,
+    products: idsBySection[i].map((id) => byId.get(id)).filter((p): p is SectionProduct => Boolean(p)),
+  }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -89,6 +144,10 @@ export default async function BlogPostPage({ params }: Props) {
   const catalogLinks = (await withTimeout(allLandings(), [], "journal catalogue links"))
     .filter((l) => l.indexable)
     .map((l) => ({ name: l.name, path: l.path }));
+
+  const sections = post.body
+    ? await bodySections(linkCatalogMentions(renderBlogBody(post.body), catalogLinks))
+    : [];
 
   const all = await getAllBlogPosts({ publishedOnly: true });
 
@@ -173,14 +232,16 @@ export default async function BlogPostPage({ params }: Props) {
 
       {/* Cover */}
       {post.coverImageUrl && (
-        <div className="max-w-[1200px] mx-auto px-4 md:px-12 mb-14 max-md:mt-[18px] max-md:mb-0">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-[var(--border)] max-md:rounded-[18px] max-md:border-0">
+        // G2-68: smaller than before — at most 880px wide and 2:1 (about
+        // 440px tall on a laptop, 180px on a phone), David 06.12.
+        <div className="max-w-[976px] mx-auto px-4 md:px-12 mb-14 max-md:mt-[18px] max-md:mb-0">
+          <div className="relative aspect-[2/1] overflow-hidden rounded-2xl border border-[var(--border)] max-md:rounded-[18px] max-md:border-0">
             <Image
               src={post.coverImageUrl}
               alt={post.title}
               fill
               priority
-              sizes="(max-width: 1200px) 100vw, 1200px"
+              sizes="(max-width: 976px) 100vw, 880px"
               className="object-cover"
             />
           </div>
@@ -189,11 +250,19 @@ export default async function BlogPostPage({ params }: Props) {
 
       {/* Body */}
       <div className="max-w-[720px] mx-auto px-4 md:px-12 pb-16 max-md:pt-[22px] max-md:pb-7">
-        {post.body ? (
-          <div
-            className="blog-prose text-[var(--foreground)]"
-            dangerouslySetInnerHTML={{ __html: linkCatalogMentions(renderBlogBody(post.body), catalogLinks) }}
-          />
+        {sections.length ? (
+          // One prose block per section, its products under it (G2-68).
+          <div>
+            {sections.map((section, i) => (
+              <div key={i}>
+                <div
+                  className="blog-prose text-[var(--foreground)]"
+                  dangerouslySetInnerHTML={{ __html: section.html }}
+                />
+                <ShopTheSection products={section.products} />
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="text-sm text-[var(--foreground-muted)] italic max-md:text-[17px] max-md:leading-[1.6]">
             Full article coming soon.

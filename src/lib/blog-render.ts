@@ -152,3 +152,64 @@ export function linkCatalogMentions(html: string, brands: CatalogLink[]): string
     })
     .join("");
 }
+
+/** Elements that never have a closing tag, so they don't open a level. */
+const VOID_TAGS = new Set(["br", "img", "hr", "wbr", "input", "meta", "link", "source", "col", "area", "base", "embed", "track"]);
+
+/**
+ * A rendered post cut into sections, each starting at a top-level `<h2>` (G2-68).
+ * Whatever comes before the first heading is a section too; an empty one is
+ * left out. Only a heading at the top level of the body starts a section — one
+ * inside a `<div>` or `<section>` stays where it is, so a cut never splits an
+ * element. HTML whose tags don't balance comes back as one section.
+ */
+export function splitBlogSections(html: string): string[] {
+  const sections: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const part of html.split(/(<[^>]+>)/)) {
+    if (part.startsWith("<")) {
+      const open = /^<([a-z][a-z0-9]*)\b/i.exec(part);
+      const close = /^<\/([a-z][a-z0-9]*)/i.exec(part);
+      if (open) {
+        const tag = open[1].toLowerCase();
+        if (depth === 0 && tag === "h2" && current.trim()) {
+          sections.push(current);
+          current = "";
+        }
+        if (!VOID_TAGS.has(tag) && !part.endsWith("/>")) depth++;
+      } else if (close) {
+        depth--;
+        if (depth < 0) return html.trim() ? [html] : [];
+      }
+    }
+    current += part;
+  }
+  if (depth !== 0) return html.trim() ? [html] : [];
+  if (current.trim()) sections.push(current);
+  return sections;
+}
+
+/**
+ * Ids of the GOO product pages a piece of rendered HTML links to, in order of
+ * first link, each once (G2-68). A link counts when it is `/product/<id>` on
+ * this site — relative, or absolute to `siteUrl` with or without `www.`.
+ */
+export function linkedProductIds(html: string, siteUrl: string): string[] {
+  const host = siteUrl.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "").toLowerCase();
+  const ids: string[] = [];
+  for (const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)) {
+    const href = m[1].trim().replace(/&amp;/g, "&");
+    const parts = /^(?:https?:\/\/(?:www\.)?([^/?#]+))?\/product\/([^/?#]+)/i.exec(href);
+    if (!parts) continue;
+    if (parts[1] && parts[1].toLowerCase() !== host) continue;
+    let id: string;
+    try {
+      id = decodeURIComponent(parts[2]);
+    } catch {
+      continue;
+    }
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
