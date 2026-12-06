@@ -300,6 +300,8 @@ export interface CrawlItemResult {
   genderNote?: string;
   /** What argued for the style tags written. */
   styleNote?: string;
+  /** Set when the page was not in English: what was translated, or why it was not. */
+  languageNote?: string;
   /** Colour siblings this row was grouped with, if any. */
   variantsLinked?: number;
   /** Set when the page joined an existing product instead of creating one. */

@@ -49,6 +49,7 @@
 | Раздел | Страница | Пока смотреть |
 |---|---|---|
 | Каталог и товары | — | `README.md`, `src/lib/data/db.ts` |
+| Язык товаров: перевод на английский | [product-language.md](product-language.md) | — |
 | Сбор товаров: парсер и расширение | — | `PARSER.md`, `extension/README.md` |
 | Образы и AI | — | `AI_ARCHITECTURE.md` |
 | Подписки и оплата | — | `BILLING.md` |

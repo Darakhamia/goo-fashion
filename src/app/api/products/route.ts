@@ -8,6 +8,7 @@ import type { DbProduct } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
 import { storeBackgroundColor } from "@/lib/server/bg-color";
+import { toEnglish } from "@/lib/server/product-language";
 
 /** Most a single ids= lookup will resolve, so one caller can't ask for the lot. */
 const MAX_IDS = 24;
@@ -73,7 +74,13 @@ export async function POST(req: Request) {
     );
   }
   const body = await req.json();
-  const row = productToDb(body);
+  // The site is English: a name or description typed or pasted in Russian is
+  // translated before it is stored (lib/server/product-language).
+  const english = await toEnglish(
+    { name: body.name, description: body.description, material: body.material, colors: body.colors },
+    body.brand,
+  );
+  const row = productToDb(english.translated.length ? { ...body, ...english.text } : body);
   const { data, error, dropped } = await writeProductRow<DbProduct>(row, (payload) =>
     supabase!.from("products").insert(payload).select().single(),
   );
