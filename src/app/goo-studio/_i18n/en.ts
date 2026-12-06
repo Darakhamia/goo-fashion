@@ -21,7 +21,6 @@ import { retailersEn } from "./screens/retailers.en";
 import { categoriesEn } from "./screens/categories.en";
 import { emailEn } from "./screens/email.en";
 import { analyticsEn } from "./screens/analytics.en";
-import { duplicatesEn } from "./screens/duplicates.en";
 import { parserEn } from "./screens/parser.en";
 import { waitlistEn } from "./screens/waitlist.en";
 
@@ -47,7 +46,6 @@ export const en = {
   // ── Menu ──────────────────────────────────────────────────────────────────
   "nav.group.overview": "Overview",
   "nav.group.catalog": "Catalog",
-  "nav.group.quality": "Quality",
   "nav.group.imports": "Import",
   "nav.group.content": "Content",
   "nav.group.users": "Users",
@@ -58,7 +56,6 @@ export const en = {
   "nav.outfits": "Outfits",
   "nav.brands": "Brands",
   "nav.retailers": "Retailers",
-  "nav.duplicates": "Duplicates",
   "nav.categories": "Categories",
   "nav.blog": "Blog",
   "nav.analytics": "Analytics",
@@ -605,7 +602,6 @@ export const en = {
   ...categoriesEn,
   ...emailEn,
   ...analyticsEn,
-  ...duplicatesEn,
   ...parserEn,
   ...waitlistEn,
 } as const satisfies Record<string, Message>;
