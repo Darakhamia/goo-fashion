@@ -40,7 +40,8 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 .slot{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:zoom-in;border-radius:14px}
 .scaler{position:relative;overflow:hidden;flex:none;border-radius:12px;border:1px solid #C0BEB8;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px rgba(0,0,0,.07);background:#fff}
 .slot .frame{pointer-events:none}
-.zoomhint{font-size:12px;color:#6B6B6B}
+.zoomhint{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #C0BEB8;background:#fff;font-size:12px;font-weight:500;color:#33322f}
+.slot:hover .zoomhint{border-color:#0A0A0A;color:#0A0A0A}
 .lists{display:grid;gap:10px}
 .lst{background:#fff;border:1px solid #E8E6E0;border-radius:12px;padding:12px 14px}
 .lst h3{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
@@ -68,6 +69,8 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 @media (max-width:520px){
   .seg button{padding:0 9px}
   .seg button small{display:none}
+  .ctl{gap:8px 10px}
+  .ctl .ctl-l{display:none}
 }
 
 /* Крупный просмотр */
@@ -290,7 +293,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 .back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--foreground-muted);margin-bottom:10px}
 .prodlay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.flabel-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.flabel-row{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .flabel-row .flabel{margin:0}
 .editlink{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;line-height:18px;color:var(--foreground);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
 .brandfield{display:flex;align-items:center;gap:8px;border-radius:8px;border:1px solid var(--border);padding:5px 12px 5px 6px;font-size:14px;line-height:22px}
@@ -433,7 +436,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
         </div>
         <div class="slot" data-slot="a" role="button" tabindex="0" aria-label="Открыть вариант А крупно">
           <div class="scaler"><div class="frame admin-theme-light" data-frame="a" inert></div></div>
-          <span class="zoomhint">Нажмите, чтобы открыть крупно</span>
+          <span class="zoomhint">⤢ Открыть крупно</span>
         </div>
       </div>
       <div class="lists">
@@ -474,7 +477,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
         </div>
         <div class="slot" data-slot="b" role="button" tabindex="0" aria-label="Открыть вариант Б крупно">
           <div class="scaler"><div class="frame admin-theme-light" data-frame="b" inert></div></div>
-          <span class="zoomhint">Нажмите, чтобы открыть крупно</span>
+          <span class="zoomhint">⤢ Открыть крупно</span>
         </div>
       </div>
       <div class="lists">
@@ -515,7 +518,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
         </div>
         <div class="slot" data-slot="c" role="button" tabindex="0" aria-label="Открыть вариант В крупно">
           <div class="scaler"><div class="frame admin-theme-light" data-frame="c" inert></div></div>
-          <span class="zoomhint">Нажмите, чтобы открыть крупно</span>
+          <span class="zoomhint">⤢ Открыть крупно</span>
         </div>
       </div>
       <div class="lists">
@@ -668,7 +671,15 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
     ["Signature Wool Coat", "Toteme", "Outerwear › Coats", "$890", 1, "Nov 28, 2026", "#D6D0C8", false],
     ["Wool Blend Blazer", "Arket", "Outerwear", "$199", 1, "Nov 27, 2026", "#57504A", false],
     ["Relaxed Linen Shirt", "COS", "Tops › Shirts", "$89.00–$96.12", 2, "Nov 25, 2026", "#EEF0E8", false],
-    ["1996 Relaxed Jeans", "Acne Studios", "Bottoms › Jeans", "$330", 1, "Nov 24, 2026", "#394559", false]
+    ["1996 Relaxed Jeans", "Acne Studios", "Bottoms › Jeans", "$330", 1, "Nov 24, 2026", "#394559", false],
+    ["Essentials Fleece Hoodie", "Fear of God", "Tops › Hoodies", "$100", 1, "Nov 22, 2026", "#A8A29A", false],
+    ["Rockstud Leather Belt", "Valentino Garavani", "Accessories › Belts", "$690", 1, "Nov 21, 2026", "#0A0A0A", false],
+    ["Reedition Vinyl Jacket", "Courrèges", "Outerwear › Jackets", "$890.00–$961.20", 2, "Nov 20, 2026", "#F5F5F3", false],
+    ["Jenna Thong Platform Sandal", "Steve Madden", "Footwear › Sandals", "$89.00–$96.12", 2, "Nov 18, 2026", "#C4480F", false],
+    ["Heart Logo Tee", "Comme des Garçons Play", "Tops › T-Shirts", "$120", 1, "Nov 17, 2026", "#F2F2F2", false],
+    ["P001 Skinny Jeans", "Purple Brand", "Bottoms › Jeans", "$285", 1, "Nov 15, 2026", "#1E2433", false],
+    ["Box Shirt", "Our Legacy", "Tops › Shirts", "$260.00–$280.80", 2, "Nov 14, 2026", "#C9D3E0", false],
+    ["Twisted Shirt", "Lemaire", "Tops › Shirts", "$410", 1, "Nov 12, 2026", "#E4E4E2", false]
   ];
 
   /* ───────── Оболочка ───────── */
@@ -828,10 +839,10 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
       '<div class="countline"><span class="num">1,224 of 1,224</span><span>Sort <b style="font-weight:500;color:var(--foreground)">Newest first</b></span></div>';
   }
   function brandsTable() {
-    var rows = BRANDS.slice(0, 14).map(function (b, i) {
+    var rows = BRANDS.map(function (b, i) {
       return "<tr" + (i === 3 ? ' class="hover"' : "") + '><td class="growc"><div class="cellb">' + logo(b) + '<span class="nm" title="' + esc(b[0]) + '">' + esc(b[0]) + '</span></div></td><td class="r num" style="color:var(--foreground-muted)">' + b[2] + '</td><td class="w1"><span class="rowact"><button type="button" class="ibtn sm" aria-label="Delete brand ' + esc(b[0]) + '">' + I.trash + '</button><button type="button" class="ibtn sm" aria-label="More for ' + esc(b[0]) + '">' + I.dots + "</button></span></td></tr>";
     }).join("");
-    var cards = BRANDS.slice(0, 14).map(function (b) {
+    var cards = BRANDS.map(function (b) {
       return '<li class="card">' + logo(b, "lg") + '<div class="ct"><div class="ctt">' + esc(b[0]) + '</div><div class="ctm">' + (b[1] ? "" : "No logo yet · ") + b[2] + ' products</div></div><span class="ibtn">' + I.dots + "</span></li>";
     }).join("");
     return '<div class="panel tbl"><table aria-label="Brands"><thead><tr><th>Brand</th><th class="r">Products</th><th class="w1"></th></tr></thead><tbody>' + rows + "</tbody></table>" +
@@ -928,6 +939,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
     var s = scaleOf(frame);
     main.scrollTop = 0;
     var nav = $(".secnav", frame), stuck = nav && getComputedStyle(nav).flexDirection === "row" ? nav.offsetHeight : 0;
+    if (nav) { var on = $(".sn.on", nav); nav.scrollLeft = stuck && on ? Math.max(0, on.offsetLeft - nav.offsetLeft - 16) : 0; }
     main.scrollTop = Math.max(0, (target.getBoundingClientRect().top - main.getBoundingClientRect().top) / s - stuck - 8);
   }
   function renderFrame(v) {

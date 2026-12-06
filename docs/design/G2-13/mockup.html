@@ -233,8 +233,11 @@ body {
   .controls { position: static; }
   .seg button { padding: 0 10px; }
   .wide-only { display: none; }
+  .viewer-bar { gap: 8px 10px; }
   .viewer-bar .grow { display: none; }
-  .viewer-bar { justify-content: space-between; }
+  .viewer-bar #viewer-close { order: 1; margin-left: auto; width: 36px; padding: 0; justify-content: center; }
+  .viewer-bar #viewer-close .txt { display: none; }
+  .viewer-bar .seg[data-k="theme"], .viewer-bar .seg[data-k="data"] { order: 2; }
 }
 
 /* ───────────── The admin inside a frame (DESIGN_SYSTEM §9) ─────────────
@@ -268,7 +271,8 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 
 /* shell */
 .shell { display: flex; align-items: stretch; min-height: 800px; }
-.side { flex: none; width: 240px; display: flex; flex-direction: column; border-right: 1px solid var(--border); padding-bottom: 16px; }
+.side { flex: none; width: 240px; border-right: 1px solid var(--border); }
+.side-in { position: sticky; top: 0; padding-bottom: 16px; }
 .logo { height: 56px; flex: none; display: flex; align-items: center; }
 .logo .brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 20px; white-space: nowrap; }
 .logo .brand b { font-size: 20px; line-height: 28px; font-weight: 400; letter-spacing: 0.2em; }
@@ -281,7 +285,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 .nav-item.on { color: var(--foreground); background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
 .nav-item .lock { color: var(--foreground-subtle); }
 .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.bar { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--border); }
+.bar { position: sticky; top: 0; z-index: 6; background: var(--background); height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--border); }
 .bar .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bar .burger { display: none; width: 40px; height: 40px; margin-left: -8px; place-items: center; border-radius: 8px; color: var(--foreground-muted); }
 .bar .crumb { display: none; font-size: 13px; font-weight: 500; }
@@ -294,7 +298,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 .ph h1 { font-size: 24px; line-height: 32px; font-weight: 300; }
 .ph .sub { margin-top: 4px; font-size: 13px; line-height: 20px; color: var(--foreground-muted); }
 .ph .acts { flex: none; display: flex; align-items: center; gap: 8px; }
-.ph .more { display: none; }
+.frame .ph .more { display: none; }
 
 /* buttons (goo-studio/_ui/recipes.ts) */
 .frame .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
@@ -461,7 +465,9 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 .report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .doc { padding: 28px 32px 32px; }
 .doc-title { margin-top: 4px; font-size: 20px; line-height: 28px; font-weight: 300; }
-.doc-sec { break-inside: avoid; padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--border); }
+.doc-cols { margin-top: 22px; }
+.doc-sec { break-inside: avoid; padding: 22px 0; border-top: 1px solid var(--border); }
+.doc-cols > .doc-sec:last-child { padding-bottom: 0; }
 .doc-sec h3 { font-size: 15px; line-height: 22px; font-weight: 500; margin-bottom: 10px; }
 .say { max-width: 76ch; font-size: 15px; line-height: 24px; }
 .say li { position: relative; padding-left: 16px; }
@@ -515,6 +521,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
   .b-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .b-grid > .full { grid-column: 1 / -1; }
   .report { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .filecard { position: sticky; top: 80px; }
 }
 @container frame (min-width: 1600px) {
   .shell { min-height: 1080px; }
@@ -539,7 +546,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
   .ph { align-items: flex-start; }
   .ph h1 { font-size: 22px; line-height: 28px; }
   .ph .acts > :not(.more) { display: none; }
-  .ph .more { display: inline-flex; }
+  .frame .ph .more { display: inline-flex; }
   .frame .btn, .chip { min-height: 40px; }
   .frame .btn-more { width: 40px; height: 40px; }
   .stack { gap: 24px; }
@@ -580,11 +587,11 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
   </header>
 
   <div class="controls" aria-label="Как показывать макеты">
-    <div class="ctl"><span>Ширина экрана</span><span class="seg" role="group"><button type="button" data-set="w:390" aria-pressed="false"><span class="wide-only">Телефон </span>390</button><button type="button" data-set="w:1280" aria-pressed="false"><span class="wide-only">Ноутбук </span>1280</button><button type="button" data-set="w:1920" aria-pressed="false"><span class="wide-only">Широкий </span>1920</button></span></div>
-    <div class="ctl"><span>Тема</span><span class="seg" role="group"><button type="button" data-set="theme:light" aria-pressed="false">Светлая</button><button type="button" data-set="theme:dark" aria-pressed="false">Тёмная</button></span></div>
-    <div class="ctl"><span>Данные</span><span class="seg" role="group"><button type="button" data-set="data:data" aria-pressed="false">Есть</button><button type="button" data-set="data:empty" aria-pressed="false">Пусто</button><button type="button" data-set="data:error" aria-pressed="false">Ошибка</button></span></div>
+    <div class="ctl"><span>Ширина экрана</span><span class="seg" role="group" data-k="w"><button type="button" data-set="w:390" aria-pressed="false"><span class="wide-only">Телефон </span>390</button><button type="button" data-set="w:1280" aria-pressed="false"><span class="wide-only">Ноутбук </span>1280</button><button type="button" data-set="w:1920" aria-pressed="false"><span class="wide-only">Широкий </span>1920</button></span></div>
+    <div class="ctl"><span>Тема</span><span class="seg" role="group" data-k="theme"><button type="button" data-set="theme:light" aria-pressed="false">Светлая</button><button type="button" data-set="theme:dark" aria-pressed="false">Тёмная</button></span></div>
+    <div class="ctl"><span>Данные</span><span class="seg" role="group" data-k="data"><button type="button" data-set="data:data" aria-pressed="false">Есть</button><button type="button" data-set="data:empty" aria-pressed="false">Пусто</button><button type="button" data-set="data:error" aria-pressed="false">Ошибка</button></span></div>
   </div>
-  <p class="legend">Нажмите на экран, чтобы открыть его крупно и пролистать. Переключатели меняют все три варианта сразу. Числа — пример: воронка взята с созвона 5 декабря, остальное подобрано. Кнопки в макете ничего не скачивают — только показывают, что произойдёт. <span class="swatch" aria-hidden="true"></span>Фиолетовый пунктир в варианте А — что меняется; в админке его не будет.</p>
+  <p class="legend">Нажмите на экран, чтобы открыть его крупно и пролистать; там же варианты листаются кнопками А, Б, В. Переключатели меняют все три варианта сразу. Числа — пример: воронка взята с созвона 5 декабря, остальное подобрано. Кнопки в макете ничего не скачивают — только показывают, что произойдёт. <span class="swatch" aria-hidden="true"></span>Фиолетовый пунктир в варианте А — что меняется; в админке его не будет.</p>
 
   <main class="variants">
     <section class="variant" data-key="a" aria-labelledby="t-a">
@@ -597,7 +604,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 <div class="frame has-pin" data-variant="a" inert>
   <div class="screen">
     <div class="shell">
-      <aside class="side">
+      <aside class="side"><div class="side-in">
         <div class="logo">
           <div class="brand"><b>GOO</b><span>Studio</span></div>
           <div class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -618,7 +625,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
         <div class="nav-cap"><span>System</span></div>
         <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4"/></svg><span>Settings</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8H5L6.5 4L9 12L10.5 8H14"/></svg><span>Activity</span><svg class="lock" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg></div></div>
         </nav>
-      </aside>
+      </div></aside>
       <div class="col">
         <div class="bar">
           <div class="left">
@@ -645,7 +652,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
               <button type="button" class="btn secondary">Show last 30 days</button>
             </div>
             <div class="st-error err-row">
-              <div class="banner-err" style="align-self:stretch">Could not load analytics. Nothing was exported. Check the connection and try again.</div>
+              <div class="banner-err" style="align-self:stretch">Could not load analytics. Check the connection and try again.</div>
               <button type="button" class="btn secondary">Try again</button>
             </div>
             <section class="kpi st-data" style="--n:4" aria-label="Key numbers">
@@ -703,11 +710,11 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
               <div><div class="who"><b>Home</b><span>/</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.3 s</span></div></div>
               <div><div class="who"><b>Catalog</b><span>/browse</span></div><div class="val"><span class="badge warn"><i></i>OK</span><span class="secs">2.4 s</span></div></div>
               <div><div class="who"><b>Product pages</b><span>/product/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.7 s</span></div></div>
-              <div><div class="who"><b>Outfit pages</b><span>/outfit/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.9 s</span></div></div>
               <div><div class="who"><b>Outfit builder</b><span>/builder</span></div><div class="val"><span class="badge err"><i></i>Slow</span><span class="secs">4.8 s</span></div></div>
               <div><div class="who"><b>Journal</b><span>/blog</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.2 s</span></div></div>
+              <div><div class="who"><b>Outfit pages</b><span>/outfit/…</span></div><div class="val"><span class="badge">Too few visits</span><span class="secs">—</span></div></div>
               </div>
-              <p class="hint speed-note">Fast: up to 2 s · OK: 2 to 4 s · Slow: over 4 s. The time a page takes to load fully for visitors.</p>
+              <p class="hint speed-note">Fast: up to 2 s · OK: 2 to 4 s · Slow: over 4 s. How long a page takes to load fully when a visit starts on it.</p>
             </section>
 
             <section class="sec st-data">
@@ -759,7 +766,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
   <div class="pin"><button type="button" class="btn primary lg needs-data" data-act="export"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Export</button></div>
   <div class="toasts" aria-live="polite"></div>
 </div>
-          <button type="button" class="cover" data-open="a" aria-label="Открыть вариант А крупно"></button>
+          <button type="button" class="cover" data-open="a" tabindex="-1" aria-label="Открыть вариант А крупно"></button>
         </div></div>
         <div class="v-foot"><button type="button" class="plain-btn" data-open="a">Открыть крупно</button><span class="crop-note" hidden>Показан верх экрана — целиком он длиннее.</span></div>
       </div>
@@ -772,9 +779,9 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
           <li>Блок Core Web Vitals исчезает. Вместо него — строка на каждый тип страницы: <span class="q">«Fast · 1.3 s»</span>, <span class="q">«Slow · 4.8 s»</span>.</li>
           <li>Всё остальное на месте: графики, карта часов, браузеры, события.</li>
           <li>На телефоне кнопка Export закреплена внизу экрана.</li>
-          <li>Ошибка: красная строка и кнопка «Try again». Файл не скачивается.</li>
+          <li>Ошибка загрузки: красная строка и кнопка «Try again». Если не скачался файл — сообщение «Export failed», ничего не сохраняется.</li>
           <li>Пусто: надпись «No visits in this period» и кнопка «Show last 30 days». Export не нажимается.</li>
-          <li>Много данных: в списках первые 10 строк, в файле — первые 50. За 90 дней загрузка идёт до 10 секунд.</li>
+          <li>Много данных: в списках первые 10 строк, в файле — первые 50. За 90 дней файл готовится дольше, на кнопке в это время «Preparing…».</li>
           <li>Не делает: экран проще не становится. Файл в Claude сам не уходит.</li>
         </ol>
         <p class="ru-title">Подписи по-русски</p>
@@ -796,7 +803,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 <div class="frame has-pin" data-variant="b" inert>
   <div class="screen">
     <div class="shell">
-      <aside class="side">
+      <aside class="side"><div class="side-in">
         <div class="logo">
           <div class="brand"><b>GOO</b><span>Studio</span></div>
           <div class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -817,7 +824,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
         <div class="nav-cap"><span>System</span></div>
         <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4"/></svg><span>Settings</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8H5L6.5 4L9 12L10.5 8H14"/></svg><span>Activity</span><svg class="lock" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg></div></div>
         </nav>
-      </aside>
+      </div></aside>
       <div class="col">
         <div class="bar">
           <div class="left">
@@ -848,7 +855,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
               <button type="button" class="btn secondary">Show last 30 days</button>
             </div>
             <div class="st-error err-row">
-              <div class="banner-err" style="align-self:stretch">Could not load analytics. Nothing was exported. Check the connection and try again.</div>
+              <div class="banner-err" style="align-self:stretch">Could not load analytics. Check the connection and try again.</div>
               <button type="button" class="btn secondary">Try again</button>
             </div>
             <div class="b-grid st-data">
@@ -903,11 +910,11 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
               <div><div class="who"><b>Home</b><span>/</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.3 s</span></div></div>
               <div><div class="who"><b>Catalog</b><span>/browse</span></div><div class="val"><span class="badge warn"><i></i>OK</span><span class="secs">2.4 s</span></div></div>
               <div><div class="who"><b>Product pages</b><span>/product/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.7 s</span></div></div>
-              <div><div class="who"><b>Outfit pages</b><span>/outfit/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.9 s</span></div></div>
               <div><div class="who"><b>Outfit builder</b><span>/builder</span></div><div class="val"><span class="badge err"><i></i>Slow</span><span class="secs">4.8 s</span></div></div>
               <div><div class="who"><b>Journal</b><span>/blog</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.2 s</span></div></div>
+              <div><div class="who"><b>Outfit pages</b><span>/outfit/…</span></div><div class="val"><span class="badge">Too few visits</span><span class="secs">—</span></div></div>
                 </div>
-                <p class="hint speed-note">Fast: up to 2 s · OK: 2 to 4 s · Slow: over 4 s. The time a page takes to load fully for visitors.</p>
+                <p class="hint speed-note">Fast: up to 2 s · OK: 2 to 4 s · Slow: over 4 s. How long a page takes to load fully when a visit starts on it.</p>
               </section>
 
               <p class="elsewhere full">Countries, devices, traffic sources, search terms and busy hours are not on this screen. They are in the exported file.</p>
@@ -924,7 +931,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
               </div></div></div>
   <div class="toasts" aria-live="polite"></div>
 </div>
-          <button type="button" class="cover" data-open="b" aria-label="Открыть вариант Б крупно"></button>
+          <button type="button" class="cover" data-open="b" tabindex="-1" aria-label="Открыть вариант Б крупно"></button>
         </div></div>
         <div class="v-foot"><button type="button" class="plain-btn" data-open="b">Открыть крупно</button><span class="crop-note" hidden>Показан верх экрана — целиком он длиннее.</span></div>
       </div>
@@ -934,10 +941,10 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
           <li>Видят все админы, в разделе Analytics.</li>
           <li>Сверху — путь посетителя: зашли, смотрели товары, сохранили образ, сгенерировали. Под ним одна фраза: где теряем людей.</li>
           <li>Ниже — популярные страницы и товары. Все страницы товаров собраны в одну строку, чтобы не повторять соседний список.</li>
-          <li>Скорость — словами, по типам страниц.</li>
+          <li>Скорость — словами, по типам страниц. Если замеров мало, вместо числа стоит «Too few visits».</li>
           <li>Export открывает два действия: «Download file» скачивает файл, «Copy for Claude» копирует тот же текст для чата.</li>
           <li>На телефоне кнопка Export закреплена внизу экрана.</li>
-          <li>Ошибка: красная строка и «Try again». Пусто: «No visits in this period» и «Show last 30 days». Export в обоих случаях не нажимается.</li>
+          <li>Ошибка загрузки: красная строка и «Try again». Пусто: «No visits in this period» и «Show last 30 days». Export в обоих случаях не нажимается.</li>
           <li>Много данных: на экране по 8–9 строк, в файле — по 50.</li>
           <li>Не делает: графиков по дням, стран, устройств и карты часов на экране нет — они только в файле.</li>
         </ol>
@@ -961,7 +968,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
 <div class="frame has-pin" data-variant="c" inert>
   <div class="screen">
     <div class="shell">
-      <aside class="side">
+      <aside class="side"><div class="side-in">
         <div class="logo">
           <div class="brand"><b>GOO</b><span>Studio</span></div>
           <div class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -982,7 +989,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
         <div class="nav-cap"><span>System</span></div>
         <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4"/></svg><span>Settings</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8H5L6.5 4L9 12L10.5 8H14"/></svg><span>Activity</span><svg class="lock" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg></div></div>
         </nav>
-      </aside>
+      </div></aside>
       <div class="col">
         <div class="bar">
           <div class="left">
@@ -995,7 +1002,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
           <header class="ph">
             <div class="tt">
               <h1>Analytics</h1>
-              <p class="sub"><span class="st-data">Report · Nov 29 – Dec 5, 2026</span><span class="st-empty">No visits · last 7 days</span><span class="st-error">No data</span></p>
+              <p class="sub"><span class="st-data">Report for the last 7 days</span><span class="st-empty">No visits · last 7 days</span><span class="st-error">No data</span></p>
             </div>
             <div class="acts"><button type="button" class="btn secondary needs-data" data-act="download"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Download file</button><button type="button" class="btn primary needs-data" data-act="copy"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><path d="M8 4V2.5a1 1 0 0 0-1-1H2.5a1 1 0 0 0-1 1V7a1 1 0 0 0 1 1H4"/></svg>Copy for Claude</button><button type="button" class="btn-more more" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg></button></div>
           </header>
@@ -1009,7 +1016,7 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
               <button type="button" class="btn secondary">Show last 30 days</button>
             </div>
             <div class="st-error err-row">
-              <div class="banner-err" style="align-self:stretch">Could not load analytics. Nothing was exported. Check the connection and try again.</div>
+              <div class="banner-err" style="align-self:stretch">Could not load analytics. Check the connection and try again.</div>
               <button type="button" class="btn secondary">Try again</button>
             </div>
             <div class="report st-data">
@@ -1062,9 +1069,9 @@ html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; 
                       <li style="align-items:center"><span class="t"><b>Home</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.3 s</span></span></li>
                       <li style="align-items:center"><span class="t"><b>Catalog</b></span><span class="sp"><span class="badge warn"><i></i>OK</span><span class="c" style="min-width:36px;text-align:right">2.4 s</span></span></li>
                       <li style="align-items:center"><span class="t"><b>Product pages</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.7 s</span></span></li>
-                      <li style="align-items:center"><span class="t"><b>Outfit pages</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.9 s</span></span></li>
                       <li style="align-items:center"><span class="t"><b>Outfit builder</b></span><span class="sp"><span class="badge err"><i></i>Slow</span><span class="c" style="min-width:36px;text-align:right">4.8 s</span></span></li>
                       <li style="align-items:center"><span class="t"><b>Journal</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.2 s</span></span></li>
+                      <li style="align-items:center"><span class="t"><b>Outfit pages</b></span><span class="sp"><span class="badge">Too few visits</span><span class="c" style="min-width:36px;text-align:right">—</span></span></li>
                     </ul>
                   </section>
                 </div>
@@ -1107,9 +1114,9 @@ Numbers are visits, not people. No names, no emails.
 - Home: fast, 1.3 s
 - Catalog: ok, 2.4 s
 - Product pages: fast, 1.7 s
-- Outfit pages: fast, 1.9 s
 - Outfit builder: slow, 4.8 s
 - Journal: fast, 1.2 s
+- Outfit pages: too few visits to measure
 
 ## Where visits come from
 ## Countries and devices
@@ -1125,7 +1132,7 @@ Numbers are visits, not people. No names, no emails.
   <div class="pin"><button type="button" class="btn primary lg needs-data" data-act="copy"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><path d="M8 4V2.5a1 1 0 0 0-1-1H2.5a1 1 0 0 0-1 1V7a1 1 0 0 0 1 1H4"/></svg>Copy for Claude</button></div>
   <div class="toasts" aria-live="polite"></div>
 </div>
-          <button type="button" class="cover" data-open="c" aria-label="Открыть вариант В крупно"></button>
+          <button type="button" class="cover" data-open="c" tabindex="-1" aria-label="Открыть вариант В крупно"></button>
         </div></div>
         <div class="v-foot"><button type="button" class="plain-btn" data-open="c">Открыть крупно</button><span class="crop-note" hidden>Показан верх экрана — целиком он длиннее.</span></div>
       </div>
@@ -1137,7 +1144,7 @@ Numbers are visits, not people. No names, no emails.
           <li>«Copy for Claude» копирует весь отчёт — вставляете его в чат. «Download file» скачивает тот же текст файлом.</li>
           <li>Справа видно, как выглядит файл. В нём ещё страны, устройства, источники и часы.</li>
           <li>На телефоне «Copy for Claude» закреплена внизу, «Download file» лежит под кнопкой «…».</li>
-          <li>Ошибка: красная строка и «Try again». Пусто: «No visits in this period». Кнопки в обоих случаях не нажимаются.</li>
+          <li>Ошибка загрузки: красная строка и «Try again». Пусто: «No visits in this period». Кнопки в обоих случаях не нажимаются.</li>
           <li>Много данных: в отчёте по 6 строк в списке, в файле — по 50.</li>
           <li>Не делает: графиков нет совсем. Фразы собираются из цифр по шаблону, выводы и советы не пишутся — это работа Claude.</li>
         </ol>
@@ -1159,7 +1166,7 @@ Numbers are visits, not people. No names, no emails.
         <li>Файл один, текстовый (Markdown, .md). Его одинаково читают Claude и человек.</li>
         <li>В файле только числа. Имён и почты посетителей в нём нет.</li>
         <li>Числа — это визиты, а не люди. Кто вернулся через час, посчитан дважды.</li>
-        <li>Скорость: до 2 секунд — Fast, от 2 до 4 — OK, дольше 4 — Slow. Это время полной загрузки страницы у посетителей.</li>
+        <li>Скорость: до 2 секунд — Fast, от 2 до 4 — OK, дольше 4 — Slow. Это время полной загрузки страницы, с которой начался визит. Если таких визитов мало, вместо числа — «Too few visits».</li>
         <li>Сегодня сайт не считает шаги «сохранили образ» и «сгенерировали». Их счёт включается в этой же задаче. Пока он не включён, там будет «not counted yet», а не ноль.</li>
         <li>Данных Google (Search Console) и денег в выгрузке нет: первое живёт в Google, второе — в разделе Subscriptions.</li>
       </ul>
@@ -1199,9 +1206,9 @@ Numbers are visits, not people. No names, no emails.
 - Home: fast, 1.3 s
 - Catalog: ok, 2.4 s
 - Product pages: fast, 1.7 s
-- Outfit pages: fast, 1.9 s
 - Outfit builder: slow, 4.8 s
 - Journal: fast, 1.2 s
+- Outfit pages: too few visits to measure
 
 ## Where visits come from
 ## Countries and devices
@@ -1215,10 +1222,10 @@ Numbers are visits, not people. No names, no emails.
   <div class="viewer-bar">
     <span class="seg" role="group" aria-label="Вариант"><button type="button" data-open="a" aria-pressed="false">А</button><button type="button" data-open="b" aria-pressed="false">Б</button><button type="button" data-open="c" aria-pressed="false">В</button></span>
     <span class="grow" id="viewer-name"></span>
-    <span class="seg" role="group"><button type="button" data-set="w:390" aria-pressed="false">390</button><button type="button" data-set="w:1280" aria-pressed="false">1280</button><button type="button" data-set="w:1920" aria-pressed="false">1920</button></span>
-    <span class="seg" role="group"><button type="button" data-set="theme:light" aria-pressed="false">Светлая</button><button type="button" data-set="theme:dark" aria-pressed="false">Тёмная</button></span>
-    <span class="seg" role="group"><button type="button" data-set="data:data" aria-pressed="false">Есть</button><button type="button" data-set="data:empty" aria-pressed="false">Пусто</button><button type="button" data-set="data:error" aria-pressed="false">Ошибка</button></span>
-    <button type="button" class="plain-btn" id="viewer-close">Закрыть <span aria-hidden="true">✕</span></button>
+    <span class="seg" role="group" data-k="w"><button type="button" data-set="w:390" aria-pressed="false">390</button><button type="button" data-set="w:1280" aria-pressed="false">1280</button><button type="button" data-set="w:1920" aria-pressed="false">1920</button></span>
+    <span class="seg" role="group" data-k="theme"><button type="button" data-set="theme:light" aria-pressed="false">Светлая</button><button type="button" data-set="theme:dark" aria-pressed="false">Тёмная</button></span>
+    <span class="seg" role="group" data-k="data"><button type="button" data-set="data:data" aria-pressed="false">Есть</button><button type="button" data-set="data:empty" aria-pressed="false">Пусто</button><button type="button" data-set="data:error" aria-pressed="false">Ошибка</button></span>
+    <button type="button" class="plain-btn" id="viewer-close" aria-label="Закрыть"><span class="txt">Закрыть</span><span aria-hidden="true">✕</span></button>
   </div>
   <div class="viewer-stage" id="viewer-stage"></div>
 </div>

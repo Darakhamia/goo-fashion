@@ -81,7 +81,7 @@ body{margin:0}
 .how ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}
 .how li::marker{color:var(--pg-muted)}
 .how h4{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--pg-line);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--pg-muted)}
-.how dl{margin:0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 14px;font-size:13.5px;line-height:1.4}
+.how dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 14px;font-size:13.5px;line-height:1.4}
 .how dt{color:var(--pg-muted)}
 .how dd{margin:0}
 .pg-foot{margin:36px 0 0;padding-top:16px;border-top:1px solid var(--pg-line);font-size:13px;color:var(--pg-muted);max-width:90ch}
@@ -89,11 +89,13 @@ body{margin:0}
 /* Крупный просмотр */
 .ov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--pg-bg)}
 .ov[hidden]{display:none}
-.ov-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-bottom:1px solid var(--pg-line)}
+.ov-bar{display:flex;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--pg-line)}
+.ov-row{display:flex;align-items:center;gap:8px 12px}
 .ov-bar .pg-controls{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;border:0;align-items:center}
 .ov-bar .ctl{flex-direction:row;align-items:center;gap:8px}
 .ov-bar .ctl-hint{display:none}
-.ov-name{font-size:14px;font-weight:500;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-name{flex:1;min-width:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ov-close{display:inline-flex;align-items:center;gap:6px;border-color:var(--pg-ink)}
 .ov-stage{flex:1;min-height:0;overflow:auto;display:flex;padding:20px;overscroll-behavior:contain}
 .ov-stage .fit{margin:auto;aspect-ratio:auto}
 .ov-stage .scaler{pointer-events:auto}
@@ -110,7 +112,12 @@ body{margin:0}
   .seg[data-ctl="w"] small{display:none}
   .seg[data-ctl="step"] button:not([aria-pressed="true"]) span{display:none}
   .pg-grid{margin-top:20px}
-  .ov-bar{padding:8px 12px;gap:8px 10px}
+  .how dl{grid-template-columns:minmax(0,1fr);gap:0}
+  .how dd{margin-bottom:8px}
+  .ov-bar{padding:8px 12px}
+  .ov-row{gap:8px}
+  .ov-name{visibility:hidden;font-size:0}
+  .ov-row .seg button{padding:0 10px}
   .ov-bar .ctl-l{display:none}
   .ov-bar .ctl-row{margin-top:0}
   .ov-bar .ctl-step{position:static;margin:0;padding:0;border:0}
@@ -170,7 +177,8 @@ body{margin:0}
 .g-burger{width:40px;height:40px;margin-left:-8px;display:flex;align-items:center;justify-content:center;color:var(--foreground-muted)}
 .g-sect{font-size:13px;font-weight:500}
 .g-ava{width:40px;height:40px;flex:none;border-radius:999px;background:var(--foreground);color:var(--background);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
-.g-main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:16px;scrollbar-width:none}
+.g-main{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:16px;scrollbar-width:none}
+.g-main>*{flex:none}
 .g-main::-webkit-scrollbar{display:none}
 
 /* Шапка страницы */
@@ -271,6 +279,7 @@ body{margin:0}
 .g-ub{background:var(--fg-overlay-05);border-bottom:1px solid var(--border)}
 .g-ubar{display:flex;align-items:center;gap:12px;padding:6px 20px;min-height:44px;border-bottom:1px solid var(--border);font-size:12px;color:var(--foreground-muted)}
 .g-ubar .sp{flex:1}
+.g-ubar .hint{text-align:right}
 .g-pr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 20px;min-height:52px;border-bottom:1px solid var(--border)}
 .g-pr .tx{flex:1;min-width:0}
 .g-ufoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 20px;min-height:44px;font-size:12px;color:var(--foreground-muted)}
@@ -333,15 +342,15 @@ body{margin:0}
 /* Меню-поповер (десктоп) и нижний лист (телефон) */
 .g-pop{display:none;position:absolute;z-index:95;top:calc(100% + 6px);right:0;min-width:200px;max-width:360px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--foreground);padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,.12);flex-direction:column;overflow:hidden}
 .g-pop.up{top:auto;bottom:calc(100% + 8px);right:auto;left:0}
-.g-pop.cut{max-height:372px}
+.g-pop.cut{max-height:426px}
 .g-pop .ps{padding:4px 8px 6px;border-bottom:1px solid var(--border)}
-.g-pop .ps span{display:flex;align-items:center;height:32px;padding:0 8px;border-radius:6px;background:var(--fg-overlay-05);font-size:13px;color:var(--foreground-subtle)}
+.g-pop .ps span{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;font-size:13px;color:var(--foreground-subtle)}
 .g-pl{padding:8px 12px 4px;font-size:11px;line-height:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--foreground-muted)}
 .g-pi{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;line-height:20px;white-space:nowrap}
 .g-pi.hi{background:var(--fg-overlay-05)}
 .g-pi .k{margin-left:auto;padding-left:16px;font-size:12px;color:var(--foreground-muted);font-variant-numeric:tabular-nums}
 .g-scrim{display:block;position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.6)}
-.g-sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:91;max-height:85%;overflow:hidden;border-radius:16px 16px 0 0;border:1px solid var(--border);border-bottom:0;background:var(--surface);color:var(--foreground)}
+.g-sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:91;max-height:74%;overflow:hidden;border-radius:16px 16px 0 0;border:1px solid var(--border);border-bottom:0;background:var(--surface);color:var(--foreground)}
 .g-sheet .sh{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--border)}
 .g-sheet .sh div{flex:1;min-width:0}
 .g-sheet .sh h2{font-size:15px;line-height:22px;font-weight:500}
@@ -353,9 +362,10 @@ body{margin:0}
 
 /* Тост — рецепт Toast */
 .g-toast{position:absolute;z-index:100;left:16px;right:16px;bottom:16px;display:flex;align-items:flex-start;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.g-toast.up{bottom:92px}
 .g-toast .d{width:8px;height:8px;margin-top:13px;border-radius:50%;background:var(--ok);flex:none}
 .g-toast p{flex:1;min-width:0;padding:6px 0;font-size:13px;line-height:20px}
-.g-pin{position:sticky;bottom:0;z-index:20;margin:16px -16px 0;padding:12px 16px 16px;background:linear-gradient(to top,var(--background) 70%,transparent)}
+.g-pin{position:sticky;bottom:0;z-index:20;margin:auto -16px -16px;padding:28px 16px 16px;background:linear-gradient(to top,var(--background) 62%,transparent)}
 .dk{display:none}
 
 /* ── Рамка от 768px: как md в админке ── */
@@ -402,7 +412,7 @@ body{margin:0}
   .g-tf .more{order:0;width:auto;margin:0 8px 0 0}
   .g-pop{display:flex}
   .g-scrim,.g-sheet{display:none}
-  .g-toast{left:auto;right:24px;bottom:24px;width:380px}
+  .g-toast,.g-toast.up{left:auto;right:24px;bottom:24px;width:380px}
 }
 /* ── Рамка от 1280px: группы в две колонки (xl) ── */
 @container frame (min-width:1280px){
@@ -452,7 +462,7 @@ body{margin:0}
           <button type="button" data-v="4"><b>4</b><span>Всё разнесено</span></button>
         </div>
       </div>
-      <p class="ctl-hint">Переключатели меняют все три варианта сразу. Нажмите на экран — он откроется крупно.</p>
+      <p class="ctl-hint">Нажмите на экран — он откроется крупно.</p>
     </div>
   </div>
 
@@ -507,7 +517,7 @@ body{margin:0}
           <li>Видят администраторы, в разделе Categories. Общее число — под заголовком, строка — в каждой группе.</li>
           <li>В группе, где такие товары есть, первой идёт жёлтая строка «No subcategory» с числом.</li>
           <li>Нажали «Assign» — товары раскрываются прямо в группе. Выбор только из подкатегорий этой группы.</li>
-          <li>У товара нажали «Set subcategory», выбрали — товар уходит, число в строке уменьшается.</li>
+          <li>У товара нажали «Set subcategory», выбрали — товар уходит, число в строке уменьшается. Можно отметить несколько галочками и назначить всем сразу.</li>
           <li>Число под заголовком работает как фильтр: оставляет на странице только такие строки.</li>
           <li>Товаров много — показываем первые 6, дальше кнопка «Show 10 more». Большая группа сильно растягивает страницу.</li>
           <li>Ошибка при сохранении — красное сообщение внизу, товар остаётся на месте.</li>
@@ -564,18 +574,20 @@ body{margin:0}
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ov-name" hidden>
   <div class="ov-bar">
-    <div class="seg" data-ctl="ov" role="group" aria-label="Вариант">
-      <button type="button" data-v="a">А</button>
-      <button type="button" data-v="b">Б</button>
-      <button type="button" data-v="c">В</button>
+    <div class="ov-row">
+      <div class="seg" data-ctl="ov" role="group" aria-label="Вариант">
+        <button type="button" data-v="a">А</button>
+        <button type="button" data-v="b">Б</button>
+        <button type="button" data-v="c">В</button>
+      </div>
+      <span class="ov-name" id="ov-name"></span>
+      <div class="seg" data-ctl="zoom" role="group" aria-label="Масштаб">
+        <button type="button" data-v="fit">Вписать</button>
+        <button type="button" data-v="full">100%</button>
+      </div>
+      <button type="button" class="btn-plain" id="ov-close"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Закрыть</button>
     </div>
-    <span class="ov-name" id="ov-name"></span>
     <div id="ov-ctl"></div>
-    <div class="seg" data-ctl="zoom" role="group" aria-label="Масштаб">
-      <button type="button" data-v="fit">Вписать</button>
-      <button type="button" data-v="full">100%</button>
-    </div>
-    <button type="button" class="btn-plain" id="ov-close">Закрыть</button>
   </div>
   <div class="ov-stage" id="ov-stage"><div class="fit"><div class="scaler"><div class="frame" aria-hidden="true"></div></div></div></div>
   <p class="ov-cap" id="ov-cap"></p>
@@ -750,7 +762,7 @@ body{margin:0}
 
   function pop(groups, hi, o) {
     o = o || {};
-    var body = (o.search ? '<div class="ps"><span>' + o.search + '</span></div>' : '') + groups.map(function (g) {
+    var body = (o.search ? '<div class="ps"><span>' + IC.search + o.search + '</span></div>' : '') + groups.map(function (g) {
       return '<div class="g-pl">' + g[0] + '</div>' + g[1].map(function (i) {
         return '<div class="g-pi' + (i[0] === hi ? ' hi' : '') + '">' + i[0] + '<span class="k">' + num(i[1]) + '</span></div>';
       }).join('');
@@ -765,8 +777,8 @@ body{margin:0}
     }).join('');
     return '<div class="g-scrim"></div><div class="g-sheet"><div class="sh"><div><h2>' + title + '</h2><p>' + sub + '</p></div><span class="g-ib">' + IC.x + '</span></div><div class="sb">' + body + '</div></div>';
   }
-  function toast(text) {
-    return '<div class="g-toast"><span class="d"></span><p>' + text + '</p><span class="g-ib">' + IC.x + '</span></div>';
+  function toast(text, up) {
+    return '<div class="g-toast' + (up ? ' up' : '') + '"><span class="d"></span><p>' + text + '</p><span class="g-ib">' + IC.x + '</span></div>';
   }
   function bulk(n, acts) {
     var out = '<span class="n">' + n + ' selected</span>';
@@ -815,7 +827,7 @@ body{margin:0}
         list += '<div class="g-uns"><span class="nm"><i class="dot"></i>No subcategory</span><span class="pc">' + loose + ' pieces</span>' +
           '<span class="ra">' + btn('secondary sm', open ? 'Hide' : 'Assign', open ? IC.chevUp : IC.chev) + '</span></div>';
         if (open) {
-          list += '<div class="g-ub"><div class="g-ubar">' + ck(false) + '<span>Select all ' + loose + '</span><span class="sp"></span>' + btn('secondary sm dis', 'Set for selected', IC.chev) + '</div>' +
+          list += '<div class="g-ub"><div class="g-ubar">' + ck(false) + '<span>Select all ' + loose + '</span><span class="sp"></span><span class="hint">Tick several to set them at once</span></div>' +
             P_OUT.slice(0, 6).map(function (p, i) { return looseRow(p, o.menu && i === 0); }).join('') +
             '<div class="g-ufoot"><span>6 of ' + loose + ' shown</span>' + btn('ghost sm', 'Show 10 more') + '</div></div>';
         }
@@ -838,7 +850,7 @@ body{margin:0}
     if (!on) return '<div class="g-bar">' + chips + '</div>';
     return '<div class="g-bar">' + chips + '<div class="g-fb">' + search('Name or brand') + fm('Group', group || 'All', group ? 'on' : '') +
       '<span class="g-fbtn' + (group ? ' on' : '') + '">' + (group ? 'Filters · 1' : 'Filters') + '</span></div>' +
-      '<span class="g-count dk">' + (group ? '38 of 214 pieces' : '214 pieces') + '</span></div>';
+      '<span class="g-count dk">' + (group ? '38 of 214 pieces' : num(total) + ' pieces') + '</span></div>';
   }
   function rowA(p, sel) {
     return '<div class="g-tr' + (sel ? ' sel' : '') + '"><span class="c-ck">' + ck(sel) + '</span>' +
@@ -875,7 +887,7 @@ body{margin:0}
         sheet('Set subcategory', 'Maya Short Down Jacket · Moncler', [['Outerwear', SUBS_OUT]], 'Puffers'));
     }
     return shell('Categories', catHead('<span class="g-bd ok">' + IC.checkS + 'All sorted</span>') + tree({ mode: 'b', zero: true }) + pin('Add group'),
-      toast('Wool Blend Blazer moved to Blazers.'));
+      toast('Wool Blend Blazer moved to Blazers.', true));
   }
 
   /* ───────── Вариант В ───────── */
@@ -901,7 +913,7 @@ body{margin:0}
     if (step === 4) {
       return shell('Products', head + bar + active +
         '<div class="g-t p"><div class="g-empty"><span class="ic">' + IC.find + '</span><p>No products match these filters.</p>' + btn('secondary', 'Clear filters') + '</div></div>' + pin('Add product'),
-        toast('3 products moved to Puffers.'));
+        toast('3 products moved to Puffers.', true));
     }
     var selN = step === 3 ? 3 : 0;
     var table = '<div class="g-t p">' + th + P_ALL.map(function (p, i) { return rowP(p, i < selN); }).join('') + footer(1, 50, 214, 5) + '</div>';
