@@ -72,7 +72,7 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 - `admin_audit_log` — журнал действий админов: `admin_id`, `admin_email`, `action`, `target_id`, `target_type`, `metadata` (JSON), `created_at`. Создаётся `000_baseline.sql`. Старые записи могут нести действия удалённых разделов (`catalogue_check.*`, `import.csv`) — экран их по-прежнему подписывает.
 - `settings` — пары «ключ → текст» (миграция `024_settings.sql`). Только сервер читает и пишет. Ключи:
   - `openai_api_key` — ключ OpenAI из Settings, если нет `OPENAI_API_KEY`;
-  - `prompt_*` — правки промптов из Prompts: `prompt_blog_system`, `prompt_blog_user`, `prompt_blog_brief`, `prompt_email`, `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon`, `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy`;
+  - `prompt_*` — правки промптов из Prompts: `prompt_blog_system`, `prompt_blog_user`, `prompt_blog_brief`, `prompt_blog_auto`, `prompt_email`, `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon`, `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy`;
   - `homepage_showcase` — выбор для 4 шагов главной;
   - `homepage_stylist` — блок стилиста на главной;
   - `email_templates` — сохранённые шаблоны писем, см. [email.md](email.md);
