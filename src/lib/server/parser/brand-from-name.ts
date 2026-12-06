@@ -117,15 +117,6 @@ export function brandSearchWord(value: string): string {
 }
 
 /**
- * A key under which one maker's cards are compared: its `MAKERS` entry when it
- * has one, so Jordan and Nike meet, and its search word otherwise.
- */
-export function makerKey(value: string): string {
-  const maker = makerOf(brandWords(value));
-  return maker !== undefined ? `maker:${maker}` : brandSearchWord(value);
-}
-
-/**
  * Every name a brand's maker goes by, to take out of a product's name: "Nike"
  * gives Jordan's names too, so "Nike Air Jordan 1" and "Air Jordan 1" leave
  * the same words behind. A brand outside `MAKERS` is only itself.

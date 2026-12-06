@@ -1,6 +1,6 @@
 <!-- wiki:code extension/ src/app/goo-studio/parser/ src/app/api/admin/parser/ src/lib/server/parser/ -->
 # Сбор товаров: расширение и парсер
-Сверено с кодом: 2026-12-06, коммит 333a21d; лимит AI — после G2-48 (master `f7d5431`)
+Сверено с кодом: 2026-12-06, коммит f2e27aa; лимит AI — после G2-48 (master `f7d5431`)
 
 ## Как работает
 
@@ -33,7 +33,7 @@
 | API настроек | `src/app/api/admin/parser/config/route.ts` |
 | Какие адреса открыть | `src/lib/server/parser/plan-collection.ts`, `robots.ts`, `sitemap.ts` |
 | Разбор страницы | `parse-page.ts`, `extract.ts`, `gallery.ts`, `shopify.ts`, `ai-extract.ts`, `normalize.ts` |
-| Запись в каталог, склейка дублей и цветов | `import-product.ts`, `same-item.ts`, `variant-group.ts`, `catalogue-match.ts` |
+| Запись в каталог, склейка дублей и цветов | `import-product.ts`, `same-item.ts`, `variant-group.ts`, `catalogue-match.ts`. Склеивает только импорт: экрана Duplicates для старых дублей больше нет (G2-10) |
 | Выбор по правилу | `pick-categories.ts`, `pick-pieces.ts`, `rule-choice.ts` |
 | Модель, лимит и учёт расходов | `ai-budget.ts` |
 | Настройки парсера | `configs.ts` |
