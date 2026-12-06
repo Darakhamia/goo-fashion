@@ -365,23 +365,41 @@ export async function readAllProducts(
     return error ? { products: [], error } : { products: rows.map(dbToProduct), error: null };
   }
 
+  const { products, error } = await readStorefrontCatalogue();
+  // A copy of the list: callers sort and slice it, and the cached one is shared.
+  return error ? { products: [], error } : { products: [...products], error: null };
+}
+
+/**
+ * The storefront catalogue itself, grouped and shuffled — the cached list, not
+ * a copy, so it must not be changed. The same list comes back until the cache
+ * is dropped or expires, which lets a caller keep what it works out from it
+ * against the list (lib/server/catalogue-page keys its search index so).
+ */
+export async function readStorefrontCatalogue(): Promise<{ products: readonly Product[]; error: string | null }> {
+  if (!isSupabaseConfigured || !supabase) return { products: staticCatalogue(), error: null };
+  const s = store();
   const now = Date.now();
-  if (!catalogue || now - catalogue.at > CATALOGUE_TTL_MS) {
+  if (!s.catalogue || now - s.catalogue.at > CATALOGUE_TTL_MS) {
     // The public catalog stays shuffled for visual variety between visits.
-    const read = readProductRows().then(({ rows, error }) =>
+    const read: CatalogueRead = readProductRows().then(({ rows, error }) =>
       error
         ? { products: [] as Product[], error }
         : { products: shuffleArray(groupVariants(rows.map(dbToProduct))), error: null },
     );
-    catalogue = { at: now, read };
+    s.catalogue = { at: now, read };
     // A failed read is answered to whoever is waiting on it, and not kept.
     void read.then((r) => {
-      if (r.error && catalogue?.read === read) catalogue = null;
+      if (r.error && s.catalogue?.read === read) s.catalogue = null;
     });
   }
-  const { products, error } = await catalogue.read;
-  // A copy of the list: callers sort and slice it, and the cached one is shared.
-  return error ? { products: [], error } : { products: [...products], error: null };
+  return s.catalogue.read;
+}
+
+let groupedStatic: Product[] | null = null;
+/** The demo catalogue, grouped as the database's is, for a run without one. */
+function staticCatalogue(): Product[] {
+  return (groupedStatic ??= groupVariants(staticProducts));
 }
 
 /**
@@ -395,11 +413,28 @@ export async function readAllProducts(
  * server's memory, not Next's data cache, which refuses entries over 2 MB.
  */
 const CATALOGUE_TTL_MS = 60_000;
-let catalogue: { at: number; read: Promise<{ products: Product[]; error: string | null }> } | null = null;
+
+type CatalogueRead = Promise<{ products: Product[]; error: string | null }>;
+
+/**
+ * The one cached catalogue of the server process.
+ *
+ * Kept on `globalThis`, not in a module variable. Next bundles pages and route
+ * handlers separately, and each bundle got its own copy of this module: /browse
+ * and /api/products each read and held the whole catalogue (G2-03 measured two
+ * full reads a minute), and a save in the studio, made through a route
+ * handler, dropped only the route handlers' copy.
+ */
+type CatalogueStore = { catalogue: { at: number; read: CatalogueRead } | null };
+const STORE_KEY = Symbol.for("goo.catalogue");
+function store(): CatalogueStore {
+  const g = globalThis as { [STORE_KEY]?: CatalogueStore };
+  return (g[STORE_KEY] ??= { catalogue: null });
+}
 
 /** Drops the cached storefront catalogue, so the next read sees a product just saved. */
 export function invalidateCatalogue(): void {
-  catalogue = null;
+  store().catalogue = null;
 }
 
 /**

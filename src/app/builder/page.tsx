@@ -25,10 +25,13 @@ import { useBackdropDismiss } from "@/lib/use-backdrop-dismiss";
 import { StylistDrawer } from "@/components/stylist/StylistDrawer";
 import { useStylist } from "@/lib/context/stylist-context";
 import { loadLocalLooks, saveLocalLooks, pushLook, syncLooks, newLookId, type SavedLook } from "@/lib/looks-storage";
-import { subcategoryToValue, resolveSubcategory } from "@/lib/categories";
 import { photoBackdrop } from "@/lib/image";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
-import { STYLE_KEYWORD_LIST, matchesStyles, normalizeStyleKeywords, styleLabel } from "@/lib/style-keywords";
+import { STANDARD_COLORS } from "@/lib/catalogue/standard-colors";
+import type { CatalogueQuery } from "@/lib/catalogue/query";
+import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
+import { cardsByIds } from "@/lib/catalogue/fetch-pieces";
+import { STYLE_KEYWORD_LIST, normalizeStyleKeywords, styleLabel } from "@/lib/style-keywords";
 import ProductImage from "@/components/product/ProductImage";
 import Image from "@/components/ui/Image";
 
@@ -46,23 +49,6 @@ const SLOTS = [
 ];
 
 type CatalogItem = { kind: "product"; key: string; product: Product; forcedVariant?: ProductSwatch | null };
-
-// Standard color groups (same IDs as Browse DEFAULT_COLOR_GROUPS)
-const STANDARD_COLORS: { id: number; name: string; hex: string; matches: string[] }[] = [
-  { id: 1,  name: "White",      hex: "#ffffff",    matches: ["White", "Ivory", "Cream", "Milk", "Ecru"] },
-  { id: 2,  name: "Multicolor", hex: "#multicolor",matches: ["Multicolor"] },
-  { id: 3,  name: "Brown",      hex: "#7a4f35",    matches: ["Brown", "Dark Brown", "Cognac", "Tobacco"] },
-  { id: 4,  name: "Pink",       hex: "#e8698a",    matches: ["Pink", "Pale Pink", "Dusty Rose", "Pale Rose", "Dusty Mauve"] },
-  { id: 5,  name: "Yellow",     hex: "#f5c518",    matches: ["Yellow", "Champagne"] },
-  { id: 6,  name: "Orange",     hex: "#e87722",    matches: ["Orange"] },
-  { id: 7,  name: "Grey",       hex: "#808080",    matches: ["Grey", "Light Grey", "Charcoal", "Anthracite"] },
-  { id: 8,  name: "Black",      hex: "#111111",    matches: ["Black", "Dark Navy"] },
-  { id: 9,  name: "Green",      hex: "#2d6a3f",    matches: ["Green", "Forest Green", "Olive", "Sage"] },
-  { id: 10, name: "Red",        hex: "#c0392b",    matches: ["Red", "Burgundy"] },
-  { id: 11, name: "Violet",     hex: "#7b3fa0",    matches: ["Violet", "Indigo"] },
-  { id: 12, name: "Blue",       hex: "#1a47a0",    matches: ["Blue", "Navy", "Pale Blue", "Sky Blue", "Light Blue", "Medium Blue", "Faded Blue"] },
-  { id: 13, name: "Beige",      hex: "#d4c5a9",    matches: ["Beige", "Sand", "Stone", "Khaki", "Camel"] },
-];
 
 // Simplified category tabs for mobile
 const MOBILE_CHIPS: Array<{ label: string; value: string | null }> = [
@@ -248,7 +234,6 @@ export default function BuilderPage() {
     () => categoryTree.map((g) => ({ ...g, icon: CATEGORY_ICONS[g.id] })),
     [categoryTree],
   );
-  const subcatToValue = useMemo(() => subcategoryToValue(categoryTree), [categoryTree]);
   // ── State ────────────────────────────────────────────────────────────────
   const [selection, setSelection] = useState<Partial<Record<SlotId, Product>>>({});
   const [variantOverrides, setVariantOverrides] = useState<Partial<Record<SlotId, string>>>({});
@@ -256,7 +241,6 @@ export default function BuilderPage() {
   // state inside every card, and it is what starts that card's photo sweep.
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [colorImageOverrides, setColorImageOverrides] = useState<Partial<Record<SlotId, string>>>({});
-  const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [catalogCategory, setCatalogCategory] = useState<string | null>(null);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
@@ -375,32 +359,6 @@ export default function BuilderPage() {
   }, [isLoggedIn]);
 
   // ── Data loading ──────────────────────────────────────────────────────────
-  // The phone row tells the catalogue still loading, and failing to, from an
-  // empty result (DESIGN_SYSTEM.md §12.12): it said "No pieces" for all three,
-  // which on a slow connection read as an empty builder for seconds.
-  //
-  // Not preloaded from the layout on purpose: Safari can download a
-  // <link rel=preload as=fetch> a second time when fetch() asks for it (WebKit
-  // bug 236009), and this is ~2.5 MB on a phone.
-  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "failed">("loading");
-  const fetchCatalog = useCallback(
-    () =>
-      fetch("/api/products")
-        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-        .then(d => {
-          if (!Array.isArray(d)) throw new Error("Not a product list");
-          setProducts(d);
-          setCatalogStatus("ready");
-        })
-        .catch(() => setCatalogStatus("failed")),
-    [],
-  );
-  useEffect(() => { void fetchCatalog(); }, [fetchCatalog]);
-  const retryCatalog = () => {
-    setCatalogStatus("loading");
-    void fetchCatalog();
-  };
-
   // ── Derived values ────────────────────────────────────────────────────────
   const styleKeywords = useMemo<StyleKeyword[]>(() =>
     Array.from(new Set(
@@ -436,22 +394,29 @@ export default function BuilderPage() {
     window.history.replaceState({}, "", url.toString());
   }, []);
 
-  // Restore selection from URL params — runs only ONCE when products first load.
-  // Must not re-run on subsequent product refreshes or it overwrites user edits.
+  // Restore selection from URL params — runs only ONCE, with the cards of the
+  // pieces the link names (fetched by id, not found in a downloaded catalogue).
+  // Must not re-run later or it overwrites user edits.
   useEffect(() => {
-    if (hasRestoredFromURL.current || products.length === 0) return;
-
+    if (hasRestoredFromURL.current) return;
+    hasRestoredFromURL.current = true;
     const params = new URLSearchParams(window.location.search);
+    const pids = SLOTS.map(({ id }) => params.get(id)).filter((pid): pid is string => Boolean(pid));
+    const restore = (cards: Map<string, Product>) => restoreFromURL(params, cards);
+    if (pids.length === 0) restore(new Map());
+    else cardsByIds(pids).then(restore, () => restore(new Map()));
+  }, []);
+
+  function restoreFromURL(params: URLSearchParams, cards: Map<string, Product>) {
     const restored: Partial<Record<SlotId, Product>> = {};
     const restoredVariants: Partial<Record<SlotId, string>> = {};
     let found = false;
     for (const { id } of SLOTS) {
       const pid = params.get(id);
       if (pid) {
-        // Direct match first; fall back to searching variant swatches (handles
+        // The piece's own card first; else the card it is a colour of (handles
         // products that were regrouped after the look was saved).
-        const p = products.find(x => x.id === pid)
-          ?? products.find(x => x.variants?.some(v => v.id === pid));
+        const p = cards.get(pid);
         if (p) {
           restored[id] = p;
           found = true;
@@ -461,7 +426,6 @@ export default function BuilderPage() {
         }
       }
     }
-    hasRestoredFromURL.current = true;
     if (found) {
       setSelection(restored);
       if (Object.keys(restoredVariants).length > 0) setVariantOverrides(restoredVariants);
@@ -482,31 +446,9 @@ export default function BuilderPage() {
         }
       } catch {}
     }
-  }, [products]);
+  }
 
-  // ── Filtered product list for the right-panel catalog ────────────────────
-
-  const filterByCategory = (list: Product[], cat: string | null, subs: string[] = []) => {
-    if (subs.length > 0) {
-      const vals = [...new Set(subs.map(l => subcatToValue[l]).filter(Boolean))];
-      return list.filter(p => {
-        if (!vals.includes(p.category)) return false;
-        // The step this was missing. Matching the category alone means picking
-        // "T-Shirts" shows every top there is — hoodies, sweatshirts, polos —
-        // because they all store `tops`, which reads as the filter doing
-        // nothing at all. A piece that records no subcategory still answers to
-        // its whole category, so nothing disappears while the field is being
-        // filled in. Same rule as the catalog's filters.
-        const sub = resolveSubcategory(p.category, p.subcategory, categoryTree);
-        return !sub || subs.includes(sub);
-      });
-    }
-    if (!cat) return list;
-    const slot = SLOTS.find(s => s.id === cat);
-    if (slot) return list.filter(p => slot.categories.includes(p.category));
-    return list.filter(p => p.category === cat);
-  };
-
+  // ── The right-panel catalog: a query the server answers a chunk at a time ──
   const toggleSection = (key: string) => {
     setCollapsedSections(prev => {
       const next = new Set(prev);
@@ -514,12 +456,6 @@ export default function BuilderPage() {
       return next;
     });
   };
-
-  // Brands available in the current category filter (for the brand multi-select)
-  const availableBrands = useMemo(() =>
-    Array.from(new Set(filterByCategory(products, catalogCategory, selectedSubcategories).map(p => p.brand))).sort() as Brand[],
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [catalogCategory, selectedSubcategories, categoryTree, products]);
 
   // The same colour groups the catalog filters by, from the admin's own list,
   // so a group added there shows up here too. The built-in list is the fallback
@@ -538,113 +474,38 @@ export default function BuilderPage() {
     [colorGroups],
   );
 
+  // "Featured" is a shuffle of its own per visit, worked out by the server
+  // from this number (lib/catalogue/query).
   const [shuffleSeed] = useState(() => Math.random());
 
-  // Each piece's place in the "featured" shuffle, worked out once per catalogue.
-  // The sort used to work it out inside its comparator, for both pieces of every
-  // comparison: some 350,000 times over 12,000 pieces, on every filter tap and
-  // every like — about 100 ms on a laptop, several times that on a phone. The
-  // order is the same as before.
-  const shuffleRank = useMemo(() => {
-    const rank = new Map<string, number>();
-    for (const p of products) {
-      let sum = 0;
-      for (let i = 0; i < p.id.length; i++) sum += p.id.charCodeAt(i);
-      const h = Math.sin(shuffleSeed + sum) * 10000;
-      rank.set(p.id, h - Math.floor(h));
-    }
-    return rank;
-  }, [products, shuffleSeed]);
-
-  const catalogProducts = useMemo(() => {
-    let list = filterByCategory(products, catalogCategory, selectedSubcategories);
-
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q)
-      );
-    }
-
-    if (likedOnly) {
-      list = list.filter(p => likedProducts.includes(p.id));
-    }
-
-    if (maxPrice !== null) {
-      list = list.filter(p => p.priceMin <= maxPrice);
-    }
-
-    if (selectedBrands.length > 0) {
-      list = list.filter(p => selectedBrands.includes(p.brand as Brand));
-    }
-
-    if (selectedColors.length > 0) {
-      const selectedIds = selectedColors.map(n => availableColors.find(c => c.name === n)?.id).filter(Boolean) as number[];
-      list = list.filter(p => {
-        // Prefer colorGroupIds (Supabase products), fall back to colors string array
-        if (p.colorGroupIds?.length) {
-          return p.colorGroupIds.some(id => selectedIds.includes(id));
-        }
-        const productColors = p.colors ?? [];
-        return selectedColors.some(groupName => {
-          const group = STANDARD_COLORS.find(c => c.name === groupName);
-          return group ? productColors.some(pc => group.matches.includes(pc)) : false;
-        });
-      });
-    }
-
-    if (selectedGender) {
-      list = list.filter(p => !p.gender || p.gender === selectedGender || p.gender === "unisex");
-    }
-
-    if (filterStyles.length > 0) {
-      list = list.filter(p => matchesStyles(p.styleKeywords, filterStyles));
-    }
-
-    if (sortBy === "price-asc") {
-      list = [...list].sort((a, b) => a.priceMin - b.priceMin);
-    } else if (sortBy === "price-desc") {
-      list = [...list].sort((a, b) => b.priceMin - a.priceMin);
-    } else if (sortBy === "new-in") {
-      list = [...list].sort((a, b) => b.id.localeCompare(a.id));
-    } else {
-      // "featured" — shuffle deterministically per session so order changes on every page load
-      list = [...list].sort((a, b) => (shuffleRank.get(a.id) ?? 0) - (shuffleRank.get(b.id) ?? 0));
-    }
-
-    return list;
-    // categoryTree and availableColors both arrive from the network after the
-    // first paint, so the list has to recompute when they do.
-  }, [catalogCategory, selectedSubcategories, categoryTree, products, search, likedOnly, likedProducts, maxPrice, selectedBrands, selectedColors, availableColors, selectedGender, filterStyles, sortBy, shuffleRank]);
-
-  const expandedCatalogItems = useMemo((): CatalogItem[] => {
-    if (!selectedColors.length) {
-      return catalogProducts.map(product => ({ kind: "product", key: product.id, product, forcedVariant: null }));
-    }
-    const selectedIds = selectedColors.map(n => availableColors.find(c => c.name === n)?.id).filter(Boolean) as number[];
-    const items: CatalogItem[] = [];
-    const seen = new Set<string>();
-    for (const product of catalogProducts) {
-      const variants = product.variants ?? [];
-      if (!variants.length) {
-        if (!seen.has(product.id)) { seen.add(product.id); items.push({ kind: "product", key: product.id, product, forcedVariant: null }); }
-        continue;
-      }
-      const matching = variants.filter(v => (v.colorGroupIds ?? []).some(id => selectedIds.includes(id)));
-      if (!matching.length) {
-        if (!seen.has(product.id)) { seen.add(product.id); items.push({ kind: "product", key: product.id, product, forcedVariant: null }); }
-        continue;
-      }
-      for (const variant of matching) {
-        if (!seen.has(variant.id)) {
-          seen.add(variant.id);
-          items.push({ kind: "product", key: `${product.id}__${variant.id}`, product, forcedVariant: variant.id === product.id ? null : variant });
-        }
-      }
-    }
-    return items;
-  }, [catalogProducts, selectedColors, availableColors]);
+  // The catalogue the panel shows, filtered, sorted and paged by the server
+  // (G2-56). The builder used to download all of it — 17,000 pieces, 20 MB —
+  // and filter it here.
+  const searchSettled = useSettled(search);
+  const catalogQuery = useMemo((): CatalogueQuery => {
+    const colorIds = selectedColors
+      .map(n => availableColors.find(c => c.name === n)?.id)
+      .filter((id): id is number => id !== undefined);
+    // Subcategories win; else a slot's categories, or the one category named.
+    const slot = catalogCategory ? SLOTS.find(s => s.id === catalogCategory) : undefined;
+    const categories = selectedSubcategories.length > 0 || !catalogCategory
+      ? undefined
+      : slot ? slot.categories : [catalogCategory];
+    return {
+      surface: "builder",
+      search: searchSettled.trim() || undefined,
+      subcategories: selectedSubcategories.length ? selectedSubcategories : undefined,
+      categories,
+      brands: selectedBrands.length ? selectedBrands : undefined,
+      gender: selectedGender,
+      maxPrice,
+      colors: colorIds.length ? colorIds : undefined,
+      colorNames: selectedColors.length ? selectedColors : undefined,
+      styles: filterStyles.length ? filterStyles : undefined,
+      sort: sortBy === "featured" ? undefined : sortBy,
+      seed: sortBy === "featured" ? shuffleSeed : undefined,
+    };
+  }, [searchSettled, selectedSubcategories, catalogCategory, selectedBrands, selectedGender, maxPrice, selectedColors, availableColors, filterStyles, sortBy, shuffleSeed]);
 
   // The batch starts over when the list is a different list — a filter, the
   // sort or the search changed — and not when the same list is recomputed
@@ -660,6 +521,28 @@ export default function BuilderPage() {
     setGridCount(CATALOG_BATCH);
     setRowCount(CATALOG_BATCH);
   }
+  const catalogue = useCataloguePages(catalogQuery, {
+    chunk: CATALOG_BATCH,
+    start: 0,
+    end: Math.max(gridCount, rowCount),
+    facets: true,
+    liked: likedOnly ? likedProducts : null,
+  });
+  const catalogStatus: "loading" | "ready" | "failed" = catalogue.failed ? "failed" : catalogue.loading ? "loading" : "ready";
+  const retryCatalog = catalogue.retry;
+  // Brands of the category on show, for the brand multi-select.
+  const availableBrands = (catalogue.brands ?? []) as Brand[];
+  const catalogTotal = catalogue.total ?? 0;
+  const expandedCatalogItems = useMemo(
+    (): CatalogItem[] =>
+      catalogue.items.map(({ product, variantId }) => ({
+        kind: "product",
+        key: variantId ? `${product.id}__${variantId}` : product.id,
+        product,
+        forcedVariant: variantId ? product.variants?.find(v => v.id === variantId) ?? null : null,
+      })),
+    [catalogue.items],
+  );
   const gridItems = useMemo(() => expandedCatalogItems.slice(0, gridCount), [expandedCatalogItems, gridCount]);
   const rowItems = useMemo(() => expandedCatalogItems.slice(0, rowCount), [expandedCatalogItems, rowCount]);
   const gridEndRef = useRef<HTMLDivElement>(null);
@@ -667,8 +550,12 @@ export default function BuilderPage() {
   const moreInGrid = useCallback(() => setGridCount((n) => n + CATALOG_BATCH), []);
   const moreInRow = useCallback(() => setRowCount((n) => n + CATALOG_BATCH), []);
   // A screen's worth ahead, so the next cards are drawn before they are reached.
-  useRevealMore(catalogScrollRef, gridEndRef, moreInGrid, gridCount, gridCount < expandedCatalogItems.length, "0px 0px 900px 0px");
-  useRevealMore(mobileScrollRef, rowEndRef, moreInRow, rowCount, rowCount < expandedCatalogItems.length, "0px 600px 0px 0px");
+  // Not again until the batch asked for has arrived from the server: the end of
+  // the list stays in view meanwhile, and would keep asking for more.
+  const gridMore = gridCount < catalogTotal && !catalogue.stale && gridItems.length >= gridCount;
+  const rowMore = rowCount < catalogTotal && !catalogue.stale && rowItems.length >= rowCount;
+  useRevealMore(catalogScrollRef, gridEndRef, moreInGrid, gridCount, gridMore, "0px 0px 900px 0px");
+  useRevealMore(mobileScrollRef, rowEndRef, moreInRow, rowCount, rowMore, "0px 600px 0px 0px");
 
   const hasActiveFilters = maxPrice !== null || selectedBrands.length > 0 || selectedColors.length > 0 || selectedGender !== null || filterStyles.length > 0 || sortBy !== "featured" || likedOnly || catalogCategory !== null || selectedSubcategories.length > 0;
   const activeFilterCount = (maxPrice !== null ? 1 : 0) + selectedBrands.length + selectedColors.length + (selectedGender !== null ? 1 : 0) + filterStyles.length + (sortBy !== "featured" ? 1 : 0) + (likedOnly ? 1 : 0);
@@ -1635,7 +1522,7 @@ export default function BuilderPage() {
 
             {/* Product grid — 4 columns */}
             <div ref={catalogScrollRef} className="flex-1 overflow-y-auto p-3">
-              {catalogProducts.length === 0 ? (
+              {expandedCatalogItems.length === 0 ? (
                 <div className="h-full min-h-[320px] flex flex-col items-center justify-center gap-4 px-8 bg-[var(--surface)]">
                   <div className="w-20 h-20 border border-dashed border-[var(--border-strong)] flex items-center justify-center">
                     <svg width="36" height="36" viewBox="0 0 40 40" fill="none" className="text-[var(--foreground-subtle)] opacity-30">
@@ -1896,7 +1783,7 @@ export default function BuilderPage() {
                 </motion.div>
               )}
               {/* The next batch is drawn as this comes within a screen of view. */}
-              {gridCount < expandedCatalogItems.length && <div ref={gridEndRef} aria-hidden="true" className="h-px" />}
+              {gridCount < catalogTotal && <div ref={gridEndRef} aria-hidden="true" className="h-px" />}
             </div>
           </div>
 
@@ -2572,7 +2459,7 @@ export default function BuilderPage() {
                       </div>
                     );
                   })}
-                  {rowCount < expandedCatalogItems.length && <div ref={rowEndRef} aria-hidden="true" className="w-px shrink-0 self-stretch" />}
+                  {rowCount < catalogTotal && <div ref={rowEndRef} aria-hidden="true" className="w-px shrink-0 self-stretch" />}
                 </div>
               )}
             </div>
@@ -3030,7 +2917,7 @@ export default function BuilderPage() {
                   onClick={() => setMobileFiltersOpen(false)}
                   className="flex-1 h-12 px-6 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
                 >
-                  Show {expandedCatalogItems.length} {expandedCatalogItems.length === 1 ? "piece" : "pieces"}
+                  Show {catalogTotal} {catalogTotal === 1 ? "piece" : "pieces"}
                 </button>
               </div>
             </section>
@@ -3173,7 +3060,6 @@ export default function BuilderPage() {
         isOpen={stylistOpen}
         onClose={closeStylist}
         surface="builder"
-        products={products}
         position="fixed"
         selection={selection}
       />

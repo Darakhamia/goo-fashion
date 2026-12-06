@@ -1,0 +1,285 @@
+/**
+ * A page of the storefront catalogue: what /browse, the builder and the stylist
+ * ask the server for (G2-56).
+ *
+ * They used to download the whole catalogue — 17,000 pieces, 20 MB — and
+ * filter, sort and page it in the browser. Now they send the filters and get
+ * back one page and the count. The rules are the ones each page had: Browse
+ * and the builder differ in search, sort and the colour fallback, so a query
+ * names its `surface` and keeps its own.
+ *
+ * This file is shared by the browser (building the request) and the server
+ * (lib/server/catalogue-page, answering it), so it imports nothing server-only.
+ */
+import type { Gender, Product, ProductSwatch } from "@/lib/types";
+import { resolveSubcategory, subcategoryToValue, type CategoryGroup } from "@/lib/categories";
+import { matchesStyles } from "@/lib/style-keywords";
+import type { StyleKeyword } from "@/lib/types";
+import { STANDARD_COLORS } from "./standard-colors";
+
+export type CatalogueSurface = "browse" | "builder";
+
+export type BrowseSort = "featured" | "price-asc" | "price-desc" | "newest";
+export type BuilderSort = "featured" | "price-asc" | "price-desc" | "new-in";
+
+export interface CatalogueQuery {
+  surface: CatalogueSurface;
+  /** Browse: name, brand or category; builder: name or brand. */
+  search?: string;
+  brands?: string[];
+  /** Subcategory labels. A piece with no subcategory answers to its whole category. */
+  subcategories?: string[];
+  /** Category values, used only when no subcategory is picked (a builder slot). */
+  categories?: string[];
+  gender?: Gender | null;
+  maxPrice?: number | null;
+  /** Colour group ids. */
+  colors?: number[];
+  /**
+   * Builder only: the colour names picked, for a piece filed under no colour
+   * group (matched on its own colour names, STANDARD_COLORS).
+   */
+  colorNames?: string[];
+  styles?: string[];
+  /** Only these pieces — the visitor's likes. Matched on the card's own id. */
+  liked?: string[];
+  /** Only the cards holding these pieces, as the card or as one of its colours. */
+  ids?: string[];
+  sort?: string;
+  /** Builder's "featured" order: a random number the page picks once. */
+  seed?: number;
+}
+
+/** A card: the piece, and the colour it opens on when a colour filter picked one. */
+export interface CatalogueItem {
+  product: Product;
+  variantId: string | null;
+}
+
+export interface CataloguePage {
+  /** Cards matching the query, all pages together. */
+  total: number;
+  items: CatalogueItem[];
+  /** Brands to offer in the brand filter, when asked for (`facets`). */
+  brands?: string[];
+}
+
+/** Most cards one request returns. */
+export const MAX_PAGE = 200;
+
+// ── The query as a URL ────────────────────────────────────────────────────────
+
+const LISTS = {
+  brands: "brand",
+  subcategories: "subcat",
+  categories: "cat",
+  colorNames: "colorName",
+  styles: "style",
+  liked: "liked",
+  ids: "id",
+} as const;
+
+/**
+ * The query as URL parameters, in a fixed order, so one query is always one
+ * address — what the CDN and the page cache (lib/catalogue/use-catalogue-pages)
+ * key on.
+ */
+export function queryParams(query: CatalogueQuery): URLSearchParams {
+  const params = new URLSearchParams();
+  params.set("surface", query.surface);
+  const search = query.search?.trim();
+  if (search) params.set("q", search);
+  for (const [field, name] of Object.entries(LISTS) as [keyof typeof LISTS, string][]) {
+    for (const value of query[field] ?? []) params.append(name, value);
+  }
+  for (const id of query.colors ?? []) params.append("color", String(id));
+  if (query.gender) params.set("gender", query.gender);
+  if (query.maxPrice !== null && query.maxPrice !== undefined) params.set("max", String(query.maxPrice));
+  if (query.sort) params.set("sort", query.sort);
+  if (query.seed !== undefined) params.set("seed", String(query.seed));
+  return params;
+}
+
+const GENDERS = new Set(["women", "men", "unisex"]);
+
+/** The query a request carries — the inverse of `queryParams`. */
+export function queryFromParams(params: URLSearchParams): CatalogueQuery {
+  const query: CatalogueQuery = { surface: params.get("surface") === "builder" ? "builder" : "browse" };
+  const search = params.get("q");
+  if (search) query.search = search;
+  for (const [field, name] of Object.entries(LISTS) as [keyof typeof LISTS, string][]) {
+    const values = params.getAll(name).filter(Boolean);
+    if (values.length) query[field] = values;
+  }
+  const colors = params.getAll("color").map(Number).filter(Number.isFinite);
+  if (colors.length) query.colors = colors;
+  const gender = params.get("gender");
+  if (gender && GENDERS.has(gender)) query.gender = gender as Gender;
+  const max = Number(params.get("max"));
+  if (params.has("max") && Number.isFinite(max)) query.maxPrice = max;
+  const sort = params.get("sort");
+  if (sort) query.sort = sort;
+  const seed = Number(params.get("seed"));
+  if (params.has("seed") && Number.isFinite(seed)) query.seed = seed;
+  return query;
+}
+
+// ── Running a query ───────────────────────────────────────────────────────────
+
+/** Lower-cased search fields of a catalogue, worked out once per catalogue read. */
+export interface SearchIndex {
+  name: string[];
+  brand: string[];
+  category: string[];
+}
+
+export function searchIndex(products: readonly Product[]): SearchIndex {
+  return {
+    name: products.map((p) => p.name.toLowerCase()),
+    brand: products.map((p) => p.brand.toLowerCase()),
+    category: products.map((p) => p.category.toLowerCase()),
+  };
+}
+
+/**
+ * The pieces in the query's category: its subcategories, or else its
+ * categories. Positions in `products`, so the search index lines up.
+ */
+function inCategory(products: readonly Product[], query: CatalogueQuery, tree: CategoryGroup[]): number[] {
+  const all = products.map((_, i) => i);
+  const subs = query.subcategories ?? [];
+  if (subs.length) {
+    const toValue = subcategoryToValue(tree);
+    const values = new Set(subs.map((label) => toValue[label]).filter(Boolean));
+    return all.filter((i) => {
+      const p = products[i];
+      if (!values.has(p.category)) return false;
+      // A piece that records no subcategory still answers to its whole
+      // category, so nothing vanishes while the field is being filled in.
+      const sub = resolveSubcategory(p.category, p.subcategory, tree);
+      return !sub || subs.includes(sub);
+    });
+  }
+  const cats = query.categories ?? [];
+  if (cats.length) return all.filter((i) => cats.includes(products[i].category));
+  return all;
+}
+
+function matchesColor(p: Product, query: CatalogueQuery): boolean {
+  const ids = query.colors ?? [];
+  const names = query.colorNames ?? [];
+  if (!ids.length && !names.length) return true;
+  if (query.surface === "builder") {
+    // Prefer colour groups; a piece filed under none is matched on its own
+    // colour names (the builder's rule).
+    if (p.colorGroupIds?.length) return p.colorGroupIds.some((id) => ids.includes(id));
+    const own = p.colors ?? [];
+    return names.some((name) => {
+      const group = STANDARD_COLORS.find((c) => c.name === name);
+      return group ? own.some((c) => group.matches.includes(c)) : false;
+    });
+  }
+  return (p.colorGroupIds ?? []).some((id) => ids.includes(id));
+}
+
+/** The builder's "featured" place of a piece for a seed (the order it always had). */
+function seededRank(id: string, seed: number): number {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  const h = Math.sin(seed + sum) * 10000;
+  return h - Math.floor(h);
+}
+
+function sorted(list: Product[], query: CatalogueQuery): Product[] {
+  const sort = query.sort ?? "featured";
+  if (sort === "price-asc") return [...list].sort((a, b) => a.priceMin - b.priceMin);
+  if (query.surface === "builder") {
+    if (sort === "price-desc") return [...list].sort((a, b) => b.priceMin - a.priceMin);
+    if (sort === "new-in") return [...list].sort((a, b) => b.id.localeCompare(a.id));
+    const seed = query.seed ?? 0;
+    const rank = new Map(list.map((p) => [p.id, seededRank(p.id, seed)]));
+    return [...list].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  }
+  if (sort === "price-desc") return [...list].sort((a, b) => b.priceMax - a.priceMax);
+  if (sort === "newest") return [...list].sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
+  // Featured: the catalogue's own (shuffled) order.
+  return list;
+}
+
+/**
+ * One card per piece; with a colour picked, one card per matching colour of a
+ * piece, opening on that colour — so a jacket in black and in navy shows twice
+ * when both are picked.
+ */
+function cards(list: Product[], colorIds: number[]): CatalogueItem[] {
+  if (!colorIds.length) return list.map((product) => ({ product, variantId: null }));
+  const items: CatalogueItem[] = [];
+  const seen = new Set<string>();
+  for (const product of list) {
+    const variants: ProductSwatch[] = product.variants ?? [];
+    const matching = variants.filter((v) => (v.colorGroupIds ?? []).some((id) => colorIds.includes(id)));
+    if (!matching.length) {
+      // Standalone, or no colour of it tagged: the base card once.
+      if (!seen.has(product.id)) {
+        seen.add(product.id);
+        items.push({ product, variantId: null });
+      }
+      continue;
+    }
+    for (const variant of matching) {
+      if (seen.has(variant.id)) continue;
+      seen.add(variant.id);
+      items.push({ product, variantId: variant.id === product.id ? null : variant.id });
+    }
+  }
+  return items;
+}
+
+/** All the cards a query matches, in order. */
+export function runQuery(
+  products: readonly Product[],
+  index: SearchIndex,
+  query: CatalogueQuery,
+  tree: CategoryGroup[],
+): CatalogueItem[] {
+  const q = query.search?.trim().toLowerCase() ?? "";
+  const brands = query.brands ?? [];
+  const styles = (query.styles ?? []) as StyleKeyword[];
+  const liked = query.liked ? new Set(query.liked) : null;
+  const ids = query.ids ? new Set(query.ids) : null;
+  const max = query.maxPrice ?? null;
+  const gender = query.gender ?? null;
+
+  const picked: Product[] = [];
+  for (const i of inCategory(products, query, tree)) {
+    const p = products[i];
+    if (brands.length && !brands.includes(p.brand)) continue;
+    if (gender && p.gender && p.gender !== gender && p.gender !== "unisex") continue;
+    if (max !== null && !(p.priceMin <= max)) continue;
+    if (!matchesColor(p, query)) continue;
+    if (!matchesStyles(p.styleKeywords, styles)) continue;
+    if (q) {
+      const hit =
+        index.name[i].includes(q) ||
+        index.brand[i].includes(q) ||
+        (query.surface === "browse" && index.category[i].includes(q));
+      if (!hit) continue;
+    }
+    if (liked && !liked.has(p.id)) continue;
+    if (ids && !ids.has(p.id) && !(p.variants ?? []).some((v) => ids.has(v.id))) continue;
+    picked.push(p);
+  }
+
+  // The builder expands colours on the ids its own colour list names; with
+  // none picked by id there is nothing to expand.
+  return cards(sorted(picked, query), query.colors ?? []);
+}
+
+/**
+ * Brands for the brand filter: every brand on Browse; on the builder, the
+ * brands of the category it is showing.
+ */
+export function brandsFor(products: readonly Product[], query: CatalogueQuery, tree: CategoryGroup[]): string[] {
+  const at = query.surface === "builder" ? inCategory(products, query, tree) : products.map((_, i) => i);
+  return [...new Set(at.map((i) => products[i].brand))].sort();
+}
