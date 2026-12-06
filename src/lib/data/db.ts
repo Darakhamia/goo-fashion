@@ -1361,6 +1361,26 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | undefi
   return dbToBlogPost(data as DbBlogPost);
 }
 
+/**
+ * Whether this address belonged to an article removed by migration 034
+ * (G2-12). Such an address leads to the Journal instead of a 404. A failed
+ * read — the table is missing because the migration has not run — is "no":
+ * the page then answers 404 as for any unknown address.
+ */
+export async function isDeletedBlogSlug(slug: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+  const { data, error } = await supabase
+    .from("blog_posts_deleted_2026_12")
+    .select("id")
+    .eq("slug", slug)
+    .limit(1);
+  if (error) {
+    console.error("[db] isDeletedBlogSlug:", error.message);
+    return false;
+  }
+  return (data ?? []).length > 0;
+}
+
 export async function createBlogPost(
   data: ReturnType<typeof blogPostToDb>
 ): Promise<{ post: BlogPost | null; error: string | null }> {
