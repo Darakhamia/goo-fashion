@@ -403,6 +403,39 @@ async function main() {
     res6.lapsedInvoicePlans.heldBack,
   );
 
+  // 6.6 A plan changed in the Clerk dashboard leaves no admin entry: still not charged.
+  reset();
+  givenPlan("u6f", "basic");
+  users.set("u6f", { publicMetadata: { plan: "premium" } }); // Clerk dashboard, no journal entry
+  await runRenew();
+  check("mismatch with no Clerk-write error on record → treated as by hand", bank.charges.length === 0 && clerkPlan("u6f") === "premium", {
+    charges: bank.charges.length,
+    clerk: clerkPlan("u6f"),
+  });
+
+  reset();
+  givenPlan("u6g", "basic");
+  (tables.billing_events as Row[]).push({
+    id: 0,
+    user_id: "u6g",
+    event_type: "ledger_error",
+    invoice_id: "paid-u6g",
+    detail: "paid and recorded, but setting the plan in Clerk failed: timeout",
+    created_at: ago(30 * DAY),
+  });
+  adminSetsPlan("u6g", "free"); // after the failed write, the admin took the plan away
+  await runRenew();
+  check("Clerk-write error, then an admin change → by hand, not charged", bank.charges.length === 0 && clerkPlan("u6g") === "free");
+
+  // 6.7 The threshold is compared as a date, whatever text form the database uses.
+  reset();
+  lapseConfig.autoCloseFrom = "2026-12-05T10:00:00Z";
+  givenPlan("u6h", "pro", { auto_renew: false, current_period_end: "2026-12-05 11:00:00+00" });
+  givenPlan("u6i", "pro", { auto_renew: false, current_period_end: "2026-12-05 09:00:00+00" });
+  await runSync();
+  check("ended an hour after the threshold (\"YYYY-MM-DD HH:MM+00\") → closed", sub("u6h").status === "canceled", sub("u6h").status);
+  check("ended an hour before → held back", sub("u6i").status === "active", sub("u6i").status);
+
   stopBank();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);

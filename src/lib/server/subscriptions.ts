@@ -320,7 +320,7 @@ export async function activateSubscription(args: {
       plan: args.plan,
       invoiceId: args.invoiceId,
       status: "error",
-      detail: `paid and recorded, but setting the plan in Clerk failed: ${err instanceof Error ? err.message : String(err)}`,
+      detail: `${CLERK_WRITE_FAILED}: ${err instanceof Error ? err.message : String(err)}`,
     });
     throw err;
   }
@@ -587,10 +587,14 @@ export async function expireLapsedInvoicePlans(now = new Date()): Promise<{
   });
 
   const cutoff = lapseConfig.autoCloseFrom;
-  const held = rows.filter((r) => (r.current_period_end ?? "") < cutoff).map((r) => r.user_id);
+  // As dates, not text: Postgres writes "+00:00" where the constant has "Z".
+  const cutoffMs = new Date(cutoff).getTime();
+  const endedBeforeCutoff = (r: SubscriptionRow) =>
+    !r.current_period_end || new Date(r.current_period_end).getTime() < cutoffMs;
+  const held = rows.filter(endedBeforeCutoff).map((r) => r.user_id);
   const ended: Array<{ userId: string; plan: PlanId; downgraded: boolean }> = [];
   for (const row of rows) {
-    if ((row.current_period_end ?? "") < cutoff) continue;
+    if (endedBeforeCutoff(row)) continue;
     const { data, error } = await db()
       .from("subscriptions")
       .update({ status: "canceled", updated_at: now.toISOString() })
@@ -635,31 +639,50 @@ export async function expireLapsedInvoicePlans(now = new Date()): Promise<{
   };
 }
 
+/** The start of the `ledger_error` detail activateSubscription writes when Clerk refused the plan. */
+const CLERK_WRITE_FAILED = "paid and recorded, but setting the plan in Clerk failed";
+
 /**
  * The plan in Clerk differs from the row's: did an admin change it by hand, or
- * did writing Clerk fail after a payment (G2-49)? By hand when the admin
- * journal has a plan change for this user after their last payment of the
- * row's plan, or when there is no such payment on record at all. Otherwise the
- * payment went through and only Clerk is behind. Throws when a log cannot be read.
+ * did writing Clerk fail after a payment (G2-49)? By hand unless proven
+ * otherwise — better not to charge than to charge for a plan the customer is
+ * not on. A plan changed in the Clerk dashboard leaves no trace with us, and
+ * the admin journal is written without waiting, so neither can prove a hand
+ * change. Only one thing proves the other case: the last payment of the row's
+ * plan has a `ledger_error` saying the Clerk write failed, and no admin plan
+ * change is recorded after it. Throws when a log cannot be read.
  */
 export async function planChangedByHand(sub: Pick<SubscriptionRow, "user_id" | "plan">): Promise<boolean> {
   const { data: paid, error: paidError } = await db()
     .from("billing_events")
-    .select("created_at")
+    .select("created_at, invoice_id")
     .eq("user_id", sub.user_id)
     .eq("event_type", "payment_success")
     .eq("plan", sub.plan)
     .order("created_at", { ascending: false })
     .limit(1);
   if (paidError) throw new Error(paidError.message);
-  const paidAt = (paid?.[0] as { created_at?: string } | undefined)?.created_at;
-  if (!paidAt) return true;
+  const last = paid?.[0] as { created_at?: string; invoice_id?: string | null } | undefined;
+  if (!last?.created_at || !last.invoice_id) return true;
+
+  const { data: failures, error: failError } = await db()
+    .from("billing_events")
+    .select("detail")
+    .eq("user_id", sub.user_id)
+    .eq("event_type", "ledger_error")
+    .eq("invoice_id", last.invoice_id);
+  if (failError) throw new Error(failError.message);
+  const clerkFailed = ((failures ?? []) as Array<{ detail: string | null }>).some((f) =>
+    (f.detail ?? "").startsWith(CLERK_WRITE_FAILED),
+  );
+  if (!clerkFailed) return true;
+
   const { data: changes, error: auditError } = await db()
     .from("admin_audit_log")
     .select("created_at")
     .eq("action", "user.plan_changed")
     .eq("target_id", sub.user_id)
-    .gte("created_at", paidAt)
+    .gte("created_at", last.created_at)
     .limit(1);
   if (auditError) throw new Error(auditError.message);
   return (changes?.length ?? 0) > 0;
