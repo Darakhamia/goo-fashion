@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/builder/ src/app/look/ src/app/saved/ src/app/api/looks/ src/app/api/user/looks/ src/app/api/user/look-submissions/ src/app/api/outfits/ src/app/api/generate-outfit/ src/app/api/stylist/ src/app/api/admin/ai-outfits/ src/app/api/admin/pending-looks/ src/app/api/admin/prompts/ src/app/api/admin/embeddings/ src/app/api/admin/users/[id]/stylist-usage/ src/app/goo-studio/outfits/ src/app/goo-studio/prompts/ src/lib/server/ai-outfits/ src/lib/server/stylist/ src/lib/server/embeddings.ts src/lib/server/get-openai-key.ts src/lib/server/get-prompt.ts src/lib/server/prompt-defaults.ts src/lib/server/replicate-ai.ts src/lib/server/outfit-image.ts src/lib/server/look-outfit.ts src/lib/looks-storage.ts src/lib/outfit-limits.ts src/lib/outfit-kind.ts src/lib/outfit-gender.ts src/lib/seasons.ts src/lib/look-generation.ts src/lib/look-copy.ts src/lib/suggest-look-copy.ts src/lib/download-look-photo.ts src/components/look/ src/components/stylist/ scripts/ai-outfits-check.ts supabase/migrations/000_baseline.sql supabase/migrations/003_stylist_usage.sql supabase/migrations/007_embeddings_openai_1536.sql supabase/migrations/008_pending_looks_look_id.sql supabase/migrations/009_user_looks_share.sql supabase/migrations/017_pending_look_details.sql supabase/migrations/030_outfit_seasons.sql supabase/migrations/031_ai_outfit_runs.sql supabase/migrations/032_outfit_gender.sql supabase/migrations/033_stylist_candidates.sql -->
 # Образы и AI
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-06, коммит 31ce9b3
 
 ## Как работает
 
@@ -47,6 +47,8 @@
 3. Функция базы `stylist_candidates` (миграция 033) даёт короткий список подходящих товаров. Если её нет — старый поиск `search_products`.
 4. Если включён смысловой поиск, к списку добавляются товары, похожие по смыслу (см. ниже).
 5. Модель `openai/gpt-4.1` через Replicate отвечает и советует товары только из этого списка.
+
+Окно стилиста каталог не скачивает (G2-56): карточки товаров, которые советует ответ, и подсказки из истории чата оно получает по id из `GET /api/products/list` (`src/lib/catalogue/fetch-pieces.ts`). Каталог конструктора приходит с сервера кусками по 48 при прокрутке; образ по ссылке (`/builder?top=…`) восстанавливается по id. Как устроена выдача — [catalog.md](catalog.md).
 
 История чата хранится в `stylist_chats` (`/api/stylist/chat/history`, `/sessions` — до 30 последних), только для вошедших. Остаток сообщений на сегодня отдаёт `GET /api/stylist/usage` и сам ответ чата, окно пишет «N of M left today».
 
