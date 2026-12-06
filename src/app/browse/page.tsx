@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import BrowseClient, { type BrowseInitial } from "./BrowseClient";
 import { getAllColorGroups, readAllOutfits, readAllProducts } from "@/lib/data/db";
 import { toListOutfit, toListProduct } from "@/lib/data/list-product";
 import { withTimeout } from "@/lib/server/with-timeout";
-import { loadCategoryTree } from "@/lib/server/category-tree";
-import { brandPath, brandSubcategoryPath, categoryPath, subcategoryPath } from "@/lib/landing-paths";
 import { pageMetadata } from "@/lib/seo";
-import { allLandings } from "@/lib/server/landing";
-import { allOutfitLandings } from "@/lib/server/outfit-landing";
 import type { ColorGroup, Product } from "@/lib/types";
 
 interface Props {
@@ -25,62 +20,39 @@ function singleValues(query: Record<string, string | string[] | undefined>): Rec
   return params;
 }
 
-// The storefront's catalogue read, in its shuffled "featured" order. Metadata
-// asks the landing pages instead (lib/server/landing), which sort it newest first.
-const readCatalog = cache(() =>
-  withTimeout(readAllProducts(), { products: [], error: "timed out" }, "browse products"),
-);
+// The storefront's catalogue read, in its shuffled "featured" order.
+const readCatalog = () =>
+  withTimeout(readAllProducts(), { products: [], error: "timed out" }, "browse products");
 
 const TITLE = "Browse Clothing, Shoes & Outfits";
 const DESCRIPTION =
   "Clothing, shoes and accessories from leading brands in one catalog, plus ready-made outfits. Compare prices across stores and buy from the original retailer.";
 
 /**
- * Which address stands for a filtered view (docs/SEO_PLAN.md, SEO-18).
+ * Which address stands for a view of the catalogue, and whether it is indexed.
  *
- * - No filter: /browse itself. The outfits tab alone: its own address.
- * - A filter, or a brand with a subcategory, that an indexed landing page
- *   covers: that page, which lists the same products in HTML of its own.
- *   Likewise the outfits tab with one style: that style's outfit ideas.
- * - Anything else (a search, a colour, other combinations): kept out of the
- *   index, its links still followed — a crawler that finds every combination
- *   of filters would otherwise index thousands of near-copies.
+ * - No parameter (or `view=pieces`, the same page): /browse itself.
+ * - The outfits tab alone: its own address, a page of its own.
+ * - Anything else — a filter, a search, a colour, any combination, a tracking
+ *   tag: kept out of the index, its links still followed.
+ *
+ * A filter that an indexed landing page covers (`?subcat=Hoodies` and
+ * /c/tops/hoodies) used to name that page as its canonical instead. A
+ * canonical is a hint, and Google did not take it: the filtered addresses
+ * were indexed as copies of the catalogue and shown in results under the
+ * catalogue's own title (search report of December 2026, G2-47). `noindex` is
+ * a rule. The landing pages are reached through their own links and the sitemap.
  */
-async function canonicalFor(params: Record<string, string>): Promise<{ path: string; noindex?: boolean }> {
+function indexingFor(params: Record<string, string>): { path: string; noindex?: boolean } {
   const facets = Object.keys(params).filter((k) => !(k === "view" && params.view === "pieces"));
   if (facets.length === 0) return { path: "/browse" };
-  if (facets.length === 1 && facets[0] === "view" && params.view === "outfits") {
-    return { path: "/browse?view=outfits" };
-  }
-
-  const only = (...keys: string[]) => facets.length === keys.length && keys.every((k) => facets.includes(k));
-  if (only("view", "style") && params.view === "outfits") {
-    const styles = await withTimeout(allOutfitLandings(), [], "browse canonical");
-    const target = styles.find((l) => l.indexable && l.style === params.style.toLowerCase());
-    if (target) return { path: target.path };
-  }
-  const candidates: string[] = [];
-  if (only("brand")) candidates.push(brandPath(params.brand));
-  if (only("category")) candidates.push(categoryPath(params.category));
-  if (only("brand", "subcat")) candidates.push(brandSubcategoryPath(params.brand, params.subcat));
-  if (only("subcat")) {
-    const tree = await loadCategoryTree();
-    const group = tree.groups.find((g) => g.items.some((i) => i.label === params.subcat));
-    if (group) candidates.push(subcategoryPath(group.id, params.subcat));
-  }
-  if (candidates.length) {
-    // Only a landing page that is itself indexed: pointing at one that isn't
-    // would contradict its own noindex.
-    const landings = await withTimeout(allLandings(), [], "browse canonical");
-    const target = landings.find((l) => l.indexable && candidates.includes(l.path));
-    if (target) return { path: target.path };
-  }
+  if (facets.length === 1 && params.view === "outfits") return { path: "/browse?view=outfits" };
   return { path: params.view === "outfits" ? "/browse?view=outfits" : "/browse", noindex: true };
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const params = singleValues(await searchParams);
-  const { path, noindex } = await canonicalFor(params);
+  const { path, noindex } = indexingFor(params);
   if (params.view === "outfits") {
     return pageMetadata({
       title: "Outfit Ideas",
