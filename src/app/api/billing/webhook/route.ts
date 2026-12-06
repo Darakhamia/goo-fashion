@@ -3,6 +3,8 @@ import { verifyWebhookSignature, type WebhookPayload } from "@/lib/server/monoba
 import { applyInvoicePaid } from "@/lib/server/invoice-payments";
 import {
   getSubscription,
+  hasBillingEvent,
+  isLiveSubscription,
   logBillingEvent,
   parseReference,
   recordRenewalFailure,
@@ -65,11 +67,26 @@ export async function POST(req: Request) {
       payload.status === "reversed"
     ) {
       const existing = await getSubscription(userId);
-      // Only treat as a renewal failure if this user already had an active sub;
-      // a failed *first* payment just leaves the pending row untouched.
-      const failedRenewal = !!existing && (existing.status === "active" || existing.status === "past_due");
+      // A renewal failure only if a plan is running and this is not an invoice
+      // the customer opened at checkout: a failed first payment leaves the
+      // pending row untouched, a failed plan change leaves the running plan.
+      const checkout = await hasBillingEvent("checkout_started", payload.invoiceId);
+      // The row already names this failed renewal invoice: the cron counted it
+      // when the bank answered straight away (the third failure also closes
+      // the row). This is the same failure arriving again.
+      if (
+        !checkout &&
+        existing?.last_invoice_id === payload.invoiceId &&
+        (existing.status === "past_due" || existing.status === "canceled")
+      ) {
+        return NextResponse.json({ ok: true, duplicate: true });
+      }
+      const failedRenewal = isLiveSubscription(existing) && !checkout;
+      const planChange = isLiveSubscription(existing) && checkout;
       if (failedRenewal) {
-        await recordRenewalFailure(userId);
+        // Counted once even if the cron is counting it at this very moment.
+        const { recorded } = await recordRenewalFailure(userId, payload.invoiceId);
+        if (!recorded) return NextResponse.json({ ok: true, duplicate: true });
       }
       await logBillingEvent({
         userId,
@@ -83,14 +100,14 @@ export async function POST(req: Request) {
         detail: payload.failureReason ?? null,
       });
       await sendBillingAlert(
-        failedRenewal ? "Renewal payment failed" : "First payment failed",
+        failedRenewal ? "Renewal payment failed" : planChange ? "Plan change payment failed" : "First payment failed",
         [
           `User ${userId} on the ${plan} plan — monobank reported "${payload.status}".`,
           payload.failureReason ? `Reason: ${payload.failureReason}` : "No failure reason given.",
           `Invoice ${payload.invoiceId}, ${Math.round((payload.amount ?? 0) / 100)} UAH.`,
           failedRenewal
             ? "Three consecutive failures downgrade the subscription to free."
-            : "This was a first payment, so no subscription was active to lose.",
+            : "This was a payment at checkout, so the running plan, if any, is unchanged.",
         ],
       );
       return NextResponse.json({ ok: true });
