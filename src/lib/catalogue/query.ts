@@ -57,6 +57,11 @@ export interface CatalogueItem {
 }
 
 export interface CataloguePage {
+  /**
+   * The catalogue the answer comes from (lib/data/db): it grows whenever the
+   * catalogue changes. Pages of one list fit together only within a version.
+   */
+  version: number;
   /** Cards matching the query, all pages together. */
   total: number;
   items: CatalogueItem[];
@@ -78,6 +83,23 @@ const LISTS = {
   liked: "liked",
   ids: "id",
 } as const;
+
+/**
+ * Most values a request may repeat a list parameter with, and the longest
+ * search. More than any page sends; a request past them is cut down to them,
+ * so nobody makes the server filter by ten thousand brands.
+ */
+const MOST: Record<keyof typeof LISTS | "colors", number> = {
+  brands: 50,
+  subcategories: 100,
+  categories: 50,
+  colorNames: 30,
+  styles: 20,
+  liked: 0,
+  ids: 200,
+  colors: 30,
+};
+const LONGEST_SEARCH = 200;
 
 /**
  * The query as URL parameters, in a fixed order, so one query is always one
@@ -106,12 +128,13 @@ const GENDERS = new Set(["women", "men", "unisex"]);
 export function queryFromParams(params: URLSearchParams): CatalogueQuery {
   const query: CatalogueQuery = { surface: params.get("surface") === "builder" ? "builder" : "browse" };
   const search = params.get("q");
-  if (search) query.search = search;
+  if (search) query.search = search.slice(0, LONGEST_SEARCH);
   for (const [field, name] of Object.entries(LISTS) as [keyof typeof LISTS, string][]) {
-    const values = params.getAll(name).filter(Boolean);
+    // Likes come only in a POST body (/api/products/list), never in an address.
+    const values = params.getAll(name).filter(Boolean).slice(0, MOST[field]);
     if (values.length) query[field] = values;
   }
-  const colors = params.getAll("color").map(Number).filter(Number.isFinite);
+  const colors = params.getAll("color").slice(0, MOST.colors).map(Number).filter(Number.isFinite);
   if (colors.length) query.colors = colors;
   const gender = params.get("gender");
   if (gender && GENDERS.has(gender)) query.gender = gender as Gender;

@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "src/app/builder/page.tsx": {
-    "mtime": 1796583355.4542654,
-    "seen": 1796583374.1171184,
-    "ast_hash": "4942aeb3c0c539a99fedf71cfe199fd2",
+    "mtime": 1796584112.7679267,
+    "seen": 1796584389.12729,
+    "ast_hash": "5f8b02db7de225ba4273675eaefea7ca",
     "semantic_hash": ""
   },
   "src/app/cookie/page.tsx": {
@@ -876,9 +876,9 @@
     "semantic_hash": "c0ea4581c2a3f8d3a9836b2b015afccf"
   },
   "src/lib/data/db.ts": {
-    "mtime": 1796583349.7125974,
-    "seen": 1796583374.1173398,
-    "ast_hash": "88382d943eeea919542004a783de3553",
+    "mtime": 1796583963.6417162,
+    "seen": 1796584389.1312304,
+    "ast_hash": "ac69e51a9884320e9e038822abc411a1",
     "semantic_hash": ""
   },
   "src/lib/data/outfits.ts": {
@@ -2522,9 +2522,9 @@
     "semantic_hash": ""
   },
   "src/app/browse/BrowseClient.tsx": {
-    "mtime": 1796583349.6938288,
-    "seen": 1796583374.1171112,
-    "ast_hash": "01dd8fbe94bd085b39f6246c75388d2e",
+    "mtime": 1796584119.496104,
+    "seen": 1796584389.1272166,
+    "ast_hash": "37fe7990648fa6cf3bf64f70e7a84a09",
     "semantic_hash": ""
   },
   "src/app/builder/layout.tsx": {
@@ -2990,9 +2990,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796583349.6583483,
-    "seen": 1796583374.1174905,
-    "ast_hash": "ca68bab9b9220912bb459e770d579036",
+    "mtime": 1796584385.3548782,
+    "seen": 1796584389.133839,
+    "ast_hash": "d35a1c555096f2387f830fce63fbab72",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3146,9 +3146,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/seo.md": {
-    "mtime": 1796583349.6605973,
-    "seen": 1796583374.117526,
-    "ast_hash": "79c83e1cd2919b7111a174df2d420e11",
+    "mtime": 1796583463.3379164,
+    "seen": 1796584389.1343927,
+    "ast_hash": "df9b5a4707db46fcf4bf987bda46de55",
     "semantic_hash": ""
   },
   "src/app/api/admin/translate-products/route.ts": {
@@ -3278,9 +3278,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/catalog.md": {
-    "mtime": 1796583366.047232,
-    "seen": 1796583374.1175141,
-    "ast_hash": "873f76dd89f68b83cd95a7c6bdf1eac8",
+    "mtime": 1796584385.35371,
+    "seen": 1796584389.1342297,
+    "ast_hash": "61b70b6a76107867ed0848e215d59f24",
     "semantic_hash": ""
   },
   "docs/wiki/database-deploy.md": {
@@ -3308,15 +3308,15 @@
     "semantic_hash": ""
   },
   "docs/wiki/looks-ai.md": {
-    "mtime": 1796583349.6605973,
-    "seen": 1796583374.1175222,
-    "ast_hash": "9ade0b54869436a96dade046184d1067",
+    "mtime": 1796583459.2106738,
+    "seen": 1796584389.1343575,
+    "ast_hash": "bcac52d4ce679dbd6073abdc1c33d1fe",
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1796583349.6605973,
-    "seen": 1796583374.1175241,
-    "ast_hash": "37d442328cd9b624ba8fb118014d37ac",
+    "mtime": 1796583459.2110453,
+    "seen": 1796584389.134375,
+    "ast_hash": "8c7dd62a44b83c011b7f5df34b68d6cb",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
@@ -3584,9 +3584,9 @@
     "semantic_hash": ""
   },
   "src/app/api/products/list/route.ts": {
-    "mtime": 1796578219.485366,
-    "seen": 1796583374.1170897,
-    "ast_hash": "fe1b9f244d2c3b80be0b98d549676f31",
+    "mtime": 1796584003.937035,
+    "seen": 1796584389.1269004,
+    "ast_hash": "1977b986bedbeca5502b0ea4656d7a61",
     "semantic_hash": ""
   },
   "src/app/browse/query.ts": {
@@ -3602,9 +3602,9 @@
     "semantic_hash": ""
   },
   "src/lib/catalogue/query.ts": {
-    "mtime": 1796578096.8874002,
-    "seen": 1796583374.1173267,
-    "ast_hash": "d96523884b44a194b708f62d797344d0",
+    "mtime": 1796583994.5707247,
+    "seen": 1796584389.1310081,
+    "ast_hash": "c1cf26d94147c9e7384b4f7b19e9f487",
     "semantic_hash": ""
   },
   "src/lib/catalogue/standard-colors.ts": {
@@ -3614,15 +3614,15 @@
     "semantic_hash": ""
   },
   "src/lib/catalogue/use-catalogue-pages.ts": {
-    "mtime": 1796579976.6853108,
-    "seen": 1796583374.1173286,
-    "ast_hash": "1630ba877efa0c1d2145acd4cdf6dfda",
+    "mtime": 1796584086.216092,
+    "seen": 1796584389.1310265,
+    "ast_hash": "ff737b26c30d1288019613dd338e7fdf",
     "semantic_hash": ""
   },
   "src/lib/server/catalogue-page.ts": {
-    "mtime": 1796578118.711401,
-    "seen": 1796583374.1173968,
-    "ast_hash": "d3df2df5a9bba3e1e34eb15b4b20b16e",
+    "mtime": 1796583994.569875,
+    "seen": 1796584389.1321762,
+    "ast_hash": "88c2551925c11e1d6384802599872205",
     "semantic_hash": ""
   },
   "package-lock.json": {

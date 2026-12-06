@@ -376,17 +376,27 @@ export async function readAllProducts(
  * is dropped or expires, which lets a caller keep what it works out from it
  * against the list (lib/server/catalogue-page keys its search index so).
  */
-export async function readStorefrontCatalogue(): Promise<{ products: readonly Product[]; error: string | null }> {
-  if (!isSupabaseConfigured || !supabase) return { products: staticCatalogue(), error: null };
+export async function readStorefrontCatalogue(): Promise<StorefrontCatalogue> {
+  if (!isSupabaseConfigured || !supabase) {
+    groupedStatic ??= featuredOrder(groupVariants(staticProducts));
+    return { products: groupedStatic, error: null, version: 1 };
+  }
   const s = store();
   const now = Date.now();
   if (!s.catalogue || now - s.catalogue.at > CATALOGUE_TTL_MS) {
-    // The public catalog stays shuffled for visual variety between visits.
-    const read: CatalogueRead = readProductRows().then(({ rows, error }) =>
-      error
-        ? { products: [] as Product[], error }
-        : { products: shuffleArray(groupVariants(rows.map(dbToProduct))), error: null },
-    );
+    const read: CatalogueRead = readProductRows().then(({ rows, error }) => {
+      if (error) return { products: [] as Product[], error, version: 0 };
+      const products = featuredOrder(groupVariants(rows.map(dbToProduct)));
+      // The same content read again keeps its version; anything that can move
+      // a card — a piece added, removed, edited, repriced, no longer new —
+      // makes a new one.
+      const fingerprint = catalogueFingerprint(products);
+      if (fingerprint !== s.fingerprint) {
+        s.fingerprint = fingerprint;
+        s.version = Math.max(Date.now(), s.version + 1);
+      }
+      return { products, error: null, version: s.version };
+    });
     s.catalogue = { at: now, read };
     // A failed read is answered to whoever is waiting on it, and not kept.
     void read.then((r) => {
@@ -396,10 +406,53 @@ export async function readStorefrontCatalogue(): Promise<{ products: readonly Pr
   return s.catalogue.read;
 }
 
-let groupedStatic: Product[] | null = null;
 /** The demo catalogue, grouped as the database's is, for a run without one. */
-function staticCatalogue(): Product[] {
-  return (groupedStatic ??= groupVariants(staticProducts));
+let groupedStatic: Product[] | null = null;
+
+export interface StorefrontCatalogue {
+  products: readonly Product[];
+  error: string | null;
+  /**
+   * Which catalogue this is: a number that grows each time its content
+   * changes. Pages of one query fetched at different times fit together only
+   * when their versions match (lib/catalogue/use-catalogue-pages).
+   */
+  version: number;
+}
+
+/** FNV-1a of a string: a fixed, well-spread number per id. */
+function hashOf(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+/**
+ * The storefront's "featured" order: the pieces shuffled by a hash of their
+ * id, ties by id. It used to be a shuffle by position, so one piece added or
+ * removed reordered the whole catalogue, and the next page of a list could
+ * repeat or skip cards of the one before. Now each piece keeps its place, and
+ * a change moves the others by one at most.
+ */
+function featuredOrder(list: Product[]): Product[] {
+  const rank = new Map(list.map((p) => [p.id, hashOf(p.id)]));
+  return [...list].sort((a, b) => rank.get(a.id)! - rank.get(b.id)! || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/** Everything about the cards that can change which page a card is on. */
+function catalogueFingerprint(products: readonly Product[]): string {
+  let h = 0x811c9dc5;
+  for (const p of products) {
+    const part = `${p.id}|${p.updatedAt ?? ""}|${p.priceMin}|${p.priceMax}|${p.isNew ? 1 : 0}|${p.variants?.length ?? 0};`;
+    for (let i = 0; i < part.length; i++) {
+      h ^= part.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  }
+  return `${products.length}:${h}`;
 }
 
 /**
@@ -414,7 +467,7 @@ function staticCatalogue(): Product[] {
  */
 const CATALOGUE_TTL_MS = 60_000;
 
-type CatalogueRead = Promise<{ products: Product[]; error: string | null }>;
+type CatalogueRead = Promise<StorefrontCatalogue>;
 
 /**
  * The one cached catalogue of the server process.
@@ -425,11 +478,16 @@ type CatalogueRead = Promise<{ products: Product[]; error: string | null }>;
  * full reads a minute), and a save in the studio, made through a route
  * handler, dropped only the route handlers' copy.
  */
-type CatalogueStore = { catalogue: { at: number; read: CatalogueRead } | null };
+type CatalogueStore = {
+  catalogue: { at: number; read: CatalogueRead } | null;
+  /** The content the current version stands for, and that version. */
+  fingerprint: string;
+  version: number;
+};
 const STORE_KEY = Symbol.for("goo.catalogue");
 function store(): CatalogueStore {
   const g = globalThis as { [STORE_KEY]?: CatalogueStore };
-  return (g[STORE_KEY] ??= { catalogue: null });
+  return (g[STORE_KEY] ??= { catalogue: null, fingerprint: "", version: 0 });
 }
 
 /** Drops the cached storefront catalogue, so the next read sees a product just saved. */
@@ -453,6 +511,9 @@ async function readProductRows(): Promise<{ rows: DbProduct[]; error: string | n
         .from("products")
         .select(columns, count ? { count: "exact" } : undefined)
         .order("created_at", { ascending: false })
+        // A second key: rows created at the same moment come back in the same
+        // order on every read, so pages do not swap them.
+        .order("id", { ascending: true })
         .range(from, from + PAGE - 1),
     );
 

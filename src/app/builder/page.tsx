@@ -532,9 +532,13 @@ export default function BuilderPage() {
   // empty result (docs/wiki/design-system.md §12.12).
   const catalogStatus: "loading" | "ready" | "failed" = catalogue.failed ? "failed" : catalogue.loading ? "loading" : "ready";
   const retryCatalog = catalogue.retry;
-  // Brands of the category on show, for the brand multi-select.
+  // Brands and count of the category asked for — not the last one's while
+  // its answer is on the way.
   const availableBrands = (catalogue.brands ?? []) as Brand[];
   const catalogTotal = catalogue.total ?? 0;
+  // A batch that failed below cards already shown: they stay, and a line under
+  // them says so.
+  const catalogMoreFailed = catalogue.failed && catalogue.items.length > 0;
   const expandedCatalogItems = useMemo(
     (): CatalogItem[] =>
       catalogue.items.map(({ product, variantId }) => ({
@@ -1786,6 +1790,18 @@ export default function BuilderPage() {
               )}
               {/* The next batch is drawn as this comes within a screen of view. */}
               {gridCount < catalogTotal && <div ref={gridEndRef} aria-hidden="true" className="h-px" />}
+              {catalogMoreFailed && (
+                <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
+                  <p className="text-[13px] text-[var(--foreground-muted)]">Couldn&apos;t load more pieces. Check your connection.</p>
+                  <button
+                    type="button"
+                    onClick={retryCatalog}
+                    className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2462,6 +2478,18 @@ export default function BuilderPage() {
                     );
                   })}
                   {rowCount < catalogTotal && <div ref={rowEndRef} aria-hidden="true" className="w-px shrink-0 self-stretch" />}
+                  {catalogMoreFailed && (
+                    <div role="alert" className="shrink-0 w-[140px] flex flex-col items-center justify-center gap-3 px-2 text-center">
+                      <p className="text-[13px] text-[var(--foreground-muted)]">Couldn&apos;t load more.</p>
+                      <button
+                        type="button"
+                        onClick={retryCatalog}
+                        className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2919,7 +2947,7 @@ export default function BuilderPage() {
                   onClick={() => setMobileFiltersOpen(false)}
                   className="flex-1 h-12 px-6 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
                 >
-                  Show {catalogTotal} {catalogTotal === 1 ? "piece" : "pieces"}
+                  {catalogue.total === null ? "Show pieces" : `Show ${catalogTotal} ${catalogTotal === 1 ? "piece" : "pieces"}`}
                 </button>
               </div>
             </section>

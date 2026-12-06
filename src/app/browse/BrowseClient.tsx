@@ -431,13 +431,15 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     [searchSettled, selectedBrands, selectedSubcategories, selectedGender, maxPrice, selectedColorGroupIds, selectedStyles, sort],
   );
   const [brandList, setBrandList] = useState<string[]>(initial.pieces?.page.brands ?? []);
+  // One object for the mount: the server's answer is used once (use-catalogue-pages).
+  const [initialPieces] = useState(() => (initial.pieces ? { ...initial.pieces, offset: 0 } : null));
   const piecesPages = useCataloguePages(pieces, {
     chunk: PAGE_SIZE,
     start: (page - 1) * PAGE_SIZE,
     end: (page + extraPages) * PAGE_SIZE,
     facets: brandList.length === 0,
     liked: likedOnly ? likedProducts : null,
-    initial: initial.pieces ? { ...initial.pieces, offset: 0 } : null,
+    initial: initialPieces,
     enabled: view === "pieces",
   });
   // Every brand in the catalogue: one list, whatever the filters.
@@ -492,7 +494,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const count =
     view === "outfits"
       ? filteredOutfits.length
-      : piecesPages.total ?? 0;
+      : piecesPages.shownTotal ?? 0;
 
   // Reset to page 1 whenever filters/sort/view change. Done while rendering
   // (React's "adjust state when inputs change" pattern) rather than in an
@@ -1841,6 +1843,20 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   onClear={clearAll}
                   onRetry={piecesPages.retry}
                 />
+              )}
+
+              {/* A page that failed below cards already shown: they stay, and this says so. */}
+              {view === "pieces" && piecesPages.failed && pagedItems.length > 0 && (
+                <div role="alert" className="flex flex-col items-center gap-3 pt-5 md:pt-10 text-center">
+                  <p className="text-[14px] text-[var(--foreground-muted)]">Couldn&apos;t load these pieces. Check your connection.</p>
+                  <button
+                    type="button"
+                    onClick={piecesPages.retry}
+                    className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
+                  >
+                    Try again
+                  </button>
+                </div>
               )}
 
               {/* ── Show more — appends the next page below the current one, so the
