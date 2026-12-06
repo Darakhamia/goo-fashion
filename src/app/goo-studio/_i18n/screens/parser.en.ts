@@ -72,6 +72,17 @@ export const parserEn = {
   "parser.ai.downloadHint":
     "Photos are downloaded with browser headers, so retailer CDNs that block hotlinking still work. A photo that fails to download keeps its original URL instead of disappearing.",
 
+  // What the extension's whole-store run may spend on choosing (G2-48).
+  "parser.budget.title": "AI when collecting a store",
+  "parser.budget.hint": "When you collect a whole store with a rule like “only shoes”, a model picks the categories and pieces. Every answer costs money.",
+  "parser.budget.model": "Model",
+  "parser.budget.limit": "Monthly limit, USD",
+  "parser.budget.spent": "Spent this month: {spent} of {limit}",
+  "parser.budget.spentUnknown": "Could not read this month's spend.",
+  "parser.budget.reached": "Limit reached",
+  "parser.budget.spentHint": "Counted from the 1st of the month (UTC). Past the limit the run goes on without AI choices. Up to ${max}.",
+  "parser.budget.invalid": "The limit must be a number from 0 to {max}.",
+
   // ── Collect with the extension (/goo-studio/parser/collect) ───────────────
   "collect.title": "Collect with the browser extension",
   "collect.subtitle":
