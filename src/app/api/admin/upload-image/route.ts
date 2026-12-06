@@ -19,7 +19,7 @@ import { validateTargetUrl } from "@/lib/server/parser/fetch";
  * cap. A failure answers with the reason, so the editor can say the photo is
  * still external instead of pretending it was stored.
  *
- * A file from the admin's computer (the product page's "Upload", GS6-1) goes
+ * A file from the admin's computer (the product page's "Upload") goes
  * straight into the same bucket: an image, at most MAX_FILE_BYTES.
  */
 

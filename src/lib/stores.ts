@@ -32,8 +32,7 @@ export const SUPPORTED_STORES: SupportedStore[] = [
  * affiliate links (Awin and others), and Google's link-spam policy wants paid
  * and affiliate links marked `sponsored`; `nofollow` covers the plain store
  * links the same way, so one value fits them all. `noreferrer` keeps the
- * shopper's path private — drop it only if partners ask for the referrer
- * (docs/SEO_PLAN.md, Р-7).
+ * shopper's path private — drop it only if partners ask for the referrer.
  */
 export const RETAILER_LINK_REL = "sponsored nofollow noopener noreferrer";
 

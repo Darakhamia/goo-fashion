@@ -4,7 +4,7 @@
  * This matters more here than in the rest of the parser, because collection no
  * longer runs on our server. It runs in the admin's own browser, on their home
  * connection, under their address. A crawl that ignores robots.txt from a
- * Vercel function costs us an IP nobody will miss; the same crawl from a
+ * server costs us an IP nobody will miss; the same crawl from a
  * kitchen in Kyiv costs the admin their own address, on every store at once,
  * and there is no rotating it back.
  *

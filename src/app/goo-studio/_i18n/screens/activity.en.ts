@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Activity (GS4-12). Keys start with "activity." unless shared with the core dictionary. */
+/** Activity. Keys start with "activity." unless shared with the core dictionary. */
 export const activityEn = {
   "activity.count": { one: "{count} action", other: "{count} actions" },
   "activity.admins": { one: "{count} admin", other: "{count} admins" },

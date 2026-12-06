@@ -13,7 +13,7 @@
  * deleting it clears the label so they fall back to answering their whole
  * group. The counts next to each label are what those edits would touch.
  *
- * Layout per the mockup "Categories" (GS4-12): PageHeader with "Add group" in
+ * Layout per the mockup "Categories": PageHeader with "Add group" in
  * a side panel, the explanation behind "?", one panel per group.
  */
 
@@ -708,7 +708,7 @@ export default function AdminCategoriesPage() {
         </div>
       )}
 
-      {/* ── Add group, in the side panel (ADMIN_DESIGN 5.10) ── */}
+      {/* ── Add group, in the side panel ── */}
       <SidePanel
         open={groupPanelOpen}
         onClose={() => setGroupPanelOpen(false)}

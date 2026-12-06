@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
  *
  * z-40, one rung under the sticky header (Navigation sits at 50): the header is
  * a floating pill inset from the top edge, so the two never actually overlap,
- * and the ladder stays the one documented in DESIGN_SYSTEM.md §3.
+ * and the ladder stays the one documented in docs/wiki/design-system.md §3.
  *
  * No transition on the width — the bar has to track the scroll position exactly
  * rather than easing towards it. It is driven by scroll, not by a loop, so the

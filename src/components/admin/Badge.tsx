@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /*
- * A short state next to a name (docs/ADMIN_DESIGN.md 5.4): "Banned", "Draft",
+ * A short state next to a name: "Banned", "Draft",
  * "Team". The default state gets no badge: an active user has none, only a
  * banned or overdue one does. `dot` is for a status in a row ("● Published").
  */

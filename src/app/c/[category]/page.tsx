@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** A category group's landing page — "Footwear", "Outerwear" (SEO-17). */
+/** A category group's landing page — "Footwear", "Outerwear". */
 export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
   const found = await load(decodeURIComponent(category));

@@ -9,8 +9,8 @@ import { EmptyState } from "@/components/admin/DataTable";
 import { ActiveFilters, FilterChips, FilterMenu, type ActiveFilter } from "@/components/admin/FilterBar";
 
 /*
- * Activity, the super admin's log of admin actions (docs/ADMIN_DESIGN.md §6,
- * mockup "Activity", GS4-12): grouped by day, each row "what — over what —
+ * Activity, the super admin's log of admin actions (mockup
+ * "Activity"): grouped by day, each row "what — over what —
  * who", the time on the right. Filters by admin and by type; pages of 50 from
  * GET /api/admin/audit.
  */
@@ -40,7 +40,7 @@ type Tone = "err" | "warn" | "ok";
 
 // Typed against AdminAction, so a new action cannot ship without a tone here
 // (null for neutral) and a label in the dictionary (act.<action>, see actKey).
-// Only the three admin statuses (DESIGN_SYSTEM.md §9).
+// Only the three admin statuses (docs/wiki/design-system.md §9).
 const ACTION_TONE: Record<AdminAction, Tone | null> = {
   "user.name_updated": null,
   "user.plan_changed": "warn",

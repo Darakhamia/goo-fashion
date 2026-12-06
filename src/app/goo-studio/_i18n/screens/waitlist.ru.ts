@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Waitlist (GS4-12), in Russian: the same keys as waitlist.en.ts. */
+/** Waitlist, in Russian: the same keys as waitlist.en.ts. */
 export const waitlistRu: Partial<Record<Key, Message>> = {
   "waitlist.title": "Лист ожидания",
   "waitlist.count": { one: "{count} адрес", few: "{count} адреса", many: "{count} адресов", other: "{count} адреса" },

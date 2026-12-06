@@ -7,7 +7,7 @@ import { btn } from "@/app/goo-studio/_ui/recipes";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
 /*
- * The admin's one table (docs/ADMIN_DESIGN.md 5.8, GS4-4).
+ * The admin's one table.
  *
  * - Rows 52px; the header is a 36px service label and sticks to the top of
  *   the page while it scrolls (from md: on a phone the table scrolls sideways
@@ -33,7 +33,7 @@ import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
  *   and boxes keep their clicks, and the same action stays a button in
  *   `actions` for the keyboard.
  * - On a phone (below md) a table given `card` becomes a list of cards
- *   (GS4-11, mockup "Phone · Products"): the 56px photo, the name on up to two
+ *   (mockup "Phone · Products"): the 56px photo, the name on up to two
  *   lines, one muted line under it, and the row's "…" on the right — nothing
  *   to scroll sideways. A tap on the photo selects the row: the photo is the
  *   checkbox, with a circle in its corner saying so.
@@ -516,7 +516,7 @@ export function DataTable<T>({
 }
 
 /**
- * A 40px photo for the first column (ADMIN_DESIGN 5.8): a product whole, on its
+ * A 40px photo for the first column: a product whole, on its
  * own backdrop; a look or a blog cover (`fit="cover"`) filling the square.
  * `size="lg"` is the 56px one of a card on a phone.
  */
@@ -544,7 +544,7 @@ export function Thumb({
   );
 }
 
-/** One line of what is (not) here, and what to do about it (ADMIN_DESIGN 5.12). */
+/** One line of what is (not) here, and what to do about it. */
 export function EmptyState({ text, action, icon }: { text: string; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">

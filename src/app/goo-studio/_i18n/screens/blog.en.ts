@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Blog (GS4-12). Keys start with "blog." unless shared with the core dictionary. */
+/** Blog. Keys start with "blog." unless shared with the core dictionary. */
 export const blogEn = {
   // Loading the list
   "blog.loadFailedHttp": "Could not load posts (HTTP {status}).",

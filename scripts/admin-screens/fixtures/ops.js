@@ -1,6 +1,6 @@
 // Fixtures for the "ops" admin pages: dashboard, users, subscriptions,
-// waitlist, email, activity. Data mirrors the real state described in
-// docs/ADMIN_UX_REVIEW_2026-10.md (14 users incl. 2 team, overdue "active"
+// waitlist, email, activity. Data mirrors the real state of prod
+// in October 2026 (14 users incl. 2 team, overdue "active"
 // subscription without a card, pending Pro, renewal cron never ran, ...).
 // All people and addresses are fake (example.com).
 const { products, IMG, TOTAL_PRODUCTS } = require("./catalog.js");
@@ -140,7 +140,7 @@ const recentOutfits = [
   ["o-47", "Outfit 47", "#57534e", 6 * D],
 ].map(([id, name, hex, ago]) => ({ id: "8f2b6c1e-" + id, name, image_url: outfitImg(id, hex), created_at: iso(NOW - ago) }));
 
-// GET /api/admin/stats (GS4-12): the state of prod in the review — renewals
+// GET /api/admin/stats: the state of prod in the review — renewals
 // never ran, 12 migrations missing (so AI check's table is absent too), one
 // overdue cardless subscription, 940 products without an embedding, four looks
 // to moderate. Payments on: the token is set, so the cron and billing count.
@@ -166,7 +166,7 @@ const stats = {
       fix: [
         "Coolify → the app → Scheduled Tasks: billing-renew, 0 9 * * *",
         'curl -fsS --max-time 300 -H "Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:${PORT:-3000}/api/billing/cron/renew"',
-        "CRON_SECRET set in the app's environment (BILLING.md)",
+        "CRON_SECRET set in the app's environment (docs/wiki/billing.md)",
       ],
     },
     {
@@ -370,7 +370,7 @@ const emailStatus = {
   counts: { all: USERS.length, free: planCounts.free, basic: planCounts.basic, pro: planCounts.pro, premium: planCounts.premium },
 };
 
-// Test subscription (BILLING.md, "Test subscription"): the super admin's own
+// Test subscription (docs/wiki/billing.md): the super admin's own
 // row, here the pending Pro checkout from `subscriptions` above, so the block
 // offers to start a test.
 const billingTest = {
@@ -425,7 +425,7 @@ module.exports = {
     "GET /api/admin/audit": audit,
   },
   pages: [
-    // GS4-12 Dashboard: "How to fix" open on the first item; the dashboard on a
+    // Dashboard: "How to fix" open on the first item; the dashboard on a
     // good day ("All good"); and with payments switched off.
     {
       name: "dashboard-fix", url: "/goo-studio", fullPage: false,
@@ -455,14 +455,14 @@ module.exports = {
         await page.waitForTimeout(600);
       },
     },
-    // GS4-4: two users ticked and the plan menu of the selection bar open.
+    // Two users ticked and the plan menu of the selection bar open.
     {
       name: "users-bulk",
       url: "/goo-studio/users",
       fullPage: false,
       after: async (page) => {
         // Row boxes by place, not by label: the label is in the admin's language.
-        // On a phone the photo is the box (GS4-11): the hidden input is clicked through it.
+        // On a phone the photo is the box: the hidden input is clicked through it.
         const boxes = page.locator('[data-row] input[type="checkbox"]');
         await boxes.first().waitFor({ state: "attached", timeout: 15000 });
         await boxes.nth(0).check({ force: true });
@@ -496,7 +496,7 @@ module.exports = {
       },
     },
     {
-      // Account menu open: theme, language (GS4-8), Customize, back to site.
+      // Account menu open: theme, language, Customize, back to site.
       // Found by aria-controls, so the state works in either language.
       name: "account-menu",
       url: "/goo-studio",

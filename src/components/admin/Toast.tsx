@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/app/goo-studio/_i18n";
 
 /*
- * The admin's one toast (docs/ADMIN_DESIGN.md 5.12, CEO decision Р14): a
+ * The admin's one toast: a
  * panel bottom right with a status dot, the message and a close button.
  *
  *   const toast = useToast();

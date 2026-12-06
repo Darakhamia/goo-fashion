@@ -1247,7 +1247,7 @@ export async function importParsedProduct(
       }
       // PostgREST reports failures in `error` rather than throwing, so an
       // unchecked update reads as success while writing nothing (the silent
-      // failure pattern audit item Б1-3 called out on the billing ledger).
+      // failure pattern once found on the billing ledger).
       const { data, error, dropped } = await writeProductRow<{ id: string }>(row, (r) =>
         supabase!.from("products").update(r).eq("id", id).select("id").maybeSingle(),
       );

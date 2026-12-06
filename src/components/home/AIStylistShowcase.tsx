@@ -218,7 +218,7 @@ function ChatPreview({ looks }: { looks: StylistChatLook[] }) {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:py-4 border-b border-white/10 max-md:p-0 max-md:border-0">
         <div className="flex items-center gap-2.5">
-          {/* Phones: the stylist's avatar, as in the stylist sheet (R-16). */}
+          {/* Phones: the stylist's avatar, as in the stylist sheet. */}
           <span aria-hidden="true" className="md:hidden w-8 h-8 rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center justify-center text-[13px] font-bold">G</span>
           <span className="text-white/80 max-md:hidden">✦</span>
           <span className="text-[14px] font-semibold text-white max-md:text-[var(--foreground)]">{t.stylist}</span>

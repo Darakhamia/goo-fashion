@@ -9,7 +9,7 @@ import { useFormat, useT } from "@/app/goo-studio/_i18n";
 import { Badge } from "./Badge";
 
 /*
- * "Needs attention" (docs/ADMIN_DESIGN.md 5.5, GS1-2): what is broken or waits
+ * "Needs attention": what is broken or waits
  * for a person, most serious first.
  *
  *   Needs attention (4)

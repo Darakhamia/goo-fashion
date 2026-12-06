@@ -54,7 +54,7 @@ async function getData() {
 
 function Kicker({ children }: { children: React.ReactNode }) {
   return (
-    // Phones: a 13px muted eyebrow in sentence case (DESIGN_SYSTEM.md §12.13).
+    // Phones: a 13px muted eyebrow in sentence case (docs/wiki/design-system.md §12.13).
     <p className="text-[11px] tracking-[0.22em] uppercase font-medium mb-2.5 md:mb-4 text-[var(--foreground-subtle)] max-md:text-[13px] max-md:tracking-normal max-md:normal-case max-md:font-normal max-md:text-[var(--foreground-muted)] max-md:mb-1.5">
       {children}
     </p>

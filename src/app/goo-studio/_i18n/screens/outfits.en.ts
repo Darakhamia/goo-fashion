@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Outfits (GS4-12). Keys start with "outfits." unless shared with the core dictionary. */
+/** Outfits. Keys start with "outfits." unless shared with the core dictionary. */
 export const outfitsEn = {
   // Failures. The server's own message wins when it sends one.
   "outfits.loadFailed": "Outfits did not load ({status}).",

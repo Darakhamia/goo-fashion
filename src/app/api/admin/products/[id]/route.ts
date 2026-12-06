@@ -4,8 +4,8 @@ import { readProductWithGroup } from "@/lib/data/db";
 import { isSuperAdminId, requireAdmin } from "@/lib/server/admin-auth";
 
 /**
- * GET /api/admin/products/[id] — everything the admin's product page shows
- * (GS6-1), in one request:
+ * GET /api/admin/products/[id] — everything the admin's product page shows,
+ * in one request:
  *
  * - `product` — the row itself, fresh (404 when it is not in the catalogue);
  * - `group` — the other colours of its variant group;

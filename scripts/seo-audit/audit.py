@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
 SEO-проверка живого сайта: обходит sitemap.xml и несколько страниц вне его,
-снимает с HTML то, что видит поисковик, и печатает сводку по проверкам
-из docs/SEO_PLAN.md. Только стандартная библиотека Python 3.9+.
+снимает с HTML то, что видит поисковик, и печатает сводку по проверкам. Только стандартная библиотека Python 3.9+.
 
     python3 scripts/seo-audit/audit.py                       # прод
     python3 scripts/seo-audit/audit.py --base http://localhost:3000

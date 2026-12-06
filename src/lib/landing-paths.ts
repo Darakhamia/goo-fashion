@@ -1,6 +1,6 @@
 /**
  * Addresses of the catalogue's landing pages — one per brand, category group
- * and subcategory (docs/SEO_PLAN.md, SEO-17). Plain functions with no imports,
+ * and subcategory. Plain functions with no imports,
  * so a client component (a product page's breadcrumbs) and the server pages
  * that answer these addresses build them the same way.
  */

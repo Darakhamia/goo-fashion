@@ -3,7 +3,7 @@ import { isMonobankConfigured, pingMonobank } from "@/lib/server/monobank";
 import { getLastEventAt } from "@/lib/server/subscriptions";
 
 /*
- * The dashboard's service row (GS1-1): whether each service works, asked of the
+ * The dashboard's service row: whether each service works, asked of the
  * service itself. Green used to mean "a key is set" — a revoked monobank token
  * or a dead OpenAI key read as healthy.
  *

@@ -6,7 +6,7 @@ import { btn } from "@/app/goo-studio/_ui/recipes";
 import { useT } from "@/app/goo-studio/_i18n";
 
 /*
- * The page's one Save (docs/ADMIN_DESIGN.md 5.11, GS4-5): a bar that sticks to
+ * The page's one Save: a bar that sticks to
  * the bottom of the screen and shows only while there are unsaved changes —
  * "Unsaved changes · Discard · Save". It replaces a Save button in every block.
  * It goes last in the page. While it shows, leaving the page asks first.

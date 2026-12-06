@@ -1,6 +1,6 @@
 // Fixtures for: parser, parser-collect
 // Shapes follow src/app/api/admin/parser/*.
-// Data follows docs/ADMIN_UX_REVIEW_2026-10.md (state of prod on 2026-10-05).
+// Data follows the state of prod on 2026-10-05.
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

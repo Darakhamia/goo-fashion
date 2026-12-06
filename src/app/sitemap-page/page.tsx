@@ -48,7 +48,7 @@ export default async function SitemapPage() {
     withTimeout(getAllOutfits(), [], "sitemap outfits"),
     withTimeout(getAllBlogPosts({ publishedOnly: true }), [], "sitemap posts"),
   ]);
-  // Outfit ideas by style, the ones with enough outfits to be indexed (SEO-17).
+  // Outfit ideas by style, the ones with enough outfits to be indexed.
   const styleLinks = outfitLandingsFrom(outfits)
     .filter((l) => l.indexable)
     .map((l) => ({ href: l.path, label: `${l.label} outfits` }));

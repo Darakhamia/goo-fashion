@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Settings (with EmbeddingsCard) (GS4-12), in Russian: the same keys as settings.en.ts. */
+/** Settings (with EmbeddingsCard), in Russian: the same keys as settings.en.ts. */
 export const settingsRu: Partial<Record<Key, Message>> = {
   // Names of homepage blocks ("How it works", "Your style. Found by AI.",
   // "Where to buy") stay in English: that is how the public site shows them.

@@ -16,7 +16,7 @@ export const LANGS: { code: Lang; name: string }[] = [
   { code: "ru", name: "Русский" },
 ];
 
-/** BCP 47 locale for dates and numbers in the chosen language (GS4-6). */
+/** BCP 47 locale for dates and numbers in the chosen language. */
 export const LOCALE: Record<Lang, string> = { en: "en-US", ru: "ru-RU" };
 
 const DICTS: Record<Lang, Partial<Record<Key, Message>>> = { en, ru };

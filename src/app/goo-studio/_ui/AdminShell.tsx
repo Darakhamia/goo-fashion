@@ -250,7 +250,7 @@ const SUBPAGE_TITLES: Record<string, Key> = {
   "/goo-studio/parser/collect": "nav.sub.collect",
 };
 
-/** The same, for pages under a path: a product's own page (GS6-1). */
+/** The same, for pages under a path: a product's own page. */
 function subpageTitleFor(pathname: string): Key | undefined {
   if (SUBPAGE_TITLES[pathname]) return SUBPAGE_TITLES[pathname];
   if (pathname === "/goo-studio/products/new") return "nav.sub.newProduct";
@@ -344,7 +344,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  // Where a page's main action is pinned on a phone (PageHeader, GS4-11).
+  // Where a page's main action is pinned on a phone (PageHeader).
   const [pinnedSlot, setPinnedSlot] = useState<HTMLDivElement | null>(null);
   const dragHref = useRef<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -446,7 +446,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const activeItem = navItemFor(pathname);
   const subpageTitle = subpageTitleFor(pathname);
 
-  // The browser tab names the page in the admin's language (GS4-7):
+  // The browser tab names the page in the admin's language:
   // "Collect · Parser · GOO Admin". The server layouts give the same title in
   // English for the first paint; this follows the language switch.
   const tabTitle = activeItem
@@ -834,7 +834,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <ConfirmProvider>
             <ToastProvider>
               {/* Every page takes the whole window (CEO, 2026-10-05): no cap
-                  here, and a page picks its layout with AdminPage (GS4-5),
+                  here, and a page picks its layout with AdminPage,
                   never a root max-w-*. */}
               <PinnedActionSlot.Provider value={pinnedSlot}>
                 <div className="min-w-0">{children}</div>

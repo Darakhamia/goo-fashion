@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Categories (GS4-12). Keys start with "categories." unless shared with the core dictionary. */
+/** Categories. Keys start with "categories." unless shared with the core dictionary. */
 export const categoriesEn = {
   "categories.groups": { one: "{count} group", other: "{count} groups" },
   "categories.subcategories": { one: "{count} subcategory", other: "{count} subcategories" },
