@@ -11,6 +11,9 @@
 //    label attributes. Files listed in TRANSLATED must have none — CI runs this
 //    script, so a translated screen cannot slide back. Every other admin file
 //    is reported with its count until GS4-12 moves it onto the dictionary.
+// 3. translate() and actionLabel() (_i18n/translate.ts), run in plain Node: a
+//    key no dictionary has — an Activity action the admin does not know, as on
+//    a product's history — comes back as text instead of throwing (G2-61).
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -166,5 +169,42 @@ for (const f of files) {
   if (found.length && (done || args.has("--list"))) for (const { line, s } of found) console.log(`         ${line}: ${s.slice(0, 100)}`);
 }
 for (const f of TRANSLATED) if (!files.includes(f)) { console.log(`  FAIL ${f}: listed in TRANSLATED but not found`); failed = true; }
+
+// 3. The lookup itself. The _i18n files only import each other, so each is
+//    transpiled to CommonJS and loaded with a small require of its own.
+function loadTs(file, cache = new Map()) {
+  if (cache.has(file)) return cache.get(file).exports;
+  const mod = { exports: {} };
+  cache.set(file, mod);
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const localRequire = (spec) => {
+    if (!spec.startsWith(".")) throw new Error(`${path.relative(ROOT, file)} imports ${spec}: translate.ts must stay free of outside imports`);
+    return loadTs(path.join(path.dirname(file), `${spec}.ts`), cache);
+  };
+  new Function("exports", "require", "module", outputText)(mod.exports, localRequire, mod);
+  return mod.exports;
+}
+console.log("\ntranslate():");
+const checks = [];
+try {
+  const { translate, actionLabel } = loadTs(path.join(I18N, "translate.ts"));
+  const tRu = (key, vars) => translate("ru", key, vars);
+  const tEn = (key, vars) => translate("en", key, vars);
+  const expect = (what, got, want) => checks.push({ what, ok: got === want, got, want });
+  expect("unknown key comes back as the key", tEn("act.product.update"), "act.product.update");
+  expect("unknown key with a count does not throw", tRu("act.product.update", { count: 2 }), "act.product.update");
+  expect("history: unknown action shows as stored", actionLabel("product.update", tRu), "product.update");
+  expect("history: known action gets its label", actionLabel("products.updated", tEn), tEn("act.products.updated"));
+  expect("history: known label is not the raw key", tEn("act.products.updated") !== "act.products.updated", true);
+  expect("history: inherited name is not a label", actionLabel("constructor", tEn), "constructor");
+} catch (e) {
+  checks.push({ what: "loads and runs", ok: false, got: String(e?.stack ?? e), want: "no error" });
+}
+for (const c of checks) {
+  console.log(`  ${c.ok ? "ok  " : "FAIL"} ${c.what}${c.ok ? "" : `: got ${JSON.stringify(c.got)}, want ${JSON.stringify(c.want)}`}`);
+  if (!c.ok) failed = true;
+}
 
 process.exit(failed ? 1 : 0);
