@@ -157,7 +157,7 @@ NODE_PATH=/tmp/goo-admin-screens/pw/node_modules \
 ## Подводные камни
 
 - `admin_audit_log` создаёт `000_baseline.sql`, но Settings → Database schema эту таблицу не проверяет. Если её нет, журнал молча не пишется, а Undo у Fix categories, Reset styles и замера фона не работает.
-- PostHog в админке не шлёт просмотры страниц, но грузится он в общем корневом макете. Если человек раньше принял cookie на сайте, автосбор кликов PostHog продолжает работать и в `/goo-studio`: код его здесь не выключает.
+- PostHog грузится в общем корневом макете, но в `/goo-studio` не шлёт ничего (G2-64): `PostHogTracker` его здесь не запускает, а запущенный на сайте — глушит. Новый путь админки вне `/goo-studio` этой защиты не получит.
 - Часть кнопок админки ходит не в `/api/admin/*`, а в общие адреса: `/api/products`, `/api/outfits`, `/api/blog`, `/api/brands`, `/api/categories`, `/api/looks/*`. Запись в них тоже закрыта `requireAdmin()`. Новый такой адрес должен проверять админа сам.
 - Флаг `isAdmin` из Users пускает в админку, только если session token Clerk несёт `publicMetadata`. Подробно — [auth-users.md](auth-users.md).
 - Настройки админки (тема, язык, порядок меню) у каждого браузера свои.
