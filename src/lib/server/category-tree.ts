@@ -151,7 +151,7 @@ export async function loadSubcategoryCounts(): Promise<{
   const empty = { byLabel: {}, unassignedByCategory: {} };
   if (!isSupabaseConfigured || !supabase) return empty;
 
-  // One request: the database counts (migration 041, G2-57). The loop below
+  // One request: the database counts (migration 042, G2-57). The loop below
   // read the category of every product, 18 requests, for these few numbers.
   try {
     const counted = await callDbFunction<{

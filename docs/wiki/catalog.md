@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/data/db.ts src/lib/server/db-function.ts supabase/migrations/041_small_answers.sql src/lib/data/list-product.ts src/lib/data/products.ts src/lib/products-by-ids.ts src/lib/availability.ts src/lib/categories.ts src/lib/server/category-tree.ts src/lib/color-groups.ts src/lib/server/colour-group.ts src/lib/server/retailer-domains.ts src/lib/stores.ts src/lib/currency.ts src/lib/context/currency-context.tsx src/lib/server/fx.ts src/lib/server/bg-color.ts src/lib/server/duplicates.ts src/lib/server/embeddings.ts src/lib/server/bulk-edit.ts src/lib/server/refresh-catalogue.ts src/lib/server/product-fields.ts src/lib/server/catalogue-labels.ts src/lib/server/catalogue-profile.ts src/lib/server/mining.ts src/lib/server/field-suggestions.ts src/lib/variant-display.ts src/lib/taxonomy/ src/app/api/products/ src/app/api/brands/ src/app/api/categories/ src/app/api/color-groups/ src/app/api/exchange-rates/ src/app/api/admin/products/ src/app/api/admin/duplicates/ src/app/api/admin/retailer-domains/ src/app/api/admin/product-bg-color/ src/app/api/admin/embeddings/ src/app/api/admin/recategorize/ src/app/api/admin/restyle/ src/app/api/admin/brand-logo/ src/app/api/admin/suggest-fields/ src/app/goo-studio/products/ src/app/goo-studio/brands/ src/app/goo-studio/categories/ src/app/goo-studio/retailers/ src/app/goo-studio/duplicates/ src/lib/server/admin-products.ts supabase/migrations/038_admin_product_list.sql supabase/migrations/005_product_embeddings.sql supabase/migrations/006_product_fts.sql supabase/migrations/007_embeddings_openai_1536.sql supabase/migrations/010_product_subcategory.sql supabase/migrations/011_category_tree.sql supabase/migrations/012_label_audit_dismissals.sql supabase/migrations/013_subcategory_sizes.sql supabase/migrations/014_product_search_gender_filter.sql supabase/migrations/015_product_bg_color.sql supabase/migrations/018_retailer_domains.sql supabase/migrations/019_product_price_usd.sql supabase/migrations/019_product_source_price.sql supabase/migrations/020_product_codes.sql supabase/migrations/021_color_groups.sql supabase/migrations/022_retailer_default_gender.sql supabase/migrations/023_product_crop_data.sql -->
+<!-- wiki:code src/lib/data/db.ts src/lib/server/db-function.ts supabase/migrations/042_small_answers.sql src/lib/data/list-product.ts src/lib/data/products.ts src/lib/products-by-ids.ts src/lib/availability.ts src/lib/categories.ts src/lib/server/category-tree.ts src/lib/color-groups.ts src/lib/server/colour-group.ts src/lib/server/retailer-domains.ts src/lib/stores.ts src/lib/currency.ts src/lib/context/currency-context.tsx src/lib/server/fx.ts src/lib/server/bg-color.ts src/lib/server/embeddings.ts src/lib/server/bulk-edit.ts src/lib/server/refresh-catalogue.ts src/lib/server/product-fields.ts src/lib/server/catalogue-labels.ts src/lib/server/catalogue-profile.ts src/lib/server/mining.ts src/lib/server/field-suggestions.ts src/lib/variant-display.ts src/lib/taxonomy/ src/app/api/products/ src/app/api/brands/ src/app/api/categories/ src/app/api/color-groups/ src/app/api/exchange-rates/ src/app/api/admin/products/ src/app/api/admin/retailer-domains/ src/app/api/admin/product-bg-color/ src/app/api/admin/embeddings/ src/app/api/admin/recategorize/ src/app/api/admin/restyle/ src/app/api/admin/brand-logo/ src/app/api/admin/suggest-fields/ src/app/goo-studio/products/ src/app/goo-studio/brands/ src/app/goo-studio/categories/ src/app/goo-studio/retailers/ src/lib/server/admin-products.ts supabase/migrations/038_admin_product_list.sql supabase/migrations/005_product_embeddings.sql supabase/migrations/006_product_fts.sql supabase/migrations/007_embeddings_openai_1536.sql supabase/migrations/010_product_subcategory.sql supabase/migrations/011_category_tree.sql supabase/migrations/012_label_audit_dismissals.sql supabase/migrations/013_subcategory_sizes.sql supabase/migrations/014_product_search_gender_filter.sql supabase/migrations/015_product_bg_color.sql supabase/migrations/018_retailer_domains.sql supabase/migrations/019_product_price_usd.sql supabase/migrations/019_product_source_price.sql supabase/migrations/020_product_codes.sql supabase/migrations/021_color_groups.sql supabase/migrations/022_retailer_default_gender.sql supabase/migrations/023_product_crop_data.sql -->
 # Каталог и товары
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-06, коммит 6f7e36d
 
 ## Как работает
 
@@ -14,7 +14,7 @@
 - `GET /api/products?ids=a,b` — только нужные товары, до 24 за раз, без сворачивания цветов. Так читают «Недавно смотрели», корзина и «Сохранённое» (`products-by-ids.ts`).
 - `?raw=true` — весь каталог без кэша, только для админа. Экраны админки его больше не читают: список Products и Settings — с G2-54, поиск цвета в редакторе товара — с G2-57 (он спрашивает `GET /api/admin/products?q=…&limit=50`).
 - `GET /api/admin/products` — список Products по страницам (G2-54). Поиск, фильтры, сортировку и счётчики считает база, браузер получает 50 строк. Режимы: страница (`offset`, `limit` до 500) с числом найденного, `facets=1` — всего товаров, добавлено за 30 дней и бренды, `only=ids` — все id под фильтром, `ids=a,b` — эти товары (до 200). Фильтры — `src/lib/server/admin-products.ts`.
-- **Маленькие ответы считает база** (G2-57, миграция `041`). Retailers, счётчики Categories, форма Generate with AI, страницы брендов и категорий, `/brands`, `sitemap.xml` и `/sitemap-page` раньше читали весь каталог ради нескольких КБ. Теперь каждый — один-два вызова функций `goo_*` (`callDbFunction`, `src/lib/server/db-function.ts`). Функции считают только «видимые» товары: без группы цветов и по одному на группу — помеченный главным, иначе самый новый, как `groupVariants`. Если миграции `041` в базе нет, каждый ответ считается по-старому, из всего каталога.
+- **Маленькие ответы считает база** (G2-57, миграция `042`). Retailers, счётчики Categories, форма Generate with AI, страницы брендов и категорий, `/brands`, `sitemap.xml` и `/sitemap-page` раньше читали весь каталог ради нескольких КБ. Теперь каждый — один-два вызова функций `goo_*` (`callDbFunction`, `src/lib/server/db-function.ts`). Функции считают только «видимые» товары: без группы цветов и по одному на группу — помеченный главным, иначе самый новый, как `groupVariants`. Если миграции `042` в базе нет, каждый ответ считается по-старому, из всего каталога.
 - Колонка `embedding` (вектор для поиска) в обычное чтение не попадает: она тяжёлая и нужна только функциям поиска в базе.
 
 **Новые колонки не роняют сайт.** Колонки, добавленные миграциями, перечислены в `OPTIONAL_COLUMNS`. Если такой колонки в базе ещё нет, запись повторяется без неё (`writeProductRow`), а чтение один раз убирает её из списка и работает дальше. Админ видит предупреждение, какое поле не сохранилось.
@@ -44,7 +44,7 @@
 
 **Кадрирование** (`crop_data`). Рамка и точка фокуса, которые админ задал в редакторе фото. Их читают карточка на сайте и выгрузка карточек картинкой.
 
-**Дубли.** Одна вещь, собранная из двух магазинов, может лежать двумя карточками. Экран Duplicates ищет их тем же правилом, что импорт: по кодам или по бренду, названию и цвету. Слияние оставляет одну карточку со всеми магазинами и переносит на неё лайки, образы и луки пользователей. «Это разные вещи» запоминается в `label_audit_dismissals`.
+**Дубли.** Одна вещь, собранная из двух магазинов, может лежать двумя карточками. Импорт склеивает их сам, когда узнаёт вещь (по кодам или по бренду, названию и цвету, см. [collect.md](collect.md)). Отдельного экрана для старых дублей нет: Duplicates удалён 06.12 (G2-10), лишнюю карточку админ удаляет в Products.
 
 Язык товаров (перевод на английский) — [product-language.md](product-language.md). Страница товара в поиске Google — [seo.md](seo.md).
 
@@ -55,7 +55,6 @@
 - **Brands** — справочник брендов и их логотипы (файлы в бакете `site-assets`).
 - **Categories** — дерево категорий. Переименование или перенос подкатегории тянет за собой товары; рядом с названием — число товаров (считает база: `goo_subcategory_counts`).
 - **Retailers** — правила доменов и список доменов, найденных в каталоге (считает база: `goo_retailer_domains`; домен — хост ссылки без `www.`, как `domainFromUrl`).
-- **Duplicates** — две вкладки: дубли и цветовые группы (разные модели в одной группе — разделить; цвета одной модели отдельными карточками — объединить).
 
 Сам интерфейс админки описан в [admin.md](admin.md).
 
@@ -68,13 +67,13 @@
 | Дерево категорий | `src/lib/categories.ts`, `src/lib/server/category-tree.ts` |
 | Курсы и пересчёт в доллары | `src/lib/server/fx.ts`, `src/lib/context/currency-context.tsx` |
 | Правила доменов | `src/lib/server/retailer-domains.ts` |
-| Поиск дублей | `src/lib/server/duplicates.ts`, `src/lib/server/colour-group.ts` |
+| Запись цветовой группы | `src/lib/server/colour-group.ts` |
 | Фон фото | `src/lib/server/bg-color.ts` |
 | Словари одежды, цветов, стилей | `src/lib/taxonomy/` |
 | Подсказки полей | `src/lib/server/field-suggestions.ts`, `mining.ts` |
 | Демо-товары для локального запуска без базы | `src/lib/data/products.ts` |
 | Список Products: страница, фильтры, счётчики, бренды | `src/lib/server/admin-products.ts`, `src/app/api/admin/products/route.ts`, миграция `038` |
-| Счётчики без всего каталога: Retailers, Categories, бренды формы AI, посадочные, sitemap | миграция `041`, `src/lib/server/db-function.ts`, `src/lib/server/sitemap-products.ts` |
+| Счётчики без всего каталога: Retailers, Categories, бренды формы AI, посадочные, sitemap | миграция `042`, `src/lib/server/db-function.ts`, `src/lib/server/sitemap-products.ts` |
 
 ## Переменные окружения
 
@@ -82,13 +81,13 @@
 
 ## Таблицы
 
-- `products` — товары. Пишут импорт, редактор, массовая правка, Duplicates, Retailers → Apply, задачи обслуживания. Читает весь сайт. Колонки `catalogue_fingerprint` и `catalogue_checked_at` остались от удалённой AI-проверки и не читаются.
+- `products` — товары. Пишут импорт, редактор, массовая правка, Retailers → Apply, задачи обслуживания. Читает весь сайт. Колонки `catalogue_fingerprint` и `catalogue_checked_at` остались от удалённой AI-проверки и не читаются.
 - `brands` — справочник брендов: `name` и `logo_url`. Пишут экран Brands и импорт, читают редактор, главная и импорт.
 - `category_groups` — группы дерева: `id` (он же значение `?category=` в адресе), название, порядок.
 - `category_subcategories` — подкатегории: название (`products.subcategory`), `value` (`products.category`), порядок, сетка размеров `size_type` / `sizes`. Название уникально во всём дереве.
 - `color_groups` — 13 базовых цветов: имя, цвет кружка, порядок. Читают фильтры, редактор и импорт.
 - `retailer_domains` — правило на домен: `domain`, `name`, `is_official`, `default_gender`, `note`. Пишет экран Retailers, читают импорт и редактор.
-- `label_audit_dismissals` — отказы «это не дубль» (`field = 'duplicate'`) и «это не одна модель» (`field = 'colourway'`) с экрана Duplicates. Таблица создана для старой проверки разметки, которой больше нет. Её строки с другими `field` никто не читает.
+- `label_audit_dismissals` — отказы «это не дубль» и «это не одна модель» с удалённого экрана Duplicates и старой проверки разметки. Код её больше не читает и не пишет (G2-10), таблица осталась — см. [known-issues.md](known-issues.md).
 
 ## Как проверить
 
@@ -109,5 +108,5 @@
 - Кнопка сброса стилей на Products заменяет стили всех товаров и стирает стили у всех образов. Отменить нельзя.
 - Новый фильтр на Products пишется в двух местах: кнопка в `goo-studio/products/page.tsx` и условие для базы в `admin-products.ts`. Браузер товары больше не фильтрует.
 - Без миграции `038` список Products работает, но медленнее: бренды для фильтра читаются по 1000 строк, а «Not in English» не смотрит на цвета.
-- Хост ссылки магазина функции `041` вырезают регуляркой (`goo_link_host`), а не `new URL`, как Node. Для обычных ссылок это одно и то же. Расходятся редкие: домен с не-латинскими буквами (Node переводит его в `xn--…`), ссылка без `//` вроде `https:shop.com` (Node её понимает, база — нет). Такие ссылки попадают в другой домен на Retailers или не попадают в список вовсе.
-- Новая функция подсчёта ведёт себя как `groupVariants`: считает одну карточку на группу цветов. Если правило выбора главного цвета в `db.ts` поменяется, его надо повторить в `goo_listed_products` (миграция `041`) новой миграцией.
+- Хост ссылки магазина функции `042` вырезают регуляркой (`goo_link_host`), а не `new URL`, как Node. Для обычных ссылок это одно и то же. Расходятся редкие: домен с не-латинскими буквами (Node переводит его в `xn--…`), ссылка без `//` вроде `https:shop.com` (Node её понимает, база — нет). Такие ссылки попадают в другой домен на Retailers или не попадают в список вовсе.
+- Новая функция подсчёта ведёт себя как `groupVariants`: считает одну карточку на группу цветов. Если правило выбора главного цвета в `db.ts` поменяется, его надо повторить в `goo_listed_products` (миграция `042`) новой миграцией.

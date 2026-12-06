@@ -321,22 +321,12 @@ function repoMigrations(): string[] {
   }
 }
 
-async function readDeployMigrations(): Promise<DeployMigrations> {
-  const { data, error } = await supabase!.from("schema_migrations").select("name").limit(10_000);
-  if (error) {
-    return isMissingTable(error)
-      ? { automatic: false, pending: [], lastRun: null }
-      : { automatic: false, pending: [], lastRun: null, error: error.message };
-  }
-  const applied = new Set(((data ?? []) as { name: string }[]).map((r) => r.name));
-  const pending = repoMigrations().filter((f) => !applied.has(f));
-
-  let lastRun: MigrationRun | null = null;
-  const { data: row } = await supabase!.from("settings").select("value").eq("key", "migrations_last_run").maybeSingle();
+/** settings.migrations_last_run as scripts/migrate.mjs stores it; null when absent or unreadable. */
+function parseLastRun(value: string | null | undefined): MigrationRun | null {
   try {
-    const parsed = JSON.parse((row as { value?: string } | null)?.value ?? "null");
+    const parsed = JSON.parse(value ?? "null");
     if (parsed && typeof parsed.at === "string") {
-      lastRun = {
+      return {
         at: parsed.at,
         applied: Array.isArray(parsed.applied) ? parsed.applied.map(String) : [],
         failed: typeof parsed.failed === "string" ? parsed.failed : null,
@@ -346,15 +336,64 @@ async function readDeployMigrations(): Promise<DeployMigrations> {
   } catch {
     /* an unreadable record is no record */
   }
-  return { automatic: true, pending, lastRun };
+  return null;
 }
 
-/** Asks the database about every optional column (about thirty one-row reads). */
+/** What the deploy has applied: `applied` null means schema_migrations is not there (026 not run). */
+function deployFrom(applied: string[] | null, lastRun: string | null | undefined): DeployMigrations {
+  if (applied === null) return { automatic: false, pending: [], lastRun: null };
+  const done = new Set(applied);
+  return { automatic: true, pending: repoMigrations().filter((f) => !done.has(f)), lastRun: parseLastRun(lastRun) };
+}
+
+/** The old way, two reads: used only while migration 039 has not run. */
+async function readDeployMigrations(): Promise<DeployMigrations> {
+  const { data, error } = await supabase!.from("schema_migrations").select("name").limit(10_000);
+  if (error) {
+    return isMissingTable(error)
+      ? { automatic: false, pending: [], lastRun: null }
+      : { automatic: false, pending: [], lastRun: null, error: error.message };
+  }
+  const { data: row } = await supabase!.from("settings").select("value").eq("key", "migrations_last_run").maybeSingle();
+  return deployFrom(
+    ((data ?? []) as { name: string }[]).map((r) => r.name),
+    (row as { value?: string } | null)?.value,
+  );
+}
+
+/**
+ * Everything the check needs in one request: goo_schema_snapshot (migration
+ * 039) reads the columns of the checked tables, the applied migrations and the
+ * last deploy record from the catalogue (G2-59). Null when the function is not
+ * there yet or did not answer — then the old probes run instead.
+ */
+async function readSnapshot(): Promise<{ columns: Set<string>; deploy: DeployMigrations } | null> {
+  const tables = [...new Set(CHECKS.map((c) => c.table))];
+  const { data, error } = await supabase!.rpc("goo_schema_snapshot", { check_tables: tables });
+  if (error || !data || typeof data !== "object") return null;
+  const snap = data as { columns?: unknown; applied?: unknown; last_run?: unknown };
+  if (!Array.isArray(snap.columns)) return null;
+  const columns = new Set<string>();
+  for (const pair of snap.columns) {
+    if (Array.isArray(pair) && pair.length === 2) columns.add(`${pair[0]}.${pair[1]}`);
+  }
+  const applied = Array.isArray(snap.applied) ? snap.applied.map(String) : null;
+  return { columns, deploy: deployFrom(applied, typeof snap.last_run === "string" ? snap.last_run : null) };
+}
+
+/**
+ * Asks the database about every optional column. One request through
+ * goo_schema_snapshot (039); while that function is missing, one one-row probe
+ * per column plus two reads, about forty requests, as before.
+ */
 export async function checkSchema(): Promise<SchemaReport> {
-  const [results, deploy] = await Promise.all([
-    Promise.all(CHECKS.map(async (check) => ({ ...check, ...(await present(check.table, check.column)) }))),
-    readDeployMigrations(),
-  ]);
+  const snap = await readSnapshot();
+  const [results, deploy]: [SchemaReport["checks"], DeployMigrations] = snap
+    ? [CHECKS.map((check) => ({ ...check, present: snap.columns.has(`${check.table}.${check.column}`) })), snap.deploy]
+    : await Promise.all([
+        Promise.all(CHECKS.map(async (check) => ({ ...check, ...(await present(check.table, check.column)) }))),
+        readDeployMigrations(),
+      ]);
 
   const missing = results.filter((r) => !r.present && !r.error);
   const failed = results.filter((r) => !!r.error);
@@ -377,7 +416,8 @@ let cache: { at: number; report: SchemaReport } | null = null;
 
 /**
  * The same, remembered for ten minutes: the dashboard asks on every visit, and
- * a schema changes only when someone runs a migration. Settings asks fresh.
+ * a schema changes only when someone runs a migration. Settings asks fresh —
+ * with migration 039 that is one request.
  */
 export async function checkSchemaCached(fresh = false): Promise<SchemaReport> {
   if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.report;

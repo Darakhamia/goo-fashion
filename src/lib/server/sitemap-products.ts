@@ -3,7 +3,7 @@
  *
  * `sitemap.xml` lists every piece with its date and photos, `/sitemap-page`
  * with its name and brand. Both read the whole catalogue for that — 18
- * requests and 32 MB from the database. goo_sitemap_products (migration 041)
+ * requests and 32 MB from the database. goo_sitemap_products (migration 042)
  * answers with just these fields in one request; without it the catalogue is
  * read as before.
  */

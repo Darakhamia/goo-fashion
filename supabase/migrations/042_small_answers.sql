@@ -1,4 +1,4 @@
--- Migration 041: small answers are counted by the database (G2-57).
+-- Migration 042: small answers are counted by the database (G2-57).
 --
 -- What it does: adds read-only functions that answer with the few kilobytes a
 -- screen or page actually shows, counted in the database:

@@ -54,7 +54,7 @@ async function discoverDomains(
   const ruleFor = (domain: string) =>
     domainCandidates(domain).find((c) => rules.has(c));
 
-  // One request: the database groups the links (migration 041, G2-57). The
+  // One request: the database groups the links (migration 042, G2-57). The
   // scan below read every product's links, 18 requests and 3.4 MB, for this.
   const counted = await callDbFunction<{
     scanned: number;

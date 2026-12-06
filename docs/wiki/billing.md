@@ -45,7 +45,7 @@
 | Период и сумма (месяц или тест-день) | `src/lib/server/billing-terms.ts` |
 | Клиент monobank: счета, карты, подписки, подпись | `src/lib/server/monobank.ts` |
 | Подписки банка: создание, сверка, отмена | `src/lib/server/mono-subscriptions.ts` |
-| Таблица `subscriptions`, журнал, тариф в Clerk | `src/lib/server/subscriptions.ts` |
+| Таблица `subscriptions`, журнал, тариф в Clerk (после смены тарифа сбрасывает запомненный список пользователей — счётчики дашборда, Users и Email, G2-59) | `src/lib/server/subscriptions.ts` |
 | Оплаченный счёт и зависшие счета | `src/lib/server/invoice-payments.ts` |
 | Подсказка «как запустить cron» | `src/lib/billing-cron.ts` |
 | API клиента и вебхуки | `src/app/api/billing/` |

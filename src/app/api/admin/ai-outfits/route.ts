@@ -43,7 +43,7 @@ export async function GET(req: Request) {
 
 /**
  * Brands by pieces as the storefront lists them (one per colour group). The
- * database counts them (migration 041, G2-57); without it, the whole catalogue
+ * database counts them (migration 042, G2-57); without it, the whole catalogue
  * is read and counted here.
  */
 async function brandCounts(): Promise<Map<string, number>> {

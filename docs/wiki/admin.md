@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/goo-studio/layout.tsx src/app/goo-studio/page.tsx src/app/goo-studio/_ui/ src/app/goo-studio/_i18n/ src/app/goo-studio/activity/ src/app/goo-studio/settings/ src/app/goo-studio/users/ src/app/goo-studio/waitlist/ src/app/goo-studio/prompts/ src/components/admin/ src/lib/server/admin-auth.ts src/lib/server/audit.ts src/app/api/admin/audit/ src/app/api/admin/me/ src/app/api/admin/settings/ src/app/api/admin/prompts/ src/app/api/admin/homepage-showcase/ src/app/api/admin/homepage-stylist/ scripts/admin-screens/ scripts/i18n-check.mjs -->
 # Админка goo-studio
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-06, коммит 6f7e36d
 
 ## Как работает
 
@@ -24,7 +24,6 @@
 | Catalog | Brands | `/goo-studio/brands` | бренды и логотипы | [catalog.md](catalog.md) |
 | Catalog | Retailers | `/goo-studio/retailers` | «домен → название магазина» | [catalog.md](catalog.md) |
 | Catalog | Categories | `/goo-studio/categories` | дерево категорий | [catalog.md](catalog.md) |
-| Quality | Duplicates | `/goo-studio/duplicates` | одна вещь в нескольких карточках, цвета одной модели | [catalog.md](catalog.md) |
 | Import | Parser | `/goo-studio/parser` | сбор товаров расширением, приёмник `/parser/collect` | [collect.md](collect.md) |
 | Content | Blog | `/goo-studio/blog` | статьи Журнала | [journal.md](journal.md) |
 | Content | Prompts | `/goo-studio/prompts` | тексты промптов для AI | ниже |
@@ -36,6 +35,8 @@
 | System | Activity | `/goo-studio/activity` | журнал действий, только супер-админ | ниже |
 
 Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [auth-users.md](auth-users.md).
+
+Раздела Duplicates (поиск дублей товаров) больше нет: G2-10 удалил его 06.12. Он открывался 128 секунд и всё это время держал сайт (G2-55). Старые записи журнала `products.duplicates_*`, `products.colour_group_split`, `products.colourways_grouped` Activity подписывает как раньше.
 
 **Набор деталей интерфейса.** Общие куски экранов лежат в `src/components/admin/`: страница (`AdminPage`), шапка (`PageHeader`), таблица (`DataTable` — страницы режет браузер или сервер: `paging`, у Products ещё и «Load more» через `paging.onMore`), фильтры, окна, подтверждение (`ConfirmDialog`), боковая панель, полоса сохранения (`SaveBar`), тосты, вкладки, бейджи. Кнопки и поля — строки классов из `_ui/recipes.ts` (`btn("primary")` и т. п.), отдельного компонента-кнопки нет намеренно. Правила вида — [design-system.md](design-system.md).
 
@@ -71,7 +72,7 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 - `admin_audit_log` — журнал действий админов: `admin_id`, `admin_email`, `action`, `target_id`, `target_type`, `metadata` (JSON), `created_at`. Создаётся `000_baseline.sql`. Старые записи могут нести действия удалённых разделов (`catalogue_check.*`, `import.csv`) — экран их по-прежнему подписывает.
 - `settings` — пары «ключ → текст» (миграция `024_settings.sql`). Только сервер читает и пишет. Ключи:
   - `openai_api_key` — ключ OpenAI из Settings, если нет `OPENAI_API_KEY`;
-  - `prompt_*` — правки промптов из Prompts: `prompt_blog_system`, `prompt_blog_user`, `prompt_blog_brief`, `prompt_email`, `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon`, `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy`;
+  - `prompt_*` — правки промптов из Prompts: `prompt_blog_system`, `prompt_blog_user`, `prompt_blog_brief`, `prompt_blog_auto`, `prompt_email`, `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon`, `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy`;
   - `homepage_showcase` — выбор для 4 шагов главной;
   - `homepage_stylist` — блок стилиста на главной;
   - `email_templates` — сохранённые шаблоны писем, см. [email.md](email.md);

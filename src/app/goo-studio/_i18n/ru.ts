@@ -11,7 +11,6 @@ import { retailersRu } from "./screens/retailers.ru";
 import { categoriesRu } from "./screens/categories.ru";
 import { emailRu } from "./screens/email.ru";
 import { analyticsRu } from "./screens/analytics.ru";
-import { duplicatesRu } from "./screens/duplicates.ru";
 import { parserRu } from "./screens/parser.ru";
 import { waitlistRu } from "./screens/waitlist.ru";
 
@@ -41,7 +40,6 @@ export const ru: Partial<Record<Key, Message>> = {
   // ── Menu ──────────────────────────────────────────────────────────────────
   "nav.group.overview": "Обзор",
   "nav.group.catalog": "Каталог",
-  "nav.group.quality": "Качество",
   "nav.group.imports": "Импорт",
   "nav.group.content": "Контент",
   "nav.group.users": "Пользователи",
@@ -52,7 +50,6 @@ export const ru: Partial<Record<Key, Message>> = {
   "nav.outfits": "Образы",
   "nav.brands": "Бренды",
   "nav.retailers": "Магазины",
-  "nav.duplicates": "Дубли",
   "nav.categories": "Категории",
   "nav.blog": "Блог",
   "nav.analytics": "Аналитика",
@@ -395,6 +392,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "prompts.desc.prompt_blog_system": "Системный промт для генерации статей блога. Задаёт роль и формат вывода.",
   "prompts.desc.prompt_blog_user": "Промт режима «из URL»: чужая статья переписывается в редакционный пост. Используй {{url}} и {{content}} — они подставляются при генерации. Категорию выбирает из редакционной группы.",
   "prompts.desc.prompt_blog_brief": "Промт режима «из брифа»: несколько строк от команды превращаются в продуктовый пост для клиентов. Используй {{brief}}. Категорию выбирает из продуктовой группы.",
+  "prompts.desc.prompt_blog_auto": "Промт статей на автомате (G2-29): статья по теме из плана и главному запросу, со ссылками на 3–6 товаров каталога. Используй {{topic}}, {{keyword}}, {{category}} и {{products}}. Сервер всё равно проверяет длину заголовков, ссылки на товары и цены; черновик не сохраняется, если проверка не прошла.",
   "prompts.desc.prompt_email": "Промт для AI-генерации тела письма. Используй {{subject}} и {{brief}}.",
   "prompts.desc.prompt_image_fidelity": "Блок точности воспроизведения одежды. Вставляется через {{fidelity}} в каждый стиль генерации.",
   "prompts.desc.prompt_image_mannequin": "Промт для генерации на манекене. Используй {{items}} и {{fidelity}}.",
@@ -600,7 +598,6 @@ export const ru: Partial<Record<Key, Message>> = {
   ...categoriesRu,
   ...emailRu,
   ...analyticsRu,
-  ...duplicatesRu,
   ...parserRu,
   ...waitlistRu,
 };

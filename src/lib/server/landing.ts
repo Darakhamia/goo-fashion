@@ -79,7 +79,7 @@ export interface Landing {
 //
 // The pages used to be cut out of the whole catalogue, read for every build:
 // 18 requests and 32 MB for a page of a few dozen products (G2-57). Now the
-// database answers two small questions instead (migration 041):
+// database answers two small questions instead (migration 042):
 //
 //   * facets — how many listed products each brand × category × subcategory
 //     has. Every count, every list of pages (/brands, the sitemap, the links at
@@ -89,7 +89,7 @@ export interface Landing {
 // Which products belong to which page is still decided here, by the same
 // rules as before (slugs, brand lines, the category tree): the facets carry
 // the raw brand and category values, and a page asks the database for the
-// combinations that make it up. Without migration 041 everything is computed
+// combinations that make it up. Without migration 042 everything is computed
 // from the whole catalogue as before.
 
 /** Listed products sharing one brand spelling, category value and subcategory label. */
@@ -119,7 +119,7 @@ const NO_STATS: LandingStats = { stores: new Map(), genders: new Map() };
 
 /**
  * The facets and the category tree, read once per render. Without migration
- * 041 the whole catalogue too, to cut pages from as before.
+ * 042 the whole catalogue too, to cut pages from as before.
  */
 export const loadLandingCatalog = cache(
   async (): Promise<{ facets: Facet[]; tree: CategoryGroup[]; fallback: Product[] | null }> => {
@@ -371,7 +371,7 @@ async function withProducts(page: Landing): Promise<Landing> {
   };
 }
 
-/** `withProducts` from the whole catalogue (newest first), for a database without migration 041. */
+/** `withProducts` from the whole catalogue (newest first), for a database without migration 042. */
 function withProductsFrom(page: Landing, catalogue: Product[], limit: number | null): Landing {
   const brands = page.selection.brands && new Set(page.selection.brands);
   const pairs = page.selection.pairs && new Set(page.selection.pairs.map((v) => JSON.stringify(v)));
