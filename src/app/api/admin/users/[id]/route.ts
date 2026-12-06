@@ -7,6 +7,7 @@ import { stopBankSubscriptions } from "@/lib/server/mono-subscriptions";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { isMissingTable } from "@/lib/server/db-errors";
 import { envAdminIds } from "../user-list";
+import { forgetUserScan } from "@/lib/server/user-scan";
 
 interface ClerkError {
   errors?: { message?: string }[];
@@ -238,6 +239,9 @@ export async function PATCH(
     });
   } catch (e) {
     return NextResponse.json({ error: errMsg(e) }, { status: 500 });
+  } finally {
+    // Whatever changed shows on the next visit to Dashboard, Users and Email (G2-59).
+    forgetUserScan();
   }
 }
 
@@ -343,5 +347,8 @@ export async function DELETE(
     return NextResponse.json({ ok: true, autoRenewDisabled });
   } catch (e) {
     return NextResponse.json({ error: errMsg(e) }, { status: 500 });
+  } finally {
+    // Whatever changed shows on the next visit to Dashboard, Users and Email (G2-59).
+    forgetUserScan();
   }
 }

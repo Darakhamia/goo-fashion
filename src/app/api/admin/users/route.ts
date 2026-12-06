@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { clerkClient, type User } from "@clerk/nextjs/server";
 import { requireAdmin, isSuperAdminId } from "@/lib/server/admin-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { envAdminIds, matchesStatus, planOf, scanUsers, type StatusFilter } from "./user-list";
+import { envAdminIds, matchesStatus, planOf, scanAllUsersCached, scanUsers, type StatusFilter } from "./user-list";
 
 export interface AdminUserSubscription {
   plan: string;
@@ -61,7 +61,8 @@ export async function GET(req: Request) {
     if (plan || status) {
       // Clerk cannot filter on plan or ban state, so filter the whole list here
       // and paginate the result — otherwise a page of 25 shrinks to a handful.
-      const scan = await scanUsers(q);
+      // Without a search the walk is the shared, remembered one (G2-59).
+      const scan = q ? await scanUsers(q) : await scanAllUsersCached();
       const matching = scan.users.filter(
         (u) => (!plan || planOf(u) === plan) && matchesStatus(u, status),
       );
