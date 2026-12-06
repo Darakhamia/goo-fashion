@@ -6,9 +6,8 @@
 //      на файл, которого нет. Пути в строке <!-- wiki:code … --> тоже должны быть.
 //   2. Страницы без входа: .md в docs/wiki/, на который нет ссылки из README.md
 //      (кроме решений в adr/ — на них ведёт ссылка на саму папку).
-//   3. Неописанные таблицы: таблица из supabase/migrations/*.sql, исходной
-//      схемы (supabase-schema.sql, supabase-migration-*.sql) или
-//      scripts/ci/tables-without-migration.sql, имя которой
+//   3. Неописанные таблицы: таблица из supabase/migrations/*.sql или исходной
+//      схемы (supabase-schema.sql, supabase-migration-*.sql), имя которой
 //      не встречается в wiki в `обратных кавычках`.
 //   4. Неописанные переменные: переменная из .env.example без упоминания
 //      `ИМЯ` в wiki.
@@ -107,8 +106,6 @@ const schemaFiles = [
   ...readdirSync(ROOT)
     .filter((f) => f === "supabase-schema.sql" || /^supabase-migration-.*\.sql$/.test(f))
     .map((f) => join(ROOT, f)),
-  // Таблицы, которые на проде есть, а ни один файл их не создаёт (только для CI).
-  join(ROOT, "scripts/ci/tables-without-migration.sql"),
 ];
 const tables = new Map(); // имя → где создана
 for (const f of schemaFiles) {

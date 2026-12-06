@@ -57,6 +57,8 @@ export async function PUT(
   if (photoReplaced) {
     after(async () => {
       if (!(await storeBackgroundColor(id, urlToSample(saved)))) return;
+      // The new frame colour is drawn on the catalogue's cards too.
+      invalidateCatalogue();
       try {
         revalidatePath(`/product/${id}`);
       } catch {

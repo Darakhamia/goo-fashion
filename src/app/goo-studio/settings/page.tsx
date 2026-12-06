@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { SUPPORTED_STORES, storeFaviconUrl } from "@/lib/stores";
 import { styleLabel } from "@/lib/style-keywords";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
@@ -36,6 +36,73 @@ interface PickerItem {
 }
 
 type StepSource = "products" | "outfits";
+
+/** Products a picker page shows, and what scrolling to its end adds (G2-54). */
+const PRODUCT_PICKER_PAGE = 60;
+
+/** A product row from /api/admin/products as a picker tile. */
+const toPickerItem = (p: { id: string; name: string; brand: string; imageUrl: string }): PickerItem => ({
+  id: p.id,
+  name: p.name,
+  imageUrl: p.imageUrl,
+  sub: p.brand,
+});
+
+/**
+ * The product pickers' list, from the server (G2-54): newest first, then
+ * whatever the search finds — name, brand or category — a page at a time as
+ * the grid is scrolled. The catalogue is 17 000 products; this page used to
+ * download all of them, 30 MB, to offer a few to choose from.
+ */
+function useProductSearch(onError: (failure: Failure) => void) {
+  const [state, setState] = useState({ query: "", items: [] as PickerItem[], total: 0, loading: false });
+  /** Only the newest request may land. */
+  const seq = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const load = async (query: string, offset: number) => {
+    const n = ++seq.current;
+    setState((s) => ({ ...s, loading: true }));
+    try {
+      const params = new URLSearchParams({ sort: "createdAt", dir: "desc", offset: String(offset), limit: String(PRODUCT_PICKER_PAGE) });
+      if (query) params.set("q", query);
+      const res = await fetch(`/api/admin/products?${params}`, { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (n !== seq.current) return;
+      if (!res.ok || !Array.isArray(data?.rows)) {
+        onError({ key: "settings.catalog.productsFailed", vars: { status: res.status } });
+        setState((s) => ({ ...s, loading: false }));
+        return;
+      }
+      const items = (data.rows as Parameters<typeof toPickerItem>[0][]).map(toPickerItem);
+      setState((s) => ({ query, items: offset ? [...s.items, ...items] : items, total: Number(data.total) || 0, loading: false }));
+    } catch {
+      if (n !== seq.current) return;
+      onError({ key: "settings.catalog.productsFailedNetwork" });
+      setState((s) => ({ ...s, loading: false }));
+    }
+  };
+
+  return {
+    items: state.items,
+    loading: state.loading,
+    /** A picker opened: the newest products, as its search starts empty. */
+    start: () => {
+      if (timer.current) clearTimeout(timer.current);
+      setState({ query: "", items: [], total: 0, loading: true });
+      void load("", 0);
+    },
+    /** The search changed: a pause, so a word typed is one request. */
+    onQuery: (query: string) => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void load(query, 0), 250);
+    },
+    /** The grid was scrolled to its end. */
+    onMore: () => {
+      if (!state.loading && state.items.length < state.total) void load(state.query, state.items.length);
+    },
+  };
+}
 
 // Each step is named after its card in the homepage's "How it works"; title
 // and hint are dictionary keys, read at render.
@@ -298,6 +365,12 @@ interface PickerModalProps {
   fit?: "contain" | "cover";
   /** Pad the image inside its tile (store logos). */
   padded?: boolean;
+  /**
+   * The server searches and pages the items (products, G2-54): the search
+   * goes to `onQuery`, the end of the grid asks `onMore`, and `items` are
+   * shown as they come.
+   */
+  remote?: { onQuery: (query: string) => void; onMore: () => void; loading: boolean };
   /** Shown in a tile with no image; defaults to the item's initials. */
   noImageText?: string;
 }
@@ -319,6 +392,7 @@ function PickerModal({
   fit = "contain",
   padded = false,
   noImageText,
+  remote,
 }: PickerModalProps) {
   const t = useT();
   const [query, setQuery] = useState("");
@@ -326,7 +400,22 @@ function PickerModal({
   // close it.
 
   const q = query.trim().toLowerCase();
-  const filtered = q ? items.filter((p) => `${p.name} ${p.sub}`.toLowerCase().includes(q)) : items;
+  const filtered = remote ? items : q ? items.filter((p) => `${p.name} ${p.sub}`.toLowerCase().includes(q)) : items;
+
+  // The end of the grid in view asks for the next page. Observed afresh
+  // whenever rows arrive, so a page that still leaves it in view asks again.
+  const end = useRef<HTMLDivElement>(null);
+  const onMore = useRef(remote?.onMore);
+  useEffect(() => {
+    onMore.current = remote?.onMore;
+  });
+  useEffect(() => {
+    const el = end.current;
+    if (!el || !onMore.current) return;
+    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) onMore.current?.(); }, { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [items.length]);
 
   return (
     <Modal
@@ -353,7 +442,10 @@ function PickerModal({
       <div className="px-5 py-3 border-b border-[var(--border)] shrink-0">
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            remote?.onQuery(e.target.value.trim());
+          }}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
           className={`w-full ${INPUT}`}
@@ -362,7 +454,9 @@ function PickerModal({
 
       <div className="overflow-y-auto overscroll-contain p-4">
         {items.length === 0 ? (
-          <p className="text-[11px] text-[var(--foreground-subtle)] text-center py-10">{emptyText}</p>
+          <p className="text-[11px] text-[var(--foreground-subtle)] text-center py-10">
+            {remote?.loading ? t("common.loading") : emptyText}
+          </p>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {filtered.map((p) => {
@@ -410,6 +504,7 @@ function PickerModal({
             })}
           </div>
         )}
+        {remote && <div ref={end} aria-hidden="true" className="h-px" />}
       </div>
     </Modal>
   );
@@ -449,10 +544,17 @@ export default function SettingsPage() {
   const [clearError, setClearError] = useState<Failure>("");
 
   // ── Catalog for previews and pickers ──────────────────────────────────────
+  /**
+   * The chosen products' tiles: only those, by id (G2-54). The pickers find
+   * the rest through the server's search (`useProductSearch`).
+   */
   const [products, setProducts] = useState<PickerItem[]>([]);
   const [outfits, setOutfits] = useState<PickerItem[]>([]);
   /** Both catalog loaders can fail; keep both messages rather than the last. */
   const [catalogErrors, setCatalogErrors] = useState<Failure[]>([]);
+  const addCatalogError = (failure: Failure) =>
+    setCatalogErrors((prev) => (prev.some((f) => JSON.stringify(f) === JSON.stringify(failure)) ? prev : [...prev, failure]));
+  const productSearch = useProductSearch(addCatalogError);
 
   // ── Homepage showcase state ───────────────────────────────────────────────
   const [showcase, setShowcase] = useState<ShowcaseIds>(EMPTY_SHOWCASE);
@@ -481,7 +583,6 @@ export default function SettingsPage() {
   useEffect(() => {
     loadShowcase();
     loadStylist();
-    loadProducts();
     loadOutfits();
     loadStatus();
     loadSchema();
@@ -655,28 +756,38 @@ export default function SettingsPage() {
 
   // The catalog only feeds previews and pickers; a failure there does not risk
   // the saved selection, but the tiles would all read "missing" — so say why.
-  async function loadProducts() {
-    try {
-      const res = await fetch("/api/products?raw=true");
-      if (!res.ok) {
-        setCatalogErrors((prev) => [...prev, { key: "settings.catalog.productsFailed", vars: { status: res.status } }]);
-        return;
-      }
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setProducts(
-          data.map((p: { id: string; name: string; brand: string; imageUrl: string }) => ({
-            id: p.id,
-            name: p.name,
-            imageUrl: p.imageUrl,
-            sub: p.brand,
-          }))
-        );
-      }
-    } catch {
-      setCatalogErrors((prev) => [...prev, { key: "settings.catalog.productsFailedNetwork" }]);
+  // Only the chosen products are read, by id, as the selection loads or grows.
+  const productsAsked = useRef(new Set<string>());
+  const chosenProductIds = [
+    ...STEP_META.filter((m) => m.source === "products").flatMap((m) => showcase[m.key]),
+    ...(stylist.featuredProduct ? [stylist.featuredProduct] : []),
+  ];
+  const chosenKey = chosenProductIds.join(",");
+  useEffect(() => {
+    const missing = chosenKey.split(",").filter((id) => id && !productsAsked.current.has(id));
+    if (!missing.length) return;
+    for (const id of missing) productsAsked.current.add(id);
+    fetch(`/api/admin/products?ids=${missing.map(encodeURIComponent).join(",")}`, { cache: "no-store" })
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !Array.isArray(data?.rows)) {
+          addCatalogError({ key: "settings.catalog.productsFailed", vars: { status: res.status } });
+          return;
+        }
+        const found = (data.rows as Parameters<typeof toPickerItem>[0][]).map(toPickerItem);
+        setProducts((prev) => [...prev.filter((p) => !found.some((x) => x.id === p.id)), ...found]);
+      })
+      .catch(() => addCatalogError({ key: "settings.catalog.productsFailedNetwork" }));
+  }, [chosenKey]);
+
+  /** A product picked from the search: its tile is known from then on. */
+  const rememberProduct = (id: string) => {
+    const item = productSearch.items.find((p) => p.id === id);
+    if (item) {
+      productsAsked.current.add(id);
+      setProducts((prev) => (prev.some((p) => p.id === id) ? prev : [...prev, item]));
     }
-  }
+  };
 
   async function loadOutfits() {
     try {
@@ -1046,7 +1157,10 @@ export default function SettingsPage() {
                     label={t(meta.source === "outfits" ? "settings.showcase.addLook" : "settings.showcase.addProduct", {
                       step: t(meta.title),
                     })}
-                    onClick={() => setPickerStep(meta.key)}
+                    onClick={() => {
+                      if (meta.source === "products") productSearch.start();
+                      setPickerStep(meta.key);
+                    }}
                   />
                 )}
               </div>
@@ -1116,7 +1230,10 @@ export default function SettingsPage() {
                       onRemove={() => setFeaturedProduct(stylist.featuredProduct!)}
                     />
                   ) : (
-                    <AddSlotButton label={t("settings.stylist.addFeatured")} onClick={() => setStylistPicker("featured")} />
+                    <AddSlotButton label={t("settings.stylist.addFeatured")} onClick={() => {
+                      productSearch.start();
+                      setStylistPicker("featured");
+                    }} />
                   )}
                 </div>
               </div>
@@ -1425,10 +1542,14 @@ export default function SettingsPage() {
           <PickerModal
             title={`${meta.n} · ${t(meta.title)}`}
             noun={isLooks ? "look" : "product"}
-            items={itemsForStep(pickerStep)}
+            items={isLooks ? lookItems : productSearch.items}
+            remote={isLooks ? undefined : productSearch}
             selectedIds={showcase[pickerStep]}
             max={meta.max}
-            onPick={(id) => toggleItem(pickerStep, id)}
+            onPick={(id) => {
+              if (!isLooks) rememberProduct(id);
+              toggleItem(pickerStep, id);
+            }}
             onClose={() => setPickerStep(null)}
             searchPlaceholder={isLooks ? t("settings.picker.searchLooks") : t("settings.picker.searchProducts")}
             emptyText={isLooks ? t("settings.picker.noLooks") : t("settings.picker.noProducts")}
@@ -1454,10 +1575,14 @@ export default function SettingsPage() {
         <PickerModal
           title={t("settings.stylist.featured")}
           noun="product"
-          items={products}
+          items={productSearch.items}
+          remote={productSearch}
           selectedIds={stylist.featuredProduct ? [stylist.featuredProduct] : []}
           max={1}
-          onPick={setFeaturedProduct}
+          onPick={(id) => {
+            rememberProduct(id);
+            setFeaturedProduct(id);
+          }}
           onClose={() => setStylistPicker(null)}
           searchPlaceholder={t("settings.picker.searchProducts")}
           emptyText={t("settings.picker.noProducts")}

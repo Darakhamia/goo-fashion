@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
+import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 
 const MIGRATION_COLUMNS = ["variant_group_id", "color_hex", "is_group_primary"];
 
@@ -73,6 +74,8 @@ export async function POST(req: Request) {
     );
   }
 
+  refreshCatalogue();
+
   await logAdminAction({
     admin_id: admin.userId,
     action: "products.updated",
@@ -117,6 +120,8 @@ export async function DELETE(req: Request) {
     }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  refreshCatalogue();
 
   await logAdminAction({
     admin_id: admin.userId,

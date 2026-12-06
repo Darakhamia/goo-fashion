@@ -509,10 +509,10 @@ async function sweep(): Promise<number> {
     if (stored) {
       // As the batch job does, so the storefront shows the new frames now.
       try {
-        const { revalidatePath } = await import("next/cache");
-        for (const path of ["/browse", "/builder"]) revalidatePath(path);
+        const { refreshCatalogue } = await import("@/lib/server/refresh-catalogue");
+        refreshCatalogue();
       } catch {
-        /* outside a request — the pages refresh on their own schedule */
+        /* outside Next (a script) — the pages refresh on their own schedule */
       }
     }
     return stored;

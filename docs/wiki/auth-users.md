@@ -67,7 +67,7 @@
 ## Таблицы
 
 - `user_likes` — лайки вошедших: `user_id` (Clerk ID), `entity_type` (`outfit` или `product`), `entity_id`. Читает и пишет `/api/user/likes`. Слияние дублей в Duplicates переносит лайки на оставшийся товар. Создаётся корневым `supabase-migration-user-data.sql`, а не файлом из `supabase/migrations/`.
-- `waitlist` — архив почт (`email`, дата). Код только читает и удаляет. Ни миграции, ни схемы для неё в репозитории нет: таблица есть лишь в старой базе.
+- `waitlist` — архив почт (`email`, дата). Код только читает и удаляет. Создаёт `000_baseline.sql`.
 
 ## Как проверить
 

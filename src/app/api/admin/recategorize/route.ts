@@ -26,7 +26,7 @@
  *   POST /api/admin/recategorize {undo:true}        → revert the last applied run (once)
  */
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { matchCategory } from "@/lib/server/product-fields";
@@ -154,10 +154,7 @@ async function run(apply: boolean, scope: Scope, adminId: string) {
     applied = written.length;
     if (applied > 0) {
       undoable = await recordRun(adminId, scope, written);
-      // Refresh the pages that read categories so the UI reflects the change.
-      for (const p of ["/browse", "/builder"]) {
-        try { revalidatePath(p); } catch { /* best-effort */ }
-      }
+      refreshCatalogue();
     }
   }
 
@@ -290,9 +287,7 @@ async function undo(adminId: string) {
     });
   }
 
-  for (const p of ["/browse", "/builder"]) {
-    try { revalidatePath(p); } catch { /* best-effort */ }
-  }
+  refreshCatalogue();
 
   return NextResponse.json({ mode: "undo", ranAt: entry.created_at, restored, movedSince, failures });
 }

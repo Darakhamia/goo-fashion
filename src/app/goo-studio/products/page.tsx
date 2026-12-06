@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColorGroup, Product, StyleKeyword, CropData } from "@/lib/types";
 import { STYLE_KEYWORD_LIST as STYLE_KEYWORDS, styleLabel } from "@/lib/style-keywords";
-import { DEFAULT_CATEGORY_GROUPS, subcategoryToValue, resolveSubcategory } from "@/lib/categories";
+import { DEFAULT_CATEGORY_GROUPS, subcategoryToValue, subcategoriesForCategory } from "@/lib/categories";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { ImageCropEditor } from "@/components/admin/ImageCropEditor";
 import { useDownloadCards } from "@/components/admin/DownloadCardsButton";
@@ -23,7 +23,6 @@ import { useFormat, useT, type Key } from "@/app/goo-studio/_i18n";
 import { Modal } from "@/components/admin/Modal";
 import { categoryPath, DEFAULT_COLOR_GROUPS, GENDERS } from "./_editor/form";
 import { useListViewMemory, type SortColumn } from "./_view";
-import { nonEnglishFields } from "@/lib/product-language";
 
 /** A product's own page (GS6-1): the editor that used to be a modal here. */
 const productHref = (id: string) => `/goo-studio/products/${id}`;
@@ -56,22 +55,32 @@ const SORT_COLUMN_LABEL: Record<SortColumn, Key> = {
  *
  * Sorting a catalogue out means finding the gaps, and a gap is invisible in a
  * list that only lets you filter by what a product *has*. Each entry answers
- * "which pieces are still missing this?".
+ * "which pieces are still missing this?" — the database answers it
+ * (lib/server/admin-products, `missingFilter`, G2-54).
  */
-const MISSING_FILTERS: { value: string; label: Key; test: (p: Product) => boolean }[] = [
-  { value: "subcategory", label: "products.missing.subcategory", test: (p) => !p.subcategory },
-  { value: "colorGroups", label: "products.missing.colorGroups", test: (p) => !p.colorGroupIds?.length },
-  { value: "colors", label: "products.missing.colors", test: (p) => !p.colors?.length },
-  { value: "style", label: "products.missing.style", test: (p) => !p.styleKeywords?.length },
-  { value: "gender", label: "products.missing.gender", test: (p) => !p.gender },
-  { value: "description", label: "products.missing.description", test: (p) => !p.description?.trim() },
-  { value: "sizes", label: "products.missing.sizes", test: (p) => !p.sizes?.length },
-  { value: "image", label: "products.missing.image", test: (p) => !p.imageUrl?.trim() },
+const MISSING_FILTERS: { value: string; label: Key }[] = [
+  { value: "subcategory", label: "products.missing.subcategory" },
+  { value: "colorGroups", label: "products.missing.colorGroups" },
+  { value: "colors", label: "products.missing.colors" },
+  { value: "style", label: "products.missing.style" },
+  { value: "gender", label: "products.missing.gender" },
+  { value: "description", label: "products.missing.description" },
+  { value: "sizes", label: "products.missing.sizes" },
+  { value: "image", label: "products.missing.image" },
   // Not a gap but the same question — "what still needs work": a name,
   // description, material or colour in Russian or Ukrainian (G2-04). The
   // dashboard's "not in English" row opens the list with this filter on.
-  { value: "english", label: "products.missing.english", test: (p) => nonEnglishFields(p).length > 0 },
+  { value: "english", label: "products.missing.english" },
 ];
+
+/** Rows a page of the list holds, and what "Load more" adds (G2-54). */
+const PAGE_SIZE = 50;
+
+/** The header line and the brand filter: whole-catalogue numbers, read once per open. */
+type Facets = { total: number; recent: number; brands: string[] };
+
+/** A category no product has: a filter that names nothing matches nothing. */
+const NO_CATEGORY = "__none__";
 
 /**
  * Photo-backdrop sampling sizes. The sample is small enough to answer "how many
@@ -138,7 +147,7 @@ function rich(text: string, code: Record<string, string> = {}): ReactNode[] {
 
 export default function AdminProductsPage() {
   // Back from a product, the list opens as it was left, with the rows it had
-  // (_view.tsx); a fresh copy then loads behind them.
+  // (_view.tsx); a fresh copy of the same pages then loads behind them.
   const memory = useListViewMemory();
   const [saved] = useState(() => memory?.read() ?? null);
   // The tree the Categories page edits — the chips below are whatever it says.
@@ -148,7 +157,15 @@ export default function AdminProductsPage() {
   const liveTree = useCategoryTree();
   const categoryGroups = liveTree === DEFAULT_CATEGORY_GROUPS && saved?.tree ? saved.tree : liveTree;
   const subcatToValue = useMemo(() => subcategoryToValue(categoryGroups), [categoryGroups]);
-  const [products, setProducts] = useState<Product[]>(() => saved?.products ?? []);
+  /**
+   * The rows on screen: the page and the pages "Load more" added after it.
+   * The server cuts them (G2-54); the whole catalogue never comes here.
+   */
+  const [rows, setRows] = useState<Product[]>(() => saved?.products ?? []);
+  /** How many products the search and filters match, on all pages. */
+  const [total, setTotal] = useState(() => saved?.total ?? saved?.products?.length ?? 0);
+  const [view, setView] = useState(() => ({ page: saved?.page ?? 0, extra: saved?.extra ?? 0 }));
+  const [facets, setFacets] = useState<Facets | null>(() => saved?.facets ?? null);
   const [loading, setLoading] = useState(!saved?.products);
   // Why the last catalogue load failed, or null. Kept until a load succeeds,
   // so a failure does not pass for an empty catalogue once the toast is gone.
@@ -189,6 +206,15 @@ export default function AdminProductsPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">(saved?.sortDir ?? "desc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
+  /**
+   * Every product this page has seen, by id: a selection outlives the page
+   * it was made on, and the group form and the delete report name its rows.
+   */
+  const known = useRef(new Map<string, Product>());
+  useEffect(() => {
+    for (const p of rows) known.current.set(p.id, p);
+  }, [rows]);
+
   // ── Crop editor ────────────────────────────────────────────────────────────
   const [cropProduct, setCropProduct] = useState<Product | null>(null);
   const [cropSaving, setCropSaving] = useState(false);
@@ -207,7 +233,7 @@ export default function AdminProductsPage() {
         toast.err(json.error ? t("crop.saveFailedWith", { error: json.error }) : t("crop.saveFailed"));
         return;
       }
-      setProducts((prev) =>
+      setRows((prev) =>
         prev.map((p) => (p.id === cropProduct.id ? { ...p, cropData } : p))
       );
       toast.ok(t("crop.saved"));
@@ -232,7 +258,7 @@ export default function AdminProductsPage() {
         toast.err(json.error ? t("crop.clearFailedWith", { error: json.error }) : t("crop.clearFailed"));
         return;
       }
-      setProducts((prev) =>
+      setRows((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, cropData: undefined } : p))
       );
       toast.ok(t("crop.cleared"));
@@ -245,25 +271,112 @@ export default function AdminProductsPage() {
   const [groupModal, setGroupModal] = useState<GroupModalState>({ open: false, entries: [] });
   const [grouping, setGrouping] = useState(false);
 
-  /** `quiet`: the rows on screen stay while the catalogue reloads. */
-  const fetchProducts = async ({ quiet = false } = {}) => {
+  /**
+   * The search, filters and sort as the server reads them
+   * (/api/admin/products, G2-54). Category and subcategory go as the values
+   * the tree stores them under, so the server needs no tree of its own.
+   */
+  const filterParams = useMemo(() => {
+    const p = new URLSearchParams();
+    const q = searchQuery.trim();
+    if (q) p.set("q", q);
+    if (filterSubcategory) {
+      // Same forgiving rule as the catalog: a piece that records no
+      // subcategory — or one the tree no longer has — still answers to its
+      // whole category. Only the category's other subcategories are left out.
+      const value = subcatToValue[filterSubcategory];
+      p.append("category", value ?? NO_CATEGORY);
+      if (value) {
+        for (const label of subcategoriesForCategory(value, categoryGroups)) {
+          if (label !== filterSubcategory) p.append("notSub", label);
+        }
+      }
+    } else if (filterGroup) {
+      const values = categoryGroups.find((g) => g.id === filterGroup)?.items.map((i) => i.value) ?? [];
+      for (const v of values.length ? [...new Set(values)] : [NO_CATEGORY]) p.append("category", v);
+    }
+    if (filterBrand) p.set("brand", filterBrand);
+    if (filterColorGroup) p.set("colorGroup", filterColorGroup);
+    if (filterStyle) p.set("style", filterStyle);
+    if (filterGender) p.set("gender", filterGender);
+    if (filterMissing) p.set("missing", filterMissing);
+    if (filterNew) p.set("isNew", "1");
+    p.set("sort", sortKey);
+    p.set("dir", sortDir);
+    return p.toString();
+  }, [searchQuery, filterGroup, filterSubcategory, filterBrand, filterColorGroup, filterStyle, filterGender, filterMissing, filterNew, sortKey, sortDir, categoryGroups, subcatToValue]);
+
+  // What the loads below read: the latest, not the render a click started in
+  // (a maintenance run reloads after a confirm the filters may have changed under).
+  const paramsRef = useRef(filterParams);
+  const viewRef = useRef(view);
+  useLayoutEffect(() => {
+    paramsRef.current = filterParams;
+    viewRef.current = view;
+  });
+  /** The params the rows on screen were read with; a change starts from page one. */
+  const rowsParams = useRef<string | null>(saved?.products ? (saved.params ?? null) : null);
+  /** Only the newest load may land: an older one finishing late is dropped. */
+  const loadSeq = useRef(0);
+
+  /**
+   * Reads the rows on screen afresh: the page and the pages "Load more" added
+   * (`append`: only the next page, added after them).
+   */
+  const loadRows = async (
+    at: { page: number; extra: number },
+    { quiet = false, append = false }: { quiet?: boolean; append?: boolean } = {},
+  ): Promise<boolean> => {
+    const seq = ++loadSeq.current;
+    const params = paramsRef.current;
     if (!quiet) setLoading(true);
     try {
-      // raw=true returns all products including non-primary variants
-      const res = await fetch("/api/products?raw=true");
+      const offset = (append ? at.page + at.extra + 1 : at.page) * PAGE_SIZE;
+      const limit = append ? PAGE_SIZE : (at.extra + 1) * PAGE_SIZE;
+      const res = await fetch(`/api/admin/products?${params}&offset=${offset}&limit=${limit}`, { cache: "no-store" });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !Array.isArray(data)) {
+      if (!res.ok || !data || !Array.isArray(data.rows)) {
         throw new Error((data && typeof data === "object" && "error" in data && String(data.error)) || t("products.load.failedHttp", { status: String(res.status) }));
       }
-      setProducts(data);
+      if (seq !== loadSeq.current) return false;
+      // Pages that are no longer there (rows deleted meanwhile): back to the first.
+      if (!append && !data.rows.length && at.page > 0) {
+        setView({ page: 0, extra: 0 });
+        return loadRows({ page: 0, extra: 0 }, { quiet });
+      }
+      rowsParams.current = params;
+      setRows((prev) => (append ? [...prev, ...data.rows] : data.rows));
+      setTotal(Number(data.total) || 0);
       setLoadError(null);
+      return true;
     } catch (e) {
+      if (seq !== loadSeq.current) return false;
       const message = e instanceof Error ? e.message : t("products.load.failed");
       setLoadError(message);
       toast.err(message);
+      return false;
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
+  };
+
+  /** The whole-catalogue numbers and brands; a failure only leaves them out. */
+  const loadFacets = async () => {
+    try {
+      const res = await fetch("/api/admin/products?facets=1", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && Array.isArray(data.brands)) setFacets(data as Facets);
+    } catch {
+      /* the list itself reports a database that is down */
+    }
+  };
+
+  /**
+   * After a change: the rows on screen and the header numbers, read again.
+   * `quiet`: the rows on screen stay while they reload.
+   */
+  const fetchProducts = async ({ quiet = false } = {}) => {
+    await Promise.all([loadRows(viewRef.current, { quiet }), loadFacets()]);
   };
 
   useEffect(() => {
@@ -272,63 +385,74 @@ export default function AdminProductsPage() {
     fetch("/api/products/seed")
       .then((r) => setDbConfigured(r.status !== 501))
       .catch(() => toast.err(t("products.db.checkFailed")));
-    fetchProducts({ quiet: !!saved?.products });
+    void loadFacets();
     fetch("/api/color-groups")
       .then((r) => r.json())
       .then((d) => { if (Array.isArray(d)) setColorGroups(d); })
       .catch(() => {});
-    // Mount-only load; fetchProducts is re-created each render and reads no props.
+    // Mount-only load; loadFacets is re-created each render and reads no props.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filtered = useMemo(() => {
-    let list = products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.category.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-    if (filterGroup) {
-      const values = categoryGroups.find((g) => g.id === filterGroup)?.items.map((i) => i.value) ?? [];
-      list = list.filter((p) => values.includes(p.category));
+  // The rows, whenever the search, a filter or the sort changes: from the
+  // first page, after a pause so typing a word is one request. The first
+  // load keeps the pages a list reopened from memory had, and loads quietly
+  // behind them.
+  useEffect(() => {
+    const same = rowsParams.current === filterParams;
+    const at = same ? viewRef.current : { page: 0, extra: 0 };
+    if (!same) setView(at);
+    const restoring = same && rows.length > 0;
+    // The first load without a list to restore goes at once.
+    const pause = same || rowsParams.current === null ? 0 : 250;
+    const timer = setTimeout(() => void loadRows(at, { quiet: restoring || !loading }), pause);
+    return () => clearTimeout(timer);
+    // Only the params decide; loadRows reads the rest through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterParams]);
+
+  /** A page number or an arrow under the table. */
+  const goToPage = (page: number) => {
+    const at = { page, extra: 0 };
+    setView(at);
+    void loadRows(at, { quiet: true });
+  };
+
+  /** "Load 50 more": the next page joins the rows on screen. */
+  const loadMore = async () => {
+    const at = viewRef.current;
+    if (await loadRows(at, { quiet: true, append: true })) setView({ page: at.page, extra: at.extra + 1 });
+  };
+
+  /** Every id the search and filters match, read when asked for; null when that failed. */
+  const fetchAllIds = async (): Promise<string[] | null> => {
+    try {
+      const res = await fetch(`/api/admin/products?${paramsRef.current}&only=ids`, { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.ids)) {
+        throw new Error((data && typeof data === "object" && "error" in data && String(data.error)) || t("products.load.failedHttp", { status: String(res.status) }));
+      }
+      return data.ids as string[];
+    } catch (e) {
+      toast.err(e instanceof Error ? e.message : t("products.load.failed"));
+      return null;
     }
-    if (filterSubcategory) {
-      // Same forgiving rule as the catalog: a piece that records no
-      // subcategory still answers to its whole category.
-      list = list.filter((p) => {
-        if (p.category !== subcatToValue[filterSubcategory]) return false;
-        const sub = resolveSubcategory(p.category, p.subcategory, categoryGroups);
-        return !sub || sub === filterSubcategory;
-      });
+  };
+
+  /** These products as rows, from what this page has seen or else from the server. */
+  const productsFor = async (ids: string[]): Promise<Product[]> => {
+    const missing = ids.filter((id) => !known.current.has(id));
+    for (let i = 0; i < missing.length; i += 200) {
+      try {
+        const res = await fetch(`/api/admin/products?ids=${missing.slice(i, i + 200).map(encodeURIComponent).join(",")}`, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        for (const p of (data?.rows ?? []) as Product[]) known.current.set(p.id, p);
+      } catch {
+        /* a row that cannot be read is left out below */
+      }
     }
-    if (filterBrand) list = list.filter((p) => p.brand === filterBrand);
-    if (filterColorGroup) {
-      const id = Number(filterColorGroup);
-      list = list.filter((p) => p.colorGroupIds?.includes(id));
-    }
-    if (filterStyle) list = list.filter((p) => p.styleKeywords?.includes(filterStyle as StyleKeyword));
-    if (filterGender) list = list.filter((p) => p.gender === filterGender);
-    if (filterMissing) {
-      const missing = MISSING_FILTERS.find((m) => m.value === filterMissing);
-      if (missing) list = list.filter(missing.test);
-    }
-    if (filterNew !== null) list = list.filter((p) => p.isNew === filterNew);
-    if (sortKey) {
-      list = [...list].sort((a, b) => {
-        let cmp: number;
-        if (sortKey === "priceMin") {
-          cmp = (a.priceMin ?? 0) - (b.priceMin ?? 0);
-        } else if (sortKey === "createdAt") {
-          // ISO date strings compare lexicographically; missing dates sort oldest.
-          cmp = String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
-        } else {
-          cmp = String(a[sortKey] ?? "").toLowerCase().localeCompare(String(b[sortKey] ?? "").toLowerCase());
-        }
-        return sortDir === "asc" ? cmp : -cmp;
-      });
-    }
-    return list;
-  }, [products, searchQuery, filterGroup, filterSubcategory, filterBrand, filterColorGroup, filterStyle, filterGender, filterMissing, filterNew, sortKey, sortDir, categoryGroups, subcatToValue]);
+    return ids.map((id) => known.current.get(id)).filter((p): p is Product => !!p);
+  };
 
   // Other screens link a piece straight here by name, so the list opens
   // already narrowed to the piece being fixed.
@@ -358,8 +482,11 @@ export default function AdminProductsPage() {
     });
   }, [memory, searchQuery, filterGroup, filterSubcategory, filterBrand, filterColorGroup, filterStyle, filterGender, filterMissing, filterNew, sortKey, sortDir]);
   useEffect(() => {
-    if (!loading && !loadError) memory?.save({ products });
-  }, [memory, products, loading, loadError]);
+    if (!loading && !loadError) memory?.save({ products: rows, total, page: view.page, extra: view.extra, params: rowsParams.current ?? undefined });
+  }, [memory, rows, total, view, loading, loadError]);
+  useEffect(() => {
+    if (facets) memory?.save({ facets });
+  }, [memory, facets]);
   useEffect(() => {
     memory?.save({ tree: categoryGroups });
   }, [memory, categoryGroups]);
@@ -392,33 +519,14 @@ export default function AdminProductsPage() {
   }, [loading]);
 
   /** Brands actually present in the catalogue, so the list can't offer a dead end. */
-  const brandsInCatalogue = useMemo(
-    () => [...new Set(products.map((p) => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [products],
-  );
-
-  /**
-   * What "Download cards" will draw: the selection when there is one, and
-   * otherwise whatever the filters have narrowed the table to — the same
-   * selection-or-the-rest rule the backdrop button follows.
-   *
-   * A list that is the entire catalogue goes as `null` instead, so exporting
-   * everything stays a short request rather than a POST carrying ten thousand
-   * ids the server is about to read out of its own table anyway.
-   */
-  const exportIds = useMemo(() => {
-    if (selectedIds.size) return filtered.filter((p) => selectedIds.has(p.id)).map((p) => p.id);
-    if (filtered.length === products.length) return null;
-    return filtered.map((p) => p.id);
-  }, [filtered, products, selectedIds]);
+  const brandsInCatalogue = facets?.brands ?? [];
+  /** Products in the whole catalogue: the header, and "of N" beside the count. */
+  const catalogueTotal = facets?.total ?? total;
 
   const cards = useDownloadCards("products");
 
   /** Added in the last 30 days, for the header line. */
-  const addedRecently = useMemo(() => {
-    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    return products.filter((p) => p.createdAt && Date.parse(p.createdAt) >= since).length;
-  }, [products]);
+  const addedRecently = facets?.recent ?? 0;
 
   /**
    * Category and subcategory are one filter with two levels, as in the
@@ -476,8 +584,21 @@ export default function AdminProductsPage() {
       : []),
   ];
 
-  /** Back to the first page whenever the list itself changes. */
-  const tableResetKey = [searchQuery, categoryValue, filterBrand, filterColorGroup, filterStyle, filterGender, filterMissing, String(filterNew), sortKey, sortDir].join("|");
+  /**
+   * What "Download cards" will draw: the selection when there is one, and
+   * otherwise whatever the filters have narrowed the table to — the same
+   * selection-or-the-rest rule the backdrop button follows. The whole
+   * catalogue goes as `null`, a short request; a filtered list as its ids,
+   * read when the button is pressed.
+   */
+  const narrowed = !!searchQuery.trim() || activeFilters.length > 0;
+  const exportCount = selectedIds.size || (narrowed ? total : catalogueTotal);
+  const downloadCards = async () => {
+    if (selectedIds.size) return cards.download([...selectedIds]);
+    if (!narrowed) return cards.download(null);
+    const ids = await fetchAllIds();
+    if (ids) await cards.download(ids);
+  };
 
   const handleDelete = async (id: string) => {
     if (!canWrite) return;
@@ -490,7 +611,9 @@ export default function AdminProductsPage() {
         toast.err(json.error || t("products.delete.failedHttp", { status: String(res.status) }));
         return;
       }
-      setProducts((prev) => prev.filter((p) => p.id !== id));
+      setRows((prev) => prev.filter((p) => p.id !== id));
+      setTotal((n) => Math.max(0, n - 1));
+      void fetchProducts({ quiet: true });
       setSelectedIds((prev) => {
         if (!prev.has(id)) return prev;
         const next = new Set(prev);
@@ -1089,7 +1212,8 @@ export default function AdminProductsPage() {
     else { setSortKey(key); setSortDir(key === "createdAt" ? "desc" : "asc"); }
   };
 
-  const allSelected = filtered.length > 0 && filtered.every((p) => selectedIds.has(p.id));
+  // Every product the filters match — on all pages, not only the rows shown.
+  const allSelected = total > 0 && selectedIds.size >= total && rows.every((p) => selectedIds.has(p.id));
 
   // Keep the Sort dropdown in sync with column-header clicks. If a header produced a
   // (key, dir) combo that isn't a named preset (e.g. Category ↓), surface it as an option
@@ -1131,7 +1255,7 @@ export default function AdminProductsPage() {
       const next = new Set(prev);
 
       if (extendRange && anchor && anchor !== id) {
-        const ids = filtered.map((p) => p.id);
+        const ids = rows.map((p) => p.id);
         const from = ids.indexOf(anchor);
         const to = ids.indexOf(id);
         // A filter or sort change can leave the anchor off the current list.
@@ -1150,13 +1274,20 @@ export default function AdminProductsPage() {
     });
   };
 
-  const toggleSelectAll = () => {
+  /** All the filters match, on every page: the ids are asked for when it is more than the rows shown. */
+  const toggleSelectAll = async () => {
     rangeAnchor.current = null;
-    setSelectedIds(allSelected ? new Set() : new Set(filtered.map((p) => p.id)));
+    if (allSelected) { setSelectedIds(new Set()); return; }
+    if (total <= rows.length) { setSelectedIds(new Set(rows.map((p) => p.id))); return; }
+    const ids = await fetchAllIds();
+    if (ids) setSelectedIds(new Set(ids));
   };
 
-  const openGroupModal = () => {
-    const selected = filtered.filter((p) => selectedIds.has(p.id));
+  const openGroupModal = async () => {
+    // In the table's order; a selection made on another page after it.
+    const order = new Map(rows.map((p, i) => [p.id, i]));
+    const ids = [...selectedIds].sort((a, b) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity));
+    const selected = await productsFor(ids);
     if (selected.length < 2) return;
     // Detect if all selected are already in the same group
     const groupIds = [...new Set(selected.map((p) => p.variantGroupId).filter(Boolean))];
@@ -1271,10 +1402,12 @@ export default function AdminProductsPage() {
         }));
       }
       const gone = new Set(deleted);
-      setProducts((prev) => prev.filter((p) => !gone.has(p.id)));
+      setRows((prev) => prev.filter((p) => !gone.has(p.id)));
+      setTotal((n) => Math.max(0, n - deleted.length));
+      if (deleted.length) void fetchProducts({ quiet: true });
       setSelectedIds(new Set(failures.map((f) => f.id)));
       if (failures.length) {
-        const nameOf = (id: string) => products.find((p) => p.id === id)?.name ?? id;
+        const nameOf = (id: string) => known.current.get(id)?.name ?? id;
         const shown = failures.slice(0, 3).map((f) => `${nameOf(f.id)}: ${f.error}`).join(" · ");
         toast.err(
           t("products.bulkDelete.partial", { deleted: deleted.length, total: count, list: shown }) +
@@ -1352,9 +1485,9 @@ export default function AdminProductsPage() {
     {
       label: t("products.mt.download"),
       // The selection, else what the filters left, else the whole catalogue.
-      hint: t("products.mt.downloadHint", { count: exportIds ? exportIds.length : products.length }),
-      onSelect: () => void cards.download(exportIds),
-      disabled: cards.busy || (exportIds ? exportIds.length : products.length) === 0,
+      hint: t("products.mt.downloadHint", { count: exportCount }),
+      onSelect: () => void downloadCards(),
+      disabled: cards.busy || exportCount === 0,
     },
   ];
 
@@ -1451,7 +1584,7 @@ export default function AdminProductsPage() {
       <PageHeader
         title={t("nav.products")}
         subtitle={
-          !loadError && !loading ? `${t("products.count", { count: products.length })} · ${t("products.recent", { count: addedRecently })}` : undefined
+          !loadError && !loading && facets ? `${t("products.count", { count: catalogueTotal })} · ${t("products.recent", { count: addedRecently })}` : undefined
         }
         status={maintenanceBusy}
         actions={[{ key: "import", label: t("products.import"), href: "/goo-studio/parser" }]}
@@ -1481,7 +1614,7 @@ export default function AdminProductsPage() {
           }
           active={activeFilters.length}
           onClearAll={clearFilters}
-          shown={filtered.length}
+          shown={total}
         >
           <FilterMenu
             label={t("products.f.category")}
@@ -1542,7 +1675,7 @@ export default function AdminProductsPage() {
           <ActiveFilters
             filters={activeFilters}
             onClearAll={clearFilters}
-            count={t("filter.count", { shown: filtered.length, total: products.length })}
+            count={t("filter.count", { shown: total, total: catalogueTotal })}
             trailing={
               <FilterMenu
                 label={t("filter.sort")}
@@ -1720,17 +1853,17 @@ export default function AdminProductsPage() {
 
       <DataTable
         label={t("nav.products")}
-        rows={filtered}
+        rows={rows}
         rowKey={(p) => p.id}
         loading={loading}
-        resetKey={tableResetKey}
+        pageSize={PAGE_SIZE}
         more
-        initialPages={saved ? { page: saved.page ?? 0, extra: saved.extra ?? 0 } : undefined}
-        onPagesChange={(pages) => memory?.save(pages)}
+        paging={{ page: view.page, through: view.page + view.extra, total, onPage: goToPage, onMore: () => void loadMore() }}
         selection={{
+          total,
           selected: selectedIds,
           onToggle: toggleSelect,
-          onToggleAll: toggleSelectAll,
+          onToggleAll: () => void toggleSelectAll(),
           allSelected,
           rowLabel: (p) => p.name,
         }}
@@ -1767,7 +1900,7 @@ export default function AdminProductsPage() {
             </div>
           ) : (
             <EmptyState
-              text={t(products.length ? "products.empty.filtered" : "products.empty.none")}
+              text={t(catalogueTotal ? "products.empty.filtered" : "products.empty.none")}
               action={
                 activeFilters.length > 0 || searchQuery ? (
                   <button
@@ -1792,9 +1925,9 @@ export default function AdminProductsPage() {
         actions={[
           { key: "edit", label: t("products.bulk.edit"), onClick: () => setBulkOpen(true), disabled: !canWrite },
           ...(selectedIds.size >= 2
-            ? [{ key: "group", label: t("products.bulk.group"), onClick: openGroupModal, disabled: !canWrite }]
+            ? [{ key: "group", label: t("products.bulk.group"), onClick: () => void openGroupModal(), disabled: !canWrite }]
             : []),
-          { key: "cards", label: t("products.bulk.download"), onClick: () => void cards.download(exportIds), disabled: cards.busy },
+          { key: "cards", label: t("products.bulk.download"), onClick: () => void downloadCards(), disabled: cards.busy },
           { key: "delete", label: t(deleting ? "products.bulk.deleting" : "products.bulk.delete"), onClick: handleBulkDelete, disabled: deleting || !canWrite, tone: "danger" as const },
         ]}
       />
@@ -1874,7 +2007,7 @@ export default function AdminProductsPage() {
 
           <div className="flex flex-col gap-3">
             {groupModal.entries.map((entry) => {
-              const p = products.find((x) => x.id === entry.id);
+              const p = known.current.get(entry.id);
               if (!p) return null;
               return (
                 <div

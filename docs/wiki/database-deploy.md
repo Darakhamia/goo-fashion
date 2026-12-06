@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts -->
+<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts -->
 # База, миграции, деплой
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-06, G2-52
 
 ## Как работает
 
@@ -38,7 +38,9 @@
 
 **Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около сорока важных колонок: есть ли они и что ломается без каждой. Всё это — один запрос: функция `goo_schema_snapshot` (миграция `039`, G2-59) читает колонки из каталога Postgres, список применённых миграций и итог последнего прогона. Пока `039` нет в базе, проверка идёт по-старому: проба на каждую колонку, около сорока запросов. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
 
-**Исходная схема.** Корневые `supabase-schema.sql` и `supabase-migration-*.sql` — то, с чего база начиналась. Деплой их не применяет, новых таких не заводим. Таблица `pending_looks` сделана руками в панели Supabase ещё до миграций и не создаётся ни одним файлом. Для CI её заменяет заглушка `scripts/ci/tables-without-migration.sql`.
+**Новая база собирается из репозитория.** Файл `000_baseline.sql` создаёт то, на чём стоят остальные миграции и что раньше было только в корневых `supabase-schema.sql`, `supabase-migration-*.sql` или нигде: `products`, `brands`, `outfits`, `admin_audit_log`, `subscriptions`, `billing_events`, `user_likes`, `user_looks`, `pending_looks`, `stylist_chats`, `waitlist`, колонки цветовых вариантов товара, `brands.logo_url`, `outfits.source`. Номер 000, а не следующий: он должен идти раньше `004` и `008`, которые меняют `products` и `pending_looks`. На проде он выполнился один раз после остальных и ничего не изменил: каждая таблица создаётся, только если её нет, а индексы, правила доступа и стартовый список брендов — только вместе с новой таблицей. Корневые файлы теперь только история, новых таких не заводим.
+
+Собрать новую базу (резервную, тестовую): в проекте Supabase выполнить `026_migration_runner.sql` в SQL-редакторе, затем `npm run migrate` с ключами этой базы. Корзины Storage создаются сами при первой загрузке.
 
 **Как добавить изменение базы.** Правила — в `CLAUDE.md`, раздел «Миграции базы». Коротко: новый файл со следующим номером, имя строго `[0-9]{3}_[a-z0-9_]+.sql`; файл можно запускать повторно и он целиком проходит в одной транзакции; уже применённый файл не правим, исправление — новым файлом; миграцию, которая меняет или удаляет данные, сначала одобряет CEO.
 
@@ -51,7 +53,7 @@
 **CI** — `.github/workflows/ci.yml`, на каждый PR и push в `master`:
 
 - `lint / typecheck / build` — eslint, `tsc`, словари админки (`npm run i18n:check`), `next build`. Всё блокирует слияние.
-- `migrations apply cleanly` — чистый Postgres 15 с pgvector и PostgREST 14.6 (как на проде). Накатывается исходная схема, потом вся цепочка миграций тем же `migrate.mjs --strict`. Второй прогон должен сказать «up to date».
+- `migrations apply cleanly` — чистый Postgres 15 с pgvector и PostgREST 14.6 (как на проде). Пустая база: только роли Supabase и `026`, потом вся цепочка от `000` тем же `migrate.mjs --strict`. Корневые файлы и заглушки не участвуют. Второй прогон должен сказать «up to date».
 - `docs: wiki` — `node scripts/wiki-check.mjs`. Ловит битые ссылки между страницами wiki и несуществующие пути в строке `wiki:code`, страницы без ссылки из `README.md` wiki, таблицы и переменные `.env.example` без упоминания в wiki. В PR (`--base`) ещё проверяет: изменился код из строки `wiki:code` страницы, а сама страница нет — ошибка. Исключение — строка «docs: не нужно — почему» в описании PR или в сообщении коммита. Описание PR читается через GitHub API, поэтому после правки описания достаточно перезапустить задачу.
 
 ## Где лежит
@@ -92,6 +94,6 @@
 - Упавшая миграция блокирует все следующие. Пока её не исправят новым файлом, новые колонки не появятся, а код тихо пишет без них.
 - Правка уже применённого файла ни на что не влияет. Скрипт только предупредит в логе.
 - Функция с новым набором аргументов: `create or replace` создаст вторую копию, и PostgREST перестанет её вызывать. Сначала `drop function if exists` со старыми аргументами.
-- `pending_looks` есть на проде, но её создания нет в репозитории. Пересоздать базу с нуля только из файлов нельзя.
+- Новое изменение базы — только новым файлом со следующим номером. `000` — исключение для исходной схемы, второго такого не будет.
 - В комментариях `nixpacks.toml`, `.npmrc` и `rate-limit.ts` платформа названа Railway или Vercel. Это устарело: прод на Coolify.
 - Как запускается деплой (по push в `master` или руками в Coolify) и включён ли healthcheck в Coolify, в репозитории не записано.

@@ -115,7 +115,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Supabase roles and the schema the numbered files build on
+      - name: Supabase roles and the migration runner
         run: |
           psql -v ON_ERROR_STOP=1 -q <<'SQL'
           create role anon nologin;
@@ -128,13 +128,9 @@ jobs:
           alter default privileges in schema public grant all on sequences to service_role;
           alter default privileges in schema public grant all on functions to service_role;
           SQL
-          for f in supabase-schema.sql supabase-migration-subscriptions.sql \
-                   supabase-migration-billing-events.sql supabase-migration-user-data.sql \
-                   supabase-migration-brand-logos.sql scripts/ci/tables-without-migration.sql; do
-            echo "== $f"; psql -v ON_ERROR_STOP=1 -q -f "$f"
-          done
-          # On a live database 026 records 001–024 as applied. Here the whole
-          # chain should go through the deploy path, so it is told to skip that.
+          # An empty database: no root schema files, no stubs. 000_baseline.sql
+          # and the rest come through the deploy path below (G2-52). On a live
+          # database 026 records 001–024 as applied; here it is told to skip that.
           PGOPTIONS='-c goo.migration_baseline=skip' psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/026_migration_runner.sql
 
       - name: Start PostgREST

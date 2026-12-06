@@ -21,6 +21,7 @@ import { NextResponse } from "next/server";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
+import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import { isMissingTableLoose } from "@/lib/server/db-errors";
 import { loadCategoryTree, loadSubcategoryCounts } from "@/lib/server/category-tree";
 import { normalizeSlug, isValidSlug } from "@/lib/categories";
@@ -164,6 +165,8 @@ async function moveSubcategory(adminId: string, id: number, delta: -1 | 1): Prom
     if (error) return NextResponse.json({ error: `Could not reorder: ${error.message}` }, { status: 500 });
   }
 
+  refreshCatalogue();
+
   await logAdminAction({
     admin_id: adminId,
     action: "categories.updated",
@@ -221,6 +224,7 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    refreshCatalogue();
     await logAdminAction({
       admin_id: admin.userId,
       action: "categories.updated",
@@ -265,6 +269,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  refreshCatalogue();
+
   await logAdminAction({
     admin_id: admin.userId,
     action: "categories.updated",
@@ -304,6 +310,7 @@ export async function PATCH(req: Request) {
       if (isMissingTableLoose(error)) return tableMissingResponse();
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    refreshCatalogue();
     await logAdminAction({
       admin_id: admin.userId,
       action: "categories.updated",
@@ -389,6 +396,8 @@ export async function PATCH(req: Request) {
     : { count: 0 };
   const productsUpdated = repointed.count;
 
+  refreshCatalogue();
+
   await logAdminAction({
     admin_id: admin.userId,
     action: "categories.updated",
@@ -435,6 +444,7 @@ export async function DELETE(req: Request) {
       if (isMissingTableLoose(error)) return tableMissingResponse();
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    refreshCatalogue();
     await logAdminAction({
       admin_id: admin.userId,
       action: "categories.updated",
@@ -470,6 +480,8 @@ export async function DELETE(req: Request) {
   // in the catalog and answer to their whole group again.
   const repointed = await repointProducts({ label, value }, { subcategory: null });
   const productsUpdated = repointed.count;
+
+  refreshCatalogue();
 
   await logAdminAction({
     admin_id: admin.userId,

@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/plans.ts src/lib/billing-cron.ts src/lib/server/require-plan.ts src/lib/server/billing-terms.ts src/lib/server/monobank.ts src/lib/server/mono-subscriptions.ts src/lib/server/subscriptions.ts src/lib/server/invoice-payments.ts src/app/api/billing/ src/app/api/admin/billing-test/ src/app/api/admin/subscriptions/ src/app/plans/ src/app/subscribe/ src/app/goo-studio/subscriptions/ supabase/migrations/028_monobank_subscriptions.sql supabase/migrations/029_subscription_billing_interval.sql -->
+<!-- wiki:code src/lib/plans.ts src/lib/billing-cron.ts src/lib/server/require-plan.ts src/lib/server/billing-terms.ts src/lib/server/monobank.ts src/lib/server/mono-subscriptions.ts src/lib/server/subscriptions.ts src/lib/server/invoice-payments.ts src/app/api/billing/ src/app/api/admin/billing-test/ src/app/api/admin/subscriptions/ src/app/plans/ src/app/subscribe/ src/app/goo-studio/subscriptions/ supabase/migrations/028_monobank_subscriptions.sql supabase/migrations/029_subscription_billing_interval.sql supabase/migrations/040_billing_rls.sql -->
 # Подписки и оплата
 Сверено с кодом: 2026-12-06, коммит 333a21d
 
@@ -74,6 +74,8 @@
 - `billing_events` — журнал: начало оплаты, успех, неудача, отмена, пропуски, отметка `cron_run` о каждом запуске `renew`. Только добавляется. Из него экран Subscriptions считает доход, а дашборд — жив ли cron. Создана корневым `supabase-migration-billing-events.sql`.
 - `mono_subscriptions` — каждая подписка, которую мы просили у банка. Условия (тариф, сумма, период) заморожены при создании. Хранится только хэш секрета из адреса стука.
 - `mono_subscription_charges` — каждое списание по подписке банка. Ключ — подписка + момент списания, поэтому повторный стук не засчитает деньги дважды. Пишет только функция базы `goo_record_mono_charge`: она же продлевает период, в одной транзакции.
+
+У всех четырёх таблиц включена защита строк (RLS — правило «кто какие строки видит») без правил доступа: с публичным ключом anon они пустые. Сайт читает и пишет их ключом service role, его RLS не касается. У `subscriptions` и `billing_events` (и у `pending_looks` образов на проверке) RLS включает миграция `040_billing_rls.sql` (G2-60): корневые файлы, которыми таблицы создавались на проде, её не включали. Новое обращение к этим таблицам — только через `supabase` из `src/lib/supabase.ts`.
 
 ## Плановые задачи
 
