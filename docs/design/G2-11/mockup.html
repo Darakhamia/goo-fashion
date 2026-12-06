@@ -90,7 +90,7 @@ body{margin:0}
 .ov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--pg-bg)}
 .ov[hidden]{display:none}
 .ov-bar{display:flex;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--pg-line)}
-.ov-row{display:flex;align-items:center;gap:8px 12px}
+.ov-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .ov-bar .pg-controls{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;border:0;align-items:center}
 .ov-bar .ctl{flex-direction:row;align-items:center;gap:8px}
 .ov-bar .ctl-hint{display:none}
@@ -117,11 +117,17 @@ body{margin:0}
   .ov-bar{padding:8px 12px}
   .ov-row{gap:8px}
   .ov-name{visibility:hidden;font-size:0}
+  #ov-close{height:38px}
   .ov-row .seg button{padding:0 10px}
   .ov-bar .ctl-l{display:none}
   .ov-bar .ctl-row{margin-top:0}
   .ov-bar .ctl-step{position:static;margin:0;padding:0;border:0}
   .ov-stage{padding:12px}
+}
+
+@media (max-width:380px){
+  #ov-close span{display:none}
+  #ov-close{width:38px;padding:0;justify-content:center}
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -585,7 +591,7 @@ body{margin:0}
         <button type="button" data-v="fit">Вписать</button>
         <button type="button" data-v="full">100%</button>
       </div>
-      <button type="button" class="btn-plain" id="ov-close"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Закрыть</button>
+      <button type="button" class="btn-plain" id="ov-close" aria-label="Закрыть крупный просмотр"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Закрыть</span></button>
     </div>
     <div id="ov-ctl"></div>
   </div>
