@@ -6,7 +6,7 @@
 
 ## Как работает
 
-- **База.** `setup-db.sh` поднимает временный Postgres и PostgREST 14.6, как на проде. Схема собирается так же, как в CI-задаче `migrations apply cleanly`, миграции применяет `scripts/migrate.mjs`.
+- **База.** `setup-db.sh` поднимает временный Postgres и PostgREST 14.6, как на проде. База собирается так же, как в CI-задаче `migrations apply cleanly`: пустой Postgres, роли Supabase, `026`, затем вся цепочка от `000_baseline.sql` через `scripts/migrate.mjs`. Корневые файлы схемы не нужны.
 - **Данные.** `seed.sql` наполняет базу до размера прода: 17 342 товара с векторами, 43 образа. Аналитика и подписки — допущения, размеры задаются строками `\set` в начале файла.
 - **Счётчик.** `proxy.mjs` стоит между сайтом и PostgREST и записывает каждый запрос: таблицу, время, объём и сколько запросов шло одновременно. Журнал отдаёт по адресу `/__log`.
 - **Сайт.** `setup-app.sh` берёт временную копию репозитория от стенда снимков админки, подменяет вход Clerk на сервере (`clerk-server-stub.ts`: супер-админ и 300 выдуманных пользователей), собирает сайт и запускает `next start` на `:3300`. Обращения к Clerk пишутся в тот же журнал.
@@ -24,6 +24,7 @@
 | Заглушка Clerk для сервера | `scripts/db-speed/clerk-server-stub.ts` |
 | Сборка и запуск сайта | `scripts/db-speed/setup-app.sh` |
 | Прогон по экранам | `scripts/db-speed/measure.mjs` |
+| Сверка Analytics: база против старого подсчёта (G2-58) | `scripts/db-speed/analytics-compare.mjs` |
 
 ## Переменные окружения
 
@@ -47,6 +48,8 @@ psql -h localhost -p 5544 -U postgres -q -f scripts/db-speed/seed.sql
 bash scripts/db-speed/setup-app.sh
 NODE_PATH=/tmp/goo-db-speed/pw/node_modules node scripts/db-speed/measure.mjs --replay --only=products,users,browse
 ```
+
+Сверка цифр Analytics после правок подсчёта: `node scripts/db-speed/analytics-compare.mjs --edge` (нужна только база, сайт не нужен; `--edge` добавляет в базу стенда несколько сотен строк с редкими случаями).
 
 Без `--only` прогоняются все экраны. Результат — таблица в терминале и `/tmp/goo-db-speed/report.json` с каждым запросом.
 
