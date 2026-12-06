@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет G2-08 · Админка: Prompts в Settings, бренды рядом с товарами</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ───────── Страница макета (не админка) ───────── */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html.lock{overflow:hidden}
+body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.55;letter-spacing:.01em;overflow-x:hidden}
+.pg{padding:0 16px 64px}
+.pg-head{padding:24px 0 16px}
+.pg-kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6B6B6B;margin:0 0 8px}
+.pg-head h1{font-weight:300;font-size:26px;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+.pg-head p{margin:0 0 6px;max-width:80ch;color:#33322f}
+.pg-head .pg-vote{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:10px;background:#0A0A0A;color:#fff;font-weight:500}
+.ctl{position:sticky;top:0;z-index:40;margin:0 -16px;padding:10px 16px;background:rgba(244,242,238,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #E8E6E0;border-bottom:1px solid #E8E6E0;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.ctl-g{display:flex;align-items:center;gap:8px;min-width:0}
+.ctl-l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6B6B6B;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #C0BEB8;border-radius:10px;padding:2px;background:#fff;max-width:100%}
+.seg button{font:inherit;font-size:13px;font-weight:500;letter-spacing:inherit;border:0;background:none;color:#33322f;height:34px;padding:0 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg button small{font-size:12px;font-weight:400;opacity:.7;margin-left:4px}
+.seg button[aria-pressed="true"]{background:#0A0A0A;color:#fff}
+.seg button:focus-visible,.ov-close:focus-visible,.slot:focus-visible{outline:2px solid #0A0A0A;outline-offset:2px}
+.pg-tip{margin:14px 0 0;font-size:13px;color:#6B6B6B}
+.variants{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;margin-top:18px}
+.variant{min-width:0;display:flex;flex-direction:column;gap:14px}
+.v-head{display:flex;align-items:flex-start;gap:12px}
+.v-view{display:flex;flex-direction:column;gap:10px;min-width:0}
+.v-view .seg{align-self:flex-start}
+.v-letter{flex:none;width:40px;height:40px;border-radius:10px;background:#0A0A0A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:500}
+.v-title{flex:1;min-width:0}
+.v-title h2{margin:0;font-size:18px;line-height:1.25;font-weight:500}
+.v-title p{margin:2px 0 0;font-size:13px;color:#6B6B6B;line-height:1.4}
+.slot{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:zoom-in;border-radius:14px}
+.scaler{position:relative;overflow:hidden;flex:none;border-radius:12px;border:1px solid #C0BEB8;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px rgba(0,0,0,.07);background:#fff}
+.slot .frame{pointer-events:none}
+.zoomhint{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #C0BEB8;background:#fff;font-size:12px;font-weight:500;color:#33322f}
+.slot:hover .zoomhint{border-color:#0A0A0A;color:#0A0A0A}
+.lists{display:grid;gap:10px}
+.lst{background:#fff;border:1px solid #E8E6E0;border-radius:12px;padding:12px 14px}
+.lst h3{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.lst.rm h3{color:#B91C1C}
+.lst.mv h3{color:#047857}
+.lst ul,.how ol{margin:0;padding-left:20px}
+.lst li,.how li{margin:4px 0;font-size:14px;line-height:1.45}
+.lst .why{color:#6B6B6B}
+.how{background:#fff;border:1px solid #E8E6E0;border-radius:12px;padding:12px 14px}
+.how h3{margin:0 0 6px;font-size:15px;font-weight:500}
+.how b{font-weight:500}
+.how .en{font-weight:500;white-space:nowrap}
+.pg-foot{margin-top:36px;padding-top:16px;border-top:1px solid #E8E6E0;font-size:13px;color:#6B6B6B;max-width:80ch}
+@media (min-width:700px){
+  .pg{padding:0 28px 80px}
+  .ctl{margin:0 -28px;padding:10px 28px}
+  .pg-head h1{font-size:30px}
+}
+@media (min-width:1100px){
+  .variants{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px}
+  @supports (grid-template-rows:subgrid){
+    .variant{display:grid;grid-template-rows:subgrid;grid-row:span 4;gap:14px}
+  }
+}
+@media (max-width:520px){
+  .seg button{padding:0 9px}
+  .seg button small{display:none}
+  .ctl{gap:8px 10px}
+  .ctl .ctl-l{display:none}
+}
+
+/* Крупный просмотр */
+.ov{position:fixed;inset:0;z-index:100;background:#1c1b19;display:flex;flex-direction:column}
+.ov[hidden]{display:none}
+.ov-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#F4F2EE;border-bottom:1px solid #C0BEB8}
+.ov-bar .ctl-l{display:none}
+.ov-bar .ctl-g.more{order:2}
+.ov-close span{display:none}
+.ov-close{order:1;margin-left:auto;font:inherit;font-size:13px;font-weight:500;height:38px;padding:0 14px;border-radius:10px;border:1px solid #0A0A0A;background:#0A0A0A;color:#fff;cursor:pointer;white-space:nowrap}
+.ov-stage{flex:1;min-height:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding:12px}
+.ov-stage.full{overflow:auto;justify-content:flex-start}
+.ov-stage .scaler{border-color:#3a3937;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+@media (min-width:900px){.ov-bar .ctl-l{display:inline}.ov-stage{padding:20px}.ov-close{order:3}.ov-close span{display:inline}}
+
+/* ───────── Админка внутри кадра: токены из src/app/globals.css ───────── */
+.admin-theme-light{
+  color-scheme:light;
+  --background:#F4F2EE;--surface:#FFFFFF;--foreground:#0A0A0A;--foreground-muted:#6B6B6B;--foreground-subtle:#706E6A;
+  --border:#E8E6E0;--border-strong:#C0BEB8;
+  --fg-overlay-05:rgba(10,10,10,.05);--fg-overlay-08:rgba(10,10,10,.08);
+  --ok:#047857;--ok-bg:rgba(52,211,153,.14);--ok-line:rgba(4,120,87,.3);
+  --warn:#92400E;--warn-bg:rgba(251,191,36,.16);--warn-line:rgba(146,64,14,.3);
+  --err:#B91C1C;--err-bg:rgba(248,113,113,.14);--err-line:rgba(185,28,28,.3);
+}
+.admin-theme-dark{
+  color-scheme:dark;
+  --background:#0A0A0A;--surface:#141414;--foreground:#F0EEE8;--foreground-muted:#888884;--foreground-subtle:#80807C;
+  --border:#222220;--border-strong:#3A3A38;
+  --fg-overlay-05:rgba(240,238,232,.05);--fg-overlay-08:rgba(240,238,232,.08);
+  --ok:#34D399;--ok-bg:rgba(52,211,153,.12);--ok-line:rgba(52,211,153,.3);
+  --warn:#FBBF24;--warn-bg:rgba(251,191,36,.12);--warn-line:rgba(251,191,36,.3);
+  --err:#F87171;--err-bg:rgba(248,113,113,.12);--err-line:rgba(248,113,113,.3);
+}
+.frame{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;container-type:inline-size;container-name:frame;
+  background:var(--background);color:var(--foreground);font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.6;letter-spacing:.01em;text-align:left;-webkit-font-smoothing:antialiased}
+.frame *{box-sizing:border-box}
+.frame [hidden]{display:none!important}
+:where(.frame) :where(h1,h2,h3,p,ul,ol){margin:0;padding:0;font-size:inherit;font-weight:inherit}
+:where(.frame) ul{list-style:none}
+:where(.frame) button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+.frame button:focus-visible,.frame [tabindex]:focus-visible{outline:2px solid var(--foreground);outline-offset:2px}
+.frame svg{display:block;flex:none}
+.frame .num{font-variant-numeric:tabular-nums}
+
+/* Оболочка */
+.app{position:relative;display:flex;height:100%}
+.side{flex:none;width:240px;display:flex;flex-direction:column;border-right:1px solid var(--border);background:var(--background);overflow:hidden}
+.brandrow{flex:none;height:56px;display:flex;align-items:center;gap:10px;padding:0 12px 0 20px;border-bottom:1px solid var(--border)}
+.logo{font-size:20px;font-weight:300;letter-spacing:.2em;text-transform:uppercase}
+.studio{font-size:12px;color:var(--foreground-muted);flex:1}
+.collapse{color:var(--foreground-muted)}
+.nav{flex:1;overflow:hidden;padding:8px 8px 16px}
+.navl{padding:14px 12px 4px}
+.util{font-size:11px;line-height:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--foreground-muted);font-weight:400}
+.navi{display:flex;align-items:center;gap:10px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--foreground-muted);white-space:nowrap}
+.navi.on{color:var(--foreground);background:var(--surface);box-shadow:0 0 0 1px var(--border)}
+.navi .lock{opacity:.8}
+.frame[data-w="1280"] .navi{height:28px}
+.frame[data-w="1280"] .navl{padding-top:8px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 32px;border-bottom:1px solid var(--border)}
+.topl{display:flex;align-items:center;gap:8px;min-width:0}
+.burger{display:none!important}
+.sect{display:none;font-size:13px;font-weight:500}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--foreground-muted)}
+.crumb b{font-weight:500;color:var(--foreground)}
+.avatar{flex:none;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:var(--foreground);color:var(--background)}
+.main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:32px;scrollbar-width:thin}
+
+/* Рецепты: кнопки, поля, бейдж, панель */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+.frame .btn.primary{background:var(--foreground);color:var(--surface)}
+.frame .btn.secondary{border:1px solid var(--border-strong);color:var(--foreground)}
+.frame .btn.ghost{color:var(--foreground-muted)}
+.frame .btn.danger{border:1px solid var(--err-line);color:var(--err)}
+.btn.sm{height:28px;padding:0 10px}
+.btn.lg{height:48px;padding:0 16px;font-size:15px}
+.btn[disabled]{opacity:.4}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;flex:none}
+.frame .ibtn{color:var(--foreground-muted)}
+.ibtn.sm{width:28px;height:28px}
+.frame .ibtn.outline{border:1px solid var(--border-strong);color:var(--foreground)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;line-height:1;white-space:nowrap;background:var(--fg-overlay-08);color:var(--foreground);flex:none}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.input{display:block;width:100%;min-width:0;border-radius:8px;border:1px solid var(--border);padding:7px 12px;font-size:14px;line-height:22px;background:transparent;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.input.ph{color:var(--foreground-subtle)}
+.flabel{display:block;font-size:12px;font-weight:500;color:var(--foreground-muted);margin-bottom:6px}
+.panel{border-radius:12px;border:1px solid var(--border);background:var(--surface)}
+.h1{font-size:24px;line-height:32px;font-weight:300}
+.sub{font-size:13px;line-height:20px;color:var(--foreground-muted);margin-top:4px}
+.h2{font-size:15px;line-height:22px;font-weight:500}
+.meta{font-size:12px;line-height:18px;color:var(--foreground-muted)}
+.link{font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
+.help{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--border-strong);font-size:11px;color:var(--foreground-muted);flex:none}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* Шапка страницы, вкладки, чипы */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}
+.ph-l{min-width:0}
+.ph-r{display:flex;align-items:center;gap:8px;flex:none}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:24px;overflow:hidden}
+.tab{display:inline-flex;align-items:center;gap:8px;height:40px;margin-bottom:-1px;padding:0 2px;border-bottom:2px solid transparent;font-size:13px;font-weight:500;white-space:nowrap}
+.frame .tab{color:var(--foreground-muted)}
+.frame .tab[aria-selected="true"]{border-bottom-color:var(--foreground);color:var(--foreground)}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);font-size:13px;font-weight:500;white-space:nowrap}
+.frame .chip{color:var(--foreground-muted)}
+.frame .chip[aria-pressed="true"]{background:var(--foreground);color:var(--surface);border-color:var(--foreground)}
+.chip .n{font-size:12px;font-weight:400;opacity:.7}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.toolbar .grow{flex:1}
+.search{display:flex;align-items:center;gap:8px;height:32px;width:280px;max-width:100%;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--foreground-muted);font-size:13px}
+.search span{color:var(--foreground-subtle);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fmenu{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:13px;white-space:nowrap;color:var(--foreground-muted)}
+.fmenu b{font-weight:500;color:var(--foreground)}
+.countline{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:-4px 0 12px;font-size:12px;color:var(--foreground-muted)}
+
+/* Таблица (DataTable) */
+.tbl{overflow:hidden}
+.tbl table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tbl th{height:36px;padding:0 12px;text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:400;color:var(--foreground-muted);border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{height:52px;padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl th:first-child,.tbl td:first-child{padding-left:16px}
+.tbl th:last-child,.tbl td:last-child{padding-right:16px}
+.tbl .r{text-align:right}
+.tbl .w1{width:1px}
+.tbl .growc{width:100%;max-width:0}
+.tbl tr.hover td{background:var(--fg-overlay-05)}
+.cellb{display:flex;align-items:center;gap:12px;min-width:0}
+.cellb .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.cellb .two{min-width:0;line-height:18px}
+.cellb .two .l1{display:flex;align-items:center;gap:8px;min-width:0}
+.cellb .two .l2{font-size:12px;color:var(--foreground-muted)}
+.rowact{display:inline-flex;align-items:center;gap:2px}
+.cb{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid var(--border-strong);background:var(--surface);vertical-align:middle}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:48px;padding:8px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--foreground-muted)}
+.pager .cnt{margin-right:auto}
+.pg-b{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px}
+.pg-b.box{border:1px solid var(--border)}
+.pg-b.cur{background:var(--fg-overlay-08);color:var(--foreground);font-weight:500}
+.cards{display:none}
+.card{display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 4px 10px 12px;border-top:1px solid var(--border)}
+.card:first-child{border-top:0}
+.card .ct{flex:1;min-width:0}
+.card .ctt{font-size:14px;line-height:19px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.card .ctm{margin-top:2px;font-size:12px;line-height:17px;color:var(--foreground-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Плитки: логотип бренда, фото товара */
+.tile{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:6px;flex:none;overflow:hidden}
+.tile.lg{width:56px;height:56px;border-radius:8px}
+.tile.xl{width:72px;height:72px;border-radius:10px}
+.tile.nologo{border:1px dashed var(--border-strong);font-size:11px;font-weight:600;color:var(--foreground-muted)}
+.tile.haslogo{background:#fff;border:1px solid var(--border);color:#0A0A0A;font-size:8px;line-height:1;font-weight:600;letter-spacing:.04em;text-align:center;padding:2px}
+.tile.lg.haslogo{font-size:10px}.tile.xl.haslogo{font-size:13px}
+.tile.photo{background:var(--background);border:1px solid var(--border)}
+.tile.photo i{display:block;width:46%;height:58%;border-radius:3px;background:var(--c,#999)}
+.tile.sel{position:relative;overflow:visible}
+
+/* Форма (FormPanel / FormSection) */
+.form>.fs+.fs{border-top:1px solid var(--border)}
+.fs{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px 24px;padding:24px}
+.fs-t{display:flex;align-items:center;gap:8px}
+.fs-l .meta{margin-top:4px}
+.fs-r{min-width:0;display:flex;flex-direction:column;gap:12px}
+.step-h{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.step-h .n{font-size:12px;color:var(--foreground-subtle);font-variant-numeric:tabular-nums}
+.step-h .t{font-size:12px;font-weight:500}
+.step-h .hint{margin-left:auto;font-size:12px;color:var(--foreground-muted);text-align:right}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.slotadd{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:8px;border:1px dashed var(--border-strong);color:var(--foreground-subtle)}
+.storerow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--background)}
+.storerow .nm{flex:1;min-width:0;font-size:13px}
+.storerow .price{width:88px;flex:none}
+.keyline{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500}
+.btnrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btnrow .right{margin-left:auto}
+.formlay{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;align-items:start}
+.secnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
+.sn{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--foreground-muted);white-space:nowrap}
+.sn span:first-child{flex:1}
+.sn.on{color:var(--foreground);background:var(--surface);box-shadow:0 0 0 1px var(--border)}
+
+/* Промты */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.pcard{overflow:hidden;display:flex;flex-direction:column}
+.pcard-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.pcard-h .ttl{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.pcard-b{padding:12px 16px;flex:1;display:flex}
+.pcard-b .ta{flex:1;height:auto;min-height:150px;max-height:150px}
+.ta{height:150px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--background);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.65;color:var(--foreground)}
+.ta.tall{height:300px}
+.pcard-f{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.pcard-f .right{margin-left:auto}
+.plist{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.plist+.gl,.gl+.plist{margin-top:0}
+.gl{margin-top:8px}
+.gl:first-child{margin-top:0}
+.prow{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 8px 8px 12px;border-top:1px solid var(--border)}
+.prow:first-child{border-top:0}
+.prow .pt{flex:1;min-width:0}
+.prow .pn{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;line-height:18px}
+.prow .pd{font-size:12px;line-height:17px;color:var(--foreground-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .len{font-size:12px;color:var(--foreground-subtle)}
+
+/* Аккордеон (вариант В) */
+.acc>.acc-i+.acc-i{border-top:1px solid var(--border)}
+.acc-h{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 20px}
+.acc-h .chev{color:var(--foreground-muted);transition:transform .15s}
+.acc-h[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.acc-h .at{flex:none}
+.acc-h .as{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;color:var(--foreground-muted)}
+.acc-b{padding:4px 20px 20px 48px}
+.note{font-size:12px;line-height:18px;color:var(--foreground-muted);margin-bottom:16px;max-width:80ch}
+
+/* Страница товара (вариант Б) */
+.back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--foreground-muted);margin-bottom:10px}
+.prodlay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.flabel-row{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.flabel-row .flabel{margin:0}
+.editlink{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;line-height:18px;color:var(--foreground);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
+.brandfield{display:flex;align-items:center;gap:8px;border-radius:8px;border:1px solid var(--border);padding:5px 12px 5px 6px;font-size:14px;line-height:22px}
+.brandfield .tile{width:26px;height:26px;border-radius:5px;font-size:6px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--foreground-muted)}
+.pchip.on{background:var(--foreground);color:var(--surface);border-color:var(--foreground)}
+.descbox{border-radius:8px;border:1px solid var(--border);padding:8px 12px;font-size:14px;line-height:22px;min-height:68px}
+.preview{padding:16px}
+.preview .pic{margin:12px 0;height:260px;border-radius:10px;background:var(--background);display:flex;align-items:center;justify-content:center}
+.preview .pic i{display:block;width:44%;height:60%;border-radius:10px;background:#D9D5CC}
+
+/* Боковая панель (SidePanel) */
+.layer{position:absolute;inset:0;z-index:5;display:none;justify-content:flex-end}
+.layer.open{display:flex}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sp{position:relative;display:flex;flex-direction:column;width:480px;max-width:100%;height:100%;background:var(--surface);border-left:1px solid var(--border)}
+.sp-h{flex:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--border)}
+.sp-h .t{flex:1;min-width:0}
+.sp-b{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 24px;scrollbar-width:thin}
+.sp-f{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding:12px 24px;border-top:1px solid var(--border)}
+.sp-f .left{margin-right:auto}
+.sp .search{width:100%}
+.blist{margin:12px -12px 0}
+.brow{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 4px 6px 12px;border-radius:8px}
+.brow.hover{background:var(--fg-overlay-05)}
+.brow .nm{flex:1;min-width:0;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .c{font-size:12px;color:var(--foreground-muted);white-space:nowrap}
+.logoblock{display:flex;align-items:center;gap:16px}
+.sp-sec{padding:16px 0;border-top:1px solid var(--border)}
+.sp-sec:first-child{padding-top:0;border-top:0}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+
+/* Меню телефона */
+.drawer{position:absolute;inset:0;z-index:6;display:none}
+.app.drawer-open .drawer{display:block}
+.drawer .dpanel{position:absolute;left:0;top:0;bottom:0;width:280px;max-width:85%;background:var(--surface);overflow:hidden;display:flex;flex-direction:column}
+.drawer .brandrow{justify-content:space-between}
+.drawer .nav{overflow-y:auto;scrollbar-width:thin}
+.pin{display:none}
+
+/* ── Телефон: кадр уже 768px (в админке это md) ── */
+@container frame (max-width: 767px){
+  .side{display:none}
+  .burger{display:inline-flex!important;width:40px;height:40px;margin-left:-8px}
+  .sect{display:inline}
+  .crumb{display:none}
+  .top{padding:0 16px}
+  .main{padding:16px}
+  .btn,.chip,.search,.fmenu,.input,.brandfield{min-height:40px}
+  .ibtn{min-width:40px;min-height:40px}
+  .input,.search,.brandfield{font-size:16px}
+  .ph{margin-bottom:16px}
+  .ph-r .not-phone{display:none}
+  .tabs{gap:20px;margin-bottom:16px}
+  .fs{grid-template-columns:minmax(0,1fr);padding:16px}
+  .formlay{grid-template-columns:minmax(0,1fr);gap:12px}
+  .secnav{flex-direction:row;overflow-x:auto;margin:-16px -16px 0;padding:8px 16px;scrollbar-width:none;top:-16px;z-index:2;background:var(--background);border-bottom:1px solid var(--border)}
+  .editlink{min-height:40px}
+  .sn{flex:none;height:36px}
+  .sn span:first-child{flex:none}
+  .step-h{flex-wrap:wrap}
+  .tbl table,.tbl .pager .pages .gap{display:none}
+  .cards{display:block}
+  .prodlay{grid-template-columns:minmax(0,1fr)}
+  .prodlay .preview{display:none}
+  .sp{width:100%;border-left:0}
+  .sp-h{padding-left:16px}
+  .sp-b{padding:20px 16px}
+  .sp-f{padding:12px 16px}
+  .acc-h{padding:12px 16px;flex-wrap:wrap}
+  .acc-h .as{flex-basis:100%;justify-content:flex-start;padding-left:28px;margin-top:-6px}
+  .acc-b{padding:4px 16px 16px}
+  .pcard-f{flex-wrap:wrap}
+  .prow .len{display:none}
+  .pin{display:block;position:sticky;bottom:0;margin:16px -16px -16px;padding:24px 16px 16px;background:linear-gradient(to top,var(--background) 62%,transparent)}
+  .pin .btn{width:100%}
+  .filters-d{display:none}
+  .search.wide{flex:1;width:auto}
+  .countline{margin-top:0}
+}
+@container frame (min-width: 768px){
+  .filters-m{display:none}
+}
+/* Узкий ноутбук: прячем второстепенные колонки */
+@container frame (max-width: 1100px){
+  .tbl .c-opt{display:none}
+}
+/* Широкий экран: карточки промтов в две колонки, форма не тянется в одну строку */
+@container frame (min-width: 1600px){
+  .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fs{grid-template-columns:320px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="pg" id="pg">
+  <header class="pg-head">
+    <p class="pg-kicker">GOO 2.0 · макет для голосования</p>
+    <h1>Макет G2-08 · Админка: Prompts в Settings, бренды рядом с товарами</h1>
+    <p>Зачем: обычному менеджеру в левом меню не нужны промты и отдельный раздел брендов. Оба пункта уходят из меню, а Settings чистим от того, чем никто не пользуется.</p>
+    <p class="pg-vote">Голос — комментарий к этой странице: А, Б или В. Решает Давид.</p>
+  </header>
+
+  <div class="ctl" id="ctl">
+    <div class="ctl-g"><span class="ctl-l">Ширина</span>
+      <div class="seg" role="group" aria-label="Ширина экрана">
+        <button type="button" data-set="w:390">390<small>телефон</small></button>
+        <button type="button" data-set="w:1280">1280<small>ноутбук</small></button>
+        <button type="button" data-set="w:1920">1920<small>широкий</small></button>
+      </div>
+    </div>
+    <div class="ctl-g"><span class="ctl-l">Тема</span>
+      <div class="seg" role="group" aria-label="Тема">
+        <button type="button" data-set="theme:light">Светлая</button>
+        <button type="button" data-set="theme:dark">Тёмная</button>
+      </div>
+    </div>
+    <div class="ctl-g"><span class="ctl-l">Экран</span>
+      <div class="seg" role="group" aria-label="Экран во всех вариантах">
+        <button type="button" data-set="screen:all:1">1 · Settings</button>
+        <button type="button" data-set="screen:all:2">2 · Бренды</button>
+      </div>
+    </div>
+  </div>
+  <p class="pg-tip">Нажмите на экран, чтобы открыть его крупно: там можно листать и нажимать вкладки. Кнопки выше меняют ширину, тему и экран сразу во всех вариантах.</p>
+
+  <main class="variants" id="variants">
+
+    <!-- ══════════ А ══════════ -->
+    <section class="variant" data-v="a" aria-labelledby="va-t">
+      <div class="v-head">
+        <span class="v-letter" aria-hidden="true">А</span>
+        <div class="v-title"><h2 id="va-t">А · Вкладки</h2><p>Settings — три вкладки. Бренды — вкладка в Products.</p></div>
+      </div>
+      <div class="v-view">
+        <div class="seg" role="group" aria-label="Экран варианта А">
+          <button type="button" data-set="screen:a:1">1 · Settings</button>
+          <button type="button" data-set="screen:a:2">2 · Бренды</button>
+        </div>
+        <div class="slot" data-slot="a" role="button" tabindex="0" aria-label="Открыть вариант А крупно">
+          <div class="scaler"><div class="frame admin-theme-light" data-frame="a" inert></div></div>
+          <span class="zoomhint">⤢ Открыть крупно</span>
+        </div>
+      </div>
+      <div class="lists">
+        <div class="lst rm"><h3>Убираем из Settings</h3><ul>
+          <li>Блок Embeddings и кнопку Backfill. <span class="why">Это векторы для поиска по смыслу, а он на сервере выключен.</span></li>
+          <li>Ручные инструкции «выполните SQL» в Database schema. <span class="why">С 11 октября базу обновляет сам деплой.</span></li>
+          <li>Три строки AI check в проверке базы. <span class="why">Раздел AI check удаляет задача G2-07.</span></li>
+        </ul></div>
+        <div class="lst mv"><h3>Переезжает</h3><ul>
+          <li>Prompts (10 промтов) → Settings, вкладка Prompts. Пункт в меню уходит.</li>
+          <li>Brands → Products, вкладка Brands. Пункт в меню уходит.</li>
+          <li>Витрины главной → вкладка Homepage.</li>
+          <li>Ключ OpenAI и проверка базы → вкладка System.</li>
+        </ul></div>
+      </div>
+      <div class="how"><h3>Как работает</h3><ol>
+        <li>Видят все, кто входит в админку. В левом меню больше нет Prompts и Brands.</li>
+        <li><span class="en">Settings</span> («Настройки») — три вкладки: <span class="en">Homepage</span> («Главная»), <span class="en">Prompts</span> («Промты»), <span class="en">System</span> («Система»). Открывается на Homepage.</li>
+        <li>Промт: вкладка Prompts → выбрать группу → поправить текст → <span class="en">Save</span> («Сохранить»). Работает сразу. <span class="en">Reset</span> («Сбросить») возвращает стандартный текст. Цифра на вкладке — сколько промтов изменено.</li>
+        <li>Бренды: <span class="en">Products</span> («Товары») → вкладка <span class="en">Brands</span> («Бренды»). Та же таблица, что сейчас: поиск, <span class="en">Add brand</span> («Добавить бренд»), логотип и удаление в строке.</li>
+        <li>Ошибка: красная строка со словами сервера и кнопка <span class="en">Retry</span> («Повторить»). Набранный текст не пропадает. Если из промта убрали обязательную вставку вроде {{brief}}, Save не нажимается.</li>
+        <li>Пусто: «No brands yet» и кнопка Add brand. У бренда без логотипа — плитка с инициалами.</li>
+        <li>Много брендов: по 50 на страницу, поиск по названию.</li>
+        <li>Не делает: не переименовывает бренд и не склеивает дубли — этого нет и сейчас. Сайт для покупателя не меняется.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════ Б ══════════ -->
+    <section class="variant" data-v="b" aria-labelledby="vb-t">
+      <div class="v-head">
+        <span class="v-letter" aria-hidden="true">Б</span>
+        <div class="v-title"><h2 id="vb-t">Б · Одна страница и правка на месте</h2><p>Settings — страница с разделами. Бренд правится на странице товара.</p></div>
+      </div>
+      <div class="v-view">
+        <div class="seg" role="group" aria-label="Экран варианта Б">
+          <button type="button" data-set="screen:b:1">1 · Settings</button>
+          <button type="button" data-set="screen:b:2">2 · Бренды</button>
+        </div>
+        <div class="slot" data-slot="b" role="button" tabindex="0" aria-label="Открыть вариант Б крупно">
+          <div class="scaler"><div class="frame admin-theme-light" data-frame="b" inert></div></div>
+          <span class="zoomhint">⤢ Открыть крупно</span>
+        </div>
+      </div>
+      <div class="lists">
+        <div class="lst rm"><h3>Убираем из Settings</h3><ul>
+          <li>Блок Embeddings и кнопку Backfill. <span class="why">Это векторы для поиска по смыслу, а он на сервере выключен.</span></li>
+          <li>Ручные инструкции «выполните SQL» в Database schema. <span class="why">С 11 октября базу обновляет сам деплой.</span></li>
+          <li>Три строки AI check в проверке базы. <span class="why">Раздел AI check удаляет задача G2-07.</span></li>
+        </ul></div>
+        <div class="lst mv"><h3>Переезжает</h3><ul>
+          <li>Prompts (10 промтов) → раздел на странице Settings, правка в панели справа. Пункт в меню уходит.</li>
+          <li>Brands → панель бренда на странице товара. Весь список — из фильтра Brand в Products. Пункт в меню уходит.</li>
+          <li>Витрины, ключ OpenAI и проверка базы остаются на той же странице, по порядку.</li>
+        </ul></div>
+      </div>
+      <div class="how"><h3>Как работает</h3><ol>
+        <li>Видят все, кто входит в админку. В левом меню больше нет Prompts и Brands.</li>
+        <li><span class="en">Settings</span> («Настройки») — одна страница. Слева список разделов, клик прокручивает к нужному. На телефоне список — строка сверху.</li>
+        <li><span class="en">Prompts</span> («Промты») — один из разделов: 10 строк по группам. <span class="en">Edit</span> («Изменить») открывает промт в панели справа. <span class="en">Save</span> («Сохранить») — и он работает сразу.</li>
+        <li>Бренд правится на странице товара: у поля Brand есть <span class="en">Edit brand</span> («Изменить бренд»). В панели — логотип, сколько товаров у бренда, удаление.</li>
+        <li>Весь список: Products → фильтр Brand → <span class="en">Manage brands</span> («Все бренды»). Там же <span class="en">Add brand</span> («Добавить бренд»).</li>
+        <li>Ошибка: текст ошибки прямо в панели. Панель не закрывается, набранное остаётся.</li>
+        <li>Пусто: у бренда без логотипа — плитка с инициалами и кнопка <span class="en">Upload logo</span> («Загрузить логотип»).</li>
+        <li>Много брендов: список в панели с поиском, по 50 строк, дальше «Load 50 more».</li>
+        <li>Не делает: отдельной страницы брендов нет. Бренд не переименовывается. Новый логотип меняется у всех товаров бренда, а не у одного.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════ В ══════════ -->
+    <section class="variant" data-v="c" aria-labelledby="vc-t">
+      <div class="v-head">
+        <span class="v-letter" aria-hidden="true">В</span>
+        <div class="v-title"><h2 id="vc-t">В · Менеджеру — только нужное</h2><p>Техническое спрятано в Advanced. Бренды — панель из шапки Products.</p></div>
+      </div>
+      <div class="v-view">
+        <div class="seg" role="group" aria-label="Экран варианта В">
+          <button type="button" data-set="screen:c:1">1 · Settings</button>
+          <button type="button" data-set="screen:c:2">2 · Бренды</button>
+        </div>
+        <div class="slot" data-slot="c" role="button" tabindex="0" aria-label="Открыть вариант В крупно">
+          <div class="scaler"><div class="frame admin-theme-light" data-frame="c" inert></div></div>
+          <span class="zoomhint">⤢ Открыть крупно</span>
+        </div>
+      </div>
+      <div class="lists">
+        <div class="lst rm"><h3>Убираем из Settings</h3><ul>
+          <li>Блок Embeddings и кнопку Backfill. <span class="why">Это векторы для поиска по смыслу, а он на сервере выключен.</span></li>
+          <li>Ручные инструкции «выполните SQL» в Database schema. <span class="why">С 11 октября базу обновляет сам деплой.</span></li>
+          <li>Три строки AI check в проверке базы. <span class="why">Раздел AI check удаляет задача G2-07.</span></li>
+        </ul></div>
+        <div class="lst mv"><h3>Переезжает</h3><ul>
+          <li>Prompts (10 промтов), ключ OpenAI и проверка базы → Settings, вкладка Advanced. Пункт Prompts в меню уходит.</li>
+          <li>Brands → панель «Brands · 412» из шапки Products. Пункт в меню уходит.</li>
+          <li>Витрины главной → вкладка Homepage, она открывается первой.</li>
+        </ul></div>
+      </div>
+      <div class="how"><h3>Как работает</h3><ol>
+        <li>Видят все, кто входит в админку. В левом меню больше нет Prompts и Brands.</li>
+        <li><span class="en">Settings</span> («Настройки») открывается на <span class="en">Homepage</span> («Главная»): только витрины главной страницы. Ничего технического.</li>
+        <li>Остальное — на вкладке <span class="en">Advanced</span> («Дополнительно»): Prompts, OpenAI key, Database. Строка одной фразой говорит, всё ли в порядке, и раскрывается по клику.</li>
+        <li>Бренды: в шапке Products кнопка <span class="en">Brands · 412</span> («Бренды · 412»). Справа выезжает панель поверх списка товаров: поиск, логотип, удаление, <span class="en">Add brand</span> («Добавить бренд»).</li>
+        <li>На телефоне кнопка лежит в меню «…», панель открывается на весь экран.</li>
+        <li>Ошибка: строка с текстом ошибки и <span class="en">Retry</span> («Повторить») — в панели или в раскрытой строке. Набранное остаётся.</li>
+        <li>Пусто: «No brands yet» и кнопка Add brand.</li>
+        <li>Много брендов: поиск и по 50 строк, дальше «Load 50 more».</li>
+        <li>Не делает: не переименовывает и не склеивает бренды. У списка брендов нет своего адреса — ссылку на него не отправить.</li>
+      </ol></div>
+    </section>
+  </main>
+
+  <p class="pg-foot">Список «Убираем из Settings» одинаковый во всех вариантах: это отдельное «да» Давида, от выбора А, Б или В он не зависит. Данные в макете выдуманные, но похожие на настоящие. Тексты в админке — на английском, как сейчас; русские подписи даны в «Как работает».</p>
+  <noscript><p>Для этой страницы нужен JavaScript.</p></noscript>
+</div>
+
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Крупный просмотр варианта">
+  <div class="ov-bar">
+    <div class="ctl-g"><div class="seg" role="group" aria-label="Вариант">
+      <button type="button" data-set="open:a">А</button><button type="button" data-set="open:b">Б</button><button type="button" data-set="open:c">В</button>
+    </div></div>
+    <div class="ctl-g"><div class="seg" role="group" aria-label="Экран">
+      <button type="button" data-set="screen:cur:1">Settings</button><button type="button" data-set="screen:cur:2">Бренды</button>
+    </div></div>
+    <div class="ctl-g more"><span class="ctl-l">Ширина</span><div class="seg" role="group" aria-label="Ширина экрана">
+      <button type="button" data-set="w:390">390</button><button type="button" data-set="w:1280">1280</button><button type="button" data-set="w:1920">1920</button>
+    </div></div>
+    <div class="ctl-g more"><div class="seg" role="group" aria-label="Тема">
+      <button type="button" data-set="theme:light">Светлая</button><button type="button" data-set="theme:dark">Тёмная</button>
+    </div></div>
+    <div class="ctl-g more"><div class="seg" role="group" aria-label="Масштаб">
+      <button type="button" data-set="zoom:fit">Вписать</button><button type="button" data-set="zoom:full">100%</button>
+    </div></div>
+    <button type="button" class="ov-close" id="ovClose" data-set="open:" aria-label="Закрыть"><span>Закрыть </span>✕</button>
+  </div>
+  <div class="ov-stage" id="ovStage"><div class="scaler" id="ovScaler"></div></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ───────── Данные ───────── */
+  var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  var svg = function (w, body, sw) { return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>"; };
+  var I = {
+    dashboard: svg(16, '<rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/>'),
+    products: svg(16, '<path d="M2 5L8 2L14 5V11L8 14L2 11V5Z"/><path d="M8 2V14"/><path d="M2 5L14 11"/><path d="M14 5L2 11"/>'),
+    outfits: svg(16, '<path d="M5 2L3 5H13L11 2H5Z"/><path d="M3 5V13H13V5"/><path d="M6 8H10"/><path d="M6 10.5H10"/>'),
+    retailers: svg(16, '<path d="M3 5.5h10l-.7 8H3.7L3 5.5Z"/><path d="M6 5.5V4.2a2 2 0 0 1 4 0v1.3"/>'),
+    categories: svg(16, '<path d="M2 4h5M2 8h5M2 12h5"/><path d="M10 4h4M10 4v8h3M10 8h3"/>'),
+    duplicates: svg(16, '<rect x="5" y="2" width="8" height="9" rx="1"/><path d="M3 5v8a1 1 0 0 0 1 1h6"/>'),
+    blog: svg(16, '<path d="M4 2h8v12l-4-2.5L4 14V2Z"/><path d="M6.5 5.5h3M6.5 8h3"/>'),
+    users: svg(16, '<circle cx="6" cy="5.5" r="2.3"/><path d="M2 13.5c.4-2.4 2-3.6 4-3.6s3.6 1.2 4 3.6"/><path d="M10.5 3.6a2.2 2.2 0 0 1 0 4M12 10.3c1.1.5 1.8 1.6 2 3.2"/>'),
+    email: svg(16, '<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M2.5 4.5 8 9l5.5-4.5"/>'),
+    analytics: svg(16, '<path d="M2 2.5v11h12"/><path d="M4.5 10.5 7 7.5l2.2 1.8L13 5"/>'),
+    subscriptions: svg(16, '<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M2 6.5h12M4.5 10h3"/>'),
+    settings: svg(16, '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'),
+    activity: svg(16, '<path d="M1.5 8.5h3l1.5-4 3 8 1.5-4h4"/>'),
+    parser: svg(16, '<path d="M8 1.5V4M8 12V14.5M1.5 8H4M12 8H14.5M3.5 3.5L5.2 5.2M10.8 10.8L12.5 12.5M3.5 12.5L5.2 10.8M10.8 5.2L12.5 3.5"/><circle cx="8" cy="8" r="2.4"/>'),
+    lock: svg(11, '<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>', 1.4),
+    chevL: svg(16, '<path d="M10 3 5 8l5 5"/>', 1.4),
+    chevR: svg(14, '<path d="M6 3l5 5-5 5"/>', 1.5),
+    chevD: svg(12, '<path d="M3.5 6 8 10.5 12.5 6"/>', 1.5),
+    burger: svg(18, '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>', 1.4),
+    search: svg(14, '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>', 1.4),
+    plus: svg(14, '<path d="M8 3v10M3 8h10"/>', 1.5),
+    close: svg(14, '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', 1.5),
+    trash: svg(14, '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>', 1.4),
+    dots: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>',
+    pencil: svg(12, '<path d="M2.5 13.5l.6-2.8L10.8 3a1.4 1.4 0 0 1 2 2l-7.6 7.7-2.7.8Z"/>', 1.4),
+    upload: svg(14, '<path d="M8 10.5V3M5 5.5 8 2.5l3 3M3 12.5h10"/>', 1.4)
+  };
+
+  var NAV = [
+    { label: "Overview", items: [["dashboard", "Dashboard"]] },
+    { label: "Catalog", items: [["products", "Products"], ["outfits", "Outfits"], ["retailers", "Retailers"], ["categories", "Categories"]] },
+    { label: "Quality", items: [["duplicates", "Duplicates"]] },
+    { label: "Content", items: [["blog", "Blog"]] },
+    { label: "Users", items: [["users", "Users"], ["email", "Email"]] },
+    { label: "Data", items: [["analytics", "Analytics"], ["subscriptions", "Subscriptions"]] },
+    { label: "System", items: [["parser", "Parser"], ["settings", "Settings"], ["activity", "Activity", true]] }
+  ];
+
+  /* name, logo wordmark (или ""), сколько товаров */
+  var BRANDS = [
+    ["A.P.C.", "A.P.C.", 18], ["Acne Studios", "ACNE", 42], ["adidas Originals", "adidas", 96], ["Alexander Wang", "WANG", 37],
+    ["Ami Paris", "", 12], ["Arc'teryx", "ARC", 24], ["Arket", "", 31], ["Asics", "asics", 19], ["Auralee", "", 7],
+    ["Axel Arigato", "", 15], ["Balenciaga", "BALEN", 58], ["Birkenstock", "BIRK", 11], ["Bode", "", 0], ["Burberry", "B", 44],
+    ["Carhartt WIP", "WIP", 63], ["Comme des Garçons Homme Plissé", "", 9], ["Common Projects", "", 14], ["COS", "COS", 71]
+  ];
+  var initials = function (name) {
+    var w = name.split(/\s+/).map(function (x) { return x.replace(/[^\p{L}\p{N}]/gu, ""); }).filter(Boolean);
+    return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "").slice(0, 2)).toUpperCase();
+  };
+  var logo = function (b, size) {
+    var cls = "tile" + (size ? " " + size : "");
+    return b[1] ? '<span class="' + cls + ' haslogo">' + esc(b[1]) + "</span>" : '<span class="' + cls + ' nologo" title="No logo yet">' + initials(b[0]) + "</span>";
+  };
+  var photo = function (c, size) { return '<span class="tile photo' + (size ? " " + size : "") + '" style="--c:' + c + '"><i></i></span>'; };
+
+  var PROMPTS = [
+    { g: "content", name: "Blog — System", len: "1,435", custom: false, req: "", desc: "System prompt for blog articles. Sets the role and the output format.",
+      text: "You are the writer for the GOO Journal — the blog of GOO, a minimal AI-powered fashion discovery app. The Journal carries two kinds of writing: fashion editorial, and product news addressed to GOO's own customers.\n\nOUTPUT\n- Reply with one valid JSON object and nothing else. No markdown, no code fences, no preamble, no trailing commentary.\n- `body` is HTML. Use only these tags: <p> <h2> <h3> <ul> <ol> <li> <strong> <em> <blockquote> <a> <hr>.\n- No <h1>: the page already renders the title as the heading.\n- No <img>, no inline styles, no class attributes, no <script>." },
+    { g: "content", name: "Blog — From URL", len: "1,160", custom: false, req: "{{content}}", desc: "“From URL” mode: another site’s article is rewritten as an editorial post. Use {{url}} and {{content}}; they are filled in at generation. The category is picked from the editorial group.",
+      text: "Source URL: {{url}}\n\nText scraped from that page:\n---\n{{content}}\n---\n\nWrite a GOO Journal post based on that source. Return a JSON object with exactly these fields:\n\n- title: 5-9 words. Say what the piece is about, plainly." },
+    { g: "content", name: "Blog — From brief", len: "1,330", custom: false, req: "{{brief}}", desc: "“From brief” mode: a few lines from the team become a product post for customers. Use {{brief}}. The category is picked from the product group.",
+      text: "Brief from the GOO team:\n---\n{{brief}}\n---\n\nTurn that brief into a GOO Journal post announcing this to GOO's own users. Return a JSON object with exactly these fields:\n\n- title: 5-9 words. Name the thing that changed, plainly. No hype, no colon-and-subtitle." },
+    { g: "content", name: "Email — AI Write", len: "616", custom: true, req: "{{subject}} {{brief}}", desc: "Prompt for the AI-written email body. Use {{subject}} and {{brief}}.",
+      text: "You are writing a newsletter email for GOO — a minimal, sophisticated fashion discovery app with an AI stylist. Keep it under 180 words, one clear call to action, no emoji.\n\nWrite an email body in plain text with light markdown formatting:\n- Use # for main heading, ## for section headings\n- Use - for bullet lists\n- Use **bold** for emphasis\n- Keep paragraphs short" },
+    { g: "image", name: "Image — Fidelity block", len: "742", custom: false, req: "", desc: "Garment fidelity block. Inserted through {{fidelity}} into every image style.",
+      text: "GARMENT FIDELITY\n- Reproduce every garment exactly as in its reference photo: cut, length, color, fabric, print, logo placement.\n- Do not add pockets, zips, buttons or seams the reference does not show.\n- Do not restyle, recolor or simplify a piece to make the picture cleaner." },
+    { g: "image", name: "Image — Mannequin", len: "988", custom: true, req: "{{items}}", desc: "Generation on a mannequin. Use {{items}} and {{fidelity}}.",
+      text: "A full outfit on a neutral, faceless matte mannequin, studio light, warm off-white seamless backdrop.\n\nThe outfit consists of:\n{{items}}\n\n{{fidelity}}\n\nFraming: full height, centered, feet visible, no props." },
+    { g: "image", name: "Image — Flatlay", len: "861", custom: false, req: "{{items}}", desc: "Flat lay on a surface. Use {{items}} and {{fidelity}}.",
+      text: "A flat lay of the outfit seen from directly above on a warm off-white surface, soft even daylight, gentle natural shadows.\n\nPieces:\n{{items}}\n\n{{fidelity}}" },
+    { g: "image", name: "Image — Try-on", len: "1,104", custom: false, req: "{{items}}", desc: "Try-on on a person. Use {{items}} and {{fidelity}}.",
+      text: "The person in the reference photo wearing the outfit below. Keep the face, body shape, pose and background of the reference photo unchanged.\n\nOutfit:\n{{items}}\n\n{{fidelity}}" },
+    { g: "outfits", name: "AI outfits — Styling rules", len: "2,310", custom: false, req: "", desc: "How the AI puts outfits together: color, style, proportion, season. The outfit's structure and the run's limits are fixed in code and checked by the server — this is the taste.",
+      text: "You are a stylist putting together outfits from a fixed list of products.\n\nCOLOR\n- Build each look on two or three colors. One accent at most.\n- Black, white, grey, navy and beige go with everything; do not count them as the accent.\n\nPROPORTION\n- One loose piece per look: a wide trouser takes a fitted top." },
+    { g: "outfits", name: "AI outfits — Names and descriptions", len: "1,276", custom: false, req: "", desc: "Rules for AI outfit names and descriptions. The server still checks the text (length, prices, emoji, other brands, generic words) and replaces a weak one with the standard wording.",
+      text: "Write a name and a one-sentence description for the outfit.\n\nNAME\n- 2-4 words, Title Case, no brand names, no emoji.\n- Say the mood or the occasion, not the list of items.\n\nDESCRIPTION\n- One sentence, up to 140 characters. No prices." }
+  ];
+  var GROUPS = [["content", "Content"], ["image", "Image generation"], ["outfits", "AI outfits"]];
+
+  var PRODUCTS = [
+    ["Wrapped Vest Cardigan", "Alexander Wang", "Tops › Knitwear", "$595", 1, "Dec 5, 2026", "#D8D9DE", true],
+    ["Face Patch Crew Neck Sweater", "Acne Studios", "Tops › Sweatshirts", "$380.00–$410.40", 2, "Dec 5, 2026", "#8DC4F2", true],
+    ["Adicolor Classics Firebird Track Top | Size: XL", "adidas Originals", "Tops › Sweatshirts", "$85", 1, "Dec 4, 2026", "#141922", true],
+    ["Chaussure de running Pegasus 41 pour homme", "Nike", "Footwear › Sneakers", "$140", 1, "Dec 4, 2026", "#ECECEC", false],
+    ["ATHLETICZ OVERSIZED T-SHIRT", "ZARA", "Tops › T-Shirts", "$29.90–$32.29", 2, "Dec 3, 2026", "#E6E0D6", false],
+    ["Track Sneaker", "Balenciaga", "Footwear › Sneakers", "$1,150–$1,242", 2, "Dec 2, 2026", "#F0F0EE", false],
+    ["Maya Short Down Jacket", "Moncler", "Outerwear › Puffers", "$1,650–$1,782", 2, "Dec 2, 2026", "#0E1320", false],
+    ["Margaux 15 Bag", "The Row", "Accessories", "$4,900", 1, "Dec 1, 2026", "#7A3A12", false],
+    ["Signature Wool Coat", "Toteme", "Outerwear › Coats", "$890", 1, "Nov 28, 2026", "#D6D0C8", false],
+    ["Wool Blend Blazer", "Arket", "Outerwear", "$199", 1, "Nov 27, 2026", "#57504A", false],
+    ["Relaxed Linen Shirt", "COS", "Tops › Shirts", "$89.00–$96.12", 2, "Nov 25, 2026", "#EEF0E8", false],
+    ["1996 Relaxed Jeans", "Acne Studios", "Bottoms › Jeans", "$330", 1, "Nov 24, 2026", "#394559", false],
+    ["Essentials Fleece Hoodie", "Fear of God", "Tops › Hoodies", "$100", 1, "Nov 22, 2026", "#A8A29A", false],
+    ["Rockstud Leather Belt", "Valentino Garavani", "Accessories › Belts", "$690", 1, "Nov 21, 2026", "#0A0A0A", false],
+    ["Reedition Vinyl Jacket", "Courrèges", "Outerwear › Jackets", "$890.00–$961.20", 2, "Nov 20, 2026", "#F5F5F3", false],
+    ["Jenna Thong Platform Sandal", "Steve Madden", "Footwear › Sandals", "$89.00–$96.12", 2, "Nov 18, 2026", "#C4480F", false],
+    ["Heart Logo Tee", "Comme des Garçons Play", "Tops › T-Shirts", "$120", 1, "Nov 17, 2026", "#F2F2F2", false],
+    ["P001 Skinny Jeans", "Purple Brand", "Bottoms › Jeans", "$285", 1, "Nov 15, 2026", "#1E2433", false],
+    ["Box Shirt", "Our Legacy", "Tops › Shirts", "$260.00–$280.80", 2, "Nov 14, 2026", "#C9D3E0", false],
+    ["Twisted Shirt", "Lemaire", "Tops › Shirts", "$410", 1, "Nov 12, 2026", "#E4E4E2", false]
+  ];
+
+  /* ───────── Оболочка ───────── */
+  function navHtml(active) {
+    return NAV.map(function (g) {
+      return '<p class="util navl">' + g.label + "</p>" + g.items.map(function (it) {
+        return '<span class="navi' + (it[0] === active ? " on" : "") + '">' + I[it[0]] + "<span>" + it[1] + "</span>" + (it[2] ? '<span class="lock" title="Super admin only">' + I.lock + "</span>" : "") + "</span>";
+      }).join("");
+    }).join("");
+  }
+  function shell(o) {
+    return '<div class="app">' +
+      '<aside class="side" aria-label="Admin menu"><div class="brandrow"><span class="logo">GOO</span><span class="studio">Studio</span><span class="collapse">' + I.chevL + "</span></div>" +
+      '<div class="nav">' + navHtml(o.active) + "</div></aside>" +
+      '<div class="col"><div class="top"><div class="topl"><button type="button" class="ibtn burger" data-act="drawer" aria-label="Open menu">' + I.burger + "</button>" +
+      (o.crumb ? '<span class="crumb"><span>' + o.crumb[0] + "</span><span>/</span><b>" + o.crumb[1] + "</b></span>" : "") +
+      '<span class="sect">' + o.title + '</span></div><span class="avatar" title="Account">DA</span></div>' +
+      '<div class="main" data-main>' + o.main + "</div></div>" +
+      (o.layer || "") +
+      '<div class="drawer"><div class="scrim" data-act="drawer"></div><div class="dpanel"><div class="brandrow"><span class="logo">GOO</span><button type="button" class="ibtn" data-act="drawer" aria-label="Close menu">' + I.close + '</button></div><div class="nav">' + navHtml(o.active) + "</div></div></div>" +
+      "</div>";
+  }
+  var help = '<span class="help" title="How it works">?</span>';
+
+  /* ───────── Блоки Settings ───────── */
+  function step(n, t, hint, colors) {
+    return '<div><div class="step-h">' + (n ? '<span class="n">' + n + "</span>" : "") + '<span class="t">' + t + '</span><span class="hint">' + hint + '</span></div><div class="thumbs">' +
+      colors.map(function (c) { return c === "+" ? '<span class="slotadd">' + I.plus + "</span>" : photo(c, "lg"); }).join("") + "</div></div>";
+  }
+  function secShowcase() {
+    return '<section class="fs" data-sec="showcase"><div class="fs-l"><div class="fs-t"><h2 class="h2">Homepage showcase</h2>' + help + '</div><p class="meta">The products in the four “How it works” cards. Empty slots show the default artwork.</p></div><div class="fs-r">' +
+      step("01", "Choose items", "One product: the large reference card.", ["#111111"]) +
+      step("02", "Build your look", "Up to 3 products scattered in the frame.", ["#2F3B52", "#F3F3F1", "#4A6FA5"]) +
+      step("03", "Generate preview", "One generated look shown on the preview card.", ["#D5CEC0"]) +
+      step("04", "Shop the look", "Up to 3 products standing in the box.", ["#A8A29A", "#0A0A0A", "+"]) +
+      "</div></section>";
+  }
+  function secStylist() {
+    var store = function (n, p) { return '<div class="storerow"><span class="tile haslogo" style="width:28px;height:28px;font-size:9px">' + n[0] + '</span><span class="nm trunc">' + n + '</span><span class="meta">$</span><span class="input price num">' + p + '</span><span class="ibtn sm">' + I.close + "</span></div>"; };
+    return '<section class="fs" data-sec="stylist"><div class="fs-l"><div class="fs-t"><h2 class="h2">AI Stylist showcase</h2>' + help + '</div><p class="meta">The “Your style. Found by AI.” section: two looks in the chat and one product with where to buy it.</p></div><div class="fs-r">' +
+      step("", "Chat looks", "Up to 2 outfits shown inside the chat.", ["#2A2A2A", "#8C7B6B"]) +
+      step("", "Featured product", "Shown bottom-left with its retailers.", ["#8DC4F2"]) +
+      '<div><div class="step-h"><span class="t">Where to buy: extra stores</span><span class="hint">Up to 6</span></div><div style="display:grid;gap:8px">' + store("Zalando", "100") + store("Farfetch", "99") + '</div><div style="margin-top:10px"><button type="button" class="btn secondary">' + I.plus + "Add a store</button></div></div>" +
+      "</div></section>";
+  }
+  function secKey() {
+    return '<section class="fs" data-sec="openai"><div class="fs-l"><div class="fs-t"><h2 class="h2">OpenAI API key</h2>' + help + '</div><p class="meta">Shared by blog drafts, AI emails and the parser’s AI extraction. Never sent to the browser.</p></div><div class="fs-r">' +
+      '<div class="keyline"><span class="dot"></span>Configured</div><p class="meta num" style="margin-top:-6px">sk-proj-••••••••Xq7A</p><p class="meta" style="margin-top:-8px">Stored in the database. The raw key is never sent back to the browser.</p>' +
+      '<div class="btnrow"><button type="button" class="btn secondary">Test key</button><button type="button" class="btn secondary">Update</button><button type="button" class="btn danger right">Clear</button></div></div></section>';
+  }
+  function secSchema() {
+    return '<section class="fs" data-sec="schema"><div class="fs-l"><div class="fs-t"><h2 class="h2">Database schema</h2>' + help + '</div><p class="meta">Tables and columns the code relies on. A missing one quietly switches a feature off.</p></div><div class="fs-r">' +
+      '<div><span class="badge ok">All 37 columns present</span></div>' +
+      '<p class="meta">New migration files are applied automatically on every deploy.<br>Last deploy, Dec 4, 2026, 6:12 PM: applied 033_stylist_candidates.sql.</p>' +
+      '<p class="meta" style="display:flex;align-items:center;gap:6px">' + I.chevR + "Show 37 present columns</p>" +
+      '<div class="btnrow"><button type="button" class="btn secondary">Re-check</button></div></div></section>';
+  }
+
+  /* Промты: карточка (как на сегодняшней странице Prompts) и строка списка */
+  function promptCard(p) {
+    return '<div class="panel pcard"><div class="pcard-h"><div style="min-width:0"><div class="ttl"><p class="h2">' + esc(p.name) + "</p>" + (p.custom ? '<span class="badge">Custom</span>' : "") + '</div><p class="meta">' + esc(p.desc) + "</p>" +
+      (p.req ? '<p class="meta" style="color:var(--foreground-subtle);margin-top:4px">Required: ' + esc(p.req) + "</p>" : "") + '</div><span class="meta num" style="color:var(--foreground-subtle);flex:none">' + p.len + "</span></div>" +
+      '<div class="pcard-b"><div class="ta">' + esc(p.text) + "</div></div>" +
+      '<div class="pcard-f"><button type="button" class="btn primary" disabled>Save</button>' + (p.custom ? '<button type="button" class="btn ghost right">Reset</button>' : "") + "</div></div>";
+  }
+  function promptsChips(idx) {
+    return '<div data-tabhost><div class="toolbar"><div class="chips" role="group" aria-label="Prompt groups">' +
+      GROUPS.map(function (g, i) {
+        var n = PROMPTS.filter(function (p) { return p.g === g[0]; }).length;
+        return '<button type="button" class="chip" data-act="tab" data-key="' + g[0] + '" aria-pressed="' + (i === idx) + '">' + g[1] + '<span class="n">' + n + "</span></button>";
+      }).join("") + '</div><span class="grow"></span><span class="meta">Changes apply right away, without a redeploy.</span></div>' +
+      GROUPS.map(function (g, i) {
+        return '<div class="pgrid" data-show="' + g[0] + '"' + (i === idx ? "" : " hidden") + ">" + PROMPTS.filter(function (p) { return p.g === g[0]; }).map(promptCard).join("") + "</div>";
+      }).join("") + "</div>";
+  }
+  function promptRows() {
+    return GROUPS.map(function (g) {
+      return '<p class="util gl">' + g[1] + '</p><div class="plist">' + PROMPTS.filter(function (p) { return p.g === g[0]; }).map(function (p) {
+        return '<div class="prow"><div class="pt"><div class="pn"><span class="trunc">' + esc(p.name) + "</span>" + (p.custom ? '<span class="badge">Custom</span>' : "") + '</div><div class="pd">' + esc(p.desc) + '</div></div><span class="len num">' + p.len + '</span><button type="button" class="btn secondary sm" data-act="prompt" data-i="' + PROMPTS.indexOf(p) + '" aria-label="Edit ' + esc(p.name) + '">Edit</button></div>';
+      }).join("") + "</div>";
+    }).join("");
+  }
+
+  var GROUP_LABEL = { content: "Content", image: "Image generation", outfits: "AI outfits" };
+  function promptPanel(p) {
+    return '<div class="sp-h"><div class="t"><h2 class="h2 trunc">' + esc(p.name) + '</h2><p class="meta trunc">Prompt · ' + GROUP_LABEL[p.g] + " · " + p.len + ' characters</p></div><button type="button" class="ibtn" data-act="panel" data-id="" aria-label="Close">' + I.close + "</button></div>" +
+      '<div class="sp-b"><p class="meta">' + esc(p.desc) + "</p>" + (p.req ? '<p class="meta" style="color:var(--foreground-subtle);margin-top:6px">Required: ' + esc(p.req) + "</p>" : "") + '<span class="flabel" style="margin-top:14px">Prompt text</span><div class="ta tall">' + esc(p.text) + "</div></div>" +
+      '<div class="sp-f"><button type="button" class="btn ghost left"' + (p.custom ? "" : " disabled") + '>Reset</button><button type="button" class="btn ghost" data-act="panel" data-id="">Cancel</button><button type="button" class="btn primary" disabled>Save</button></div>';
+  }
+
+  var tabBtn = function (key, label, on, badge) {
+    return '<button type="button" class="tab" role="tab" data-act="tab" data-key="' + key + '" aria-selected="' + on + '">' + label + (badge ? '<span class="badge">' + badge + "</span>" : "") + "</button>";
+  };
+
+  /* ───────── А · Settings с вкладками ───────── */
+  function settingsA() {
+    var main = '<div data-tabhost>' +
+      '<div class="ph"><div class="ph-l"><h1 class="h1">Settings</h1><p class="sub">Homepage showcases, AI prompts and system checks.</p></div></div>' +
+      '<div class="tabs" role="tablist" aria-label="Settings sections">' + tabBtn("home", "Homepage", false) + tabBtn("prompts", "Prompts", true, "2") + tabBtn("system", "System", false) + "</div>" +
+      '<div data-show="home" hidden><div class="panel form">' + secShowcase() + secStylist() + "</div></div>" +
+      '<div data-show="prompts">' + promptsChips(0) + "</div>" +
+      '<div data-show="system" hidden><div class="panel form">' + secKey() + secSchema() + "</div></div>" +
+      "</div>";
+    return shell({ active: "settings", title: "Settings", main: main });
+  }
+
+  /* ───────── Б · Settings одной страницей ───────── */
+  function settingsB() {
+    var sn = function (label, on, badge) { return '<span class="sn' + (on ? " on" : "") + '"><span>' + label + "</span>" + (badge ? '<span class="badge">' + badge + "</span>" : "") + "</span>"; };
+    var p = PROMPTS[1];
+    var main = '<div class="ph"><div class="ph-l"><h1 class="h1">Settings</h1><p class="sub">Homepage showcases, AI prompts, the OpenAI key and the database.</p></div></div>' +
+      '<div class="formlay"><div class="secnav" aria-label="Settings sections">' + sn("Homepage showcase") + sn("AI Stylist showcase") + sn("Prompts", true, "10") + sn("OpenAI key") + sn("Database") + "</div>" +
+      '<div class="panel form">' + secShowcase() + secStylist() +
+      '<section class="fs" data-sec="prompts" data-scrollto><div class="fs-l"><div class="fs-t"><h2 class="h2">Prompts</h2>' + help + '</div><p class="meta">The texts the AI is given for blog posts, emails, outfit images and AI outfits. Changes apply right away, without a redeploy.</p><p class="meta" style="margin-top:8px">2 of 10 are custom.</p></div><div class="fs-r" style="gap:8px">' + promptRows() + "</div></section>" +
+      secKey() + secSchema() + "</div></div>";
+    var layer = '<div class="layer" data-layer><div class="scrim" data-act="panel" data-id=""></div>' +
+      '<section class="sp" data-sp="prompt" role="dialog" aria-label="Edit prompt">' + promptPanel(p) + "</section></div>";
+    return shell({ active: "settings", title: "Settings", main: main, layer: layer });
+  }
+
+  /* ───────── В · Settings: Homepage + Advanced ───────── */
+  function settingsC() {
+    var acc = function (title, summary, open, body) {
+      return '<div class="acc-i"><button type="button" class="acc-h" data-act="acc" aria-expanded="' + open + '"><span class="chev">' + I.chevR + '</span><span class="h2 at">' + title + '</span><span class="as">' + summary + '</span></button><div class="acc-b"' + (open ? "" : " hidden") + ">" + body + "</div></div>";
+    };
+    var keyBody = '<p class="meta num">sk-proj-••••••••Xq7A · stored in the database. The raw key is never sent back to the browser.</p><div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary">Test key</button><button type="button" class="btn secondary">Update</button><button type="button" class="btn danger right">Clear</button></div>';
+    var dbBody = '<p class="meta">New migration files are applied automatically on every deploy.<br>Last deploy, Dec 4, 2026, 6:12 PM: applied 033_stylist_candidates.sql.</p><div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary">Re-check</button></div>';
+    var main = '<div data-tabhost>' +
+      '<div class="ph"><div class="ph-l"><h1 class="h1">Settings</h1><p class="sub">What shoppers see on the homepage. Technical settings are under Advanced.</p></div></div>' +
+      '<div class="tabs" role="tablist" aria-label="Settings sections">' + tabBtn("home", "Homepage", false) + tabBtn("adv", "Advanced", true) + "</div>" +
+      '<div data-show="home" hidden><div class="panel form">' + secShowcase() + secStylist() + "</div></div>" +
+      '<div data-show="adv"><p class="note">For the content lead and developers. Nothing here needs daily attention: each row says in one line whether it is fine.</p><div class="panel acc">' +
+      acc("Prompts", '<span class="trunc">10 prompts · 2 custom</span>', true, promptsChips(0)) +
+      acc("OpenAI key", '<span class="dot"></span><span class="trunc">Configured · sk-proj-••••••••Xq7A</span>', false, keyBody) +
+      acc("Database", '<span class="dot"></span><span class="trunc">All 37 columns present · last deploy Dec 4, 2026</span>', false, dbBody) +
+      "</div></div></div>";
+    return shell({ active: "settings", title: "Settings", main: main });
+  }
+
+  /* ───────── Товары и бренды ───────── */
+  function productsTable() {
+    var rows = PRODUCTS.map(function (p) {
+      return '<tr><td class="w1"><span class="cb"></span></td><td class="growc"><div class="cellb">' + photo(p[6]) + '<div class="two"><div class="l1"><span class="nm" title="' + esc(p[0]) + '">' + esc(p[0]) + "</span>" + (p[7] ? '<span class="badge">New</span>' : "") + '</div><div class="l2 trunc">' + esc(p[1]) + '</div></div></div></td><td class="c-opt" style="color:var(--foreground-muted)">' + p[2] + '</td><td class="r num">' + p[3] + '</td><td class="r num c-opt" style="color:var(--foreground-muted)">' + p[4] + '</td><td style="color:var(--foreground-muted)">' + p[5] + "</td></tr>";
+    }).join("");
+    var cards = PRODUCTS.map(function (p) {
+      return '<li class="card">' + photo(p[6], "lg") + '<div class="ct"><div class="ctt">' + esc(p[0]) + '</div><div class="ctm">' + (p[7] ? '<span class="badge" style="margin-right:6px">New</span>' : "") + esc(p[1]) + " · " + p[3] + '</div></div><span class="ibtn">' + I.dots + "</span></li>";
+    }).join("");
+    return '<div class="panel tbl"><table aria-label="Products"><thead><tr><th class="w1"><span class="cb"></span></th><th>Product</th><th class="c-opt">Category</th><th class="r">Price</th><th class="r c-opt">Stores</th><th>Added ↓</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<ul class="cards">' + cards + "</ul>" +
+      '<div class="pager"><span class="cnt num">1–50 of 1,224</span><span class="pages" style="display:inline-flex;gap:4px;align-items:center"><span class="pg-b box">‹</span><span class="pg-b cur">1</span><span class="pg-b">2</span><span class="pg-b gap">3</span><span class="pg-b gap">…</span><span class="pg-b gap">25</span><span class="pg-b box">›</span></span></div></div>';
+  }
+  function productsFilters(brandNote) {
+    var f = function (l, v) { return '<span class="fmenu filters-d">' + l + " <b>" + v + "</b>" + I.chevD + "</span>"; };
+    return '<div class="toolbar"><span class="search wide">' + I.search + "<span>Name, brand or category</span></span>" +
+      f("Category", "All") + f("Brand", "All") + f("Color", "All") + f("Style", "All") + f("Gender", "All") + f("Status", "All") + f("Missing", "Nothing") +
+      '<button type="button" class="btn secondary filters-m">Filters</button></div>' +
+      '<div class="countline"><span class="num">1,224 of 1,224</span><span>Sort <b style="font-weight:500;color:var(--foreground)">Newest first</b></span></div>';
+  }
+  function brandsTable() {
+    var rows = BRANDS.map(function (b, i) {
+      return "<tr" + (i === 3 ? ' class="hover"' : "") + '><td class="growc"><div class="cellb">' + logo(b) + '<span class="nm" title="' + esc(b[0]) + '">' + esc(b[0]) + '</span></div></td><td class="r num" style="color:var(--foreground-muted)">' + b[2] + '</td><td class="w1"><span class="rowact"><button type="button" class="ibtn sm" aria-label="Delete brand ' + esc(b[0]) + '">' + I.trash + '</button><button type="button" class="ibtn sm" aria-label="More for ' + esc(b[0]) + '">' + I.dots + "</button></span></td></tr>";
+    }).join("");
+    var cards = BRANDS.map(function (b) {
+      return '<li class="card">' + logo(b, "lg") + '<div class="ct"><div class="ctt">' + esc(b[0]) + '</div><div class="ctm">' + (b[1] ? "" : "No logo yet · ") + b[2] + ' products</div></div><span class="ibtn">' + I.dots + "</span></li>";
+    }).join("");
+    return '<div class="panel tbl"><table aria-label="Brands"><thead><tr><th>Brand</th><th class="r">Products</th><th class="w1"></th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<ul class="cards">' + cards + "</ul>" +
+      '<div class="pager"><span class="cnt num">1–50 of 412</span><span class="pages" style="display:inline-flex;gap:4px;align-items:center"><span class="pg-b box">‹</span><span class="pg-b cur">1</span><span class="pg-b">2</span><span class="pg-b gap">3</span><span class="pg-b gap">…</span><span class="pg-b gap">9</span><span class="pg-b box">›</span></span></div></div>';
+  }
+
+  /* ───────── А · Products с вкладкой Brands ───────── */
+  function productsA() {
+    var main = '<div data-tabhost>' +
+      '<div class="ph"><div class="ph-l"><h1 class="h1">Products</h1><p class="sub" data-show="brands">412 brands · used in product autocomplete · a logo shows beside the store of that name in “Where to buy”</p><p class="sub" data-show="products" hidden>1,224 products · 21 added in the last 30 days</p></div>' +
+      '<div class="ph-r"><button type="button" class="btn primary not-phone" data-show="brands">' + I.plus + 'Add brand</button><button type="button" class="btn primary not-phone" data-show="products" hidden>' + I.plus + 'Add product</button><button type="button" class="ibtn outline" aria-label="More actions">' + I.dots + "</button></div></div>" +
+      '<div class="tabs" role="tablist" aria-label="Catalog">' + tabBtn("products", "Products", false, "1,224") + tabBtn("brands", "Brands", true, "412") + "</div>" +
+      '<div data-show="products" hidden>' + productsFilters() + productsTable() + "</div>" +
+      '<div data-show="brands"><div class="toolbar"><span class="search wide">' + I.search + "<span>Brand name</span></span></div>" + brandsTable() + "</div>" +
+      '<div class="pin"><button type="button" class="btn primary lg" data-show="brands">' + I.plus + 'Add brand</button><button type="button" class="btn primary lg" data-show="products" hidden>' + I.plus + "Add product</button></div>" +
+      "</div>";
+    return shell({ active: "products", title: "Products", main: main });
+  }
+
+  /* Панели брендов */
+  function brandListPanel(withBack) {
+    var rows = BRANDS.map(function (b, i) {
+      return '<div class="brow' + (i === 2 ? " hover" : "") + '">' + logo(b) + '<span class="nm" title="' + esc(b[0]) + '">' + esc(b[0]) + '</span><span class="c num">' + b[2] + '</span><button type="button" class="ibtn sm" aria-label="More for ' + esc(b[0]) + '">' + I.dots + "</button></div>";
+    }).join("");
+    return '<section class="sp" data-sp="list" role="dialog" aria-label="Brands"><div class="sp-h"><div class="t"><h2 class="h2">Brands</h2><p class="meta trunc">412 brands · used in product autocomplete</p></div><button type="button" class="ibtn" data-act="panel" data-id="" aria-label="Close">' + I.close + "</button></div>" +
+      '<div class="sp-b"><span class="search">' + I.search + '<span>Brand name</span></span><div class="blist">' + rows + '</div><div style="display:flex;align-items:center;gap:12px;margin-top:12px"><span class="meta num" style="flex:1">1–50 of 412</span><button type="button" class="btn secondary sm">Load 50 more</button></div></div>' +
+      '<div class="sp-f">' + (withBack ? '<button type="button" class="btn ghost left" data-act="panel" data-id="brand">Back to Alexander Wang</button>' : '<button type="button" class="btn ghost" data-act="panel" data-id="">Close</button>') + '<button type="button" class="btn primary">' + I.plus + "Add brand</button></div></section>";
+  }
+
+  /* ───────── Б · страница товара + панель бренда ───────── */
+  function productB() {
+    var b = BRANDS[3];
+    var chips = function (arr, on) { return '<div class="pchips">' + arr.map(function (c) { return '<span class="pchip' + (on.indexOf(c) >= 0 ? " on" : "") + '">' + c + "</span>"; }).join("") + "</div>"; };
+    var main = '<span class="back">' + I.chevL + "Products</span>" +
+      '<div class="ph" style="align-items:center"><div class="ph-l" style="display:flex;align-items:center;gap:14px">' + photo("#D8D9DE", "lg") + '<div style="min-width:0"><h1 class="h1 trunc">Wrapped Vest Cardigan</h1><p class="sub" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px"><span>Alexander Wang · Tops › Knitwear</span><span class="badge">New</span><span class="badge">1 store</span></p></div></div><div class="ph-r"><button type="button" class="btn secondary not-phone">Open on site</button><button type="button" class="ibtn outline" aria-label="More actions">' + I.dots + "</button></div></div>" +
+      '<div class="prodlay"><div class="panel form">' +
+      '<section class="fs"><div class="fs-l"><h2 class="h2">Basics</h2><p class="meta">Name and brand as shoppers see them.</p></div><div class="fs-r">' +
+      '<div><span class="flabel">Name *</span><span class="input">Wrapped Vest Cardigan</span></div>' +
+      '<div class="grid2"><div><div class="flabel-row"><span class="flabel">Brand</span><button type="button" class="editlink" data-act="panel" data-id="brand">' + I.pencil + 'Edit brand</button></div><div class="brandfield">' + logo(b) + '<span class="trunc">Alexander Wang</span></div></div>' +
+      '<div><span class="flabel">Gender</span>' + chips(["Women", "Men", "Unisex"], ["Women"]) + "</div></div>" +
+      '<div><span class="flabel">Description</span><div class="descbox">Sleeveless wrap cardigan in a fine wool blend with a self-tie belt and ribbed trims.</div></div>' +
+      "</div></section>" +
+      '<section class="fs"><div class="fs-l"><h2 class="h2">Category and sizes</h2><p class="meta">Sizes come from the subcategory’s chart; anything else is a custom size.</p></div><div class="fs-r"><div><span class="flabel">Category</span>' + chips(["Outerwear", "Tops", "Bottoms", "Dresses", "Footwear", "Accessories"], ["Tops"]) + '</div><div><span class="flabel">Sizes in stock</span>' + chips(["XS", "S", "M", "L", "XL"], ["XS", "S", "M"]) + "</div></div></section>" +
+      '</div><div class="panel preview"><p class="h2">Preview</p><div class="pic"><i></i></div><p style="font-size:13px;font-weight:500">Wrapped Vest Cardigan</p><p class="meta">Alexander Wang</p><p style="font-size:13px;margin-top:2px">$595</p></div></div>';
+    var layer = '<div class="layer open" data-layer><div class="scrim" data-act="panel" data-id=""></div>' +
+      '<section class="sp" data-sp="brand" role="dialog" aria-label="Brand"><div class="sp-h"><div class="t"><h2 class="h2 trunc">Alexander Wang</h2><p class="meta trunc">Brand · 37 products</p></div><button type="button" class="ibtn" data-act="panel" data-id="" aria-label="Close">' + I.close + "</button></div>" +
+      '<div class="sp-b">' +
+      '<div class="sp-sec"><span class="flabel">Logo</span><div class="logoblock">' + logo(b, "xl") + '<div class="btnrow"><button type="button" class="btn secondary">' + I.upload + 'Replace logo</button><button type="button" class="btn ghost">Remove logo</button></div></div><p class="meta" style="margin-top:10px">An image up to 5 MB. It shows beside the store of this name in “Where to buy”.</p></div>' +
+      '<div class="sp-sec"><div class="kv"><span>Used by <b style="font-weight:500">37 products</b></span><span class="link">Show in Products</span></div><p class="meta" style="margin-top:8px">A new logo applies to all 37 at once. The brand’s name can’t be changed here.</p></div>' +
+      '<div class="sp-sec"><div class="kv"><span class="meta">Looking for another brand?</span><button type="button" class="link" data-act="panel" data-id="list">All brands · 412</button></div></div>' +
+      "</div>" +
+      '<div class="sp-f"><button type="button" class="btn danger left">Delete brand</button><button type="button" class="btn primary" data-act="panel" data-id="">Done</button></div></section>' +
+      brandListPanel(true) + "</div>";
+    return shell({ active: "products", title: "Product", crumb: ["Products", "Product"], main: main, layer: layer });
+  }
+
+  /* ───────── В · Products + панель Brands из шапки ───────── */
+  function productsC() {
+    var main = '<div class="ph"><div class="ph-l"><h1 class="h1">Products</h1><p class="sub">1,224 products · 21 added in the last 30 days</p></div>' +
+      '<div class="ph-r"><button type="button" class="btn secondary not-phone" data-act="panel" data-id="list">Brands · 412</button><button type="button" class="btn primary not-phone">' + I.plus + 'Add product</button><button type="button" class="ibtn outline" data-act="panel" data-id="list" aria-label="More actions: Brands">' + I.dots + "</button></div></div>" +
+      productsFilters() + productsTable() +
+      '<div class="pin"><button type="button" class="btn primary lg">' + I.plus + "Add product</button></div>";
+    var layer = '<div class="layer open" data-layer><div class="scrim" data-act="panel" data-id=""></div>' + brandListPanel(false) + "</div>";
+    return shell({ active: "products", title: "Products", main: main, layer: layer });
+  }
+
+  var SCREENS = { a: { 1: settingsA, 2: productsA }, b: { 1: settingsB, 2: productB }, c: { 1: settingsC, 2: productsC } };
+  var DEFAULT_PANEL = { b: { 1: "", 2: "brand" }, c: { 1: "", 2: "list" }, a: { 1: "", 2: "" } };
+
+  /* ───────── Состояние и раскладка ───────── */
+  var SIZES = { 390: 844, 1280: 800, 1920: 1080 };
+  var VS = ["a", "b", "c"];
+  var state = { w: window.innerWidth < 700 ? 390 : 1280, theme: "light", screen: { a: 1, b: 1, c: 1 }, open: "", zoom: "fit" };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var frames = {}, slots = {}, scalers = {};
+  VS.forEach(function (v) { frames[v] = $('[data-frame="' + v + '"]'); slots[v] = $('[data-slot="' + v + '"]'); scalers[v] = $(".scaler", slots[v]); });
+  var ov = $("#ov"), ovStage = $("#ovStage"), ovScaler = $("#ovScaler"), pg = $("#pg");
+  var lastFocus = null;
+
+  function setPanel(frame, id) {
+    var layer = $("[data-layer]", frame);
+    if (!layer) return;
+    layer.classList.toggle("open", !!id);
+    $$(".sp", layer).forEach(function (sp) { sp.hidden = sp.getAttribute("data-sp") !== id; });
+  }
+  function scaleOf(frame) { var m = /scale\(([\d.]+)\)/.exec(frame.style.transform || ""); return m ? parseFloat(m[1]) : 1; }
+  /* Вариант Б, экран Settings: показываем страницу прокрученной к разделу Prompts. */
+  function restoreScroll(v) {
+    var frame = frames[v], main = $("[data-main]", frame), target = $("[data-scrollto]", frame);
+    if (!main) return;
+    if (!target) { main.scrollTop = 0; return; }
+    var s = scaleOf(frame);
+    main.scrollTop = 0;
+    var nav = $(".secnav", frame), stuck = nav && getComputedStyle(nav).flexDirection === "row" ? nav.offsetHeight : 0;
+    if (nav) { var on = $(".sn.on", nav); nav.scrollLeft = stuck && on ? Math.max(0, on.offsetLeft - nav.offsetLeft - 16) : 0; }
+    main.scrollTop = Math.max(0, (target.getBoundingClientRect().top - main.getBoundingClientRect().top) / s - stuck - 8);
+  }
+  function renderFrame(v) {
+    var frame = frames[v], n = state.screen[v];
+    frame.innerHTML = SCREENS[v][n]();
+    setPanel(frame, DEFAULT_PANEL[v][n]);
+  }
+  function applyTheme() {
+    VS.forEach(function (v) {
+      frames[v].classList.toggle("admin-theme-light", state.theme === "light");
+      frames[v].classList.toggle("admin-theme-dark", state.theme === "dark");
+    });
+  }
+  function layoutSlots() {
+    var W = state.w, H = SIZES[W];
+    VS.forEach(function (v) {
+      var s = Math.min(1, slots[v].clientWidth / W);
+      scalers[v].style.width = Math.floor(W * s) + "px";
+      scalers[v].style.height = Math.floor(H * s) + "px";
+      if (state.open === v) return;
+      var f = frames[v];
+      f.style.width = W + "px"; f.style.height = H + "px"; f.style.transform = "scale(" + s + ")";
+    });
+    VS.forEach(function (v) { frames[v].setAttribute("data-w", W); });
+  }
+  function layoutOverlay() {
+    var v = state.open; if (!v) return;
+    var f = frames[v], W = state.w;
+    var cs = getComputedStyle(ovStage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    var aw = ovStage.clientWidth - padX, ah = ovStage.clientHeight - padY;
+    var s = state.zoom === "full" ? 1 : Math.min(1, aw / W);
+    var H = Math.max(Math.round(ah / s), 420);
+    if (W === 390 && s === 1) H = Math.min(H, 844);
+    ovStage.classList.toggle("full", state.zoom === "full");
+    f.style.width = W + "px"; f.style.height = H + "px"; f.style.transform = "scale(" + s + ")";
+    ovScaler.style.width = Math.floor(W * s) + "px"; ovScaler.style.height = Math.floor(H * s) + "px";
+  }
+  function layout() { layoutSlots(); layoutOverlay(); VS.forEach(restoreScroll); }
+
+  function sync() {
+    $$("[data-set]").forEach(function (b) {
+      var p = b.getAttribute("data-set").split(":"), on = false;
+      if (p[0] === "w") on = state.w === +p[1];
+      else if (p[0] === "theme") on = state.theme === p[1];
+      else if (p[0] === "zoom") on = state.zoom === p[1];
+      else if (p[0] === "open") { if (!p[1]) return; on = state.open === p[1]; }
+      else if (p[0] === "screen") {
+        if (p[1] === "all") on = VS.every(function (v) { return state.screen[v] === +p[2]; });
+        else if (p[1] === "cur") on = !!state.open && state.screen[state.open] === +p[2];
+        else on = state.screen[p[1]] === +p[2];
+      }
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function parkFrame(v) { scalers[v].appendChild(frames[v]); frames[v].setAttribute("inert", ""); }
+  function openOverlay(v) {
+    if (state.open === v) return;
+    if (state.open) parkFrame(state.open); else { lastFocus = document.activeElement; }
+    state.open = v;
+    ovScaler.appendChild(frames[v]);
+    frames[v].removeAttribute("inert");
+    ov.hidden = false;
+    document.documentElement.classList.add("lock");
+    pg.setAttribute("inert", "");
+    sync(); layout();
+    $("#ovClose").focus();
+  }
+  function closeOverlay() {
+    if (!state.open) return;
+    var v = state.open;
+    parkFrame(v);
+    state.open = "";
+    ov.hidden = true;
+    document.documentElement.classList.remove("lock");
+    pg.removeAttribute("inert");
+    renderFrame(v);
+    sync(); layout();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function onSet(key) {
+    var p = key.split(":");
+    if (p[0] === "w") state.w = +p[1];
+    else if (p[0] === "theme") { state.theme = p[1]; applyTheme(); }
+    else if (p[0] === "zoom") state.zoom = p[1];
+    else if (p[0] === "open") { if (p[1]) openOverlay(p[1]); else closeOverlay(); return; }
+    else if (p[0] === "screen") {
+      var targets = p[1] === "all" ? VS : [p[1] === "cur" ? state.open : p[1]];
+      targets.forEach(function (v) { if (v) { state.screen[v] = +p[2]; renderFrame(v); } });
+    }
+    sync(); layout();
+  }
+
+  /* Нажатия внутри кадра (работают в крупном просмотре) */
+  function onAct(el) {
+    var frame = el.closest(".frame"), act = el.getAttribute("data-act");
+    if (act === "tab") {
+      var host = el.closest("[data-tabhost]"), key = el.getAttribute("data-key");
+      $$('[data-act="tab"]', host).forEach(function (t) {
+        if (t.closest("[data-tabhost]") !== host) return;
+        var on = t.getAttribute("data-key") === key;
+        if (t.hasAttribute("aria-selected")) t.setAttribute("aria-selected", on); else t.setAttribute("aria-pressed", on);
+      });
+      $$("[data-show]", host).forEach(function (n) { if (n.closest("[data-tabhost]") === host) n.hidden = n.getAttribute("data-show") !== key; });
+    } else if (act === "panel") {
+      setPanel(frame, el.getAttribute("data-id"));
+    } else if (act === "prompt") {
+      $('[data-sp="prompt"]', frame).innerHTML = promptPanel(PROMPTS[+el.getAttribute("data-i")]);
+      setPanel(frame, "prompt");
+    } else if (act === "acc") {
+      var open = el.getAttribute("aria-expanded") !== "true";
+      el.setAttribute("aria-expanded", open);
+      el.nextElementSibling.hidden = !open;
+    } else if (act === "drawer") {
+      $(".app", frame).classList.toggle("drawer-open");
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var set = t.closest("[data-set]");
+    if (set) { onSet(set.getAttribute("data-set")); return; }
+    var act = t.closest("[data-act]");
+    if (act) { onAct(act); return; }
+    var slot = t.closest("[data-slot]");
+    if (slot) openOverlay(slot.getAttribute("data-slot"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && state.open) { e.preventDefault(); closeOverlay(); return; }
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-slot]")) { e.preventDefault(); openOverlay(e.target.getAttribute("data-slot")); }
+  });
+  var raf = 0;
+  var relayout = function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); };
+  window.addEventListener("resize", relayout);
+  if (window.ResizeObserver) new ResizeObserver(relayout).observe($("#variants"));
+
+  VS.forEach(renderFrame);
+  applyTheme(); sync(); layout();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+})();
+</script>
+</body>
+</html>
