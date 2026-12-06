@@ -1,17 +1,22 @@
 // Builds the team page for the GOO 2.0 roadmap from docs/GOO_2_ROADMAP.md, so the two never diverge.
 //   node scripts/goo2-roadmap/build.mjs [--date=YYYY-MM-DD]
+//   node scripts/goo2-roadmap/build.mjs --lead=Давид --out=docs/managers/david.html
 // Recounts progress from the task statuses, rewrites the "Обновлено … · Готово …" line of the
 // Markdown, and writes docs/goo2-roadmap.html — a complete page, published as an Artifact as is.
+// With --lead it writes a manager's page instead: only the tasks whose «Ведёт» names that person.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MD = path.join(ROOT, "docs/GOO_2_ROADMAP.md");
-const OUT = path.join(ROOT, "docs/goo2-roadmap.html");
 
-const arg = process.argv.find((a) => a.startsWith("--date="));
-const date = arg ? arg.slice(7) : new Date().toLocaleDateString("sv-SE");
+const opt = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) || "";
+const date = opt("date") || new Date().toLocaleDateString("sv-SE");
+const lead = opt("lead");
+
+if (lead && !opt("out")) throw new Error("--lead needs --out=docs/managers/<name>.html");
+const OUT = opt("out") ? path.resolve(ROOT, opt("out")) : path.join(ROOT, "docs/goo2-roadmap.html");
 
 const STATUS = {
   Planned: { label: "В плане", cls: "planned" },
@@ -23,7 +28,7 @@ const STATUS = {
   Deferred: { label: "Отложено", cls: "planned" },
 };
 const SIZE = { S: { days: 0.5, hint: "до полудня" }, M: { days: 1.5, hint: "1–2 дня" }, L: { days: 4, hint: "3–5 дней" }, XL: { days: 10, hint: "1–2 недели" } };
-const FIELDS = { "Зачем": "why", "Готово, когда": "done", "Объём": "size", "Недели": "weeks", "Кто": "who", "Зависит от": "deps", "Статус": "status", "Связано": "link", "Вопрос": "ask", "Решение": "decision", "Ведёт": "lead" };
+const FIELDS = { "Зачем": "why", "Готово, когда": "done", "Объём": "size", "Недели": "weeks", "Кто": "who", "Зависит от": "deps", "Статус": "status", "Связано": "link", "Вопрос": "ask", "Решение": "decision", "Ведёт": "lead", "Проверено": "proof" };
 
 // ── Parse ────────────────────────────────────────────────────────────────────
 const src = fs.readFileSync(MD, "utf8");
@@ -83,10 +88,26 @@ const lastWork = Math.max(...tasks.filter((t) => !/после релиза/.test
 const fresh = `Обновлено: ${date} · Готово: ${done} из ${tasks.length} (${pct} %)`;
 fs.writeFileSync(MD, src.replace(/^Обновлено: .+$/m, fresh));
 
+// A manager's page: the same page, narrowed to the tasks this person leads.
+if (lead) {
+  for (const s of stages) s.tasks = s.tasks.filter((t) => (t.lead || "").includes(lead));
+  stages.splice(0, stages.length, ...stages.filter((s) => s.tasks.length));
+  tasks.splice(0, tasks.length, ...stages.flatMap((s) => s.tasks));
+  waiting.length = 0;
+  proposals.length = 0;
+}
+const mine = {
+  done: tasks.filter((t) => t.status === "Done").length,
+  open: tasks.filter((t) => t.status !== "Done" && t.status !== "Deferred").length,
+};
+
+const teamUrl = (src.match(/Опубликована: (https:\/\/\S+?)\.?\s/) || [])[1] || "";
+
 // ── Render ───────────────────────────────────────────────────────────────────
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
 const chip = (t) => `<span class="st ${STATUS[t.status].cls}">${STATUS[t.status].label}</span>`;
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const weekSpan = (t) => (t.from === t.to ? `нед. ${t.from}` : `нед. ${t.from}–${t.to}`);
 
 const W = weeks.length;
@@ -127,7 +148,7 @@ const detail = stages
         (t) => `<article class="task" id="${t.id}" data-size="${t.size}" data-st="${STATUS[t.status].cls}">
 <header><span class="id">${t.id}</span><h3>${esc(t.title)}</h3>${chip(t)}</header>
 <p class="meta"><span>Объём <b>${t.size}</b> · ${SIZE[t.size].hint}</span><span>${weekSpan(t)} · ${esc(weeks[t.from - 1]?.label || "")}</span><span>Кто: ${esc(t.who)}</span>${t.lead ? `<span>Ведёт: <b>${esc(t.lead)}</b></span>` : ""}${t.deps && t.deps !== "—" ? `<span>После ${esc(t.deps)}</span>` : ""}</p>
-<p>${md(t.why)}</p><p><span class="k">Готово, когда:</span> ${md(t.done)}</p>${t.ask ? `<p class="ask"><span class="k">Вопрос к Давиду:</span> ${md(t.ask)}</p>` : ""}${t.decision ? `<p><span class="k">Решение:</span> ${md(t.decision)}</p>` : ""}${t.link ? `<p class="muted">${md(t.link)}</p>` : ""}
+<p>${md(t.why)}</p><p><span class="k">Готово, когда:</span> ${md(t.done)}</p>${t.ask ? `<p class="ask"><span class="k">Вопрос к Давиду:</span> ${md(t.ask)}</p>` : ""}${t.decision ? `<p><span class="k">Решение:</span> ${md(t.decision)}</p>` : ""}${t.proof ? `<p><span class="k">Проверено:</span> ${md(t.proof)}</p>` : ""}${t.link ? `<p class="muted">${md(t.link)}</p>` : ""}
 </article>`,
       )
       .join("")}</section>`,
@@ -139,7 +160,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Роадмап GOO 2.0</title>
+<title>${lead ? `Задачи менеджера: ${esc(lead)}` : "Роадмап GOO 2.0"}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Poppins:wght@800&display=swap">
 <style>
@@ -200,6 +221,8 @@ h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;margin
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin-top:12px}
 .legend i{display:inline-block;width:18px;height:10px;border-radius:3px;background:var(--ink);margin-right:6px;vertical-align:middle}
 .legend .o{background:var(--owner)}
+.legend .p{background:var(--prog)}
+.legend .d{background:var(--done)}
 .legend .h{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,transparent 3px 6px);border:1px solid var(--line)}
 .sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .sz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -230,7 +253,17 @@ h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;margin
 </head>
 <body>
 <div class="band"><div class="wrap">
-<div class="top">
+${lead ? `<div class="top">
+<div><p class="mark">GOO</p><h1>Задачи: ${esc(lead)}</h1>
+<p class="finding">${tasks.length ? `${esc(lead)} ведёт ${tasks.length} ${plural(tasks.length, "задачу", "задачи", "задач")} роадмапа GOO 2.0: готово ${mine.done}, открыто ${mine.open}.` : `Пока ${esc(lead)} не ведёт ни одной задачи.`} Общий план — ${teamUrl ? `<a href="${esc(teamUrl)}">на странице роадмапа</a>` : "на странице роадмапа"}.</p></div>
+<div class="figs">
+<div class="fig"><b>${tasks.length}</b><span>задач ведёт</span></div>
+<div class="fig"><b>${mine.done}</b><span>готово</span></div>
+<div class="fig"><b>${tasks.filter((t) => t.status === "In Progress" || t.status === "Auto Check").length}</b><span>в работе</span></div>
+<div class="fig owner"><b>${tasks.filter((t) => t.status === "Needs Owner" || t.status === "Blocked").length}</b><span>ждут ответа или заблокированы</span></div>
+</div>
+</div>
+` : `<div class="top">
 <div><p class="mark">GOO</p><h1>${esc(title.replace(/^Роадмап /, ""))}</h1>
 <p class="finding">${tasks.length} задач в ${stages.length} этапах за ${lastWork} недель: старт 7 декабря, выход — конец февраля 2027. Первыми идут почта, скорость базы и уборка, следом новый вид сайта и онбординг, затем трафик, AI и каталог.</p></div>
 <div class="figs">
@@ -244,7 +277,7 @@ h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;margin
 <div class="wait"><h2>Ждёт решения Давида</h2><p class="lead">Вопросы к задачам — в их карточках ниже, выделены жёлтым.</p><ul>${cards}</ul></div>
 <div><h2>Предложения менеджера</h2><p class="lead">Ещё не одобрены: принятое войдёт в задачи.</p><ul>${props}</ul></div>
 </div>
-</div></div>
+`}</div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <h2>План по неделям</h2>
@@ -255,7 +288,7 @@ ${Object.keys(SIZE).map((k) => `<button type="button" id="f-${k}" data-f="${k}" 
 <button type="button" id="f-owner" data-f="owner" aria-pressed="false">Ждёт Давида</button>
 </div>
 <div class="scroll"><div class="gantt">${ganttHtml}</div></div>
-<div class="legend"><span><i></i>в плане</span><span><i class="o"></i>ждёт решения Давида</span><span><i class="h"></i>праздники и время после выхода</span><span>S — до полудня · M — 1–2 дня · L — 3–5 дней · XL — 1–2 недели</span></div>
+<div class="legend"><span><i></i>в плане</span><span><i class="p"></i>в работе</span><span><i class="d"></i>готово</span><span><i class="o"></i>ждёт решения Давида</span><span><i class="h"></i>праздники и время после выхода</span><span>S — до полудня · M — 1–2 дня · L — 3–5 дней · XL — 1–2 недели</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
@@ -287,4 +320,4 @@ ${detail}
 `;
 
 fs.writeFileSync(OUT, html);
-console.log(`${path.relative(ROOT, OUT)}: ${tasks.length} tasks, ${done} done, ${stages.length} stages, ${waiting.length} owner questions, ≈${days} days`);
+console.log(`${path.relative(ROOT, OUT)}: ${tasks.length} tasks, ${tasks.filter((t) => t.status === "Done").length} done, ${stages.length} stages`);

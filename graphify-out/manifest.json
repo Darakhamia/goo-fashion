@@ -1262,9 +1262,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796562509.9229164,
-    "seen": 1796562564.0392108,
-    "ast_hash": "912f8c970c4e4da9a0d27e24a6c057b4",
+    "mtime": 1796563195.0294273,
+    "seen": 1796563420.958259,
+    "ast_hash": "5350cbc364e031b58415efb5d741b036",
     "semantic_hash": ""
   },
   "PARSER.md": {
@@ -1274,9 +1274,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796562527.8833368,
-    "seen": 1796562564.0392904,
-    "ast_hash": "774778a4d8c4fd41364acdb2f3776b3f",
+    "mtime": 1796563199.8965058,
+    "seen": 1796563420.95831,
+    "ast_hash": "94c81431c1c9f6e44ac96898f504ea5d",
     "semantic_hash": ""
   },
   "public/cs/hoodie-card-black.png": {
@@ -3182,9 +3182,9 @@
     "semantic_hash": ""
   },
   "scripts/goo2-roadmap/build.mjs": {
-    "mtime": 1796562543.1927252,
-    "seen": 1796562564.0242345,
-    "ast_hash": "1e150b70935d5b2e296655378701c0df",
+    "mtime": 1796563365.187206,
+    "seen": 1796563420.9473054,
+    "ast_hash": "6de60d1f214f5a3076a4ed3fafa53368",
     "semantic_hash": ""
   },
   "src/app/globals.css": {
@@ -3194,21 +3194,135 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796562543.3974934,
-    "seen": 1796562564.039323,
-    "ast_hash": "a380dad0e40be69e4b1bffe56ad2cd41",
+    "mtime": 1796563402.677638,
+    "seen": 1796563420.9583337,
+    "ast_hash": "3fdfcde48b6e74a68b3da8bf0be7f4b0",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
-    "mtime": 1796562543.1932883,
-    "seen": 1796562564.0393252,
-    "ast_hash": "1b9eb28f861bf7a0c4707c964c2aa941",
+    "mtime": 1796563412.9262266,
+    "seen": 1796563420.9583383,
+    "ast_hash": "a66c7ff01dc6fb2fa9ca669ec077dd7b",
     "semantic_hash": ""
   },
   "docs/goo2-roadmap.html": {
-    "mtime": 1796562543.4014935,
-    "seen": 1796562564.0393279,
-    "ast_hash": "e0f8c42f368e6659c082a51acf337886",
+    "mtime": 1796563379.613543,
+    "seen": 1796563420.958341,
+    "ast_hash": "7c60fa15845e2716d6bce12db2398f06",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/SKILL.md": {
+    "mtime": 1796563001.2668962,
+    "seen": 1796563420.9582074,
+    "ast_hash": "06c476660ff850777b05eee984069b2e",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/checks.md": {
+    "mtime": 1796563001.2690344,
+    "seen": 1796563420.9582098,
+    "ast_hash": "7ac4b81ebe683e13c9d0d736725fb8d8",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/design-system.md": {
+    "mtime": 1796563001.2690554,
+    "seen": 1796563420.9582117,
+    "ast_hash": "4b0c0df913ec55d4505cb6b7f1d83de9",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/docs.md": {
+    "mtime": 1796563001.2690668,
+    "seen": 1796563420.9582133,
+    "ast_hash": "37b5019d8a24ce7a3f756b3c817ebcc0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/executors.md": {
+    "mtime": 1796563001.26908,
+    "seen": 1796563420.9582148,
+    "ast_hash": "807839bdb8648e75b35de9dbb3df1fc6",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/handoff.md": {
+    "mtime": 1796563001.2690926,
+    "seen": 1796563420.9582164,
+    "ast_hash": "f3ceb13434cd7ac52e9a6c4855bd0665",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/roadmap.md": {
+    "mtime": 1796563001.2691035,
+    "seen": 1796563420.958218,
+    "ast_hash": "3d38cc6a9e5f727f14cae5c0c9d9678b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/project-manager/references/setup.md": {
+    "mtime": 1796563001.2691154,
+    "seen": 1796563420.9582198,
+    "ast_hash": "1dc45544557d4a5cf1f1509f3ad68a79",
+    "semantic_hash": ""
+  },
+  "docs/SEARCH_REPORT_2026-12.md": {
+    "mtime": 1796563379.5784256,
+    "seen": 1796563420.9583354,
+    "ast_hash": "5d116ef3847bcc580ac6cd25ccd7ff67",
+    "semantic_hash": ""
+  },
+  "docs/handoff.md": {
+    "mtime": 1796563402.6815445,
+    "seen": 1796563420.9583423,
+    "ast_hash": "10350216366d28f1745d614c198378ae",
+    "semantic_hash": ""
+  },
+  "docs/managers/david.html": {
+    "mtime": 1796563379.645543,
+    "seen": 1796563420.958345,
+    "ast_hash": "c7e69e3e1424adfc5e59cba107023939",
+    "semantic_hash": ""
+  },
+  "docs/search-report-2026-12.html": {
+    "mtime": 1796563337.6888714,
+    "seen": 1796563420.958347,
+    "ast_hash": "9b918d652ea6b79a3ae7fd24e1122221",
+    "semantic_hash": ""
+  },
+  "docs/wiki/README.md": {
+    "mtime": 1796563033.6895225,
+    "seen": 1796563420.9583488,
+    "ast_hash": "0264ed46de8c08e82a2e688db95f4fe6",
+    "semantic_hash": ""
+  },
+  "docs/wiki/adr/0001-goo-2-only-plan.md": {
+    "mtime": 1796563066.0382466,
+    "seen": 1796563420.9583507,
+    "ast_hash": "941c1294d79dfc425f8f9833c8d5bcb7",
+    "semantic_hash": ""
+  },
+  "docs/wiki/adr/0002-email-stays-on-resend.md": {
+    "mtime": 1796563066.0396426,
+    "seen": 1796563420.9583519,
+    "ast_hash": "db6dba07f77ba7b392d7e8d0372cd024",
+    "semantic_hash": ""
+  },
+  "docs/wiki/adr/0003-articles-human-check.md": {
+    "mtime": 1796563066.0420876,
+    "seen": 1796563420.9583538,
+    "ast_hash": "be980c7c652b7a63bc701b378589a6a1",
+    "semantic_hash": ""
+  },
+  "docs/wiki/adr/0004-managers-and-executors.md": {
+    "mtime": 1796563066.0437744,
+    "seen": 1796563420.9583554,
+    "ast_hash": "7f2decda1bcbe439199feee06b7abe44",
+    "semantic_hash": ""
+  },
+  "docs/wiki/known-issues.md": {
+    "mtime": 1796563076.995928,
+    "seen": 1796563420.958357,
+    "ast_hash": "f30e457d27d9e11b672f6f805eddde8a",
+    "semantic_hash": ""
+  },
+  "docs/wiki/repository.md": {
+    "mtime": 1796563045.5135233,
+    "seen": 1796563420.958358,
+    "ast_hash": "053cb4f97e3e2b2e3b21b509223be9f6",
     "semantic_hash": ""
   },
   "package-lock.json": {
