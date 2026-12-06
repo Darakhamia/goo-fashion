@@ -81,7 +81,7 @@ function describe(s: ServiceCheck): string {
 }
 
 function fixLine(s: ServiceCheck): string | null {
-  if (s.key === "cron") return "Fix: Coolify → Scheduled Tasks → billing-renew (BILLING.md).";
+  if (s.key === "cron") return "Fix: Coolify → Scheduled Tasks → billing-renew (docs/wiki/billing.md).";
   if (s.code === "rejected" || s.code === "no_key") {
     return `Fix: Coolify → Environment Variables → ${SERVICE_ENV[s.key]}, then redeploy.`;
   }
