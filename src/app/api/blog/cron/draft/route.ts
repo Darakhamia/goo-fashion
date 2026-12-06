@@ -9,7 +9,7 @@ export const maxDuration = 300;
  * Automatic Journal article (G2-29): writes the next topic from the plan as an
  * unpublished draft for goo-studio → Blog. See docs/wiki/journal.md.
  *
- * Triggered by a Coolify Scheduled Task five times a month. Auth as the billing
+ * Triggered by a Coolify Scheduled Task three times a week (Mon, Wed, Fri). Auth as the billing
  * cron: GET with `Authorization: Bearer $CRON_SECRET`. `?dry=1` writes the
  * article and returns it without saving — it still costs one to three model calls.
  *

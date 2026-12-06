@@ -17,8 +17,12 @@ import { BLOG_TOPICS, type BlogTopic } from "./topics";
 import { MIN_PRODUCTS, pickProducts, type ArticleProduct } from "./products";
 import { BLOG_AUTO_MODEL, writeArticle, type WriteUsage } from "./write";
 
-/** Drafts per calendar month (UTC). The schedule asks for 5; this stops a repeated call from making more. */
-export const MONTHLY_DRAFTS = 5;
+/**
+ * Drafts per calendar month (UTC). The schedule runs Monday, Wednesday and
+ * Friday (3 a week, Давид 06.12); a month has at most 14 such days. This stops a
+ * repeated call from making more.
+ */
+export const MONTHLY_DRAFTS = 14;
 /** A topic that failed this many times is passed over: one bad topic must not stall the plan. */
 const MAX_FAILURES_PER_TOPIC = 2;
 /**
