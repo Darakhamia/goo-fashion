@@ -23,7 +23,7 @@ import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
 import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import { isMissingTableLoose } from "@/lib/server/db-errors";
-import { loadCategoryTree, loadSubcategoryCounts } from "@/lib/server/category-tree";
+import { invalidateCategoryTree, loadCategoryTree, loadSubcategoryCounts } from "@/lib/server/category-tree";
 import { normalizeSlug, isValidSlug } from "@/lib/categories";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,12 @@ function tableMissingResponse() {
 }
 
 type Guard = { userId: string } | NextResponse;
+
+/** After any tree write: the remembered tree and catalogue are dropped, the pages redrawn. */
+function refreshTree(): void {
+  invalidateCategoryTree();
+  refreshCatalogue();
+}
 
 async function guard(): Promise<Guard> {
   const admin = await requireAdmin();
@@ -165,7 +171,7 @@ async function moveSubcategory(adminId: string, id: number, delta: -1 | 1): Prom
     if (error) return NextResponse.json({ error: `Could not reorder: ${error.message}` }, { status: 500 });
   }
 
-  refreshCatalogue();
+  refreshTree();
 
   await logAdminAction({
     admin_id: adminId,
@@ -224,7 +230,7 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    refreshCatalogue();
+    refreshTree();
     await logAdminAction({
       admin_id: admin.userId,
       action: "categories.updated",
@@ -269,7 +275,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  refreshCatalogue();
+  refreshTree();
 
   await logAdminAction({
     admin_id: admin.userId,
@@ -310,7 +316,7 @@ export async function PATCH(req: Request) {
       if (isMissingTableLoose(error)) return tableMissingResponse();
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    refreshCatalogue();
+    refreshTree();
     await logAdminAction({
       admin_id: admin.userId,
       action: "categories.updated",
@@ -396,7 +402,7 @@ export async function PATCH(req: Request) {
     : { count: 0 };
   const productsUpdated = repointed.count;
 
-  refreshCatalogue();
+  refreshTree();
 
   await logAdminAction({
     admin_id: admin.userId,
@@ -444,7 +450,7 @@ export async function DELETE(req: Request) {
       if (isMissingTableLoose(error)) return tableMissingResponse();
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    refreshCatalogue();
+    refreshTree();
     await logAdminAction({
       admin_id: admin.userId,
       action: "categories.updated",
@@ -481,7 +487,7 @@ export async function DELETE(req: Request) {
   const repointed = await repointProducts({ label, value }, { subcategory: null });
   const productsUpdated = repointed.count;
 
-  refreshCatalogue();
+  refreshTree();
 
   await logAdminAction({
     admin_id: admin.userId,
