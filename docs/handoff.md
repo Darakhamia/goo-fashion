@@ -6,18 +6,18 @@
 
 ## Давид
 
-Обновлено: 2026-12-06.
+Обновлено: 2026-12-06, 18:35 UTC.
 
-- Чат менеджера: `session_014ZNhZDYYRkMyvPrnitKvEH`, ветка `claude/exciting-keller-3f4c3d`, PR Darakhamia/goo-fashion#956 (черновик).
-- Исполнителей нет.
-- Сделано 05–06.12: ревью команды, роадмап GOO 2.0, удаление прежних планов, правила менеджеров, папка `docs/wiki/`, G2-01 (Resend), G2-16 (отчёт по поиску).
-- Ждём от Давида: включить доступ по ссылке к страницам ниже, если команде они нужны.
+- Чат менеджера: `session_014ZNhZDYYRkMyvPrnitKvEH`.
+- Исполнителей нет. Пачка 06.12 (G2-05, G2-10, G2-29, G2-44, G2-53) слита: PR #991, #992, #993, #995, #996, чаты в архиве. Статусы и доказательства — PR #1003.
+- Ждём от Давида (написано ему 06.12): задача `blog-draft` в Coolify и первый запуск (G2-29); тестовый отчёт кнопкой Bug со входом (G2-53); ссылки на соцсети (G2-44); «да» или «нет» по таблице `import_jobs` (G2-66); доступ по ссылке к страницам ниже, если нужны команде.
+- Обещано: 3 января 2027 — замер «первые по goo fashion» по выгрузке Search Console (G2-44). После первого черновика — проверить его в Blog (G2-29).
+- Урок 06.12: шесть слияний за 20 минут (Давид и Дамир) положили сервер — каждое запускает сборку в Coolify. Сливать пачками, реже.
 - Давид 06.12: правило «прямо в master» снято, у задач свои ветки и PR, сливает менеджер.
 - Страницы (менять только republish по slug и версии):
-  - Роадмап для команды: https://claude.ai/artifact/A8x3zNh2eSMujUmzg7QLcK — slug `49fe618c-354e-42d2-a5a0-13f1838be644`, версия `1796563770-900b`. Собирается `node scripts/goo2-roadmap/build.mjs`.
-  - Задачи Давида: https://claude.ai/artifact/G4VZqT2ZQKW7b4Ge8Md2Rt — slug `79f5ea6c-0349-4050-86b8-795997f738c7`, версия `1796563384-ff86`. Собирается `node scripts/goo2-roadmap/build.mjs --lead=Давид --out=docs/managers/david.html`.
+  - Роадмап для команды: https://claude.ai/artifact/A8x3zNh2eSMujUmzg7QLcK — slug `49fe618c-354e-42d2-a5a0-13f1838be644`, версия `1796581998-b40e`. Собирается `node scripts/goo2-roadmap/build.mjs`.
+  - Задачи Давида: https://claude.ai/artifact/G4VZqT2ZQKW7b4Ge8Md2Rt — slug `79f5ea6c-0349-4050-86b8-795997f738c7`, версия `1796582000-b3d8`. Собирается `node scripts/goo2-roadmap/build.mjs --lead=Давид --out=docs/managers/david.html`.
   - Отчёт по поиску: https://claude.ai/artifact/WumFCkRaCtVfCXfpERuq2k — slug `f236f6cc-073f-4d7d-9d5c-ce7c86bdb2a5`, версия `1796563372-20ec`. Файл `docs/search-report-2026-12.html`.
-
 ## Дамир
 
 Обновлено: 2026-12-06, 16:45 UTC. Дела принял новый чат.
