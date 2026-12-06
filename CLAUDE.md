@@ -77,10 +77,10 @@
 
 **После слияния** Settings → Database schema показывает «Last deploy: applied NNN_….sql». Красная строка — файл откатился целиком, сайт работает: исправить новым файлом. «Apply now» (только супер-админ) повторяет шаг, если база была недоступна во время деплоя.
 
-## Branch Policy
-- Always work directly on the `master` branch
-- Never create new feature branches
-- Commit and push all changes to `master`
+## Ветки и PR (Давид 06.12)
+- Каждая задача — своя ветка от свежего `master` и PR-черновик. Прямо в `master` не пушим.
+- Исполнитель доводит PR до зелёного CI и отправляет менеджеру точку. Менеджер проверяет по «Готово, когда» и сливает в `master`.
+- Правило «работать прямо в master, без веток» Давид снял 06.12.
 
 ## graphify
 

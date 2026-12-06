@@ -1262,9 +1262,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796563195.0294273,
-    "seen": 1796563420.958259,
-    "ast_hash": "5350cbc364e031b58415efb5d741b036",
+    "mtime": 1796563752.5689027,
+    "seen": 1796563780.4946086,
+    "ast_hash": "978f8dbac23fd7e55096495fd8f87891",
     "semantic_hash": ""
   },
   "PARSER.md": {
@@ -3182,9 +3182,9 @@
     "semantic_hash": ""
   },
   "scripts/goo2-roadmap/build.mjs": {
-    "mtime": 1796563365.187206,
-    "seen": 1796563420.9473054,
-    "ast_hash": "6de60d1f214f5a3076a4ed3fafa53368",
+    "mtime": 1796563765.7150836,
+    "seen": 1796563780.4811285,
+    "ast_hash": "ea1044bf52316ebf098e48fdb2e638e1",
     "semantic_hash": ""
   },
   "src/app/globals.css": {
@@ -3194,21 +3194,21 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796563402.677638,
-    "seen": 1796563420.9583337,
-    "ast_hash": "3fdfcde48b6e74a68b3da8bf0be7f4b0",
+    "mtime": 1796563765.753566,
+    "seen": 1796563780.4947138,
+    "ast_hash": "9259da5e834ded3daf2979aa3bdcc7b4",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
-    "mtime": 1796563412.9262266,
-    "seen": 1796563420.9583383,
-    "ast_hash": "a66c7ff01dc6fb2fa9ca669ec077dd7b",
+    "mtime": 1796563752.5729425,
+    "seen": 1796563780.494751,
+    "ast_hash": "ee5f83f46b6ccc1709ea83dbed5f1747",
     "semantic_hash": ""
   },
   "docs/goo2-roadmap.html": {
-    "mtime": 1796563379.613543,
-    "seen": 1796563420.958341,
-    "ast_hash": "7c60fa15845e2716d6bce12db2398f06",
+    "mtime": 1796563765.757566,
+    "seen": 1796563780.4947543,
+    "ast_hash": "8202d754da4e23616f78255a63646265",
     "semantic_hash": ""
   },
   ".claude/skills/project-manager/SKILL.md": {
@@ -3266,9 +3266,9 @@
     "semantic_hash": ""
   },
   "docs/handoff.md": {
-    "mtime": 1796563402.6815445,
-    "seen": 1796563420.9583423,
-    "ast_hash": "10350216366d28f1745d614c198378ae",
+    "mtime": 1796563776.373201,
+    "seen": 1796563780.4947574,
+    "ast_hash": "fd0d0d5e80b48eda9e2dd5abae5e5df2",
     "semantic_hash": ""
   },
   "docs/managers/david.html": {
@@ -3308,9 +3308,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/adr/0004-managers-and-executors.md": {
-    "mtime": 1796563066.0437744,
-    "seen": 1796563420.9583554,
-    "ast_hash": "7f2decda1bcbe439199feee06b7abe44",
+    "mtime": 1796563752.571457,
+    "seen": 1796563780.4949012,
+    "ast_hash": "bcec05785ccf96781277b09884b157f2",
     "semantic_hash": ""
   },
   "docs/wiki/known-issues.md": {

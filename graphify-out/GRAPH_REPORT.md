@@ -1,7 +1,7 @@
 # Graph Report - goo-fashion  (2026-12-06)
 
 ## Corpus Check
-- 566 files · ~675,362 words
+- 566 files · ~675,398 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: .ttf 3, (none) 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bcfd39c0`
+- Built from commit: `da7fc0ca`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -242,16 +242,16 @@
 10. `AdminOutfitsPage()` - 58 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Структура` --references--> `useDict()`  [INFERRED]
-  README.md → src/lib/context/locale-context.tsx
 - `1. Поиск Google (Search Console, последние 28 дней)` --references--> `Product`  [INFERRED]
   docs/TEAM_REVIEW_2026-12-05.md → src/lib/types.ts
+- `3.1 Где живёт в интерфейсе` --references--> `useStylist()`  [INFERRED]
+  AI_ARCHITECTURE.md → src/lib/context/stylist-context.tsx
 - `10. Чеклист для нового элемента` --references--> `useOverlayPresence()`  [INFERRED]
   DESIGN_SYSTEM.md → src/lib/hooks/useOverlayPresence.ts
 - `3.4 Защита от инъекций в промпт` --references--> `sanitizeForPrompt()`  [INFERRED]
   AI_ARCHITECTURE.md → src/app/api/stylist/chat/route.ts
-- `1. Карта AI-функций` --references--> `checkPendingProducts()`  [INFERRED]
-  AI_ARCHITECTURE.md → src/lib/server/catalogue-check/store.ts
+- `12.8 Полоса покупки` --references--> `hasBuyBar()`  [INFERRED]
+  DESIGN_SYSTEM.md → src/components/layout/MobileBottomNav.tsx
 
 ## Import Cycles
 - None detected.
@@ -704,7 +704,7 @@ Nodes (17): asHttpUrl(), asTrimmedString(), dropUntrustedPiecePhotos(), isMissin
 
 ### Community 114 - "Claude Code Instructions"
 Cohesion: 0.18
-Nodes (10): Branch Policy, Claude Code Instructions, graphify, Дизайн — читать перед любой правкой UI, Макеты — команда смотрит и голосует (Давид 06.12), Менеджер и исполнители (Давид 06.12), Миграции базы — применяются сами при деплое, Новая документация — `docs/wiki/` (Давид 06.12) (+2 more)
+Nodes (10): Claude Code Instructions, graphify, Ветки и PR (Давид 06.12), Дизайн — читать перед любой правкой UI, Макеты — команда смотрит и голосует (Давид 06.12), Менеджер и исполнители (Давид 06.12), Миграции базы — применяются сами при деплое, Новая документация — `docs/wiki/` (Давид 06.12) (+2 more)
 
 ### Community 115 - "proxy.ts"
 Cohesion: 0.60
@@ -1047,7 +1047,7 @@ Nodes (5): G2-01 · Почта снова уходит: новый ключ Rese
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `next` to `Navigation.tsx`, `chat/route.ts`, `mono-subscriptions.ts`, `package.json`, `MyLooksPanel.tsx`, `products/[id]/page.tsx`, `csv-import/route.ts`, `useT`, `admin-auth.ts`, `outfits/page.tsx`, `audit/page.tsx`, `collect/page.tsx`, `subscriptions.ts`, `StylistDrawer.tsx`, `locale-context.tsx`, `catalogue-check/store.ts`, `AnalyticsTracker.tsx`, `pageMetadata`, `cookie/page.tsx`, `admin/stats/route.ts`, `config/route.ts`, `refund/page.tsx`, `products/page.tsx`, `terms/page.tsx`, `ContactsContent.tsx`, `plans.ts`, `product-bg-color/route.ts`, `label-audit/route.ts`, `activity/layout.tsx`, `plans/page.tsx`, `btn`, `export-images/route.ts`, `analytics/route.ts`, `seo.ts`, `cookie/page.tsx`, `BuilderPage`, `JournalFeed.tsx`, `email/route.ts`, `billing-test/route.ts`, `builder/page.tsx`, `ProductClient.tsx`, `prompt-defaults.ts`, `blog/[slug]/page.tsx`, `review.ts`, `outfit/[id]/page.tsx`, `ai-outfits/store.ts`, `field-mining/route.ts`, `restyle/route.ts`, `browse/page.tsx`, `recategorize/route.ts`, `react`, `catalogue-check/page.tsx`, `fx.ts`, `logAdminAction`, `normalizeStyleKeywords`, `privacy/page.tsx`, `app/sitemap.ts`, `health/route.ts`, `duplicates/route.ts`, `ConditionalSiteLayout.tsx`, `HeroSection.tsx`, `share/route.ts`, `proxy.ts`, `product-images.ts`, `bulk-edit/route.ts`, `analytics/layout.tsx`, `blog/layout.tsx`, `rule-choice.ts`, `AIStylistShowcase.tsx`, `AuthForm.tsx`, `categories/layout.tsx`, `parser/layout.tsx`, `import/page.tsx`, `outfit-landing.ts`, `app/layout.tsx`, `dbToOutfit`, `requireAdmin`, `HowItWorksSection.tsx`, `react`, `_view.tsx`, `looks/image/route.ts`, `report/page.tsx`, `logBillingEvent`, `profile/page.tsx`, `opengraph-image.tsx`, `audit/layout.tsx`, `outfits/layout.tsx`, `prompts/layout.tsx`?**
-  _High betweenness centrality (0.204) - this node is a cross-community bridge._
+  _High betweenness centrality (0.282) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `requireAdmin()` (e.g. with `3.2 Что происходит при запросе `POST /api/stylist/chat`` and `Переменные`) actually correct?**
   _`requireAdmin()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `ADMIN_SCREENS_DIR`, `ADMIN_SCREENS_PORT`, `NEXT_PUBLIC_POSTHOG_KEY` to the rest of the system?**
@@ -1055,7 +1055,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Navigation.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.07788461538461539 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `react` to `Navigation.tsx`, `categories/page.tsx`, `categories/layout.tsx`, `package.json`, `import/page.tsx`, `parser/layout.tsx`, `products/[id]/page.tsx`, `MyLooksPanel.tsx`, `outfit-landing.ts`, `useT`, `AuthForm.tsx`, `app/layout.tsx`, `outfits/page.tsx`, `audit/page.tsx`, `recipes.ts`, `HomeFullPageScroll.tsx`, `collect/page.tsx`, `StylistDrawer.tsx`, `locale-context.tsx`, `HowItWorksSection.tsx`, `users/page.tsx`, `_view.tsx`, `pageMetadata`, `AnalyticsTracker.tsx`, `refund/page.tsx`, `products/page.tsx`, `plans.ts`, `activity/layout.tsx`, `plans/page.tsx`, `landing.ts`, `btn`, `AdminProductsPage`, `report/page.tsx`, `cookie/page.tsx`, `BrowseClient.tsx`, `profile/page.tsx`, `BuilderPage`, `JournalFeed.tsx`, `audit/layout.tsx`, `outfits/layout.tsx`, `builder/page.tsx`, `next`, `ProductClient.tsx`, `prompts/layout.tsx`, `clerk-stub.tsx`, `blog/[slug]/page.tsx`, `Gender`, `outfit/[id]/page.tsx`, `browse/page.tsx`, `react`, `catalogue-check/page.tsx`, `fx.ts`, `ConditionalSiteLayout.tsx`, `HeroSection.tsx`, `analytics/layout.tsx`, `blog/layout.tsx`, `AIStylistShowcase.tsx`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `logAdminAction()` (e.g. with `4. Журнал действий (Activity)` and `6. Для разработчика`) actually correct?**
   _`logAdminAction()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `chat/route.ts` be split into smaller, more focused modules?**
