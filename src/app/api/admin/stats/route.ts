@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { User } from "@clerk/nextjs/server";
 import { isSuperAdminId, requireAdmin } from "@/lib/server/admin-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { envAdminIds, planOf, scanUsers } from "../users/user-list";
+import { envAdminIds, planOf, scanAllUsersCached } from "../users/user-list";
 import { paymentsOff, probeServices, type ServiceCheck } from "@/lib/server/system-health";
 import { readAllSubscriptions, summarizeBilling } from "@/lib/server/billing-health";
 import { checkSchemaCached } from "@/lib/server/schema-check";
@@ -159,17 +159,19 @@ function isTeam(u: User, envIds: Set<string>): boolean {
   return ((u.publicMetadata ?? {}) as { isAdmin?: boolean }).isAdmin === true;
 }
 
-async function readCustomers(now: Date) {
+async function readCustomers(now: Date, fresh: boolean) {
   const { monthStart, prevMonthStart, prevEnd } = periods(now);
-  const started = Date.now();
-  const scan = await scanUsers();
+  // Remembered for a few minutes and shared with Users and Email (G2-59);
+  // Refresh walks Clerk again.
+  const scan = await scanAllUsersCached(fresh);
   const envIds = new Set(envAdminIds());
   const customers = scan.users.filter((u) => !isTeam(u, envIds));
   const team = scan.users.length - customers.length;
   const inRange = (from: Date, to: Date) => customers.filter((u) => u.createdAt >= from.getTime() && u.createdAt < to.getTime()).length;
   return {
     ok: true,
-    ms: Date.now() - started,
+    // Clerk's time for the walk itself, also when the answer was remembered.
+    ms: scan.ms,
     // Users Clerk holds beyond the scan cap are counted as customers: the team is small.
     total: scan.totalCount - team,
     team,
@@ -240,7 +242,7 @@ export async function GET(req: Request) {
 
   const [catalogue, customers, probes, subs, schema, activity] = await Promise.all([
     db ? withTimeout<CatalogueRead | null>(readCatalogue(now), null, "dashboard catalogue", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
-    withTimeout<CustomersRead | null>(readCustomers(now), null, "dashboard customers", SOURCE_TIMEOUT_MS),
+    withTimeout<CustomersRead | null>(readCustomers(now, fresh), null, "dashboard customers", SOURCE_TIMEOUT_MS),
     probeServices(fresh),
     db ? withTimeout(readAllSubscriptions(), null, "dashboard subscriptions", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
     db ? withTimeout(checkSchemaCached(fresh), null, "dashboard schema", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
