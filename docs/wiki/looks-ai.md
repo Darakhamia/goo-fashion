@@ -91,7 +91,7 @@
 - Цена: около 6000 входных и 3000 выходных токенов на вызов — примерно $0.007, обычно один-два вызова. Основная цена — картинки Replicate, их код не считает.
 - В журнал действий пишется `looks.ai_generated`. Кнопка Suggest на сайте — 30 раз в час на аккаунт (корзина `look-copy`).
 
-**Тексты заданий для моделей (промпты).** Экран Prompts (`/goo-studio/prompts`) правит любой админ. Изменённый текст хранится в таблице `settings` строкой с ключом `prompt_…`. «Сбросить» удаляет строку, и тогда действует текст по умолчанию из `prompt-defaults.ts`. Читает их `get-prompt.ts`. Ключи: `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy` (правила стиля и названий для генератора), `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon` (картинки), а также промпты блога (в том числе `prompt_blog_auto` для статей на автомате, см. [journal.md](journal.md)) и письма. Задание стилиста в чате на экране не правится: оно в коде, в `stylist/chat/route.ts`.
+**Тексты заданий для моделей (промпты).** Экран Prompts (`/goo-studio/prompts`) правит любой админ. Изменённый текст хранится в таблице `settings` строкой с ключом `prompt_…`. «Сбросить» удаляет строку, и тогда действует текст по умолчанию из `prompt-defaults.ts`. Читает их `get-prompt.ts`. Ключи: `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy` (правила стиля и названий для генератора), `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon` (картинки), а также промпты блога (в том числе `prompt_blog_auto` для статей на автомате: он задаёт длину 700–1000 слов и разделы, см. [journal.md](journal.md)) и письма. Задание стилиста в чате на экране не правится: оно в коде, в `stylist/chat/route.ts`.
 - Список ключей — реестр `PROMPT_META` в `prompt-defaults.ts`, другие ключи API не принимает (400).
 - Обязательные подстановки: `{{items}}` у трёх картинок, `{{content}}` у `prompt_blog_user`, `{{brief}}` у `prompt_blog_brief`, `{{subject}}` и `{{brief}}` у `prompt_email`. Без них сохранение не пройдёт (400 со списком). `{{fidelity}}` можно убрать — блок точности просто не попадёт.
 - Подставляется только первое вхождение каждой подстановки. Второй `{{items}}` останется как есть.
@@ -112,7 +112,8 @@
 | Перевод товаров на английский | OpenAI `gpt-4.1-mini` | [product-language.md](product-language.md) |
 | Разбор слабой страницы при сборе | OpenAI `gpt-4o-mini` | [collect.md](collect.md) |
 | Выбор по правилу при сборе магазина | OpenAI, на выбор `gpt-4o-mini` / `gpt-4.1-nano` / `gpt-4.1-mini` | [collect.md](collect.md) |
-| Статья для журнала | OpenAI `gpt-4o-mini` | [journal.md](journal.md) |
+| Статья для журнала (кнопка в Blog) | OpenAI `gpt-4o-mini` | [journal.md](journal.md) |
+| Статья на автомате (G2-29) | OpenAI `gpt-4.1-mini`, до 3 вызовов на статью: написать, исправить, расширить; около цента | [journal.md](journal.md) |
 | Текст рассылки | OpenAI `gpt-4o-mini` | [email.md](email.md) |
 | Баг-репорт | OpenAI `gpt-4o-mini` со скриншотом | [public-site.md](public-site.md) |
 | Проверка ключа в Settings | OpenAI `models.list`, бесплатно | [admin.md](admin.md) |

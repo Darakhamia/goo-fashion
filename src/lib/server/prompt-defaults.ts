@@ -84,10 +84,10 @@ Return a JSON object with exactly these fields:
 - metaTitle: at most 60 characters, starts with or contains the main search query.
 - metaDescription: at most 155 characters. Says what the reader will learn; contains the main search query.
 - excerpt: 1-2 sentences, at most 200 characters.
-- body: HTML, 700-1100 words, 3-5 <h2> sections, practical: what to wear, with what, and why it works.
+- body: HTML, 700-1000 words. Structure: an introduction of 2-3 paragraphs (about 120 words), then 4-5 <h2> sections of 120-180 words each, every one built around one or two of the products — what to wear them with, when, and why it works. Optionally a short closing paragraph. Under 500 words is rejected.
 
 Linking:
-- Link 3 to 6 of the products above, each once, inside the sentence that talks about it: <a href="/product/ID">the piece's name</a>. Use the paths exactly as given. Do not link anything else.
+- Link 3 to 6 of the products above, never more than 6, each once, inside the sentence that talks about it: <a href="/product/ID">the piece's name</a>. Use the paths exactly as given. Do not link anything else.
 - If you mention a price, use only the price given for that product, written the same way. No discounts, sales, promo codes or "best price" claims.
 
 Honesty:

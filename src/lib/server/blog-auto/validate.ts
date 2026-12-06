@@ -2,9 +2,10 @@
  * Checks an automatic article before it is saved as a draft (G2-29).
  *
  * The writer is told the rules; this makes sure they hold. What can be fixed
- * here is fixed (a link to anything but the given products is unwrapped to its
- * text). What cannot is returned as a problem: the writer gets one more try
- * with the list, and a second failure saves nothing.
+ * here is fixed: a link to anything but the given products, a second link to
+ * the same product and every product link after the sixth are unwrapped to
+ * their text. What cannot is returned as a problem: the writer gets another try
+ * with the list (write.ts), and when the tries run out nothing is saved.
  */
 import type { ArticleProduct } from "./products";
 import type { BlogTopic } from "./topics";
@@ -29,6 +30,10 @@ export interface DraftCheck {
   draft: ArticleDraft;
   /** Ids of the products the body links to, in order of first link. */
   linkedIds: string[];
+  /** Product links past MAX_PRODUCT_LINKS, unwrapped to plain text. */
+  extraLinksDropped: number;
+  /** Words in the body, as the length check counts them. */
+  words: number;
   problems: string[];
 }
 
@@ -42,7 +47,7 @@ function productIdFromHref(href: string): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-function words(html: string): number {
+export function countWords(html: string): number {
   return html.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length;
 }
 
@@ -61,11 +66,19 @@ export function checkDraft(raw: ArticleDraft, topic: BlogTopic, products: Articl
   const allowed = new Map(products.map((p) => [p.id, p]));
   const linkedIds: string[] = [];
 
-  // Links: keep the given products, unwrap the rest. One link per product.
+  let extraLinksDropped = 0;
+
+  // Links: keep the given products, unwrap the rest. One link per product, and
+  // the first MAX_PRODUCT_LINKS only — a seventh link is not worth losing the
+  // article over (two runs on prod 06.12 failed on it), so it becomes text.
   let body = (raw.body ?? "").trim().replace(ANCHOR_RE, (whole, attrs: string, text: string) => {
     const href = HREF_RE.exec(attrs)?.[1] ?? "";
     const id = productIdFromHref(href);
     if (!id || !allowed.has(id) || linkedIds.includes(id)) return text;
+    if (linkedIds.length >= MAX_PRODUCT_LINKS) {
+      extraLinksDropped++;
+      return text;
+    }
     linkedIds.push(id);
     return `<a href="${allowed.get(id)!.path}">${text}</a>`;
   });
@@ -95,7 +108,7 @@ export function checkDraft(raw: ArticleDraft, topic: BlogTopic, products: Articl
   if (!keywordWords.every((w) => titles.includes(w)))
     problems.push(`the main query "${topic.keyword}" is not in title or metaTitle`);
 
-  const n = words(body);
+  const n = countWords(body);
   if (n < MIN_WORDS) problems.push(`body has ${n} words, at least ${MIN_WORDS} are needed`);
   if (n > MAX_WORDS) problems.push(`body has ${n} words, at most ${MAX_WORDS}`);
 
@@ -103,8 +116,6 @@ export function checkDraft(raw: ArticleDraft, topic: BlogTopic, products: Articl
     problems.push(
       `body links ${linkedIds.length} of the given products, at least ${MIN_PRODUCT_LINKS} are needed — use their exact paths`,
     );
-  if (linkedIds.length > MAX_PRODUCT_LINKS)
-    problems.push(`body links ${linkedIds.length} products, at most ${MAX_PRODUCT_LINKS}`);
 
   const tags = [...body.matchAll(/<\/?([a-z][a-z0-9]*)\b/gi)].map((m) => m[1].toLowerCase());
   const stray = [...new Set(tags.filter((t) => !ALLOWED_TAGS.has(t)))];
@@ -119,5 +130,5 @@ export function checkDraft(raw: ArticleDraft, topic: BlogTopic, products: Articl
   const promo = PROMO_RE.exec(text);
   if (promo) problems.push(`sales talk is not allowed: "${promo[0]}"`);
 
-  return { draft, linkedIds, problems };
+  return { draft, linkedIds, extraLinksDropped, words: n, problems };
 }
