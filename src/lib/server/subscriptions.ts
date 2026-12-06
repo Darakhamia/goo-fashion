@@ -2,6 +2,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { supabase } from "@/lib/supabase";
 import { coercePlan, DEFAULT_PLAN, BILLING_CCY, type PlanId } from "@/lib/plans";
 import { coerceInterval, periodAmountMinor, periodEnd, type BillingInterval } from "@/lib/server/billing-terms";
+import { forgetUserScan } from "@/lib/server/user-scan";
 
 /**
  * Subscription ledger backing monobank billing.
@@ -119,6 +120,8 @@ export async function setClerkPlan(userId: string, plan: PlanId): Promise<void> 
   await cc.users.updateUserMetadata(userId, {
     publicMetadata: { ...meta, plan },
   });
+  // Plan counts on Dashboard, Users and Email show it on the next visit (G2-59).
+  forgetUserScan();
 }
 
 /**
@@ -134,6 +137,7 @@ export async function downgradeIfOnPlan(userId: string, paidPlan: PlanId): Promi
   await cc.users.updateUserMetadata(userId, {
     publicMetadata: { ...meta, plan: DEFAULT_PLAN },
   });
+  forgetUserScan();
   return true;
 }
 

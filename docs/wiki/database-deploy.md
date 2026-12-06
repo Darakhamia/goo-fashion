@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/026_migration_runner.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts -->
+<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts -->
 # База, миграции, деплой
 Сверено с кодом: 2026-12-06, коммит 333a21d
 
@@ -36,7 +36,7 @@
 
 Связь у скрипта та же, что у сайта: PostgREST и ключ service role. Отдельного `DATABASE_URL` нет.
 
-**Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около тридцати важных колонок: есть ли они и что ломается без каждой. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
+**Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около сорока важных колонок: есть ли они и что ломается без каждой. Всё это — один запрос: функция `goo_schema_snapshot` (миграция `039`, G2-59) читает колонки из каталога Postgres, список применённых миграций и итог последнего прогона. Пока `039` нет в базе, проверка идёт по-старому: проба на каждую колонку, около сорока запросов. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
 
 **Исходная схема.** Корневые `supabase-schema.sql` и `supabase-migration-*.sql` — то, с чего база начиналась. Деплой их не применяет, новых таких не заводим. Таблица `pending_looks` сделана руками в панели Supabase ещё до миграций и не создаётся ни одним файлом. Для CI её заменяет заглушка `scripts/ci/tables-without-migration.sql`.
 
