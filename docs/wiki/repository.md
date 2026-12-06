@@ -1,5 +1,5 @@
 # Карта репозитория
-Сверено с кодом: 2026-12-06
+Сверено с кодом: 2026-12-06, коммит 333a21d
 
 Сайт goo-fashion.com — приложение Next.js. Данные в Supabase: сайт ходит туда по HTTPS через PostgREST. Вход через Clerk, оплата через monobank, почта через Resend. Сайт работает на Coolify.
 
@@ -10,9 +10,10 @@
 | Код сайта | `src/` |
 | Изменения базы, применяются сами при деплое | `supabase/migrations/NNN_*.sql`, запускает `scripts/migrate.mjs` |
 | Расширение Chrome для сбора товаров | `extension/` |
-| Скрипты: миграции, CI, снимки экранов, SEO-проверка, страница роадмапа | `scripts/` |
+| Скрипты: миграции, CI, проверка wiki `scripts/wiki-check.mjs`, снимки экранов, SEO-проверка, страница роадмапа | `scripts/` |
+| Проверки на каждый PR: сборка, миграции, wiki | `.github/workflows/ci.yml`, см. [database-deploy.md](database-deploy.md) |
 | Роадмап GOO 2.0, единственный план | `docs/GOO_2_ROADMAP.md` |
-| Новая техдокументация | `docs/wiki/` |
+| Новая техдокументация. CI проверяет её на каждом PR (задача `docs: wiki`) | `docs/wiki/` |
 | Правила для Claude | `CLAUDE.md`, скилл менеджера `.claude/skills/project-manager/` |
 | Граф кода для поиска | `graphify-out/` |
 | Исходная схема базы, деплой её не применяет | `supabase-schema.sql`, `supabase-migration-*.sql` |
@@ -21,7 +22,7 @@
 
 | Что | Где |
 |---|---|
-| Страницы сайта | `src/app/`: `browse`, `product`, `outfits`, `outfit`, `look`, `builder`, `cart`, `saved`, `profile`, `plans`, `blog`, `brands`, `c` |
+| Страницы сайта | `src/app/`: `browse`, `product`, `outfits`, `outfit`, `look`, `builder`, `cart`, `saved`, `profile`, `plans`, `subscribe`, `blog`, `brands`, `c` (категории), `login`, `register`, `report`, `sitemap-page`; статичные `about`, `contacts`, `terms`, `privacy`, `refund`, `cookie` |
 | Админка | `src/app/goo-studio/` |
 | API сайта и админки | `src/app/api/` |
 | Обработка каждого запроса до страницы | `src/proxy.ts` |
