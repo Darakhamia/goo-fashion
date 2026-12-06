@@ -24,7 +24,9 @@ import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
  *   page joins the rows already shown ("1–100 of 412", pages 1 and 2 lit),
  *   and a page number or the arrows go back to one page at a time.
  *   `initialPages` opens it on a page it reported through `onPagesChange`
- *   (Products, back from a product).
+ *   (Products, back from a product). A list the server pages can have it
+ *   too (Products, G2-54): `paging.through` is the last page on screen and
+ *   `paging.onMore` fetches the next one; `rows` is then every row shown.
  * - Selection is the caller's: a checkbox column when `selection` is given,
  *   Shift-click for a run of rows (the caller decides what a run is).
  * - `onRowClick` opens the row (Users: the side panel). The row's own buttons
@@ -58,6 +60,8 @@ export type Selection<T> = {
   allSelected: boolean;
   /** Some rows, not all, are selected: the header box shows a dash. */
   someSelected?: boolean;
+  /** What "select all" takes, when it is more than the rows given (a server-paged list). */
+  total?: number;
   /** Names the row for its checkbox ("Select Athleticz oversized T-shirt"). */
   rowLabel: (row: T) => string;
   /** A row that cannot be selected gets no checkbox (a super admin). */
@@ -73,6 +77,10 @@ export type Paging = {
   onPage: (page: number) => void;
   /** A remark next to "1–25 of 140"; the footer shows for it even on one page. */
   note?: ReactNode;
+  /** The last page on screen, when "Load more" added pages after `page`. */
+  through?: number;
+  /** "Load more": adds the next page to the ones shown. */
+  onMore?: () => void;
 };
 
 /** A client-paged table's place: its page and the pages "Load more" added. */
@@ -163,7 +171,7 @@ export function DataTable<T>({
   pageSize?: number;
   resetKey?: string;
   paging?: Paging;
-  /** "Load more" next to the page numbers; not with `paging`. */
+  /** "Load more" next to the page numbers; with `paging`, give `paging.onMore` too. */
   more?: boolean;
   /** Where to open: a page and the pages "Load more" added after it. */
   initialPages?: Pages;
@@ -193,9 +201,13 @@ export function DataTable<T>({
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = paging ? paging.page : Math.min(page, pageCount - 1);
   const paged = total > pageSize;
-  const loadMore = more && !paging && paged;
+  const loadMore = more && paged && (!paging || !!paging.onMore);
   // The last page on screen.
-  const through = loadMore ? Math.min(current + extra, pageCount - 1) : current;
+  const through = paging
+    ? Math.min(paging.through ?? current, pageCount - 1)
+    : loadMore
+      ? Math.min(current + extra, pageCount - 1)
+      : current;
   const start = current * pageSize;
   const shown = paging ? rows : rows.slice(start, (through + 1) * pageSize);
   const footer = (paged || paging?.note !== undefined) && !loading && rows.length > 0;
@@ -237,7 +249,7 @@ export function DataTable<T>({
         // Before the page numbers; on a phone its own full-width line under them.
         <button
           type="button"
-          onClick={() => setExtra(through - current + 1)}
+          onClick={() => (paging ? paging.onMore?.() : setExtra(through - current + 1))}
           className={`${btn("secondary", "sm")} md:mr-2 max-md:order-last max-md:w-full max-md:mt-1`}
         >
           {t("table.more", { count: Math.min(pageSize, total - start - shown.length) })}
@@ -381,8 +393,8 @@ export function DataTable<T>({
                     if (el) el.indeterminate = !!selection.someSelected && !selection.allSelected;
                   }}
                   onChange={selection.onToggleAll}
-                  aria-label={t("table.selectAll", { count: rows.length })}
-                  title={t("table.selectAll", { count: rows.length })}
+                  aria-label={t("table.selectAll", { count: selection.total ?? rows.length })}
+                  title={t("table.selectAll", { count: selection.total ?? rows.length })}
                   className="w-4 h-4 accent-[var(--foreground)] cursor-pointer align-middle"
                 />
               </th>
