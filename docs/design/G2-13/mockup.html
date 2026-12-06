@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light" data-state="data" data-w="1280">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет G2-13 · Аналитика: выгрузка и простой язык</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens. The admin values are copied from src/app/globals.css
+      (.admin-theme-light / .admin-theme-dark). --page-* and --mark belong to
+      this mockup page only, not to the admin. ── */
+:root {
+  --font: "Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --background: #F4F2EE;
+  --surface: #FFFFFF;
+  --foreground: #0A0A0A;
+  --foreground-muted: #6B6B6B;
+  --foreground-subtle: #706E6A;
+  --border: #E8E6E0;
+  --border-strong: #C0BEB8;
+  --fg-overlay-05: rgba(10, 10, 10, 0.05);
+  --fg-overlay-08: rgba(10, 10, 10, 0.08);
+  --ok: #047857;
+  --ok-bg: rgba(52, 211, 153, 0.14);
+  --ok-line: rgba(4, 120, 87, 0.3);
+  --warn: #92400E;
+  --warn-bg: rgba(251, 191, 36, 0.16);
+  --warn-line: rgba(146, 64, 14, 0.3);
+  --err: #B91C1C;
+  --err-bg: rgba(248, 113, 113, 0.14);
+  --err-line: rgba(185, 28, 28, 0.3);
+  --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  --page: #E8E5DE;
+  --page-card: #F4F2EE;
+  --page-ink: #0A0A0A;
+  --page-muted: #55544F;
+  --page-line: #CFCCC4;
+  --mark: #5746C7;
+  --mark-ink: #FFFFFF;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0A0A0A;
+  --surface: #141414;
+  --foreground: #F0EEE8;
+  --foreground-muted: #888884;
+  --foreground-subtle: #80807C;
+  --border: #222220;
+  --border-strong: #3A3A38;
+  --fg-overlay-05: rgba(240, 238, 232, 0.05);
+  --fg-overlay-08: rgba(240, 238, 232, 0.08);
+  --ok: #34D399;
+  --ok-bg: rgba(52, 211, 153, 0.12);
+  --ok-line: rgba(52, 211, 153, 0.3);
+  --warn: #FBBF24;
+  --warn-bg: rgba(251, 191, 36, 0.12);
+  --warn-line: rgba(251, 191, 36, 0.3);
+  --err: #F87171;
+  --err-bg: rgba(248, 113, 113, 0.12);
+  --err-line: rgba(248, 113, 113, 0.3);
+  --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  --page: #1C1C1B;
+  --page-card: #121212;
+  --page-ink: #F0EEE8;
+  --page-muted: #A8A7A1;
+  --page-line: #383834;
+  --mark: #B4A8FF;
+  --mark-ink: #14122B;
+}
+
+/* ───────────────────────── The mockup page ───────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.viewing { overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--page-ink);
+  font: 400 15px/22px var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+.wrap { padding: 28px clamp(16px, 3vw, 40px) 72px; }
+.top .eyebrow {
+  margin: 0;
+  font-size: 11px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--page-muted);
+}
+.top h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(23px, 3.2vw, 32px); line-height: 1.2; font-weight: 300;
+  text-wrap: balance;
+}
+.top .lead { margin: 0; max-width: 76ch; color: var(--page-muted); }
+.vote {
+  display: inline-block;
+  margin: 16px 0 0; padding: 10px 14px;
+  border: 1px solid var(--page-ink); border-radius: 12px;
+  font-size: 14px; line-height: 20px; font-weight: 500;
+}
+
+.controls {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+  margin: 22px calc(-1 * clamp(16px, 3vw, 40px)) 0;
+  padding: 10px clamp(16px, 3vw, 40px);
+  background: var(--page);
+  border-block: 1px solid var(--page-line);
+}
+.ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ctl > span { font-size: 12px; line-height: 16px; color: var(--page-muted); white-space: nowrap; }
+.seg {
+  display: inline-flex; padding: 2px;
+  border: 1px solid var(--page-line); border-radius: 999px;
+  background: var(--page-card);
+}
+.seg button, .plain-btn {
+  appearance: none; border: 0; margin: 0;
+  font: 500 13px/1 var(--font); color: var(--page-ink);
+  cursor: pointer; white-space: nowrap;
+}
+.seg button {
+  height: 32px; padding: 0 12px; border-radius: 999px; background: transparent;
+}
+.seg button[aria-pressed="true"] { background: var(--page-ink); color: var(--page); }
+.seg button:focus-visible, .plain-btn:focus-visible, .cover:focus-visible {
+  outline: 2px solid var(--page-ink); outline-offset: 2px;
+}
+.plain-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--page-line); background: var(--page-card);
+}
+.legend { margin: 14px 0 0; font-size: 13px; line-height: 20px; color: var(--page-muted); max-width: 100ch; }
+.legend .swatch {
+  display: inline-block; width: 18px; height: 10px; margin-right: 4px; vertical-align: -1px;
+  border: 2px dashed var(--mark); border-radius: 3px;
+}
+
+.variants {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 40px 24px; margin-top: 22px;
+}
+.variant { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1100px) {
+  .variants { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+  .variant { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 14px; }
+}
+.v-head { display: flex; align-items: flex-start; gap: 12px; }
+.letter {
+  flex: none; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--page-ink); color: var(--page);
+  font-size: 20px; line-height: 1; font-weight: 500;
+}
+.v-head h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 500; }
+.v-head p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--page-muted); }
+
+.v-view { min-width: 0; }
+.slot { display: flex; justify-content: center; }
+.crop {
+  position: relative; overflow: hidden; flex: none;
+  border-radius: 12px; background: var(--background);
+  box-shadow: 0 0 0 1px var(--page-line), 0 14px 30px -18px rgba(0, 0, 0, 0.45);
+}
+.cover {
+  position: absolute; inset: 0; z-index: 5;
+  appearance: none; border: 0; padding: 0; background: transparent;
+  border-radius: inherit; cursor: zoom-in;
+}
+.cover:hover { box-shadow: inset 0 0 0 2px var(--page-ink); }
+.cover:focus-visible { outline-offset: -2px; }
+.v-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  margin-top: 10px; font-size: 13px; line-height: 18px; color: var(--page-muted);
+}
+
+.how {
+  padding: 16px 18px 18px;
+  border: 1px solid var(--page-line); border-radius: 12px;
+  background: var(--page-card);
+}
+.how h3 { margin: 0 0 8px; font-size: 15px; line-height: 22px; font-weight: 500; }
+.how ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 21px; }
+.how li + li { margin-top: 5px; }
+.how .q { white-space: nowrap; }
+.how .ru-title { margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid var(--page-line); font-size: 13px; line-height: 19px; font-weight: 500; }
+.how dl {
+  margin: 0;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px;
+  font-size: 13px; line-height: 19px;
+}
+.how dt { color: var(--page-muted); }
+.how dd { margin: 0; }
+
+.common { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 24px; }
+@media (min-width: 900px) { .common { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.common h2 { margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 500; }
+.common ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 21px; }
+.common li + li { margin-top: 5px; }
+.card { padding: 18px 20px 20px; border: 1px solid var(--page-line); border-radius: 12px; background: var(--page-card); min-width: 0; }
+.filetext {
+  margin: 10px 0 0; padding: 14px 16px;
+  border: 1px solid var(--page-line); border-radius: 8px; background: var(--page);
+  font: 400 12.5px/19px var(--font); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.fine { margin: 10px 0 0; font-size: 13px; line-height: 19px; color: var(--page-muted); }
+
+/* The enlarged view */
+.viewer {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column;
+  background: var(--page);
+}
+.viewer[hidden] { display: none; }
+.viewer-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 8px clamp(10px, 2vw, 20px);
+  border-bottom: 1px solid var(--page-line);
+}
+.viewer-bar .grow { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 18px; color: var(--page-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-stage { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.viewer-stage .frame { box-shadow: 0 0 0 1px var(--page-line); }
+
+@media (max-width: 700px) {
+  .controls { position: static; }
+  .seg button { padding: 0 10px; }
+  .wide-only { display: none; }
+  .viewer-bar .grow { display: none; }
+  .viewer-bar { justify-content: space-between; }
+}
+
+/* ───────────── The admin inside a frame (DESIGN_SYSTEM §9) ─────────────
+   Every layout rule below answers to the frame's own width through
+   container queries, never to the browser's. phone < 768 ≤ md < 1024 ≤ lg,
+   wide from 1600. */
+.frame {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  container-type: inline-size; container-name: frame;
+  overflow: hidden;
+  background: var(--background); color: var(--foreground);
+  font: 400 14px/20px var(--font); text-align: left;
+}
+:where(.frame) button {
+  appearance: none; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: inherit; cursor: pointer;
+}
+:where(.frame) :is(h1, h2, h3, p, ol, ul, pre) { margin: 0; padding: 0; font: inherit; }
+:where(.frame) :is(ol, ul) { list-style: none; }
+.frame svg { display: block; flex: none; }
+.frame button:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.frame .num { font-variant-numeric: tabular-nums; }
+.screen { height: 100%; overflow: hidden; }
+.viewer-stage .screen { overflow-y: auto; overscroll-behavior: contain; }
+
+/* state switch: data / empty / error */
+html[data-state="data"] :is(.st-empty, .st-error),
+html[data-state="empty"] :is(.st-data, .st-error),
+html[data-state="error"] :is(.st-data, .st-empty) { display: none !important; }
+html:not([data-state="data"]) .needs-data { opacity: 0.4; pointer-events: none; }
+
+/* shell */
+.shell { display: flex; align-items: stretch; min-height: 800px; }
+.side { flex: none; width: 240px; display: flex; flex-direction: column; border-right: 1px solid var(--border); padding-bottom: 16px; }
+.logo { height: 56px; flex: none; display: flex; align-items: center; }
+.logo .brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 20px; white-space: nowrap; }
+.logo .brand b { font-size: 20px; line-height: 28px; font-weight: 400; letter-spacing: 0.2em; }
+.logo .brand span { font-size: 12px; color: var(--foreground-muted); }
+.logo .fold { width: 32px; height: 32px; margin-right: 8px; display: grid; place-items: center; color: var(--foreground-muted); }
+.nav-cap { padding: 14px 8px 4px; }
+.nav-cap span { display: block; padding: 2px 12px; font-size: 11px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--foreground-muted); }
+.nav-items { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+.nav-item { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--foreground-muted); white-space: nowrap; }
+.nav-item.on { color: var(--foreground); background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.nav-item .lock { color: var(--foreground-subtle); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bar { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--border); }
+.bar .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar .burger { display: none; width: 40px; height: 40px; margin-left: -8px; place-items: center; border-radius: 8px; color: var(--foreground-muted); }
+.bar .crumb { display: none; font-size: 13px; font-weight: 500; }
+.avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--foreground); color: var(--surface); font-size: 11px; font-weight: 600; }
+.main { flex: 1; min-width: 0; padding: 32px; }
+
+/* page head (PageHeader) */
+.ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.ph .tt { min-width: 0; }
+.ph h1 { font-size: 24px; line-height: 32px; font-weight: 300; }
+.ph .sub { margin-top: 4px; font-size: 13px; line-height: 20px; color: var(--foreground-muted); }
+.ph .acts { flex: none; display: flex; align-items: center; gap: 8px; }
+.ph .more { display: none; }
+
+/* buttons (goo-studio/_ui/recipes.ts) */
+.frame .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.frame .btn.primary { background: var(--foreground); color: var(--surface); }
+.frame .btn.secondary { border: 1px solid var(--border-strong); color: var(--foreground); }
+.frame .btn.lg { height: 48px; padding: 0 16px; font-size: 15px; }
+.frame .btn-more { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-strong); color: var(--foreground); }
+
+/* period chips (FilterChips) */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--foreground); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.chip.on { border-color: var(--foreground); background: var(--foreground); color: var(--surface); }
+
+.stack { display: flex; flex-direction: column; gap: 32px; }
+.panel { border-radius: 12px; border: 1px solid var(--border); background: var(--surface); min-width: 0; }
+.pad { padding: 20px; }
+.h2 { font-size: 15px; line-height: 22px; font-weight: 500; color: var(--foreground); }
+.hint { font-size: 12px; line-height: 18px; color: var(--foreground-muted); }
+.cap { font-size: 11px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--foreground-muted); }
+.sec { min-width: 0; }
+.sec-head { margin-bottom: 16px; }
+.sec-head.tight { margin-bottom: 12px; }
+.cols-3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.banner-err { border-radius: 12px; border: 1px solid var(--err-line); background: var(--err-bg); padding: 12px 16px; font-size: 13px; line-height: 20px; color: var(--err); }
+.err-row { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+
+/* key numbers (KpiStrip) */
+.kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; background: var(--border); }
+.kpi > div { position: relative; min-width: 0; padding: 16px 20px; background: var(--surface); }
+.kpi > div:last-child:nth-child(odd) { grid-column: span 2; }
+.kpi .cap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi .v { margin-top: 6px; font-size: 28px; line-height: 32px; font-weight: 300; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; }
+.kpi .v .sm { font-size: 15px; line-height: 22px; font-weight: 400; color: var(--foreground-muted); align-self: flex-end; padding-bottom: 3px; }
+.kpi .n { margin-top: 4px; font-size: 12px; line-height: 18px; color: var(--foreground-muted); }
+.live { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-bg); }
+.sdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.sdot.ok { background: var(--ok); } .sdot.warn { background: var(--warn); } .sdot.err { background: var(--err); }
+
+/* badge (Badge) */
+.badge { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; background: var(--fg-overlay-08); color: var(--foreground); }
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.err { background: var(--err-bg); color: var(--err); }
+
+/* speed in plain words */
+.speed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; background: var(--border); }
+.speed > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 9px 16px; background: var(--surface); min-width: 0; }
+.speed .who { min-width: 0; }
+.speed .who b { display: block; font-size: 13px; line-height: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.speed .who span { display: block; font-size: 12px; line-height: 18px; color: var(--foreground-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.speed .val { flex: none; display: flex; align-items: center; gap: 10px; }
+.speed .secs { min-width: 36px; text-align: right; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.speed-note { margin-top: 10px; }
+
+/* charts of today's screen */
+.charts { display: flex; flex-wrap: wrap; gap: 24px; }
+.charts > .c1 { flex: 2 1 560px; min-width: 0; }
+.charts > .c2 { flex: 1 1 300px; min-width: 0; }
+.ch-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; margin-bottom: 16px; }
+.ch-head > div:first-child { flex: 1 1 220px; min-width: 0; }
+.lg-line { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; color: var(--foreground-muted); }
+.lg-row { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.plotbox { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; }
+.plotbox .y { position: relative; height: 240px; }
+.plotbox .y span { position: absolute; right: 0; transform: translateY(50%); font-size: 11px; line-height: 12px; color: var(--foreground-subtle); font-variant-numeric: tabular-nums; }
+.plotbox .plot { position: relative; height: 240px; }
+.plotbox .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plotbox .x { grid-column: 2; display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; line-height: 14px; color: var(--foreground-subtle); font-variant-numeric: tabular-nums; }
+.bars { display: flex; align-items: flex-end; gap: 1px; height: 240px; border-bottom: 1px solid var(--border); }
+.bars > div { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.bars i { display: block; width: 100%; max-width: 24px; background: var(--foreground); opacity: 0.7; border-radius: 2px 2px 0 0; }
+.bars-x { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; line-height: 14px; color: var(--foreground-subtle); font-variant-numeric: tabular-nums; }
+.linkrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+.linkrow .go { font-size: 13px; font-weight: 500; white-space: nowrap; }
+.heat { display: grid; grid-template-columns: 32px repeat(24, minmax(0, 1fr)); gap: 3px; }
+.heat .hh { text-align: center; font-size: 11px; line-height: 16px; color: var(--foreground-subtle); }
+.heat .dd { display: flex; align-items: center; font-size: 11px; color: var(--foreground-subtle); }
+.heat i { display: block; aspect-ratio: 1; border-radius: 3px; }
+.donut { display: flex; align-items: center; gap: 24px; margin-top: 12px; }
+.donut ul { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 16px; }
+.donut li { display: flex; align-items: center; gap: 8px; }
+.donut li i { width: 8px; height: 8px; border-radius: 50%; background: var(--foreground); }
+.donut li span { color: var(--foreground-muted); font-variant-numeric: tabular-nums; margin-left: 8px; }
+.ctry > div { margin-top: 8px; }
+.ctry .l { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; }
+.ctry .l span { color: var(--foreground-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctry .b { margin-top: 4px; height: 4px; background: var(--fg-overlay-05); }
+.ctry .b i { display: block; height: 100%; background: var(--foreground); }
+.fnl > div + div { margin-top: 12px; }
+.fnl .l { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 12px; line-height: 16px; }
+.fnl .l b { font-weight: 400; display: flex; gap: 8px; align-items: baseline; }
+.fnl .l b em { font-style: normal; width: 16px; font-size: 11px; color: var(--foreground-subtle); }
+.fnl .l span { font-size: 11px; color: var(--foreground-muted); font-variant-numeric: tabular-nums; }
+.fnl .b { height: 8px; background: var(--background); }
+.fnl .b i { display: block; height: 100%; background: var(--foreground); }
+.list { overflow: hidden; }
+.list .row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.list .row:last-child { border-bottom: 0; }
+.list .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--fg-overlay-05); }
+.list .t { position: relative; min-width: 0; flex: 1; }
+.list .t b { display: block; font-weight: 400; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .t span { display: block; font-size: 12px; line-height: 16px; color: var(--foreground-subtle); }
+.list .c { position: relative; flex: none; font-size: 12px; line-height: 16px; color: var(--foreground-muted); font-variant-numeric: tabular-nums; }
+.thumb { flex: none; width: 32px; height: 40px; border-radius: 4px; background: var(--background); display: grid; place-items: center; }
+.thumb i { display: block; width: 14px; height: 20px; border-radius: 3px; }
+.sub-h { font-size: 15px; line-height: 22px; font-weight: 500; margin-bottom: 12px; }
+.ev > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 40px; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; }
+.ev > div + div { margin-top: 8px; }
+.ev .nm { text-align: right; color: var(--foreground-muted); }
+.ev .b { height: 20px; }
+.ev .b i { display: block; height: 100%; background: var(--foreground); border-radius: 0 2px 2px 0; }
+.ev .c { color: var(--foreground-muted); font-variant-numeric: tabular-nums; }
+
+/* marks of what changes in variant А: an annotation of the mockup, not UI */
+.mark { position: relative; outline: 2px dashed var(--mark); outline-offset: 5px; border-radius: 12px; }
+.mark.in { outline-offset: -3px; border-radius: 10px; }
+.mark::after {
+  content: attr(data-mark);
+  position: absolute; right: 8px; top: -16px; z-index: 3;
+  height: 20px; padding: 0 8px; border-radius: 999px;
+  background: var(--mark); color: var(--mark-ink);
+  font: 500 11px/20px var(--font); letter-spacing: 0; text-transform: none; white-space: nowrap;
+}
+.mark.in::after { top: 6px; right: 6px; }
+.mark.on-btn::after { top: -24px; right: -4px; }
+
+/* variant Б: four blocks */
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 24px; }
+.funnel { overflow: hidden; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--border); }
+.step { min-width: 0; padding: 16px 20px 18px; background: var(--surface); }
+.step .lab { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.ix { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fg-overlay-08); font-size: 11px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.step .v { margin-top: 10px; font-size: 28px; line-height: 32px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.step .n { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--foreground-muted); }
+.meter { height: 6px; border-radius: 3px; background: var(--fg-overlay-08); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 3px; background: var(--foreground); }
+.step .meter { margin-top: 12px; }
+.insight { display: flex; align-items: flex-start; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--border); font-size: 13px; line-height: 20px; }
+.insight .sdot { width: 8px; height: 8px; margin-top: 6px; }
+.tbl { overflow: hidden; }
+.tbl .th { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.tbl .tr { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; border-bottom: 1px solid var(--border); }
+.tbl .tr:last-child { border-bottom: 0; }
+.tbl .rank { flex: none; width: 14px; font-size: 12px; color: var(--foreground-subtle); font-variant-numeric: tabular-nums; }
+.tbl .t { flex: 1; min-width: 0; }
+.tbl .t b { display: block; font-size: 13px; line-height: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl .t span { display: block; font-size: 12px; line-height: 18px; color: var(--foreground-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl .share { flex: none; width: 72px; }
+.tbl .share .meter { height: 4px; }
+.tbl .c { flex: none; min-width: 34px; text-align: right; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.tbl .tr.rest .t b { font-weight: 400; color: var(--foreground-muted); }
+.tbl .tr.rest .c { color: var(--foreground-muted); }
+.elsewhere { font-size: 13px; line-height: 20px; color: var(--foreground-muted); max-width: 80ch; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 248px; padding: 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--float-shadow); }
+.menu[hidden] { display: none; }
+.frame .menu button { display: block; width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.frame .menu button span { display: block; font-size: 12px; font-weight: 400; color: var(--foreground-muted); }
+.frame .menu button:hover { background: var(--fg-overlay-05); }
+
+/* variant В: the report */
+.report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.doc { padding: 28px 32px 32px; }
+.doc-title { margin-top: 4px; font-size: 20px; line-height: 28px; font-weight: 300; }
+.doc-sec { break-inside: avoid; padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--border); }
+.doc-sec h3 { font-size: 15px; line-height: 22px; font-weight: 500; margin-bottom: 10px; }
+.say { max-width: 76ch; font-size: 15px; line-height: 24px; }
+.say li { position: relative; padding-left: 16px; }
+.say li::before { content: ""; position: absolute; left: 0; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--foreground-subtle); }
+.say li + li { margin-top: 6px; }
+.say b { font-weight: 500; }
+.frow { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.frow + .frow { margin-top: 14px; }
+.frow .nm { font-size: 13px; line-height: 20px; font-weight: 500; }
+.frow .c { font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.frow .c span { color: var(--foreground-muted); margin-left: 6px; }
+.frow .meter { grid-column: 2 / -1; }
+.rows > li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 20px; }
+.rows > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.rows .rank { flex: none; width: 14px; font-size: 12px; color: var(--foreground-subtle); font-variant-numeric: tabular-nums; }
+.rows .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .t b { font-weight: 500; }
+.rows .t span { color: var(--foreground-muted); }
+.rows .c { flex: none; font-variant-numeric: tabular-nums; }
+.rows .sp { flex: none; display: flex; align-items: center; gap: 10px; }
+.filecard { padding: 20px; }
+.fname { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 13px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.fname svg { margin-top: 2px; color: var(--foreground-muted); }
+.filecard .hint { margin-top: 6px; }
+.preview { position: relative; margin-top: 14px; padding: 14px 16px; max-height: 470px; overflow: hidden; border-radius: 8px; border: 1px solid var(--border); background: var(--background); font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--foreground); }
+.preview::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(to top, var(--background), transparent); }
+.ask { margin-top: 12px; font-size: 12px; line-height: 18px; color: var(--foreground-muted); }
+
+/* empty state (EmptyState) */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 56px 16px; text-align: center; }
+.empty .ic { color: var(--foreground-subtle); }
+.empty p { max-width: 48ch; font-size: 13px; line-height: 20px; color: var(--foreground-muted); }
+.empty p.lead-line { font-size: 15px; line-height: 22px; font-weight: 500; color: var(--foreground); }
+
+/* pinned main action of a phone, and the toast */
+.pin { display: none; }
+.toasts { position: absolute; right: 24px; bottom: 24px; z-index: 30; width: 380px; pointer-events: none; }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--float-shadow); font-size: 13px; line-height: 20px; color: var(--foreground); }
+.toast .sdot { width: 8px; height: 8px; margin-top: 6px; }
+.toast span { display: block; color: var(--foreground-muted); overflow-wrap: anywhere; }
+
+@container frame (min-width: 768px) {
+  .speed.auto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3.md3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container frame (min-width: 1024px) {
+  .kpi { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .kpi > div:last-child:nth-child(odd) { grid-column: auto; }
+  .speed.auto { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .b-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .b-grid > .full { grid-column: 1 / -1; }
+  .report { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+}
+@container frame (min-width: 1600px) {
+  .shell { min-height: 1080px; }
+  .b-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .b-grid > .speed-sec { grid-column: auto; }
+  .b-grid > .speed-sec .speed { grid-template-columns: minmax(0, 1fr); }
+  .report { grid-template-columns: minmax(0, 1fr) 460px; }
+  .doc-cols { columns: 2; column-gap: 56px; }
+  .plotbox .y, .plotbox .plot, .bars { height: 300px; }
+}
+@container frame (max-width: 1023px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container frame (max-width: 767px) {
+  .shell { min-height: 760px; }
+  .side { display: none; }
+  .bar { padding: 0 16px; }
+  .bar .burger { display: grid; }
+  .bar .crumb { display: block; }
+  .avatar { width: 40px; height: 40px; }
+  .main { padding: 16px; }
+  .ph { align-items: flex-start; }
+  .ph h1 { font-size: 22px; line-height: 28px; }
+  .ph .acts > :not(.more) { display: none; }
+  .ph .more { display: inline-flex; }
+  .frame .btn, .chip { min-height: 40px; }
+  .frame .btn-more { width: 40px; height: 40px; }
+  .stack { gap: 24px; }
+  .pad { padding: 16px; }
+  .kpi > div { padding: 16px; }
+  .kpi .v { font-size: 24px; line-height: 28px; }
+  .plotbox .y, .plotbox .plot { height: 200px; }
+  .bars { height: 160px; }
+  .heat { gap: 2px; }
+  .heat .hh:not(.k6) { visibility: hidden; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 14px 16px 16px; }
+  .step .v { grid-column: 2; grid-row: 1; margin-top: 0; font-size: 24px; line-height: 28px; }
+  .step .meter { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
+  .step .n { grid-column: 1 / -1; grid-row: 3; margin-top: 6px; }
+  .insight { padding: 12px 16px; }
+  .tbl .share { display: none; }
+  .doc { padding: 20px 16px 24px; }
+  .filecard { padding: 16px; }
+  .preview { max-height: 300px; }
+  .has-pin .main { padding-bottom: 96px; }
+  .pin { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; padding: 12px 16px 16px; background: linear-gradient(to top, var(--background) 70%, transparent); }
+  .pin .btn { width: 100%; }
+  .pin .menu { left: 0; right: 0; top: auto; bottom: calc(100% + 6px); }
+  .toasts { left: 16px; right: 16px; bottom: 16px; width: auto; }
+  .has-pin .toasts { bottom: 84px; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap" id="page">
+  <header class="top">
+    <p class="eyebrow">GOO 2.0 · макет для голосования</p>
+    <h1>Макет G2-13 · Аналитика: выгрузка и простой язык</h1>
+    <p class="lead">Зачем: одной кнопкой отдавать аналитику Claude, чтобы быстрее принимать решения, и показывать скорость сайта обычными словами вместо Core Web Vitals.</p>
+    <p class="vote">Голос — комментарий к этой странице: А, Б или В. Решает Давид.</p>
+  </header>
+
+  <div class="controls" aria-label="Как показывать макеты">
+    <div class="ctl"><span>Ширина экрана</span><span class="seg" role="group"><button type="button" data-set="w:390" aria-pressed="false"><span class="wide-only">Телефон </span>390</button><button type="button" data-set="w:1280" aria-pressed="false"><span class="wide-only">Ноутбук </span>1280</button><button type="button" data-set="w:1920" aria-pressed="false"><span class="wide-only">Широкий </span>1920</button></span></div>
+    <div class="ctl"><span>Тема</span><span class="seg" role="group"><button type="button" data-set="theme:light" aria-pressed="false">Светлая</button><button type="button" data-set="theme:dark" aria-pressed="false">Тёмная</button></span></div>
+    <div class="ctl"><span>Данные</span><span class="seg" role="group"><button type="button" data-set="data:data" aria-pressed="false">Есть</button><button type="button" data-set="data:empty" aria-pressed="false">Пусто</button><button type="button" data-set="data:error" aria-pressed="false">Ошибка</button></span></div>
+  </div>
+  <p class="legend">Нажмите на экран, чтобы открыть его крупно и пролистать. Переключатели меняют все три варианта сразу. Числа — пример: воронка взята с созвона 5 декабря, остальное подобрано. Кнопки в макете ничего не скачивают — только показывают, что произойдёт. <span class="swatch" aria-hidden="true"></span>Фиолетовый пунктир в варианте А — что меняется; в админке его не будет.</p>
+
+  <main class="variants">
+    <section class="variant" data-key="a" aria-labelledby="t-a">
+      <div class="v-head">
+        <span class="letter" aria-hidden="true">А</span>
+        <div><h2 id="t-a">Вариант А. Как сейчас, плюс кнопка</h2><p>Экран остаётся прежним. Добавляется кнопка Export, а Core Web Vitals заменяет скорость простыми словами.</p></div>
+      </div>
+      <div class="v-view">
+        <div class="slot"><div class="crop">
+<div class="frame has-pin" data-variant="a" inert>
+  <div class="screen">
+    <div class="shell">
+      <aside class="side">
+        <div class="logo">
+          <div class="brand"><b>GOO</b><span>Studio</span></div>
+          <div class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <nav aria-label="Admin menu">
+        <div class="nav-cap"><span>Overview</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg><span>Dashboard</span></div></div>
+        <div class="nav-cap"><span>Catalog</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5L8 2L14 5V11L8 14L2 11V5Z"/><path d="M8 2V14"/><path d="M2 5L14 11"/><path d="M14 5L2 11"/></svg><span>Products</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2L3 5H13L11 2H5Z"/><path d="M3 5V13H13V5"/><path d="M6 8H10"/><path d="M6 10.5H10"/></svg><span>Outfits</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4H14M2 8H10M2 12H7"/></svg><span>Brands</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H13.5L12.8 13H3.2L2.5 6Z"/><path d="M5.5 6V4.5A2.5 2.5 0 0 1 10.5 4.5V6"/></svg><span>Retailers</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5H5.5M2 8H8M2 12.5H8"/><path d="M10.5 3.5H14M10.5 8V3.5M10.5 12.5V8M10.5 8H14"/></svg><span>Categories</span></div></div>
+        <div class="nav-cap"><span>Quality</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="7.5" height="9.5" rx="1"/><path d="M6.5 4.5V2.5C6.5 2.2 6.7 2 7 2H13C13.3 2 13.5 2.2 13.5 2.5V10.5C13.5 10.8 13.3 11 13 11H9.5"/></svg><span>Duplicates</span></div></div>
+        <div class="nav-cap"><span>Content</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2H13V14L8 11.5L3 14V2Z"/><path d="M6 5.5H10M6 8H10"/></svg><span>Blog</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4H14M2 7H10M2 10H12M2 13H8"/></svg><span>Prompts</span></div></div>
+        <div class="nav-cap"><span>Users</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><path d="M1 14C1 11.239 3.239 9 6 9C8.761 9 11 11.239 11 14"/><path d="M11 7C12.381 7 13.5 5.881 13.5 4.5C13.5 3.119 12.381 2 11 2"/><path d="M13 10C14.105 10.5 15 11.7 15 13.5"/></svg><span>Users</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="12" height="9" rx="1"/><path d="M2 5L8 9.5L14 5"/></svg><span>Email</span></div></div>
+        <div class="nav-cap"><span>Data</span></div>
+        <div class="nav-items"><div class="nav-item on"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13V3M2 13H14"/><path d="M5 10L8 7L10 9L13 5"/></svg><span>Analytics</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2 6.5H14"/><path d="M4.5 10H7"/></svg><span>Subscriptions</span></div></div>
+        <div class="nav-cap"><span>System</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4"/></svg><span>Settings</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8H5L6.5 4L9 12L10.5 8H14"/></svg><span>Activity</span><svg class="lock" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg></div></div>
+        </nav>
+      </aside>
+      <div class="col">
+        <div class="bar">
+          <div class="left">
+            <div class="burger"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4H14M2 8H14M2 12H14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+            <div class="crumb">Analytics</div>
+          </div>
+          <div class="avatar" aria-hidden="true">DA</div>
+        </div>
+        <div class="main">
+          <header class="ph">
+            <div class="tt">
+              <h1>Analytics</h1>
+              <p class="sub"><span class="st-data">1,264 page views · last 7 days</span><span class="st-empty">No visits · last 7 days</span><span class="st-error">No data</span></p>
+            </div>
+            <div class="acts"><button type="button" class="btn secondary">Refresh</button><button type="button" class="btn primary needs-data mark on-btn" data-mark="новое" data-act="export"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Export</button><button type="button" class="btn-more more" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg></button></div>
+          </header>
+          <div class="stack">
+            <div class="chips" role="group" aria-label="Period"><button type="button" class="chip" aria-pressed="false">24h</button><button type="button" class="chip on" aria-pressed="true">7d</button><button type="button" class="chip" aria-pressed="false">30d</button><button type="button" class="chip" aria-pressed="false">90d</button></div>
+
+            <div class="st-empty panel empty">
+              <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+              <p class="lead-line">No visits in this period</p>
+              <p>Nothing to show and nothing to export yet. Pick a longer period.</p>
+              <button type="button" class="btn secondary">Show last 30 days</button>
+            </div>
+            <div class="st-error err-row">
+              <div class="banner-err" style="align-self:stretch">Could not load analytics. Nothing was exported. Check the connection and try again.</div>
+              <button type="button" class="btn secondary">Try again</button>
+            </div>
+            <section class="kpi st-data" style="--n:4" aria-label="Key numbers">
+              <div><div class="cap">Online now</div><div class="v"><span class="live"></span>2</div><div class="n">Sessions active in the last 5 min</div></div>
+              <div><div class="cap">Page views</div><div class="v">1,264</div></div>
+              <div><div class="cap">Sessions</div><div class="v">411</div><div class="n">+12% vs previous period · 4 signed-in users</div></div>
+              <div class="mark in" data-mark="изменено"><div class="cap">Site speed</div><div class="v"><span class="sdot ok"></span>Fast<span class="sm">1.8 s</span></div><div class="n">A page loads in 1.8 s on average</div></div>
+            </section>
+
+            <div class="charts st-data">
+              <section class="panel pad c1">
+                <div class="ch-head"><div><h2 class="h2">Traffic over time</h2><p class="hint">Page views and sessions per day</p></div><span class="lg-row"><span class="lg-line"><svg width="20" height="8" viewBox="0 0 20 8" aria-hidden="true" style="color:var(--foreground)"><line x1="1" y1="4" x2="19" y2="4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Page views</span><span class="lg-line"><svg width="20" height="8" viewBox="0 0 20 8" aria-hidden="true" style="color:var(--foreground-muted)"><line x1="1" y1="4" x2="19" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/></svg>Sessions</span></span></div>
+              <div class="plotbox" role="img" aria-label="Page views and sessions per day, Nov 29 – Dec 5, 2026">
+                <div class="y"><span style="bottom:0%">0</span><span style="bottom:25%">60</span><span style="bottom:50%">120</span><span style="bottom:75%">180</span><span style="bottom:100%">240</span></div>
+                <div class="plot">
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="color:var(--foreground)" aria-hidden="true">
+                    <defs><linearGradient id="trafficFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0.24"/><stop offset="1" stop-color="currentColor" stop-opacity="0.02"/></linearGradient></defs>
+                    <line x1="0" x2="100" y1="100" y2="100" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><line x1="0" x2="100" y1="75" y2="75" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><line x1="0" x2="100" y1="50" y2="50" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><line x1="0" x2="100" y1="25" y2="25" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><line x1="0" x2="100" y1="0" y2="0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+                    <path d="M0.00,34.17 C8.33,34.17 8.33,28.75 16.67,28.75 C25.00,28.75 25.00,22.50 33.33,22.50 C41.67,22.50 41.67,26.25 50.00,26.25 C58.33,26.25 58.33,18.33 66.67,18.33 C75.00,18.33 75.00,15.00 83.33,15.00 C91.67,15.00 91.67,28.33 100.00,28.33 L100,100 L0,100 Z" fill="url(#trafficFill)"/>
+                    <path d="M0.00,34.17 C8.33,34.17 8.33,28.75 16.67,28.75 C25.00,28.75 25.00,22.50 33.33,22.50 C41.67,22.50 41.67,26.25 50.00,26.25 C58.33,26.25 58.33,18.33 66.67,18.33 C75.00,18.33 75.00,15.00 83.33,15.00 C91.67,15.00 91.67,28.33 100.00,28.33" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+                    <path d="M0.00,78.33 C8.33,78.33 8.33,77.08 16.67,77.08 C25.00,77.08 25.00,74.58 33.33,74.58 C41.67,74.58 41.67,75.83 50.00,75.83 C58.33,75.83 58.33,73.75 66.67,73.75 C75.00,73.75 75.00,72.50 83.33,72.50 C91.67,72.50 91.67,76.67 100.00,76.67" fill="none" stroke="var(--foreground-muted)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+                  </svg>
+                </div>
+                <div class="x"><span>11-29</span><span>11-30</span><span>12-01</span><span>12-02</span><span>12-03</span><span>12-04</span><span>12-05</span></div>
+              </div>
+              </section>
+              <section class="panel pad c2">
+                <div class="ch-head"><div><h2 class="h2">Stylist messages per day</h2><p class="hint">Signed-in users only</p></div></div>
+                <div class="bars" role="img" aria-label="Stylist messages per day: 6 on Dec 2, 9 on Dec 4"><div><i style="height:0%"></i></div><div><i style="height:0%"></i></div><div><i style="height:0%"></i></div><div><i style="height:67%"></i></div><div><i style="height:0%"></i></div><div><i style="height:100%"></i></div><div><i style="height:0%"></i></div></div>
+                <div class="bars-x"><span>11-29</span><span>12-05</span></div>
+              </section>
+            </div>
+
+            <section class="kpi st-data" style="--n:5" aria-label="Sessions and AI usage">
+              <div><div class="cap">Sessions · 24h</div><div class="v">56</div><div class="n">Last 24 hours</div></div>
+              <div><div class="cap">Sessions · 7d</div><div class="v">411</div><div class="n">Last 7 days</div></div>
+              <div><div class="cap">Sessions · 30d</div><div class="v">1,655</div><div class="n">Last 30 days</div></div>
+              <div><div class="cap">Stylist messages</div><div class="v">15</div><div class="n">signed-in users, last 7 days</div></div>
+              <div><div class="cap">Image generations</div><div class="v">0</div><div class="n">no failures</div></div>
+            </section>
+
+            <div class="panel linkrow st-data">
+              <div><p class="h2">Revenue &amp; subscriptions</p><p class="hint" style="margin-top:4px">MRR, plans, past-due and renewals are on the Subscriptions page.</p></div>
+              <span class="go">Open →</span>
+            </div>
+
+            <section class="sec st-data">
+              <h2 class="h2 sec-head">Activity by hour (Kyiv time)</h2>
+              <div class="panel" style="padding:16px"><div class="heat" role="img" aria-label="Page views by weekday and hour, Kyiv time"><span></span><span class="hh k6">0</span><span class="hh"></span><span class="hh"></span><span class="hh">3</span><span class="hh"></span><span class="hh"></span><span class="hh k6">6</span><span class="hh"></span><span class="hh"></span><span class="hh">9</span><span class="hh"></span><span class="hh"></span><span class="hh k6">12</span><span class="hh"></span><span class="hh"></span><span class="hh">15</span><span class="hh"></span><span class="hh"></span><span class="hh k6">18</span><span class="hh"></span><span class="hh"></span><span class="hh">21</span><span class="hh"></span><span class="hh"></span><span class="dd">Mon</span><i style="background:color-mix(in srgb, var(--foreground) 14%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:var(--background)"></i><i style="background:var(--background)"></i><i style="background:color-mix(in srgb, var(--foreground) 13%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 26%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 26%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 39%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 42%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 41%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 45%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 42%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 45%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 53%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 52%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 38%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 78%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 73%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 83%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 81%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 66%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 50%, var(--background))"></i><span class="dd">Tue</span><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 29%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 17%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 17%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 16%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 27%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 30%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 36%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 43%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 58%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 49%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 53%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 56%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 64%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 69%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 75%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 74%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 72%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 43%, var(--background))"></i><span class="dd">Wed</span><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 15%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 17%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 13%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 18%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 33%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 35%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 36%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 49%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 51%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 42%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 57%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 47%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 82%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 77%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 77%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 74%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 74%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 54%, var(--background))"></i><span class="dd">Thu</span><i style="background:color-mix(in srgb, var(--foreground) 35%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 23%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 13%, var(--background))"></i><i style="background:var(--background)"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 18%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 26%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 46%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 29%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 45%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 29%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 46%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 40%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 39%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 59%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 42%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 77%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 66%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 73%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 76%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 66%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 59%, var(--background))"></i><span class="dd">Fri</span><i style="background:color-mix(in srgb, var(--foreground) 33%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 34%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 16%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 17%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 14%, var(--background))"></i><i style="background:var(--background)"></i><i style="background:var(--background)"></i><i style="background:color-mix(in srgb, var(--foreground) 14%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 27%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 41%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 32%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 43%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 48%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 52%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 42%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 56%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 42%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 71%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 83%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 66%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 74%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 63%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 59%, var(--background))"></i><span class="dd">Sat</span><i style="background:color-mix(in srgb, var(--foreground) 33%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 39%, var(--background))"></i><i style="background:var(--background)"></i><i style="background:color-mix(in srgb, var(--foreground) 18%, var(--background))"></i><i style="background:var(--background)"></i><i style="background:color-mix(in srgb, var(--foreground) 20%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 28%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 19%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 40%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 39%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 47%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 36%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 64%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 62%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 62%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 58%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 47%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 80%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 98%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 81%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 93%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 97%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 50%, var(--background))"></i><span class="dd">Sun</span><i style="background:color-mix(in srgb, var(--foreground) 38%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 38%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 20%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 20%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 15%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 12%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 29%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 32%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 43%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 40%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 44%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 54%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 59%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 54%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 60%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 63%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 54%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 94%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 87%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 82%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 85%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 99%, var(--background))"></i><i style="background:color-mix(in srgb, var(--foreground) 71%, var(--background))"></i></div></div>
+            </section>
+
+            <section class="sec st-data mark" data-mark="вместо Core Web Vitals">
+              <div class="sec-head"><h2 class="h2">Site speed</h2><p class="hint">How long each kind of page takes to load</p></div>
+              <div class="speed auto">
+              <div><div class="who"><b>Home</b><span>/</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.3 s</span></div></div>
+              <div><div class="who"><b>Catalog</b><span>/browse</span></div><div class="val"><span class="badge warn"><i></i>OK</span><span class="secs">2.4 s</span></div></div>
+              <div><div class="who"><b>Product pages</b><span>/product/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.7 s</span></div></div>
+              <div><div class="who"><b>Outfit pages</b><span>/outfit/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.9 s</span></div></div>
+              <div><div class="who"><b>Outfit builder</b><span>/builder</span></div><div class="val"><span class="badge err"><i></i>Slow</span><span class="secs">4.8 s</span></div></div>
+              <div><div class="who"><b>Journal</b><span>/blog</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.2 s</span></div></div>
+              </div>
+              <p class="hint speed-note">Fast: up to 2 s · OK: 2 to 4 s · Slow: over 4 s. The time a page takes to load fully for visitors.</p>
+            </section>
+
+            <section class="sec st-data">
+              <h2 class="h2 sec-head">Audience</h2>
+              <div class="cols-3 md3">
+                <div class="panel" style="padding:24px"><p class="h2">Devices</p><div class="donut"><svg width="80" height="80" viewBox="0 0 80 80" role="img" aria-label="Devices"><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="1" stroke-width="14" stroke-dasharray="122.91 65.59" stroke-dashoffset="0.00" transform="rotate(-90 40 40)"/><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="0.62" stroke-width="14" stroke-dasharray="60.70 127.79" stroke-dashoffset="-124.41" transform="rotate(-90 40 40)"/><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="0.3" stroke-width="14" stroke-dasharray="0.38 188.11" stroke-dashoffset="-186.61" transform="rotate(-90 40 40)"/></svg><ul><li><i style="opacity:1"></i>Mobile<span>66%</span></li><li><i style="opacity:0.62"></i>Desktop<span>33%</span></li><li><i style="opacity:0.3"></i>Tablet<span>1%</span></li></ul></div></div>
+                <div class="panel" style="padding:24px"><p class="h2">Browsers</p><div class="donut"><svg width="80" height="80" viewBox="0 0 80 80" role="img" aria-label="Browsers"><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="1" stroke-width="14" stroke-dasharray="100.29 88.21" stroke-dashoffset="0.00" transform="rotate(-90 40 40)"/><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="0.62" stroke-width="14" stroke-dasharray="70.13 118.37" stroke-dashoffset="-101.79" transform="rotate(-90 40 40)"/><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="0.3" stroke-width="14" stroke-dasharray="7.92 180.57" stroke-dashoffset="-173.42" transform="rotate(-90 40 40)"/><circle cx="40" cy="40" r="30" fill="none" stroke="var(--foreground)" stroke-opacity="0.16" stroke-width="14" stroke-dasharray="4.15 184.34" stroke-dashoffset="-182.84" transform="rotate(-90 40 40)"/></svg><ul><li><i style="opacity:1"></i>Chrome<span>54%</span></li><li><i style="opacity:0.62"></i>Safari<span>38%</span></li><li><i style="opacity:0.3"></i>Firefox<span>5%</span></li><li><i style="opacity:0.16"></i>Other<span>3%</span></li></ul></div></div>
+                <div class="panel ctry" style="padding:24px"><p class="h2" style="margin-bottom:12px">Top countries</p><div><div class="l"><b style="font-weight:400">United States</b><span>134 · 33%</span></div><div class="b"><i style="width:100%"></i></div></div><div><div class="l"><b style="font-weight:400">United Kingdom</b><span>42 · 10%</span></div><div class="b"><i style="width:31%"></i></div></div><div><div class="l"><b style="font-weight:400">Germany</b><span>23 · 6%</span></div><div class="b"><i style="width:17%"></i></div></div><div><div class="l"><b style="font-weight:400">Canada</b><span>22 · 5%</span></div><div class="b"><i style="width:16%"></i></div></div><div><div class="l"><b style="font-weight:400">France</b><span>20 · 5%</span></div><div class="b"><i style="width:15%"></i></div></div><div><div class="l"><b style="font-weight:400">Ukraine</b><span>18 · 4%</span></div><div class="b"><i style="width:13%"></i></div></div></div>
+              </div>
+            </section>
+
+            <section class="sec st-data">
+              <h2 class="h2 sec-head">Conversion funnel (sessions)</h2>
+              <div class="panel fnl" style="padding:24px">
+                <div><div class="l"><b><em>1</em>Visited site</b><span>411</span></div><div class="b"><i style="width:100%"></i></div></div>
+                <div><div class="l"><b><em>2</em>Viewed product</b><span>311 · 76%</span></div><div class="b"><i style="width:76%;opacity:.65"></i></div></div>
+                <div><div class="l"><b><em>3</em>Saved outfit</b><span>0 · 0%</span></div><div class="b"></div></div>
+                <div><div class="l"><b><em>4</em>Generated look</b><span>0 · 0%</span></div><div class="b"></div></div>
+              </div>
+            </section>
+
+            <section class="sec st-data">
+              <h2 class="h2 sec-head">Top content</h2>
+              <div class="cols-3">
+                <div><p class="sub-h">Pages</p><div class="panel list"><div class="row"><div class="t"><b>/</b><span>1,310 ms avg</span></div><span class="c">212</span></div><div class="row"><div class="t"><b>/browse</b><span>2,410 ms avg</span></div><span class="c">188</span></div><div class="row"><div class="t"><b>/product/0aa26cb7-1000-4c1e-9f6a-100000087109</b><span>1,690 ms avg</span></div><span class="c">38</span></div><div class="row"><div class="t"><b>/builder</b><span>4,780 ms avg</span></div><span class="c">34</span></div><div class="row"><div class="t"><b>/product/0aa26cb7-1011-4c1e-9f6a-100000142542</b><span>1,720 ms avg</span></div><span class="c">31</span></div><div class="row"><div class="t"><b>/brands/vincent-boulevard</b><span>1,540 ms avg</span></div><span class="c">27</span></div><div class="row"><div class="t"><b>/product/0aa26cb7-1007-4c1e-9f6a-100000055433</b><span>1,830 ms avg</span></div><span class="c">24</span></div><div class="row"><div class="t"><b>/plans</b><span>1,110 ms avg</span></div><span class="c">21</span></div><div class="row"><div class="t"><b>/blog</b><span>1,240 ms avg</span></div><span class="c">19</span></div><div class="row"><div class="t"><b>/login</b><span>980 ms avg</span></div><span class="c">17</span></div></div></div>
+                <div><p class="sub-h">Products</p><div class="panel list"><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#2B2B2E"></i></span><div class="t"><b>Hoodrich Stature Hoodie</b><span>Hoodrich</span></div><span class="c">38</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#8A6B3F"></i></span><div class="t"><b>Vincent Boulevard Oval Sunglasses</b><span>Vincent Boulevard</span></div><span class="c">31</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#B3261E"></i></span><div class="t"><b>Air Jordan 1 Retro High OG 'Chicago'</b><span>Air Jordan</span></div><span class="c">24</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#4A6FA5"></i></span><div class="t"><b>Hoodrich Core Straight Jeans</b><span>Hoodrich</span></div><span class="c">19</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#D9D6CF"></i></span><div class="t"><b>Track Sneaker</b><span>Balenciaga</span></div><span class="c">16</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#8FB8E8"></i></span><div class="t"><b>Face Patch Crew Neck Sweater</b><span>Acne Studios</span></div><span class="c">14</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#141414"></i></span><div class="t"><b>Le 5 à 7 Hobo Bag</b><span>Saint Laurent</span></div><span class="c">12</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#1F3A5F"></i></span><div class="t"><b>Adicolor Classics Firebird Track Top</b><span>adidas Originals</span></div><span class="c">11</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#E8E4DA"></i></span><div class="t"><b>Pegasus 41</b><span>Nike</span></div><span class="c">9</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#D9820F"></i></span><div class="t"><b>SHAI 001 Lace Up 'Cheetah'</b><span>Converse</span></div><span class="c">8</span></div></div></div>
+                <div><p class="sub-h">Outfits</p><div class="panel list"><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#A8A29A"></i></span><div class="t"><b>Weekend in Vilnius</b></div><span class="c">5</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#EFEBE2"></i></span><div class="t"><b>Linen summer</b></div><span class="c">4</span></div><div class="row"><span class="thumb" aria-hidden="true"><i style="background:#1E2A3A"></i></span><div class="t"><b>Monochrome office</b></div><span class="c">3</span></div></div></div>
+              </div>
+            </section>
+
+            <section class="sec st-data">
+              <h2 class="h2 sec-head">Traffic sources &amp; search</h2>
+              <div class="cols-3">
+                <div><p class="sub-h">Referrers</p><div class="panel list"><div class="row"><span class="fill" style="width:100%"></span><div class="t"><b>Direct</b></div><span class="c">168</span></div><div class="row"><span class="fill" style="width:91%"></span><div class="t"><b>google.com</b></div><span class="c">153</span></div><div class="row"><span class="fill" style="width:13%"></span><div class="t"><b>bing.com</b></div><span class="c">21</span></div><div class="row"><span class="fill" style="width:11%"></span><div class="t"><b>instagram.com</b></div><span class="c">18</span></div><div class="row"><span class="fill" style="width:7%"></span><div class="t"><b>chatgpt.com</b></div><span class="c">12</span></div><div class="row"><span class="fill" style="width:5%"></span><div class="t"><b>duckduckgo.com</b></div><span class="c">9</span></div></div></div>
+                <div><p class="sub-h">UTM sources</p><div class="panel list"><div class="row"><span class="fill" style="width:100%"></span><div class="t"><b>instagram</b></div><span class="c">14</span></div><div class="row"><span class="fill" style="width:43%"></span><div class="t"><b>newsletter</b></div><span class="c">6</span></div></div></div>
+                <div><p class="sub-h">Search terms</p><div class="panel list"><div class="row"><span class="fill" style="width:100%"></span><div class="t"><b>hoodrich</b></div><span class="c">14</span></div><div class="row"><span class="fill" style="width:79%"></span><div class="t"><b>vincent boulevard</b></div><span class="c">11</span></div><div class="row"><span class="fill" style="width:64%"></span><div class="t"><b>hoodie</b></div><span class="c">9</span></div><div class="row"><span class="fill" style="width:50%"></span><div class="t"><b>jordan</b></div><span class="c">7</span></div><div class="row"><span class="fill" style="width:43%"></span><div class="t"><b>black jeans</b></div><span class="c">6</span></div><div class="row"><span class="fill" style="width:36%"></span><div class="t"><b>sunglasses</b></div><span class="c">5</span></div></div></div>
+              </div>
+            </section>
+
+            <section class="sec st-data">
+              <h2 class="h2 sec-head">Event breakdown</h2>
+              <div class="panel ev" style="padding:16px"><div><span class="nm">product view</span><div class="b"><i style="width:100%"></i></div><span class="c">702</span></div><div><span class="nm">search</span><div class="b"><i style="width:14%"></i></div><span class="c">96</span></div><div><span class="nm">outfit view</span><div class="b"><i style="width:2%"></i></div><span class="c">12</span></div></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pin"><button type="button" class="btn primary lg needs-data" data-act="export"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Export</button></div>
+  <div class="toasts" aria-live="polite"></div>
+</div>
+          <button type="button" class="cover" data-open="a" aria-label="Открыть вариант А крупно"></button>
+        </div></div>
+        <div class="v-foot"><button type="button" class="plain-btn" data-open="a">Открыть крупно</button><span class="crop-note" hidden>Показан верх экрана — целиком он длиннее.</span></div>
+      </div>
+      <div class="how">
+        <h3>Как работает</h3>
+        <ol>
+          <li>Видят все админы, в разделе Analytics.</li>
+          <li>Сверху выбираете период: сутки, 7, 30 или 90 дней.</li>
+          <li>Жмёте Export — скачивается один файл с цифрами за этот период. Файл перетаскиваете в чат с Claude.</li>
+          <li>Блок Core Web Vitals исчезает. Вместо него — строка на каждый тип страницы: <span class="q">«Fast · 1.3 s»</span>, <span class="q">«Slow · 4.8 s»</span>.</li>
+          <li>Всё остальное на месте: графики, карта часов, браузеры, события.</li>
+          <li>На телефоне кнопка Export закреплена внизу экрана.</li>
+          <li>Ошибка: красная строка и кнопка «Try again». Файл не скачивается.</li>
+          <li>Пусто: надпись «No visits in this period» и кнопка «Show last 30 days». Export не нажимается.</li>
+          <li>Много данных: в списках первые 10 строк, в файле — первые 50. За 90 дней загрузка идёт до 10 секунд.</li>
+          <li>Не делает: экран проще не становится. Файл в Claude сам не уходит.</li>
+        </ol>
+        <p class="ru-title">Подписи по-русски</p>
+        <dl>
+          <dt>Export</dt><dd>Выгрузить</dd>
+          <dt>Site speed</dt><dd>Скорость сайта</dd>
+          <dt>Fast / OK / Slow</dt><dd>Быстро / Нормально / Медленно</dd>
+          <dt>Refresh</dt><dd>Обновить</dd>
+        </dl>
+      </div>
+    </section>
+    <section class="variant" data-key="b" aria-labelledby="t-b">
+      <div class="v-head">
+        <span class="letter" aria-hidden="true">Б</span>
+        <div><h2 id="t-b">Вариант Б. Четыре блока</h2><p>Новый простой экран: путь посетителя, популярные страницы, популярные товары, скорость. Остальное — в файле.</p></div>
+      </div>
+      <div class="v-view">
+        <div class="slot"><div class="crop">
+<div class="frame has-pin" data-variant="b" inert>
+  <div class="screen">
+    <div class="shell">
+      <aside class="side">
+        <div class="logo">
+          <div class="brand"><b>GOO</b><span>Studio</span></div>
+          <div class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <nav aria-label="Admin menu">
+        <div class="nav-cap"><span>Overview</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg><span>Dashboard</span></div></div>
+        <div class="nav-cap"><span>Catalog</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5L8 2L14 5V11L8 14L2 11V5Z"/><path d="M8 2V14"/><path d="M2 5L14 11"/><path d="M14 5L2 11"/></svg><span>Products</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2L3 5H13L11 2H5Z"/><path d="M3 5V13H13V5"/><path d="M6 8H10"/><path d="M6 10.5H10"/></svg><span>Outfits</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4H14M2 8H10M2 12H7"/></svg><span>Brands</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H13.5L12.8 13H3.2L2.5 6Z"/><path d="M5.5 6V4.5A2.5 2.5 0 0 1 10.5 4.5V6"/></svg><span>Retailers</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5H5.5M2 8H8M2 12.5H8"/><path d="M10.5 3.5H14M10.5 8V3.5M10.5 12.5V8M10.5 8H14"/></svg><span>Categories</span></div></div>
+        <div class="nav-cap"><span>Quality</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="7.5" height="9.5" rx="1"/><path d="M6.5 4.5V2.5C6.5 2.2 6.7 2 7 2H13C13.3 2 13.5 2.2 13.5 2.5V10.5C13.5 10.8 13.3 11 13 11H9.5"/></svg><span>Duplicates</span></div></div>
+        <div class="nav-cap"><span>Content</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2H13V14L8 11.5L3 14V2Z"/><path d="M6 5.5H10M6 8H10"/></svg><span>Blog</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4H14M2 7H10M2 10H12M2 13H8"/></svg><span>Prompts</span></div></div>
+        <div class="nav-cap"><span>Users</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><path d="M1 14C1 11.239 3.239 9 6 9C8.761 9 11 11.239 11 14"/><path d="M11 7C12.381 7 13.5 5.881 13.5 4.5C13.5 3.119 12.381 2 11 2"/><path d="M13 10C14.105 10.5 15 11.7 15 13.5"/></svg><span>Users</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="12" height="9" rx="1"/><path d="M2 5L8 9.5L14 5"/></svg><span>Email</span></div></div>
+        <div class="nav-cap"><span>Data</span></div>
+        <div class="nav-items"><div class="nav-item on"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13V3M2 13H14"/><path d="M5 10L8 7L10 9L13 5"/></svg><span>Analytics</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2 6.5H14"/><path d="M4.5 10H7"/></svg><span>Subscriptions</span></div></div>
+        <div class="nav-cap"><span>System</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4"/></svg><span>Settings</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8H5L6.5 4L9 12L10.5 8H14"/></svg><span>Activity</span><svg class="lock" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg></div></div>
+        </nav>
+      </aside>
+      <div class="col">
+        <div class="bar">
+          <div class="left">
+            <div class="burger"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4H14M2 8H14M2 12H14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+            <div class="crumb">Analytics</div>
+          </div>
+          <div class="avatar" aria-hidden="true">DA</div>
+        </div>
+        <div class="main">
+          <header class="ph">
+            <div class="tt">
+              <h1>Analytics</h1>
+              <p class="sub"><span class="st-data">411 visits · Nov 29 – Dec 5, 2026</span><span class="st-empty">No visits · last 7 days</span><span class="st-error">No data</span></p>
+            </div>
+            <div class="acts"><div class="menu-wrap"><button type="button" class="btn primary needs-data" data-act="menu" aria-haspopup="menu" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Export<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.75L5 6.25l2.5-2.5"/></svg></button>
+              <div class="menu" hidden>
+                <button type="button" data-act="download">Download file<span>One .md file for the chosen period</span></button>
+                <button type="button" data-act="copy">Copy for Claude<span>The same text, ready to paste into a chat</span></button>
+              </div></div></div>
+          </header>
+          <div class="stack">
+            <div class="chips" role="group" aria-label="Period"><button type="button" class="chip" aria-pressed="false">24h</button><button type="button" class="chip on" aria-pressed="true">7d</button><button type="button" class="chip" aria-pressed="false">30d</button><button type="button" class="chip" aria-pressed="false">90d</button></div>
+
+            <div class="st-empty panel empty">
+              <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+              <p class="lead-line">No visits in this period</p>
+              <p>Nothing to show and nothing to export yet. Pick a longer period.</p>
+              <button type="button" class="btn secondary">Show last 30 days</button>
+            </div>
+            <div class="st-error err-row">
+              <div class="banner-err" style="align-self:stretch">Could not load analytics. Nothing was exported. Check the connection and try again.</div>
+              <button type="button" class="btn secondary">Try again</button>
+            </div>
+            <div class="b-grid st-data">
+              <section class="sec full">
+                <div class="sec-head tight"><h2 class="h2">From visit to outfit</h2><p class="hint">How far visits get, step by step</p></div>
+                <div class="panel funnel">
+                  <div class="steps">
+                    <div class="step"><div class="lab"><span class="ix">1</span>Came to the site</div><div class="v">411</div><div class="meter" role="img" aria-label="100% of visits"><i style="width:100%"></i></div><div class="n">+12% vs the 7 days before</div></div>
+                    <div class="step"><div class="lab"><span class="ix">2</span>Viewed products</div><div class="v">311</div><div class="meter" role="img" aria-label="76% of visits"><i style="width:76%"></i></div><div class="n">76% of visits</div></div>
+                    <div class="step"><div class="lab"><span class="ix">3</span>Saved an outfit</div><div class="v">0</div><div class="meter" role="img" aria-label="0% of visits"><i style="width:0%"></i></div><div class="n">Nobody got this far</div></div>
+                    <div class="step"><div class="lab"><span class="ix">4</span>Generated a look</div><div class="v">0</div><div class="meter" role="img" aria-label="0% of visits"><i style="width:0%"></i></div><div class="n">Nobody got this far</div></div>
+                  </div>
+                  <p class="insight"><i class="sdot warn"></i><span><b style="font-weight:500">Where we lose people:</b> 311 visits looked at products, and none of them saved an outfit.</span></p>
+                </div>
+              </section>
+
+              <section class="sec">
+                <div class="sec-head tight"><h2 class="h2">Top pages</h2><p class="hint">What people open most</p></div>
+                <div class="panel tbl">
+                  <div class="th"><span class="cap">Page</span><span class="cap">Views</span></div>
+                  <div class="tr"><span class="rank">1</span><div class="t"><b>Product pages</b><span>498 different products</span></div><div class="share"><div class="meter"><i style="width:100%"></i></div></div><span class="c">702</span></div>
+                  <div class="tr"><span class="rank">2</span><div class="t"><b>Home</b><span>/</span></div><div class="share"><div class="meter"><i style="width:30%"></i></div></div><span class="c">212</span></div>
+                  <div class="tr"><span class="rank">3</span><div class="t"><b>Catalog</b><span>/browse</span></div><div class="share"><div class="meter"><i style="width:27%"></i></div></div><span class="c">188</span></div>
+                  <div class="tr"><span class="rank">4</span><div class="t"><b>Brand pages</b><span>/brands/…</span></div><div class="share"><div class="meter"><i style="width:6%"></i></div></div><span class="c">41</span></div>
+                  <div class="tr"><span class="rank">5</span><div class="t"><b>Outfit builder</b><span>/builder</span></div><div class="share"><div class="meter"><i style="width:5%"></i></div></div><span class="c">34</span></div>
+                  <div class="tr"><span class="rank">6</span><div class="t"><b>Plans</b><span>/plans</span></div><div class="share"><div class="meter"><i style="width:3%"></i></div></div><span class="c">21</span></div>
+                  <div class="tr"><span class="rank">7</span><div class="t"><b>Journal</b><span>/blog</span></div><div class="share"><div class="meter"><i style="width:3%"></i></div></div><span class="c">19</span></div>
+                  <div class="tr"><span class="rank">8</span><div class="t"><b>Sign in</b><span>/login</span></div><div class="share"><div class="meter"><i style="width:2%"></i></div></div><span class="c">17</span></div>
+                  <div class="tr rest"><span class="rank"></span><div class="t"><b>All other pages</b></div><span class="c">30</span></div>
+                </div>
+              </section>
+
+              <section class="sec">
+                <div class="sec-head tight"><h2 class="h2">Top products</h2><p class="hint">Visits opened 498 of the 17,342 products in the catalog</p></div>
+                <div class="panel tbl">
+                  <div class="th"><span class="cap">Product</span><span class="cap">Views</span></div>
+                  <div class="tr"><span class="rank">1</span><span class="thumb" aria-hidden="true"><i style="background:#2B2B2E"></i></span><div class="t"><b>Hoodrich Stature Hoodie</b><span>Hoodrich</span></div><span class="c">38</span></div>
+                  <div class="tr"><span class="rank">2</span><span class="thumb" aria-hidden="true"><i style="background:#8A6B3F"></i></span><div class="t"><b>Vincent Boulevard Oval Sunglasses</b><span>Vincent Boulevard</span></div><span class="c">31</span></div>
+                  <div class="tr"><span class="rank">3</span><span class="thumb" aria-hidden="true"><i style="background:#B3261E"></i></span><div class="t"><b>Air Jordan 1 Retro High OG 'Chicago'</b><span>Air Jordan</span></div><span class="c">24</span></div>
+                  <div class="tr"><span class="rank">4</span><span class="thumb" aria-hidden="true"><i style="background:#4A6FA5"></i></span><div class="t"><b>Hoodrich Core Straight Jeans</b><span>Hoodrich</span></div><span class="c">19</span></div>
+                  <div class="tr"><span class="rank">5</span><span class="thumb" aria-hidden="true"><i style="background:#D9D6CF"></i></span><div class="t"><b>Track Sneaker</b><span>Balenciaga</span></div><span class="c">16</span></div>
+                  <div class="tr"><span class="rank">6</span><span class="thumb" aria-hidden="true"><i style="background:#8FB8E8"></i></span><div class="t"><b>Face Patch Crew Neck Sweater</b><span>Acne Studios</span></div><span class="c">14</span></div>
+                  <div class="tr"><span class="rank">7</span><span class="thumb" aria-hidden="true"><i style="background:#141414"></i></span><div class="t"><b>Le 5 à 7 Hobo Bag</b><span>Saint Laurent</span></div><span class="c">12</span></div>
+                  <div class="tr"><span class="rank">8</span><span class="thumb" aria-hidden="true"><i style="background:#1F3A5F"></i></span><div class="t"><b>Adicolor Classics Firebird Track Top</b><span>adidas Originals</span></div><span class="c">11</span></div>
+                  <div class="tr"><span class="rank">9</span><span class="thumb" aria-hidden="true"><i style="background:#E8E4DA"></i></span><div class="t"><b>Pegasus 41</b><span>Nike</span></div><span class="c">9</span></div>
+                </div>
+              </section>
+
+              <section class="sec full speed-sec">
+                <div class="sec-head tight"><h2 class="h2">Site speed</h2><p class="hint">Fast overall: a page loads in 1.8 s on average</p></div>
+                <div class="speed auto">
+              <div><div class="who"><b>Home</b><span>/</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.3 s</span></div></div>
+              <div><div class="who"><b>Catalog</b><span>/browse</span></div><div class="val"><span class="badge warn"><i></i>OK</span><span class="secs">2.4 s</span></div></div>
+              <div><div class="who"><b>Product pages</b><span>/product/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.7 s</span></div></div>
+              <div><div class="who"><b>Outfit pages</b><span>/outfit/…</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.9 s</span></div></div>
+              <div><div class="who"><b>Outfit builder</b><span>/builder</span></div><div class="val"><span class="badge err"><i></i>Slow</span><span class="secs">4.8 s</span></div></div>
+              <div><div class="who"><b>Journal</b><span>/blog</span></div><div class="val"><span class="badge ok"><i></i>Fast</span><span class="secs">1.2 s</span></div></div>
+                </div>
+                <p class="hint speed-note">Fast: up to 2 s · OK: 2 to 4 s · Slow: over 4 s. The time a page takes to load fully for visitors.</p>
+              </section>
+
+              <p class="elsewhere full">Countries, devices, traffic sources, search terms and busy hours are not on this screen. They are in the exported file.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pin"><div class="menu-wrap"><button type="button" class="btn primary lg needs-data" data-act="menu" aria-haspopup="menu" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Export</button>
+              <div class="menu" hidden>
+                <button type="button" data-act="download">Download file<span>One .md file for the chosen period</span></button>
+                <button type="button" data-act="copy">Copy for Claude<span>The same text, ready to paste into a chat</span></button>
+              </div></div></div>
+  <div class="toasts" aria-live="polite"></div>
+</div>
+          <button type="button" class="cover" data-open="b" aria-label="Открыть вариант Б крупно"></button>
+        </div></div>
+        <div class="v-foot"><button type="button" class="plain-btn" data-open="b">Открыть крупно</button><span class="crop-note" hidden>Показан верх экрана — целиком он длиннее.</span></div>
+      </div>
+      <div class="how">
+        <h3>Как работает</h3>
+        <ol>
+          <li>Видят все админы, в разделе Analytics.</li>
+          <li>Сверху — путь посетителя: зашли, смотрели товары, сохранили образ, сгенерировали. Под ним одна фраза: где теряем людей.</li>
+          <li>Ниже — популярные страницы и товары. Все страницы товаров собраны в одну строку, чтобы не повторять соседний список.</li>
+          <li>Скорость — словами, по типам страниц.</li>
+          <li>Export открывает два действия: «Download file» скачивает файл, «Copy for Claude» копирует тот же текст для чата.</li>
+          <li>На телефоне кнопка Export закреплена внизу экрана.</li>
+          <li>Ошибка: красная строка и «Try again». Пусто: «No visits in this period» и «Show last 30 days». Export в обоих случаях не нажимается.</li>
+          <li>Много данных: на экране по 8–9 строк, в файле — по 50.</li>
+          <li>Не делает: графиков по дням, стран, устройств и карты часов на экране нет — они только в файле.</li>
+        </ol>
+        <p class="ru-title">Подписи по-русски</p>
+        <dl>
+          <dt>From visit to outfit</dt><dd>Путь посетителя</dd>
+          <dt>Top pages</dt><dd>Популярные страницы</dd>
+          <dt>Top products</dt><dd>Популярные товары</dd>
+          <dt>Site speed</dt><dd>Скорость сайта</dd>
+          <dt>Download file / Copy for Claude</dt><dd>Скачать файл / Скопировать для Claude</dd>
+        </dl>
+      </div>
+    </section>
+    <section class="variant" data-key="c" aria-labelledby="t-c">
+      <div class="v-head">
+        <span class="letter" aria-hidden="true">В</span>
+        <div><h2 id="t-c">Вариант В. Готовый отчёт</h2><p>Экран и есть отчёт. Что видите на странице, то и уходит в Claude.</p></div>
+      </div>
+      <div class="v-view">
+        <div class="slot"><div class="crop">
+<div class="frame has-pin" data-variant="c" inert>
+  <div class="screen">
+    <div class="shell">
+      <aside class="side">
+        <div class="logo">
+          <div class="brand"><b>GOO</b><span>Studio</span></div>
+          <div class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <nav aria-label="Admin menu">
+        <div class="nav-cap"><span>Overview</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg><span>Dashboard</span></div></div>
+        <div class="nav-cap"><span>Catalog</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5L8 2L14 5V11L8 14L2 11V5Z"/><path d="M8 2V14"/><path d="M2 5L14 11"/><path d="M14 5L2 11"/></svg><span>Products</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2L3 5H13L11 2H5Z"/><path d="M3 5V13H13V5"/><path d="M6 8H10"/><path d="M6 10.5H10"/></svg><span>Outfits</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4H14M2 8H10M2 12H7"/></svg><span>Brands</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H13.5L12.8 13H3.2L2.5 6Z"/><path d="M5.5 6V4.5A2.5 2.5 0 0 1 10.5 4.5V6"/></svg><span>Retailers</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5H5.5M2 8H8M2 12.5H8"/><path d="M10.5 3.5H14M10.5 8V3.5M10.5 12.5V8M10.5 8H14"/></svg><span>Categories</span></div></div>
+        <div class="nav-cap"><span>Quality</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="7.5" height="9.5" rx="1"/><path d="M6.5 4.5V2.5C6.5 2.2 6.7 2 7 2H13C13.3 2 13.5 2.2 13.5 2.5V10.5C13.5 10.8 13.3 11 13 11H9.5"/></svg><span>Duplicates</span></div></div>
+        <div class="nav-cap"><span>Content</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2H13V14L8 11.5L3 14V2Z"/><path d="M6 5.5H10M6 8H10"/></svg><span>Blog</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4H14M2 7H10M2 10H12M2 13H8"/></svg><span>Prompts</span></div></div>
+        <div class="nav-cap"><span>Users</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><path d="M1 14C1 11.239 3.239 9 6 9C8.761 9 11 11.239 11 14"/><path d="M11 7C12.381 7 13.5 5.881 13.5 4.5C13.5 3.119 12.381 2 11 2"/><path d="M13 10C14.105 10.5 15 11.7 15 13.5"/></svg><span>Users</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="12" height="9" rx="1"/><path d="M2 5L8 9.5L14 5"/></svg><span>Email</span></div></div>
+        <div class="nav-cap"><span>Data</span></div>
+        <div class="nav-items"><div class="nav-item on"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13V3M2 13H14"/><path d="M5 10L8 7L10 9L13 5"/></svg><span>Analytics</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2 6.5H14"/><path d="M4.5 10H7"/></svg><span>Subscriptions</span></div></div>
+        <div class="nav-cap"><span>System</span></div>
+        <div class="nav-items"><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4"/></svg><span>Settings</span></div><div class="nav-item"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8H5L6.5 4L9 12L10.5 8H14"/></svg><span>Activity</span><svg class="lock" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg></div></div>
+        </nav>
+      </aside>
+      <div class="col">
+        <div class="bar">
+          <div class="left">
+            <div class="burger"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4H14M2 8H14M2 12H14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+            <div class="crumb">Analytics</div>
+          </div>
+          <div class="avatar" aria-hidden="true">DA</div>
+        </div>
+        <div class="main">
+          <header class="ph">
+            <div class="tt">
+              <h1>Analytics</h1>
+              <p class="sub"><span class="st-data">Report · Nov 29 – Dec 5, 2026</span><span class="st-empty">No visits · last 7 days</span><span class="st-error">No data</span></p>
+            </div>
+            <div class="acts"><button type="button" class="btn secondary needs-data" data-act="download"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5V8M3.5 5.5L6 8L8.5 5.5M1.5 10.5H10.5"/></svg>Download file</button><button type="button" class="btn primary needs-data" data-act="copy"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><path d="M8 4V2.5a1 1 0 0 0-1-1H2.5a1 1 0 0 0-1 1V7a1 1 0 0 0 1 1H4"/></svg>Copy for Claude</button><button type="button" class="btn-more more" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg></button></div>
+          </header>
+          <div class="stack">
+            <div class="chips" role="group" aria-label="Period"><button type="button" class="chip" aria-pressed="false">24h</button><button type="button" class="chip on" aria-pressed="true">7d</button><button type="button" class="chip" aria-pressed="false">30d</button><button type="button" class="chip" aria-pressed="false">90d</button></div>
+
+            <div class="st-empty panel empty">
+              <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+              <p class="lead-line">No visits in this period</p>
+              <p>Nothing to show and nothing to export yet. Pick a longer period.</p>
+              <button type="button" class="btn secondary">Show last 30 days</button>
+            </div>
+            <div class="st-error err-row">
+              <div class="banner-err" style="align-self:stretch">Could not load analytics. Nothing was exported. Check the connection and try again.</div>
+              <button type="button" class="btn secondary">Try again</button>
+            </div>
+            <div class="report st-data">
+              <article class="panel doc">
+                <p class="cap">Report · 7 days</p>
+                <h2 class="doc-title">Nov 29 – Dec 5, 2026</h2>
+                <div class="doc-cols">
+                  <section class="doc-sec">
+                    <h3>In short</h3>
+                    <ul class="say">
+                      <li><b>411 visits</b> in 7 days. That is 12% more than the week before.</li>
+                      <li><b>153</b> came from Google. <b>134</b> were from the United States.</li>
+                      <li><b>311 visits</b> (76%) looked at products: 498 different ones out of 17,342.</li>
+                      <li><b>Nobody</b> saved an outfit. <b>Nobody</b> generated a look.</li>
+                      <li>The site is <b>fast</b>: a page loads in 1.8 s on average. One slow page: the outfit builder, 4.8 s.</li>
+                    </ul>
+                  </section>
+                  <section class="doc-sec">
+                    <h3>From visit to outfit</h3>
+                    <div class="frow"><span class="ix">1</span><span class="nm">Came to the site</span><span class="c num">411<span>100%</span></span><div class="meter" role="img" aria-label="100% of visits"><i style="width:100%"></i></div></div>
+                    <div class="frow"><span class="ix">2</span><span class="nm">Viewed products</span><span class="c num">311<span>76%</span></span><div class="meter" role="img" aria-label="76% of visits"><i style="width:76%"></i></div></div>
+                    <div class="frow"><span class="ix">3</span><span class="nm">Saved an outfit</span><span class="c num">0<span>0%</span></span><div class="meter" role="img" aria-label="0% of visits"><i style="width:0%"></i></div></div>
+                    <div class="frow"><span class="ix">4</span><span class="nm">Generated a look</span><span class="c num">0<span>0%</span></span><div class="meter" role="img" aria-label="0% of visits"><i style="width:0%"></i></div></div>
+                  </section>
+                  <section class="doc-sec">
+                    <h3>Top pages</h3>
+                    <ol class="rows">
+                      <li><span class="rank">1</span><span class="t"><b>Product pages</b> <span>· 498 different products</span></span><span class="c">702</span></li>
+                      <li><span class="rank">2</span><span class="t"><b>Home</b> <span>· /</span></span><span class="c">212</span></li>
+                      <li><span class="rank">3</span><span class="t"><b>Catalog</b> <span>· /browse</span></span><span class="c">188</span></li>
+                      <li><span class="rank">4</span><span class="t"><b>Brand pages</b> <span>· /brands/…</span></span><span class="c">41</span></li>
+                      <li><span class="rank">5</span><span class="t"><b>Outfit builder</b> <span>· /builder</span></span><span class="c">34</span></li>
+                      <li><span class="rank">6</span><span class="t"><b>Plans</b> <span>· /plans</span></span><span class="c">21</span></li>
+                    </ol>
+                  </section>
+                  <section class="doc-sec">
+                    <h3>Top products</h3>
+                    <ol class="rows">
+                      <li><span class="rank">1</span><span class="t"><b>Hoodrich Stature Hoodie</b> <span>· Hoodrich</span></span><span class="c">38</span></li>
+                      <li><span class="rank">2</span><span class="t"><b>Vincent Boulevard Oval Sunglasses</b> <span>· Vincent Boulevard</span></span><span class="c">31</span></li>
+                      <li><span class="rank">3</span><span class="t"><b>Air Jordan 1 Retro High OG 'Chicago'</b> <span>· Air Jordan</span></span><span class="c">24</span></li>
+                      <li><span class="rank">4</span><span class="t"><b>Hoodrich Core Straight Jeans</b> <span>· Hoodrich</span></span><span class="c">19</span></li>
+                      <li><span class="rank">5</span><span class="t"><b>Track Sneaker</b> <span>· Balenciaga</span></span><span class="c">16</span></li>
+                      <li><span class="rank">6</span><span class="t"><b>Face Patch Crew Neck Sweater</b> <span>· Acne Studios</span></span><span class="c">14</span></li>
+                    </ol>
+                  </section>
+                  <section class="doc-sec">
+                    <h3>Site speed</h3>
+                    <ul class="rows">
+                      <li style="align-items:center"><span class="t"><b>Home</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.3 s</span></span></li>
+                      <li style="align-items:center"><span class="t"><b>Catalog</b></span><span class="sp"><span class="badge warn"><i></i>OK</span><span class="c" style="min-width:36px;text-align:right">2.4 s</span></span></li>
+                      <li style="align-items:center"><span class="t"><b>Product pages</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.7 s</span></span></li>
+                      <li style="align-items:center"><span class="t"><b>Outfit pages</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.9 s</span></span></li>
+                      <li style="align-items:center"><span class="t"><b>Outfit builder</b></span><span class="sp"><span class="badge err"><i></i>Slow</span><span class="c" style="min-width:36px;text-align:right">4.8 s</span></span></li>
+                      <li style="align-items:center"><span class="t"><b>Journal</b></span><span class="sp"><span class="badge ok"><i></i>Fast</span><span class="c" style="min-width:36px;text-align:right">1.2 s</span></span></li>
+                    </ul>
+                  </section>
+                </div>
+              </article>
+
+              <aside class="panel filecard">
+                <p class="cap">The file</p>
+                <p class="fname"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5V14.5H4V1.5Z"/><path d="M9.5 1.5V4.5H12.5"/><path d="M6 8H10.5M6 10.5H10.5" stroke-linecap="round"/></svg><span>goo-analytics_2026-11-29_2026-12-05.md</span></p>
+                <p class="hint">Plain text, about 6 KB. The same report as on this page, plus countries, devices, sources and busy hours.</p>
+                <pre class="preview"># GOO analytics · Nov 29 – Dec 5, 2026 (7 days)
+Numbers are visits, not people. No names, no emails.
+
+## In short
+- 411 visits, 12% more than the 7 days before.
+- 311 visits (76%) looked at products.
+- Nobody saved an outfit. Nobody generated a look.
+- The site is fast: 1.8 s per page on average.
+
+## Funnel
+1. Came to the site: 411
+2. Viewed products: 311 (76%)
+3. Saved an outfit: 0
+4. Generated a look: 0
+
+## Top pages
+1. Product pages (498 different products): 702 views
+2. Home (/): 212 views
+3. Catalog (/browse): 188 views
+4. Brand pages (/brands/…): 41 views
+5. Outfit builder (/builder): 34 views
+…
+
+## Top products
+1. Hoodrich Stature Hoodie, Hoodrich: 38 views
+2. Vincent Boulevard Oval Sunglasses, Vincent Boulevard: 31 views
+3. Air Jordan 1 Retro High OG 'Chicago', Air Jordan: 24 views
+…
+
+## Speed by page
+- Home: fast, 1.3 s
+- Catalog: ok, 2.4 s
+- Product pages: fast, 1.7 s
+- Outfit pages: fast, 1.9 s
+- Outfit builder: slow, 4.8 s
+- Journal: fast, 1.2 s
+
+## Where visits come from
+## Countries and devices
+## Busy hours</pre>
+                <p class="ask">Paste it into a chat with Claude and ask, for example: “Where do we lose visitors, and what should we fix first?”</p>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pin"><button type="button" class="btn primary lg needs-data" data-act="copy"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><path d="M8 4V2.5a1 1 0 0 0-1-1H2.5a1 1 0 0 0-1 1V7a1 1 0 0 0 1 1H4"/></svg>Copy for Claude</button></div>
+  <div class="toasts" aria-live="polite"></div>
+</div>
+          <button type="button" class="cover" data-open="c" aria-label="Открыть вариант В крупно"></button>
+        </div></div>
+        <div class="v-foot"><button type="button" class="plain-btn" data-open="c">Открыть крупно</button><span class="crop-note" hidden>Показан верх экрана — целиком он длиннее.</span></div>
+      </div>
+      <div class="how">
+        <h3>Как работает</h3>
+        <ol>
+          <li>Видят все админы, в разделе Analytics.</li>
+          <li>Страница читается сверху вниз, как письмо: итоги фразами, путь посетителя, списки, скорость.</li>
+          <li>«Copy for Claude» копирует весь отчёт — вставляете его в чат. «Download file» скачивает тот же текст файлом.</li>
+          <li>Справа видно, как выглядит файл. В нём ещё страны, устройства, источники и часы.</li>
+          <li>На телефоне «Copy for Claude» закреплена внизу, «Download file» лежит под кнопкой «…».</li>
+          <li>Ошибка: красная строка и «Try again». Пусто: «No visits in this period». Кнопки в обоих случаях не нажимаются.</li>
+          <li>Много данных: в отчёте по 6 строк в списке, в файле — по 50.</li>
+          <li>Не делает: графиков нет совсем. Фразы собираются из цифр по шаблону, выводы и советы не пишутся — это работа Claude.</li>
+        </ol>
+        <p class="ru-title">Подписи по-русски</p>
+        <dl>
+          <dt>In short</dt><dd>Коротко</dd>
+          <dt>Copy for Claude</dt><dd>Скопировать для Claude</dd>
+          <dt>Download file</dt><dd>Скачать файл</dd>
+          <dt>The file</dt><dd>Файл</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <section class="common" aria-label="Общее для всех вариантов">
+    <div class="card">
+      <h2>Общее для всех вариантов</h2>
+      <ul>
+        <li>Файл один, текстовый (Markdown, .md). Его одинаково читают Claude и человек.</li>
+        <li>В файле только числа. Имён и почты посетителей в нём нет.</li>
+        <li>Числа — это визиты, а не люди. Кто вернулся через час, посчитан дважды.</li>
+        <li>Скорость: до 2 секунд — Fast, от 2 до 4 — OK, дольше 4 — Slow. Это время полной загрузки страницы у посетителей.</li>
+        <li>Сегодня сайт не считает шаги «сохранили образ» и «сгенерировали». Их счёт включается в этой же задаче. Пока он не включён, там будет «not counted yet», а не ноль.</li>
+        <li>Данных Google (Search Console) и денег в выгрузке нет: первое живёт в Google, второе — в разделе Subscriptions.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Что внутри файла</h2>
+      <pre class="filetext"># GOO analytics · Nov 29 – Dec 5, 2026 (7 days)
+Numbers are visits, not people. No names, no emails.
+
+## In short
+- 411 visits, 12% more than the 7 days before.
+- 311 visits (76%) looked at products.
+- Nobody saved an outfit. Nobody generated a look.
+- The site is fast: 1.8 s per page on average.
+
+## Funnel
+1. Came to the site: 411
+2. Viewed products: 311 (76%)
+3. Saved an outfit: 0
+4. Generated a look: 0
+
+## Top pages
+1. Product pages (498 different products): 702 views
+2. Home (/): 212 views
+3. Catalog (/browse): 188 views
+4. Brand pages (/brands/…): 41 views
+5. Outfit builder (/builder): 34 views
+…
+
+## Top products
+1. Hoodrich Stature Hoodie, Hoodrich: 38 views
+2. Vincent Boulevard Oval Sunglasses, Vincent Boulevard: 31 views
+3. Air Jordan 1 Retro High OG 'Chicago', Air Jordan: 24 views
+…
+
+## Speed by page
+- Home: fast, 1.3 s
+- Catalog: ok, 2.4 s
+- Product pages: fast, 1.7 s
+- Outfit pages: fast, 1.9 s
+- Outfit builder: slow, 4.8 s
+- Journal: fast, 1.2 s
+
+## Where visits come from
+## Countries and devices
+## Busy hours</pre>
+      <p class="fine">Имя файла: goo-analytics_2026-11-29_2026-12-05.md. Период — тот, что выбран на экране.</p>
+    </div>
+  </section>
+</div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Вариант крупно" hidden>
+  <div class="viewer-bar">
+    <span class="seg" role="group" aria-label="Вариант"><button type="button" data-open="a" aria-pressed="false">А</button><button type="button" data-open="b" aria-pressed="false">Б</button><button type="button" data-open="c" aria-pressed="false">В</button></span>
+    <span class="grow" id="viewer-name"></span>
+    <span class="seg" role="group"><button type="button" data-set="w:390" aria-pressed="false">390</button><button type="button" data-set="w:1280" aria-pressed="false">1280</button><button type="button" data-set="w:1920" aria-pressed="false">1920</button></span>
+    <span class="seg" role="group"><button type="button" data-set="theme:light" aria-pressed="false">Светлая</button><button type="button" data-set="theme:dark" aria-pressed="false">Тёмная</button></span>
+    <span class="seg" role="group"><button type="button" data-set="data:data" aria-pressed="false">Есть</button><button type="button" data-set="data:empty" aria-pressed="false">Пусто</button><button type="button" data-set="data:error" aria-pressed="false">Ошибка</button></span>
+    <button type="button" class="plain-btn" id="viewer-close">Закрыть <span aria-hidden="true">✕</span></button>
+  </div>
+  <div class="viewer-stage" id="viewer-stage"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var page = document.getElementById("page");
+  var viewer = document.getElementById("viewer");
+  var stage = document.getElementById("viewer-stage");
+  var viewerName = document.getElementById("viewer-name");
+  var closeBtn = document.getElementById("viewer-close");
+  var FILE = "goo-analytics_2026-11-29_2026-12-05.md";
+  var NAMES = { a: "А · Как сейчас, плюс кнопка", b: "Б · Четыре блока", c: "В · Готовый отчёт" };
+
+  var state = {
+    w: window.innerWidth < 700 ? 390 : 1280,
+    theme: "light",
+    data: "data",
+  };
+
+  var variants = Array.prototype.map.call(document.querySelectorAll(".variant"), function (el) {
+    return {
+      key: el.getAttribute("data-key"),
+      slot: el.querySelector(".slot"),
+      crop: el.querySelector(".crop"),
+      cover: el.querySelector(".cover"),
+      frame: el.querySelector(".frame"),
+      note: el.querySelector(".crop-note"),
+    };
+  });
+  var open = null; // the variant shown enlarged
+  var opener = null; // what to give the focus back to
+
+  // The preview shows at most this much of a screen, in real pixels.
+  function capNow() {
+    return Math.max(420, Math.min(760, Math.round(window.innerHeight * 0.8)));
+  }
+  var cap = capNow();
+  var lastWidth = window.innerWidth;
+
+  // A frame is laid out at exactly state.w pixels and scaled down to fit.
+  function layoutOne(v) {
+    var f = v.frame;
+    var w = state.w;
+    var s;
+    if (open === v) {
+      var aw = stage.clientWidth;
+      var ah = stage.clientHeight;
+      s = Math.min(1, aw / w);
+      f.style.width = w + "px";
+      f.style.height = Math.round(ah / s) + "px";
+      f.style.transform = "scale(" + s + ")";
+      f.style.left = Math.max(0, Math.round((aw - w * s) / 2)) + "px";
+      return;
+    }
+    var avail = v.slot.clientWidth;
+    if (!avail) return;
+    s = Math.min(1, avail / w);
+    f.style.left = "0px";
+    f.style.width = w + "px";
+    f.style.height = "auto";
+    var natural = f.offsetHeight;
+    var visible = Math.min(cap, Math.round(natural * s));
+    f.style.height = visible / s + "px";
+    f.style.transform = "scale(" + s + ")";
+    v.crop.style.width = Math.round(w * s) + "px";
+    v.crop.style.height = visible + "px";
+    v.note.hidden = natural * s <= visible + 2;
+  }
+  function layoutAll() {
+    variants.forEach(layoutOne);
+  }
+
+  function apply() {
+    root.setAttribute("data-theme", state.theme);
+    root.setAttribute("data-state", state.data);
+    root.setAttribute("data-w", String(state.w));
+    Array.prototype.forEach.call(document.querySelectorAll("[data-set]"), function (b) {
+      var p = b.getAttribute("data-set").split(":");
+      b.setAttribute("aria-pressed", String(String(state[p[0]]) === p[1]));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function (b) {
+      b.setAttribute("aria-pressed", String(!!open && open.key === b.getAttribute("data-open")));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".needs-data"), function (b) {
+      if (state.data === "data") b.removeAttribute("aria-disabled");
+      else b.setAttribute("aria-disabled", "true");
+    });
+    layoutAll();
+  }
+
+  // ── What a click inside a frame would do in the real admin ──
+  function resetFrame(frame) {
+    Array.prototype.forEach.call(frame.querySelectorAll(".menu"), function (m) {
+      m.hidden = true;
+    });
+    Array.prototype.forEach.call(frame.querySelectorAll('[data-act="menu"]'), function (b) {
+      b.setAttribute("aria-expanded", "false");
+    });
+    var layer = frame.querySelector(".toasts");
+    if (layer) layer.textContent = "";
+  }
+  var toastTimer = 0;
+  function toast(frame, tone, title, text) {
+    var layer = frame.querySelector(".toasts");
+    if (!layer) return;
+    layer.textContent = "";
+    var el = document.createElement("div");
+    el.className = "toast";
+    var dot = document.createElement("i");
+    dot.className = "sdot " + tone;
+    var body = document.createElement("div");
+    body.textContent = title;
+    if (text) {
+      var sub = document.createElement("span");
+      sub.textContent = text;
+      body.appendChild(sub);
+    }
+    el.appendChild(dot);
+    el.appendChild(body);
+    layer.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      layer.textContent = "";
+    }, 5000);
+  }
+
+  document.addEventListener("click", function (e) {
+    var target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    var set = target.closest("[data-set]");
+    if (set) {
+      var p = set.getAttribute("data-set").split(":");
+      state[p[0]] = p[0] === "w" ? Number(p[1]) : p[1];
+      if (open) resetFrame(open.frame);
+      apply();
+      return;
+    }
+    var opens = target.closest("[data-open]");
+    if (opens) {
+      var key = opens.getAttribute("data-open");
+      var v = variants.filter(function (x) { return x.key === key; })[0];
+      if (v) show(v, viewer.hidden ? opens : null);
+      return;
+    }
+
+    var act = target.closest("[data-act]");
+    var frame = act && act.closest(".frame");
+    if (!frame) {
+      if (open && !target.closest(".menu")) resetMenus(open.frame);
+      return;
+    }
+    if (act.classList.contains("needs-data") && state.data !== "data") return;
+    var kind = act.getAttribute("data-act");
+    if (kind === "menu") {
+      var menu = act.parentNode.querySelector(".menu");
+      var willOpen = menu.hidden;
+      resetMenus(frame);
+      menu.hidden = !willOpen;
+      act.setAttribute("aria-expanded", String(willOpen));
+      return;
+    }
+    resetMenus(frame);
+    if (kind === "export" || kind === "download") toast(frame, "ok", "File saved", FILE + " · 6 KB");
+    else if (kind === "copy") toast(frame, "ok", "Report copied", "Paste it into a chat with Claude.");
+  });
+  function resetMenus(frame) {
+    Array.prototype.forEach.call(frame.querySelectorAll(".menu"), function (m) {
+      m.hidden = true;
+    });
+    Array.prototype.forEach.call(frame.querySelectorAll('[data-act="menu"]'), function (b) {
+      b.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  // ── Enlarged view ──
+  function putBack(v) {
+    resetFrame(v.frame);
+    v.frame.querySelector(".screen").scrollTop = 0;
+    v.frame.setAttribute("inert", "");
+    v.crop.insertBefore(v.frame, v.crop.firstChild);
+  }
+  function show(v, from) {
+    if (open === v) return;
+    var previous = open;
+    if (from) opener = from;
+    if (previous) putBack(previous);
+    open = v;
+    stage.appendChild(v.frame);
+    v.frame.removeAttribute("inert");
+    viewerName.textContent = NAMES[v.key];
+    viewer.hidden = false;
+    root.classList.add("viewing");
+    page.setAttribute("inert", "");
+    apply();
+    if (!previous) closeBtn.focus();
+  }
+  function hide() {
+    if (!open) return;
+    var v = open;
+    open = null;
+    putBack(v);
+    viewer.hidden = true;
+    root.classList.remove("viewing");
+    page.removeAttribute("inert");
+    apply();
+    if (opener && document.contains(opener)) opener.focus();
+    opener = null;
+  }
+  closeBtn.addEventListener("click", hide);
+  document.addEventListener("keydown", function (e) {
+    if (!open) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      hide();
+    } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.target.closest(".frame")) {
+      var i = variants.indexOf(open) + (e.key === "ArrowRight" ? 1 : -1);
+      if (i >= 0 && i < variants.length) show(variants[i], null);
+    }
+  });
+
+  window.addEventListener("resize", function () {
+    // A phone's address bar changes only the height: the previews keep their size then.
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      cap = capNow();
+      layoutAll();
+    } else if (open) {
+      layoutOne(open);
+    }
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutAll);
+  if (typeof ResizeObserver === "function") {
+    var seen = 0;
+    new ResizeObserver(function (entries) {
+      var width = Math.round(entries[0].contentRect.width);
+      if (width !== seen) {
+        seen = width;
+        layoutAll();
+      }
+    }).observe(document.querySelector(".variants"));
+  }
+  apply();
+})();
+
+</script>
+</body>
+</html>
