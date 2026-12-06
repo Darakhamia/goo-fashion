@@ -8,7 +8,7 @@ import { PLUS } from "@/components/admin/PageHeader";
 import { AVAILABILITY_LABEL, AVAILABILITY_OPTIONS, EXAMPLE, emptyRetailer, type Availability, type RetailerForm } from "./form";
 
 /*
- * Where to buy (GS6-1): one row per store — the store, its price and currency
+ * Where to buy: one row per store — the store, its price and currency
  * in one cell, availability, the link — and under it the rarer fields
  * (official store, rating, reviews). Where the block is narrower than the
  * table needs (a phone, or a laptop beside the preview column) each store is

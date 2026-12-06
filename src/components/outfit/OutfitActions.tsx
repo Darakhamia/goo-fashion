@@ -23,7 +23,7 @@ interface OutfitActionsProps {
  * saved from, so it is not repeated here.
  *
  * Phones get the same two actions in the buy bar that stands where the tab bar
- * would (DESIGN_SYSTEM.md §12.8); the buttons in the page are desktop's.
+ * would (docs/wiki/design-system.md §12.8); the buttons in the page are desktop's.
  */
 export default function OutfitActions({ outfitId, items, priceMin, priceMax }: OutfitActionsProps) {
   const { addManyToCart } = useCart();

@@ -14,7 +14,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashio
 /**
  * The brand as search results and link cards show it. "GOO" alone is a common
  * word that other sites own in search; "GOO Fashion" matches the domain and the
- * legal pages (docs/SEO_PLAN.md, Р-2).
+ * legal pages.
  */
 export const SITE_NAME = "GOO Fashion";
 
@@ -187,8 +187,7 @@ export function buildOutfitSeo(outfit: Outfit): OutfitSeo {
  * group's main product, otherwise the newest — the same one the catalogue and
  * the sitemap list (`groupVariants` in lib/data/db). Every colour of the group
  * points its canonical here: they share a name, a description and a retailer,
- * so as separate pages they were near-duplicates with one title between them
- * (docs/SEO_PLAN.md, SEO-12, Р-3).
+ * so as separate pages they were near-duplicates with one title between them.
  */
 export function primaryVariantId(product: Product): string {
   const group = product.variants ?? [];

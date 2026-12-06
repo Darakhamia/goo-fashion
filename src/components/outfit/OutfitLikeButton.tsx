@@ -25,7 +25,7 @@ export default function OutfitLikeButton({ outfitId }: { outfitId: string }) {
       aria-pressed={liked}
       className="absolute top-1 right-1 md:top-4 md:right-4 w-12 h-12 md:w-9 md:h-9 flex items-center justify-center md:bg-black/80 md:hover:bg-black md:backdrop-blur-sm md:rounded-full transition-[scale,background-color] duration-200 md:hover:scale-110 active:scale-[0.97]"
     >
-      {/* Phones: a light circle in a 48px target (DESIGN_SYSTEM.md §12.6); the
+      {/* Phones: a light circle in a 48px target (docs/wiki/design-system.md §12.6); the
           circle's box dissolves on desktop. */}
       <span className="w-[34px] h-[34px] rounded-full bg-white/80 flex items-center justify-center md:contents">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" className="md:hidden text-black" aria-hidden="true">

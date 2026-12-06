@@ -15,8 +15,8 @@ import { parserRu } from "./screens/parser.ru";
 import { waitlistRu } from "./screens/waitlist.ru";
 
 /*
- * goo-studio interface text, Russian (GS4-8). Partial on purpose: a key
- * missing here shows in English until the Russian pass after GS4-12.
+ * goo-studio interface text, Russian. Partial on purpose: a key
+ * missing here shows in English until it is translated.
  * scripts/i18n-check.mjs lists what is missing. Plural forms: one (1, 21…),
  * few (2–4, 22–24…), many (5–20, 25…), other (fractions).
  */
@@ -90,7 +90,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "shell.customize.reset": "Вернуть как было",
   "shell.customize.done": "Готово",
 
-  // ── Tables, filters, selection (GS4-4) ───────────────────────────────────
+  // ── Tables, filters, selection ───────────────────────────────────
   "table.actions": "Действия",
   "table.empty": "Здесь пока пусто.",
   "table.selectAll": { one: "Выбрать {count} строку", few: "Выбрать все {count} строки", many: "Выбрать все {count} строк", other: "Выбрать все {count} строки" },
@@ -126,7 +126,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "menu.more": "Ещё действия",
   "menu.moreFor": "Ещё действия: {name}",
 
-  // ── Products (GS4-4) ──────────────────────────────────────────────────────
+  // ── Products ──────────────────────────────────────────────────────
   "products.count": { one: "{count} товар", few: "{count} товара", many: "{count} товаров", other: "{count} товара" },
   "products.recent": { one: "{count} добавлен за 30 дней", few: "{count} добавлено за 30 дней", many: "{count} добавлено за 30 дней", other: "{count} добавлено за 30 дней" },
   "products.needsDb": "Нужна база данных (Supabase)",
@@ -207,7 +207,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "products.mt.download": "Скачать карточки",
   "products.mt.downloadHint": { one: "{count} карточка картинкой", few: "{count} карточки одним ZIP", many: "{count} карточек одним ZIP", other: "{count} карточки одним ZIP" },
 
-  // ── Users (GS4-4) ─────────────────────────────────────────────────────────
+  // ── Users ─────────────────────────────────────────────────────────
   "users.count": { one: "{count} аккаунт", few: "{count} аккаунта", many: "{count} аккаунтов", other: "{count} аккаунта" },
   "users.bannedCount": "заблокировано: {count}",
   "users.countsPartial": "счётчики по последним {count}",
@@ -274,7 +274,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "users.saveFailed": "Не удалось сохранить",
   "users.deleteFailed": "Не удалось удалить",
 
-  // ── Outfits (GS4-4) ───────────────────────────────────────────────────────
+  // ── Outfits ───────────────────────────────────────────────────────
   "outfits.summary.count": { one: "{count} образ", few: "{count} образа", many: "{count} образов", other: "{count} образа" },
   "outfits.summary.home": "на главной: {count}",
   "outfits.summary.ai": "сделано AI: {count}",
@@ -335,7 +335,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "outfits.confirm.bulkDelete": { one: "Удалить {count} выбранный образ?", few: "Удалить {count} выбранных образа?", many: "Удалить {count} выбранных образов?", other: "Удалить {count} выбранного образа?" },
   "outfits.confirm.bulkDeleteAction": { one: "Удалить {count} образ", few: "Удалить {count} образа", many: "Удалить {count} образов", other: "Удалить {count} образа" },
 
-  // ── Blog (GS4-4) ──────────────────────────────────────────────────────────
+  // ── Blog ──────────────────────────────────────────────────────────
   "blog.summary.count": { one: "{count} пост", few: "{count} поста", many: "{count} постов", other: "{count} поста" },
   "blog.summary.published": "опубликовано: {count}",
   "blog.summary.drafts": { one: "{count} черновик", few: "{count} черновика", many: "{count} черновиков", other: "{count} черновика" },
@@ -421,7 +421,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "crop.cleared": "Кадрирование сброшено.",
   "crop.clearFailed": "Ошибка сброса",
   "crop.clearFailedWith": "Ошибка сброса: {error}",
-  // Dashboard (GS4-12)
+  // Dashboard
   "dash.updated": "Обновлено {when}",
   "dash.loadFailed": "Не удалось загрузить данные.",
   "dash.refresh": "Обновить",
@@ -454,7 +454,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "plan.pro": "Pro",
   "plan.premium": "Premium",
 
-  // Требует внимания (GS1-2)
+  // Требует внимания
   "attn.title": "Требует внимания",
   "attn.allGood": "Всё в порядке: ничего не сломано и ничего не ждёт.",
   "attn.howToFix": "Как починить",
@@ -495,7 +495,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "attn.open.settings": "Открыть настройки",
   "attn.review": "Посмотреть",
 
-  // Сервисы (GS1-1)
+  // Сервисы
   "svc.title": "Сервисы",
   "svc.name.supabase": "Supabase",
   "svc.name.clerk": "Clerk",

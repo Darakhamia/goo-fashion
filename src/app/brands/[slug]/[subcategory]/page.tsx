@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * One brand's pieces of one kind — "Timberland Boots", "Balenciaga Sneakers":
- * the query a shopper types when they already know what they want (SEO-17).
+ * the query a shopper types when they already know what they want.
  */
 export default async function BrandSubcategoryPage({ params }: Props) {
   const { slug, subcategory } = await params;

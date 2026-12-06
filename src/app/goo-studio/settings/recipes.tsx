@@ -1,6 +1,6 @@
 // Pieces shared by the Settings page and its cards: loading indicators, and the
 // two ways their text goes through the dictionary. Buttons and fields come from
-// the admin-wide recipes in ../_ui/recipes (docs/ADMIN_DESIGN.md 5.3).
+// the admin-wide recipes in ../_ui/recipes.
 
 import { Fragment } from "react";
 import type { ReactNode } from "react";

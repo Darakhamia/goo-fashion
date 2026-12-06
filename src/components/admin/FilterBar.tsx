@@ -9,7 +9,7 @@ import { POPOVER_PANEL, usePopover } from "./Menu";
 import { SidePanel } from "./SidePanel";
 
 /*
- * Filters above a table (docs/ADMIN_DESIGN.md 5.7, GS4-4):
+ * Filters above a table:
  *
  *   [Search……………]  [Brand: All ▾] [Category: Tops ▾] …           [Sort: Newest ▾]
  *   (Category: Tops ✕) (Missing: photo ✕)  Clear all                412 of 1,224
@@ -19,7 +19,7 @@ import { SidePanel } from "./SidePanel";
  * again as removable chips under the row, so it is visible what narrowed the
  * list and each one goes with one click.
  *
- * On a phone (GS4-11) the row is the search and a "Filters · 2" button; the
+ * On a phone the row is the search and a "Filters · 2" button; the
  * filters open in a bottom sheet, each one a native select, which a phone
  * shows as its own picker:
  *

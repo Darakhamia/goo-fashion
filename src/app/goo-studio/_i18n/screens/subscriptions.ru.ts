@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Subscriptions (GS4-12), in Russian: the same keys as subscriptions.en.ts. */
+/** Subscriptions, in Russian: the same keys as subscriptions.en.ts. */
 export const subscriptionsRu: Partial<Record<Key, Message>> = {
   "subs.subtitle": "monobank · списания в гривнах · суммы в долларах примерные, по {rate} за $1",
   "subs.loadFailed": "Не удалось загрузить подписки.",

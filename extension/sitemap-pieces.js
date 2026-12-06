@@ -3,8 +3,9 @@
  *
  * A sitemap goes from the worker to the collect tab as a Chrome message, and
  * from the collect tab to our API as a request body. Both have a ceiling.
- * Chrome will not carry an extension message over 64 MB, and Vercel refuses a
- * function body over 4.5 MB before the route sees it. A large store's
+ * Chrome will not carry an extension message over 64 MB, and the API keeps
+ * a request body under 4.5 MB (the old Vercel hosting's limit, kept as the
+ * ceiling). A large store's
  * sitemaps are past both: one that lists every address once per language runs
  * to tens of megabytes. Up to 1.0.12 the worker sent every sitemap it had
  * fetched in one message. On a Farfetch run Chrome refused it, and the run
@@ -22,7 +23,7 @@
  */
 
 /**
- * Sitemap bytes sent in one plan call. That leaves room under Vercel's 4.5 MB
+ * Sitemap bytes sent in one plan call. That leaves room under the 4.5 MB
  * for the rest of the request: robots.txt, and the addresses already seen.
  */
 export const PLAN_SITEMAP_BUDGET = 2_000_000;

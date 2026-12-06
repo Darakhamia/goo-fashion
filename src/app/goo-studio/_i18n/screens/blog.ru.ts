@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Blog (GS4-12), in Russian: the same keys as blog.en.ts. */
+/** Blog, in Russian: the same keys as blog.en.ts. */
 export const blogRu: Partial<Record<Key, Message>> = {
   // Loading the list
   "blog.loadFailedHttp": "Не удалось загрузить посты (HTTP {status}).",

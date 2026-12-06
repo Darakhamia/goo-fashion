@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Outfit ideas of one style — "Streetwear Outfit Ideas": complete looks a
- * shopper can buy piece by piece, which no single store's page offers (SEO-17).
+ * shopper can buy piece by piece, which no single store's page offers.
  */
 export default async function OutfitStylePage({ params }: Props) {
   const { style } = await params;

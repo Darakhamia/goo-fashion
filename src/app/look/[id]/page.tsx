@@ -124,7 +124,7 @@ export default async function SharedLookPage(props: Props) {
         {/* Main layout */}
         <div className="mt-3 md:mt-12 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
           {/* Left: look image (or a collage of the pieces) — on phones a
-              borderless card, the pieces on one light field (DESIGN_SYSTEM.md §12.5) */}
+              borderless card, the pieces on one light field (docs/wiki/design-system.md §12.5) */}
           <div className="rounded-3xl md:rounded-2xl overflow-hidden md:border md:border-[var(--border)] bg-[var(--background)]">
             <div className="relative aspect-[3/4] overflow-hidden">
               {look.generatedImage ? (
@@ -174,7 +174,7 @@ export default async function SharedLookPage(props: Props) {
                 Shared look
               </p>
               {/* Desktop's −0.015em is spelled out: any tracking class turns off the
-                  size-based rule in globals.css (DESIGN_SYSTEM.md §12.13). */}
+                  size-based rule in globals.css (docs/wiki/design-system.md §12.13). */}
               <h1 className="text-[22px] md:text-4xl font-semibold md:font-bold md:uppercase tracking-[-0.01em] md:tracking-[-0.015em] text-[var(--foreground)] leading-tight mb-2 md:mb-4">
                 <MoneyText text={heading} />
               </h1>
@@ -286,7 +286,7 @@ export default async function SharedLookPage(props: Props) {
           </div>
         </div>
 
-        {/* Phones: the bar stands where the tab bar would (DESIGN_SYSTEM.md §12.8),
+        {/* Phones: the bar stands where the tab bar would (docs/wiki/design-system.md §12.8),
             carrying the total and the page's one action. */}
         <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
           <div className="flex-1 min-w-0">

@@ -63,7 +63,7 @@ const FORMAT_HELP: { input: Key; output: Key }[] = [
 
 const fieldCls = `${INPUT} w-full`;
 
-// Banners follow the admin's banner recipe (DESIGN_SYSTEM.md §9).
+// Banners follow the admin's banner recipe (docs/wiki/design-system.md §9).
 
 const SPINNER = <span aria-hidden="true" className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />;
 

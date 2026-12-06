@@ -6,7 +6,7 @@ import { FormPanel, FormSection } from "@/components/admin/FormSection";
 import { BANNER, BTN_DANGER, BTN_PRIMARY, FIELD_LABEL, SELECT } from "@/app/goo-studio/_ui/recipes";
 
 /*
- * Test subscription (BILLING.md, "Test subscription"): the super admin
+ * Test subscription (docs/wiki/billing.md): the super admin
  * subscribes their own account for 10 UAH a day to watch real charges and
  * renewals. GET/POST /api/admin/billing-test; stopping is the customer's own
  * cancel, POST /api/billing/cancel. Anyone else gets a 401 and sees nothing.

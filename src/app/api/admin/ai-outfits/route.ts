@@ -19,7 +19,7 @@ import { MAX_OUTFITS, type RunInput } from "@/lib/server/ai-outfits/run";
  *
  * Empty styles, colours and brands leave the choice to the model; colours and
  * brands are a preference, not a filter (CEO, 2026-10-27). See
- * AI_ARCHITECTURE.md, "AI outfits".
+ * docs/wiki/looks-ai.md.
  */
 export async function GET(req: Request) {
   const admin = await requireAdmin();

@@ -315,7 +315,7 @@ function SubscribeInner() {
     <div className="min-h-screen">
       <div className="max-w-[520px] mx-auto px-3 pt-5 pb-8 md:px-8 md:py-24">
 
-        {/* Back link — desktop only: on a phone the header carries "back" (R-03) */}
+        {/* Back link — desktop only: on a phone the header carries "back" */}
         <button
           onClick={() => router.push("/plans")}
           className="hidden md:flex items-center gap-2 text-xs text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors mb-12 group"
@@ -412,7 +412,7 @@ function SubscribeInner() {
       </div>
 
       {/* Phones: the buy bar stands where the tab bar would (CEO decision 4a,
-          DESIGN_SYSTEM.md §12.8); `hasBuyBar("/subscribe")` hides the tab bar. */}
+          docs/wiki/design-system.md §12.8); `hasBuyBar("/subscribe")` hides the tab bar. */}
       <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
         <div className="flex-1 min-w-0">
           <p className="text-[15px] font-semibold text-[var(--foreground)] truncate">{t.barPrice(priceLabel)}</p>

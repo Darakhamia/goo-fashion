@@ -9,7 +9,7 @@ const OPTIONS: { id: Locale; label: string; name: string }[] = [
 ];
 
 /**
- * EN / UA toggle — the segmented control of DESIGN_SYSTEM.md §5.8, without the
+ * EN / UA toggle — the segmented control of docs/wiki/design-system.md §5.8, without the
  * sliding pill: the footer and the profile can show it at the same time.
  * `touch` makes each option a 44px target for phone layouts (§12).
  */

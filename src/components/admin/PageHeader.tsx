@@ -10,7 +10,7 @@ import { useT } from "@/app/goo-studio/_i18n";
 import { RowMenu, type MenuItem } from "./Menu";
 
 /*
- * The head of an admin page (docs/ADMIN_DESIGN.md 5.2, GS4-11):
+ * The head of an admin page:
  *
  *   Products                                  [Import] [+ Add product] […]
  *   41 products · 21 added in the last 30 days

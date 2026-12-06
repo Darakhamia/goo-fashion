@@ -8,7 +8,7 @@ import { useT } from "@/app/goo-studio/_i18n";
  * Downloading cards out of the studio (`useDownloadCards`): one row's card or
  * everything in the table, started from a row's "…", the page header's menu or
  * the selection bar. (The file keeps the name of the buttons it used to export;
- * GS4-4 moved those actions into the menus.)
+ * those actions have since moved into the menus.)
  *
  * Both go to /api/admin/export-images, which draws the card as the site draws it
  * — photo, brand, name, price — and answers with a PNG for a single card or a

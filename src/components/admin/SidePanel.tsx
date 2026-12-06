@@ -8,7 +8,7 @@ import { useT } from "@/app/goo-studio/_i18n";
 import { useDialog } from "./useDialog";
 
 /*
- * The admin's side panel (docs/ADMIN_DESIGN.md 5.10, GS4-5): the details of a
+ * The admin's side panel: the details of a
  * row (a user, a retailer rule) and short forms ("Add rule"). It slides in from
  * the right, 480px wide, the whole screen on a phone.
  *
@@ -22,7 +22,7 @@ import { useDialog } from "./useDialog";
  * page close it, Tab stays inside, and focus goes back to whatever opened it.
  * A ConfirmDialog or a menu opened from inside keeps its own Escape and focus.
  *
- * `placement="bottom"` is the phone's bottom sheet (GS4-11): the same parts,
+ * `placement="bottom"` is the phone's bottom sheet: the same parts,
  * rising from the bottom edge, as tall as its content and at most 85% of the
  * screen. The filters of a list open in one (FilterBar).
  */

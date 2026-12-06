@@ -10,7 +10,7 @@
  *
  * ## Why this is paced the way it is
  *
- * The cost of being rude has moved. A crawler on a Vercel function that gets
+ * The cost of being rude has moved. A crawler on a server that gets
  * itself blocked costs an address nobody will miss. This runs on the admin's
  * home connection, under the address they also shop and bank from, and a block
  * earned here is earned on every store at once and cannot be rotated away.
@@ -100,7 +100,7 @@ const READY_AFTER_MS = 4_000;
 const READ_TIMEOUT_MS = 25_000;
 /**
  * How long one import on the site may take. The site's own limit is 60 s
- * (Vercel ends the function); past this the collect tab is not answering at
+ * (the route's maxDuration); past this the collect tab is not answering at
  * all, and the piece is skipped rather than waited for.
  */
 const INGEST_TIMEOUT_MS = 90_000;

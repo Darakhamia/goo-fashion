@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Subscriptions (GS4-12). Keys start with "subs." unless shared with the core dictionary. */
+/** Subscriptions. Keys start with "subs." unless shared with the core dictionary. */
 export const subscriptionsEn = {
   "subs.subtitle": "monobank · charges in hryvnia · dollar amounts are approximate, at {rate} per $1",
   "subs.loadFailed": "Could not load subscriptions.",
@@ -76,7 +76,7 @@ export const subscriptionsEn = {
   "subs.kind.renewal": "Renewal",
   "subs.empty.log": "No transactions logged yet.",
 
-  // Test subscription (super admin only; BILLING.md, "Test subscription")
+  // Test subscription (super admin only; docs/wiki/billing.md)
   "subs.perDay": "{amount}/day",
   "subs.test.badge": "test",
   "subs.test.title": "Test subscription",

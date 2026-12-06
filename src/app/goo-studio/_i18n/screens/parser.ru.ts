@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Parser and Collect (GS4-12), in Russian: the same keys as parser.en.ts. */
+/** Parser and Collect, in Russian: the same keys as parser.en.ts. */
 export const parserRu: Partial<Record<Key, Message>> = {
   // ── Parser: header, the way in, tabs ─────────────────────────────────────
   "parser.title": "Парсер",

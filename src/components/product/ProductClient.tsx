@@ -119,7 +119,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   }, [activeIdx]);
 
   // Home / Browse / Category / Subcategory / Gender / Colour / Brand / Name.
-  // Category, subcategory and brand lead to their landing pages (SEO-17) — the
+  // Category, subcategory and brand lead to their landing pages — the
   // pages that rank for "timberland boots"; gender and colour, which have none,
   // into the catalog with that filter applied. The optional steps are dropped
   // when the product doesn't carry them.
@@ -177,7 +177,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
 
           {/* Phones: the photos swipe inside one rounded card, with a counter in
               place of the thumbnail rail; only light controls sit on the photo
-              (DESIGN_SYSTEM.md §12.6, mockup v1 «Б · Товар»). */}
+              (docs/wiki/design-system.md §12.6, mockup v1 «Б · Товар»). */}
           <div className="md:hidden relative rounded-3xl overflow-hidden bg-white" style={photoBackdrop(product.bgColor)}>
             <div
               ref={slidesRef}
@@ -496,7 +496,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </p>
               {/* Informational only: nothing on the site picks a size, so these
                   are plain chips, not buttons that do nothing when pressed.
-                  Phones: soft pills (DESIGN_SYSTEM.md §12.14, info chip). */}
+                  Phones: soft pills (docs/wiki/design-system.md §12.14, info chip). */}
               <div className="flex flex-wrap gap-2">
                 {product.sizes.map((size) => (
                   <span
@@ -523,7 +523,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </div>
 
               {/* Phones: one plaque of rows — the whole row is the link
-                  (DESIGN_SYSTEM.md §12.11, mockup v1 «Б · Где купить»). */}
+                  (docs/wiki/design-system.md §12.11, mockup v1 «Б · Где купить»). */}
               <div className="md:hidden rounded-2xl bg-[var(--surface)] overflow-hidden">
                 {[...product.retailers]
                   .sort((a, b) => a.price - b.price)
@@ -736,7 +736,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
       {/* Recently viewed — last, and only if this browser has a history */}
       <RecentlyViewed kind="product" currentId={product.id} />
 
-      {/* Phones: the buy bar stands where the tab bar would (DESIGN_SYSTEM.md §12.8). */}
+      {/* Phones: the buy bar stands where the tab bar would (docs/wiki/design-system.md §12.8). */}
       <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
         <div className="flex-1 min-w-0">
           <p className="truncate text-[15px] font-semibold text-[var(--foreground)]">

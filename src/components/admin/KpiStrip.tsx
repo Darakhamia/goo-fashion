@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /*
- * Key numbers in one panel (docs/ADMIN_DESIGN.md 5.6, GS4-12):
+ * Key numbers in one panel:
  *
  *   PRODUCTS          OUTFITS                CUSTOMERS
  *   1,224             27                     12

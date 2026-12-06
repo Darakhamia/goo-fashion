@@ -124,7 +124,7 @@ export default async function OutfitDetailPage({ params }: Props) {
         {/* Main layout — same column sizing as the product page, so the image
             keeps a sane width and the info panel takes the rest. */}
         <div className="mt-3 md:mt-12 grid grid-cols-1 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] gap-4 md:gap-10">
-          {/* Left: Editorial Image — on phones a borderless card (DESIGN_SYSTEM.md §12.2) */}
+          {/* Left: Editorial Image — on phones a borderless card (docs/wiki/design-system.md §12.2) */}
           <div className="rounded-3xl md:rounded-2xl overflow-hidden md:border md:border-[var(--border)] bg-[var(--background)] md:self-start">
             <div className="relative aspect-[3/4] overflow-hidden">
               {outfit.imageUrl ? (
@@ -169,7 +169,7 @@ export default async function OutfitDetailPage({ params }: Props) {
                   list off the screen. Phones show the whole name — the bag
                   button lives in the bar there. Desktop's −0.015em is spelled
                   out: any tracking class turns off the size-based rule in
-                  globals.css (DESIGN_SYSTEM.md §12.13). */}
+                  globals.css (docs/wiki/design-system.md §12.13). */}
               <div className="mb-2 md:mb-4">
                 <ClampedHeading
                   text={heading}

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useDialog } from "./useDialog";
 
 /*
- * A dialog in the middle of the screen (GS4-9): an editor, a picker, an AI
+ * A dialog in the middle of the screen: an editor, a picker, an AI
  * draft. Mount it while it is open:
  *
  *   {open && (

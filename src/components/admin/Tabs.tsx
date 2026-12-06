@@ -5,7 +5,7 @@ import type { KeyboardEvent } from "react";
 import { Badge } from "./Badge";
 
 /*
- * Tabs of a page (docs/ADMIN_DESIGN.md 5.9): "Outfits 27 · Pending 4". A 2px
+ * Tabs of a page: "Outfits 27 · Pending 4". A 2px
  * underline marks the open one; a count is a neutral badge. Arrow keys move
  * between tabs, as in any tab list. The caller wraps the content in
  * `tabPanel(idBase, key)`, which ties it to its tab for screen readers.

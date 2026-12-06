@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** A subcategory's landing page — "Boots", "Sneakers" (SEO-17). */
+/** A subcategory's landing page — "Boots", "Sneakers". */
 export default async function SubcategoryPage({ params }: Props) {
   const { category, subcategory } = await params;
   const found = await load(decodeURIComponent(category), subcategory);

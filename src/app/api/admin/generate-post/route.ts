@@ -181,8 +181,7 @@ export async function POST(req: Request) {
       metaDescription: parsed.metaDescription ?? "",
       // Never the source's own picture: it belongs to the publication we are
       // writing from (two posts went out with Vogue's photos as covers). The
-      // admin picks a cover — a catalogue photo or a generated outfit image
-      // (docs/SEO_PLAN.md, SEO-23).
+      // admin picks a cover — a catalogue photo or a generated outfit image.
       coverImageUrl: "",
     });
   } catch (err) {

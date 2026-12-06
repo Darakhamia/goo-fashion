@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Parser and Collect (GS4-12). Keys start with "parser." unless shared with the core dictionary. */
+/** Parser and Collect. Keys start with "parser." unless shared with the core dictionary. */
 export const parserEn = {
   // ── Parser: header, the way in, tabs ─────────────────────────────────────
   "parser.title": "Parser",

@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Email (GS4-12), in Russian: the same keys as email.en.ts. */
+/** Email, in Russian: the same keys as email.en.ts. */
 export const emailRu: Partial<Record<Key, Message>> = {
   // Header and status
   "email.subtitle": "Рассылка через Resend · каждому получателю — своё письмо",

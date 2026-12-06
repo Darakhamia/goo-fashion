@@ -5,7 +5,7 @@ export type { ImageProps };
 
 /**
  * Drop-in replacement for `next/image` that keeps partner-CDN photos out of the
- * Vercel image optimizer.
+ * Next.js image optimizer.
  *
  * Catalog photos live on the retailers' CDNs, and those CDNs answer the
  * optimizer's server-side fetch with 429 — the user then sees alt text instead

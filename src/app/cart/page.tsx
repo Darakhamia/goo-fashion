@@ -8,7 +8,7 @@ import { BagCheckout, BagEmpty, BagRow, CartRow, OpenAllPanel, cartTotalUsd, use
 /**
  * The drawer's contents at full width: same rows, same "open all" step, room
  * for the whole list without scrolling a 400px panel. Below md the page uses
- * the phone bag's rows and buy step on plaques (DESIGN_SYSTEM.md §12).
+ * the phone bag's rows and buy step on plaques (docs/wiki/design-system.md §12).
  */
 export default function CartPage() {
   const { cartItems, hydrated, removeFromCart, clearCart } = useCart();

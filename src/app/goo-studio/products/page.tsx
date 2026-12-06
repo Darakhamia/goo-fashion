@@ -24,7 +24,7 @@ import { Modal } from "@/components/admin/Modal";
 import { categoryPath, DEFAULT_COLOR_GROUPS, GENDERS } from "./_editor/form";
 import { useListViewMemory, type SortColumn } from "./_view";
 
-/** A product's own page (GS6-1): the editor that used to be a modal here. */
+/** A product's own page: the editor that used to be a modal here. */
 const productHref = (id: string) => `/goo-studio/products/${id}`;
 
 // Sort options shown in the admin toolbar dropdown. Each maps to a (key, direction) pair
@@ -1579,7 +1579,7 @@ export default function AdminProductsPage() {
       )}
 
       {/* Header: what there is, the one main action, and the rest under "…".
-          The catalogue maintenance runs (GS1-12) live in that menu; each one
+          The catalogue maintenance runs live in that menu; each one
           still does its dry run and asks with the number it will touch. */}
       <PageHeader
         title={t("nav.products")}

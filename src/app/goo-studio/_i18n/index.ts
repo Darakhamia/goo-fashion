@@ -5,8 +5,7 @@ import type { Key } from "./en";
 import { translate, type Lang, type T } from "./translate";
 
 /*
- * goo-studio speaks English and Russian (CEO decision 2026-10-05, Р5;
- * docs/ADMIN_ROADMAP.md GS4-8). Interface text lives in en.ts (the source)
+ * goo-studio speaks English and Russian (CEO decision 2026-10-05). Interface text lives in en.ts (the source)
  * and ru.ts (the translation); components read it through useT():
  *
  *   const t = useT();
@@ -43,7 +42,7 @@ export function useT(): T {
 }
 
 /**
- * Dates, money and counts in the chosen language (GS4-6, src/lib/admin-format.ts):
+ * Dates, money and counts in the chosen language (src/lib/admin-format.ts):
  *
  *   const f = useFormat();
  *   f.date(post.publishedAt)      → "Oct 5, 2026" / "5 окт. 2026 г."

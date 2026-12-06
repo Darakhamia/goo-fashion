@@ -5,7 +5,7 @@ import { Menu } from "./Menu";
 import type { MenuItem } from "./Menu";
 
 /*
- * What to do with the selected rows (docs/ADMIN_DESIGN.md 5.8, GS4-4): an
+ * What to do with the selected rows: an
  * inverse bar that sticks to the bottom of the screen while the table is in
  * view — "3 selected · Edit · Group · Delete… ✕". It goes in the page right
  * after the DataTable. Destructive actions come last, in red, after a rule;

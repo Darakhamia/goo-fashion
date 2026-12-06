@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Waitlist (GS4-12). Keys start with "waitlist." unless shared with the core dictionary. */
+/** Waitlist. Keys start with "waitlist." unless shared with the core dictionary. */
 export const waitlistEn = {
   "waitlist.title": "Waitlist",
   "waitlist.count": { one: "{count} email", other: "{count} emails" },

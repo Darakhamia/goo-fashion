@@ -1,7 +1,7 @@
 /**
  * The catalogue's landing pages: one per brand, per category group and per
  * subcategory, each a server-rendered list of its products with its own title,
- * text and canonical (docs/SEO_PLAN.md, SEO-17).
+ * text and canonical.
  *
  * These are what a search for "timberland boots" or "balenciaga sneakers" can
  * land on. Before them the only lists were `/browse?brand=…` filter states — one

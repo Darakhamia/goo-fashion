@@ -376,7 +376,7 @@ export default function BuilderPage() {
 
   // ── Data loading ──────────────────────────────────────────────────────────
   // The phone row tells the catalogue still loading, and failing to, from an
-  // empty result (DESIGN_SYSTEM.md §12.12): it said "No pieces" for all three,
+  // empty result (docs/wiki/design-system.md §12.12): it said "No pieces" for all three,
   // which on a slow connection read as an empty builder for seconds.
   //
   // Not preloaded from the layout on purpose: Safari can download a
@@ -2202,7 +2202,7 @@ export default function BuilderPage() {
         ───────────────────────────────────────────────────────────────────── */}
         <div className="md:hidden h-full flex flex-col overflow-hidden">
 
-          {/* Mobile top header: back, the look's name, AI and Save (DESIGN_SYSTEM.md
+          {/* Mobile top header: back, the look's name, AI and Save (docs/wiki/design-system.md
               §12.9, mockup v2 «Б · Конструктор»). Save stays soft until a piece is in. */}
           <div className="shrink-0 flex items-center gap-2 px-3 pt-2">
             <Link
@@ -2273,7 +2273,7 @@ export default function BuilderPage() {
 
                 const n = items.length;
 
-                // One light field (DESIGN_SYSTEM.md §12.5): white seams, and the
+                // One light field (docs/wiki/design-system.md §12.5): white seams, and the
                 // remove control is a light circle in a 44px target (§12.6).
                 const removeButton = (item: { slotId: string; name: string }) => (
                   <button
@@ -2745,7 +2745,7 @@ export default function BuilderPage() {
               </motion.div>
             </div>
 
-            {/* Phones: a sheet from the bottom (DESIGN_SYSTEM.md §12.7). The
+            {/* Phones: a sheet from the bottom (docs/wiki/design-system.md §12.7). The
                 picture is square, as in My looks' sheet; the fields scroll and
                 the save button stays at the foot. */}
             <div className="md:hidden fixed inset-0 z-[80] flex flex-col justify-end">
@@ -2795,7 +2795,7 @@ export default function BuilderPage() {
       })()}
 
       {/* ── MOBILE FILTERS BOTTOM SHEET ─────────────────────────────────────
-          The sheet of DESIGN_SYSTEM.md §12.7 with the chips of §12.10 — the same
+          The sheet of docs/wiki/design-system.md §12.7 with the chips of §12.10 — the same
           shape as the catalogue's "Sort & filter" sheet. ───────────────────── */}
       {mobileFiltersOpen && (() => {
         const chip = (on: boolean) =>

@@ -9,7 +9,7 @@ import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 type FooterLink = { label: string; href: string };
 
 // Landing pages linked from every page, so a crawler reaches the catalogue's
-// category and brand pages from anywhere (docs/SEO_PLAN.md, SEO-19). Ids of the
+// category and brand pages from anywhere. Ids of the
 // category tree's groups; keep to groups that have products — Dresses has
 // none yet.
 function shopLinks(t: FooterStrings): FooterLink[] {
@@ -23,7 +23,7 @@ function shopLinks(t: FooterStrings): FooterLink[] {
   ];
 }
 
-// Phones get shorter labels so each group fits on a line or two (DESIGN_SYSTEM.md §12.13).
+// Phones get shorter labels so each group fits on a line or two (docs/wiki/design-system.md §12.13).
 function mobileLinks(t: FooterStrings): { group: string; links: FooterLink[] }[] {
   return [
     { group: t.shop, links: shopLinks(t) },
@@ -102,7 +102,7 @@ export default function Footer() {
     <footer className="mt-8 md:mt-32 md:border-t md:border-[var(--border)] md:bg-[var(--surface)]">
       <div className="max-w-[1440px] mx-auto px-3 md:px-12 md:py-24">
 
-        {/* Mobile layout: one plaque on the page, no full-width band (DESIGN_SYSTEM.md §12.13) */}
+        {/* Mobile layout: one plaque on the page, no full-width band (docs/wiki/design-system.md §12.13) */}
         <div className="md:hidden rounded-2xl bg-[var(--surface)] px-[18px] pt-5 pb-4">
           <Link
             href="/"

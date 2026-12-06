@@ -2,7 +2,7 @@
  * Mirror external product photos into our own Supabase Storage bucket.
  *
  * Catalog imports must not hotlink retailer CDNs: those URLs rot, rate-limit
- * (Farfetch answers 429 to our optimizer — see audit note Б0-3) and can be
+ * (Farfetch answers 429 to our optimizer) and can be
  * pulled at any time. So on import we download every product photo with
  * browser-like headers (which also defeats hotlink protection) and re-upload it
  * to the public `product-images` bucket, then swap the URLs on the product.
