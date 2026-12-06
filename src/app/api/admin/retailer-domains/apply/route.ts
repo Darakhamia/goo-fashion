@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { logAdminAction } from "@/lib/server/audit";
+import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import {
   domainCandidates,
   domainFromUrl,
@@ -101,6 +102,8 @@ export async function POST(req: Request) {
       else updated += 1;
     }
   }
+
+  refreshCatalogue();
 
   await logAdminAction({
     admin_id: admin.userId,

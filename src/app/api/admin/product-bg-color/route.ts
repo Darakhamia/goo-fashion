@@ -37,7 +37,7 @@
  *   POST /api/admin/product-bg-color {undo:true}          → clear what the last run wrote
  */
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
@@ -239,9 +239,7 @@ async function run(opts: { apply: boolean; limit: number; ids: string[]; adminId
         },
       });
       undoable = !logError;
-      for (const p of ["/browse", "/builder"]) {
-        try { revalidatePath(p); } catch { /* best-effort */ }
-      }
+      refreshCatalogue();
     }
   }
 
@@ -335,9 +333,7 @@ async function undo(adminId: string) {
     metadata: { undid_run_at: entry?.created_at, restored, changedSince },
   });
 
-  for (const p of ["/browse", "/builder"]) {
-    try { revalidatePath(p); } catch { /* best-effort */ }
-  }
+  refreshCatalogue();
 
   return NextResponse.json({ mode: "undo", ranAt: entry?.created_at, restored, changedSince, failures });
 }
