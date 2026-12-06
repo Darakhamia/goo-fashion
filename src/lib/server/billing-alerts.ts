@@ -49,6 +49,9 @@ function esc(s: string): string {
 /** Which alert it is: the label in the letter's header, the subject's tag, the footer's pointer. */
 export type AlertChannel = { label: string; tag: string; footer: string };
 
+/** A file sent with the letter (the bug report's screenshot). `content` is base64. */
+export type AlertAttachment = { filename: string; content: string };
+
 const BILLING: AlertChannel = {
   label: "Billing alert",
   tag: "GOO billing",
@@ -92,9 +95,15 @@ export function sendBillingAlert(subject: string, lines: string[]): Promise<bool
 
 /**
  * The same letter to the same admins under another header: health alerts
- * (lib/server/health-alerts) go through here. Never throws.
+ * (lib/server/health-alerts) and bug reports (/api/report-bug) go through
+ * here. Never throws.
  */
-export async function sendAdminAlert(subject: string, lines: string[], channel: AlertChannel): Promise<boolean> {
+export async function sendAdminAlert(
+  subject: string,
+  lines: string[],
+  channel: AlertChannel,
+  attachments: AlertAttachment[] = [],
+): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   // The alert still has to reach a human somehow, so an unsendable alert is
   // printed in full rather than dropped.
@@ -122,6 +131,7 @@ export async function sendAdminAlert(subject: string, lines: string[], channel: 
       subject: `[${channel.tag}] ${subject}`,
       html,
       text,
+      ...(attachments.length > 0 ? { attachments } : {}),
     });
     // The SDK reports API-level rejections in `error` rather than by throwing.
     if (res.error) {
