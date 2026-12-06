@@ -20,7 +20,7 @@ import { useConfirm } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { useDownloadCards } from "@/components/admin/DownloadCardsButton";
 import { BANNER, btn, BTN_ICON_SM, FIELD_LABEL, INPUT, PANEL } from "@/app/goo-studio/_ui/recipes";
-import { useFormat, useT, type Key } from "@/app/goo-studio/_i18n";
+import { actionLabel, useFormat, useT, type Key } from "@/app/goo-studio/_i18n";
 import {
   categoryPath,
   DEFAULT_COLOR_GROUPS,
@@ -549,19 +549,15 @@ function ProductPage() {
             <p className="text-[12px] text-[var(--foreground-muted)]">{t("products.page.historyNone")}</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {data.history.map((h) => {
-                const key = `act.${h.action}`;
-                const label = t(key as Key);
-                return (
-                  <li key={h.id} className="flex items-baseline justify-between gap-3 text-[12px] leading-[18px]">
-                    <span className="min-w-0 text-[var(--foreground)]">
-                      {label === key ? h.action : label}
-                      {h.by && <span className="text-[var(--foreground-muted)]"> · {h.by}</span>}
-                    </span>
-                    <span className="shrink-0 text-[var(--foreground-subtle)] tabular-nums">{f.when(h.at)}</span>
-                  </li>
-                );
-              })}
+              {data.history.map((h) => (
+                <li key={h.id} className="flex items-baseline justify-between gap-3 text-[12px] leading-[18px]">
+                  <span className="min-w-0 text-[var(--foreground)]">
+                    {actionLabel(h.action, t)}
+                    {h.by && <span className="text-[var(--foreground-muted)]"> · {h.by}</span>}
+                  </span>
+                  <span className="shrink-0 text-[var(--foreground-subtle)] tabular-nums">{f.when(h.at)}</span>
+                </li>
+              ))}
             </ul>
           )}
         </section>

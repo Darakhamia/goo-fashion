@@ -303,6 +303,8 @@ const productPage = ({ url }) => {
     group,
     groupError: null,
     history: [
+      // An action the admin has no label for (seen on the db-speed stand): shown as stored (G2-61).
+      { id: 4, action: "product.update", by: "admin@example.com", at: "2026-10-05T08:40:00Z", metadata: {} },
       { id: 3, action: "catalogue_check.fixed", by: null, at: "2026-10-04T09:12:00Z", metadata: {} },
       { id: 2, action: "products.updated", by: "admin@example.com", at: "2026-10-03T11:05:00Z", metadata: {} },
       { id: 1, action: "parser.collect_ingest", by: "admin@example.com", at: "2026-09-28T17:20:00Z", metadata: {} },
