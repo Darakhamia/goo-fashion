@@ -1,4 +1,4 @@
-<!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx -->
+<!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx -->
 # Публичный сайт
 Сверено с кодом: 2026-12-06, коммит 333a21d
 
@@ -25,14 +25,15 @@
 
 **Посадочные страницы** (страницы, куда приводит поиск). Это бренды, категории, подкатегории и образы по стилю (`/outfits/[style]`, сама страница — в [looks-ai.md](looks-ai.md)). Адреса строит `landing-paths.ts`: имя превращается в латиницу через дефис, «Hoodies & Sweatshirts» → `hoodies-and-sweatshirts`. Файл без импортов, поэтому сервер и браузер собирают адреса одинаково.
 
-- Содержимое собирает `src/lib/server/landing.ts` из всего каталога. Страница бренда появляется, как только у бренда есть товар.
+- Содержимое собирает `src/lib/server/landing.ts`. Страница бренда появляется, как только у бренда есть товар.
+- Весь каталог для этого не читается (G2-57, миграция `041`). База отдаёт «грани»: сколько товаров у каждого сочетания бренд × категория × подкатегория (`goo_landing_facets`). Из них код по тем же правилам, что раньше (адреса, линии брендов, дерево категорий), считает все числа, список страниц для `/brands` и `sitemap.xml` и ссылки внизу страницы. Сама страница просит у базы только свои товары и цифры для текста вверху (`goo_landing_page`): у бренда — все товары, у категории — 96 новых. Без `041` всё считается из всего каталога, как раньше.
 - Меньше 6 товаров — страница открывается, но закрыта от Google (`noindex`) и не идёт в `sitemap.xml`. На странице категории — не больше 96 товаров.
 - Линия бренда входит в страницу родителя: товары «adidas Originals» видны и на странице adidas (Давид, 2026-10-11). Список таких линий — `BRAND_LINES`.
 - Образы по стилю собирает `outfit-landing.ts` по тем же правилам.
 
 **Метаданные.** Корень задаёт адрес сайта, шаблон заголовка «… | GOO Fashion», тип карточки для соцсетей и коды подтверждения для Google и Bing. Свой canonical, заголовок и описание каждая страница задаёт сама через `pageMetadata` из `src/lib/seo.ts`.
 
-- `sitemap.ts` — `/sitemap.xml`: главные страницы, посадочные с 6+ товарами, товары с фото, образы, статьи. Дата `lastmod` — только настоящая дата правки. Даты юридических страниц вписаны руками в `LEGAL_UPDATED`. Обновляется раз в час. Каждое чтение базы ограничено по времени, чтобы сборка не зависла.
+- `sitemap.ts` — `/sitemap.xml`: главные страницы, посадочные с 6+ товарами, товары с фото, образы, статьи. Товары для обеих карт сайта читает `sitemap-products.ts` одним запросом: id, название, бренд, дата, до 5 фото (`goo_sitemap_products`). Дата `lastmod` — только настоящая дата правки. Даты юридических страниц вписаны руками в `LEGAL_UPDATED`. Обновляется раз в час. Каждое чтение базы ограничено по времени, чтобы сборка не зависла.
 - `manifest.ts` — `/manifest.webmanifest`: имя и иконка, когда сайт добавляют на экран телефона.
 - `opengraph-image.tsx` — общая картинка для ссылок в соцсетях. Товары и статьи ставят свои фото.
 
@@ -55,7 +56,8 @@
 | Общая рамка, метаданные, коды Google/Bing | `src/app/layout.tsx` |
 | Шапка/подвал или без них | `src/components/layout/ConditionalSiteLayout.tsx` |
 | Адреса посадочных | `src/lib/landing-paths.ts` |
-| Сбор посадочных | `src/lib/server/landing.ts`, `src/lib/server/outfit-landing.ts` |
+| Сбор посадочных | `src/lib/server/landing.ts`, `src/lib/server/outfit-landing.ts`, миграция `041` |
+| Товары для карт сайта | `src/lib/server/sitemap-products.ts` |
 | Данные ФОП | `src/lib/legal-entity.ts` |
 | Корзина: строка и «Open all» | `src/lib/cart-item.ts`, `src/components/cart/CartPanel.tsx`; хранение — `src/lib/context/cart-context.tsx` |
 | Картинки | `src/lib/image.ts` |

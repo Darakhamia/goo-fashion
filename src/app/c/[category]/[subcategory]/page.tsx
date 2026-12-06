@@ -23,7 +23,7 @@ interface Props {
 
 const load = cache(async (groupId: string, slug: string) => {
   const page = await subcategoryLanding(groupId, slug);
-  if (!page?.products.length) return undefined;
+  if (!page?.count) return undefined;
   const { tree } = await loadLandingCatalog();
   return { page, copy: landingCopy(page, tree) };
 });
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load(decodeURIComponent(category), subcategory);
   if (!found) return {};
   const { page, copy } = found;
-  const cover = page.products.find((p) => p.imageUrl);
+  const cover = page.cover;
   return pageMetadata({
     title: copy.title,
     description: clipText(copy.intro),
