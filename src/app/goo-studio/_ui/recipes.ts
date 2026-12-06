@@ -23,7 +23,7 @@ const SIZE = {
 const KIND = {
   /** The one main action of a page or block. */
   primary: "bg-[var(--foreground)] text-[var(--surface)] hover:opacity-85",
-  /** Everything else that is a button (Р14 canon). */
+  /** Everything else that is a button (the admin's canon). */
   secondary:
     "border border-[var(--border-strong)] text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)]",
   /** Quiet actions next to others: Cancel, Dismiss, Undo. */

@@ -110,7 +110,7 @@ export async function GET(req: Request) {
           kind: "renewal",
           plan: sub.plan,
           // Past a day this has stopped being a timing quirk and is a
-          // subscription that will never bill again — Б1-4 alerts on it.
+          // subscription that will never bill again — billing health alerts on it.
           status: ageHours >= 24 ? "error" : "warning",
           detail: `still no saved card after ${ageHours}h`,
         });

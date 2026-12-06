@@ -1,6 +1,6 @@
 /*
  * goo-studio interface text, English — the source dictionary.
- * American spelling (catalog, color; CEO decision Р5). Keys are grouped by
+ * American spelling (catalog, color; CEO decision). Keys are grouped by
  * where the text shows: common words, the shell (menu, header, account menu),
  * then one group per screen. A message is a string with {name} placeholders,
  * or plural forms chosen by vars.count (see index.ts).
