@@ -17,3 +17,17 @@
   - Роадмап для команды: https://claude.ai/artifact/A8x3zNh2eSMujUmzg7QLcK — slug `49fe618c-354e-42d2-a5a0-13f1838be644`, версия `1796563770-900b`. Собирается `node scripts/goo2-roadmap/build.mjs`.
   - Задачи Давида: https://claude.ai/artifact/G4VZqT2ZQKW7b4Ge8Md2Rt — slug `79f5ea6c-0349-4050-86b8-795997f738c7`, версия `1796563384-ff86`. Собирается `node scripts/goo2-roadmap/build.mjs --lead=Давид --out=docs/managers/david.html`.
   - Отчёт по поиску: https://claude.ai/artifact/WumFCkRaCtVfCXfpERuq2k — slug `f236f6cc-073f-4d7d-9d5c-ce7c86bdb2a5`, версия `1796563372-20ec`. Файл `docs/search-report-2026-12.html`.
+
+## Дамир
+
+Обновлено: 2026-12-06.
+
+- Чат менеджера: `session_01QyA6RsLejFvN5bLfR1wU2y` («Менеджер GOO»), ветка `claude/confident-faraday-dbw9hd`.
+- Дамир 06.12: «ты менеджер, выполняй все задания» — менеджер берёт задачи роадмапа пачками, по неделям. Дамир 06.12: слить PR #956 (план и правила) — слит.
+- Первая пачка, взята 06.12: G2-02, G2-03, G2-04, G2-07, G2-12, G2-47. Чаты исполнителей называются «G2-NN: …», их родитель — чат менеджера.
+- Ждут человека, не взяты: G2-10 (кто-то должен посмотреть в Activity, пользуются ли Duplicates), G2-44 (нужны ссылки на соцсети GOO), G2-43 (выгрузка Давида из Search Console).
+- Порядок слияния: сначала маленькие (G2-02, G2-12, G2-47), потом G2-04, последним G2-07 — он шире всех и сливает свежий master.
+- Номера миграций раздаёт менеджер: `034` — G2-12.
+- Страницы (менять только republish по slug и версии):
+  - Задачи Дамира: https://claude.ai/artifact/D7r7UMyDgLpVaNMDPwidp3 — slug `62226483-3df6-459e-bdf5-d260a891f540`. Собирается `node scripts/goo2-roadmap/build.mjs --lead=Дамир --out=docs/managers/damir.html`.
+  - Страницу роадмапа для команды публикует менеджер Давида; здесь пересобирается только файл `docs/goo2-roadmap.html`.
