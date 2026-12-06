@@ -1,10 +1,9 @@
 /**
  * Writing a colour group: these cards are one piece in several colours.
  *
- * Shared by the importer, which groups each page with the colourways already in
- * the catalogue, and by the Duplicates screen, which groups the ones that were
- * collected before it could. Both decide WHICH cards belong together
- * (`variant-group.ts`); this only makes the database say so — and folds every
+ * Used by the importer, which groups each page with the colourways already in
+ * the catalogue. Which cards belong together is decided in
+ * `variant-group.ts`; this only makes the database say so — and folds every
  * group those cards already sit in into one (`planColourGroup`), so a piece
  * whose colours were collected from two stores ends up as one card, not two.
  */

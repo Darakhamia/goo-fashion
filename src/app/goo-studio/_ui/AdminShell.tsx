@@ -32,7 +32,6 @@ type NavItem = {
 const NAV_CATEGORIES = [
   { key: "overview", label: "nav.group.overview" },
   { key: "catalog", label: "nav.group.catalog" },
-  { key: "quality", label: "nav.group.quality" },
   { key: "imports", label: "nav.group.imports" },
   { key: "content", label: "nav.group.content" },
   { key: "users", label: "nav.group.users" },
@@ -98,17 +97,6 @@ const NAV_ITEMS: NavItem[] = [
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         <path d="M2.5 6H13.5L12.8 13H3.2L2.5 6Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
         <path d="M5.5 6V4.5A2.5 2.5 0 0 1 10.5 4.5V6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    href: "/goo-studio/duplicates",
-    label: "nav.duplicates",
-    category: "quality",
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="4.5" width="7.5" height="9.5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M6.5 4.5V2.5C6.5 2.2 6.7 2 7 2H13C13.3 2 13.5 2.2 13.5 2.5V10.5C13.5 10.8 13.3 11 13 11H9.5" stroke="currentColor" strokeWidth="1.2" />
       </svg>
     ),
   },
