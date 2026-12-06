@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поиск Google за 3 месяца — отчёт GOO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Poppins:wght@800&display=swap">
+<style>
+/* A one-off analytics report for the team: the finding first, then the two charts that prove it, then what to do.
+   GOO tokens: warm paper / ink, dark night. One hue for the data (blue), validated for both themes. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F2EE,#0A0A0A);--surface:light-dark(#FFFFFF,#141414);--ink:light-dark(#0A0A0A,#F0EEE8);--muted:light-dark(#6B6B6B,#8E8E89);--line:light-dark(#E4E1DA,#232321);--soft:light-dark(rgba(10,10,10,.05),rgba(240,238,232,.07));--data:light-dark(#2F5E99,#5B8FDB);--sans:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:56px 32px}
+.mark{font:800 15px/1 Poppins,var(--sans);letter-spacing:.02em;margin:0 0 20px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(22px,2.4vw,30px);line-height:1.15;letter-spacing:-.02em;margin:56px 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:72ch}
+.finding{font-size:19px;line-height:1.5;margin-top:18px;max-width:64ch}
+.lead,.muted{color:var(--muted)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:36px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.fig b{display:block;font-size:34px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fig span{display:block;color:var(--muted);font-size:14px;margin-top:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;margin-top:18px}
+.weeks{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;height:260px;padding-top:34px}
+.wcol{display:flex;flex-direction:column;outline:none;cursor:default}
+.wplot{position:relative;flex:1;border-bottom:1px solid var(--line)}
+.wbar{position:absolute;left:18%;right:18%;bottom:0;background:var(--data);border-radius:4px 4px 0 0;min-height:2px}
+.wbar.part{background:repeating-linear-gradient(135deg,var(--data) 0 6px,color-mix(in srgb,var(--data) 55%,transparent) 6px 9px)}
+.wval{position:absolute;left:0;right:0;text-align:center;font-size:13px;font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums;display:none;line-height:1.2}
+.wval.on{display:block}
+.wval small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.wcol:hover .wbar,.wcol:focus-visible .wbar{filter:brightness(1.15)}
+.wcol:hover .wval,.wcol:focus-visible .wval{display:block}
+.wlab{font-size:12px;color:var(--muted);text-align:center;padding-top:6px;font-variant-numeric:tabular-nums}
+.crow{display:grid;grid-template-columns:150px minmax(0,1fr) 48px 56px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);outline:none}
+.crow:last-child{border-bottom:0}
+.crow:hover,.crow:focus-visible{background:var(--soft)}
+.chead{color:var(--muted);font-size:13px;padding-top:0}
+.ctrack{height:14px}
+.cbar{display:block;height:100%;background:var(--data);border-radius:0 4px 4px 0}
+.cv,.cp{text-align:right;font-variant-numeric:tabular-nums}
+.cp{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:13px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--muted);font-size:14px}
+ul,ol{padding-left:22px;max-width:72ch}
+li{margin-bottom:10px}
+code{font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:5px}
+a{color:inherit}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:7px 10px;border-radius:8px;max-width:260px;opacity:0;transition:opacity .12s;z-index:10}
+.tip.on{opacity:1}
+.scroll{overflow-x:auto}
+@media(max-width:800px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:36px 18px}.crow{grid-template-columns:110px minmax(0,1fr) 40px 44px;gap:8px}.weeks .wcol:nth-child(even) .wlab{visibility:hidden}.card{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="mark">GOO</p>
+<h1>Поиск Google за 3 месяца</h1>
+<p class="lead" style="margin-top:10px">5 сентября – 4 декабря 2026 · выгрузка Search Console от 6 декабря · задача G2-16</p>
+<p class="finding">Трафик из Google вырос в 3,4 раза за месяц. 90 % кликов идёт на страницы товаров, по сотням разных вещей, поэтому каждый новый товар даёт ещё немного трафика. Почти половина кликов — из стран, где не говорят по-английски. По общим запросам о стиле нас почти не видно.</p>
+<div class="figs">
+<div class="fig"><b>847</b><span>кликов за 3 месяца, 38,8 тыс. показов</span></div>
+<div class="fig"><b>×3,4</b><span>клики за 28 дней: 626 против 183</span></div>
+<div class="fig"><b>90 %</b><span>кликов — на страницы товаров</span></div>
+<div class="fig"><b>48 %</b><span>кликов — из неанглоязычных стран</span></div>
+</div>
+
+<h2>Рост устойчивый, плюс сезон</h2>
+<p class="lead">Клики по неделям. С середины октября — примерно +20 % в неделю: в индекс попадает всё больше товаров.</p>
+<div class="card">
+<div class="weeks" role="img" aria-label="Клики по неделям: от 8 в начале сентября до 249 в неделю Чёрной пятницы"><div class="wcol" tabindex="0" data-tip="5–13 сен: 8 кликов"><div class="wplot"><div class="wval on" style="bottom:3.2%">8</div><div class="wbar" style="height:3.2%"></div></div><span class="wlab">5.09</span></div><div class="wcol" tabindex="0" data-tip="14–20 сен: 2 кликов"><div class="wplot"><div class="wval" style="bottom:0.8%">2</div><div class="wbar" style="height:0.8%"></div></div><span class="wlab">14.09</span></div><div class="wcol" tabindex="0" data-tip="21–27 сен: 5 кликов"><div class="wplot"><div class="wval" style="bottom:2.0%">5</div><div class="wbar" style="height:2.0%"></div></div><span class="wlab">21.09</span></div><div class="wcol" tabindex="0" data-tip="28 сен – 4 окт: 14 кликов"><div class="wplot"><div class="wval" style="bottom:5.6%">14</div><div class="wbar" style="height:5.6%"></div></div><span class="wlab">28.09</span></div><div class="wcol" tabindex="0" data-tip="5–11 окт: 9 кликов"><div class="wplot"><div class="wval" style="bottom:3.6%">9</div><div class="wbar" style="height:3.6%"></div></div><span class="wlab">5.10</span></div><div class="wcol" tabindex="0" data-tip="12–18 окт: 22 кликов"><div class="wplot"><div class="wval" style="bottom:8.8%">22</div><div class="wbar" style="height:8.8%"></div></div><span class="wlab">12.10</span></div><div class="wcol" tabindex="0" data-tip="19–25 окт: 42 кликов"><div class="wplot"><div class="wval" style="bottom:16.9%">42</div><div class="wbar" style="height:16.9%"></div></div><span class="wlab">19.10</span></div><div class="wcol" tabindex="0" data-tip="26 окт – 1 ноя: 64 кликов"><div class="wplot"><div class="wval" style="bottom:25.7%">64</div><div class="wbar" style="height:25.7%"></div></div><span class="wlab">26.10</span></div><div class="wcol" tabindex="0" data-tip="2–8 ноя: 77 кликов"><div class="wplot"><div class="wval" style="bottom:30.9%">77</div><div class="wbar" style="height:30.9%"></div></div><span class="wlab">2.11</span></div><div class="wcol" tabindex="0" data-tip="9–15 ноя: 88 кликов"><div class="wplot"><div class="wval" style="bottom:35.3%">88</div><div class="wbar" style="height:35.3%"></div></div><span class="wlab">9.11</span></div><div class="wcol" tabindex="0" data-tip="16–22 ноя: 108 кликов"><div class="wplot"><div class="wval" style="bottom:43.4%">108</div><div class="wbar" style="height:43.4%"></div></div><span class="wlab">16.11</span></div><div class="wcol" tabindex="0" data-tip="23–29 ноя: 249 кликов"><div class="wplot"><div class="wval on" style="bottom:100.0%">249<small>Чёрная пятница</small></div><div class="wbar" style="height:100.0%"></div></div><span class="wlab">23.11</span></div><div class="wcol" tabindex="0" data-tip="30 ноя – 4 дек: 159 кликов · неполная неделя, 5 дней"><div class="wplot"><div class="wval on" style="bottom:63.9%">159<small>5 дней</small></div><div class="wbar part" style="height:63.9%"></div></div><span class="wlab">30.11</span></div></div>
+<details><summary>Таблица</summary><table><thead><tr><th>Неделя</th><th>Клики</th></tr></thead><tbody><tr><td>5–13 сен</td><td>8</td></tr><tr><td>14–20 сен</td><td>2</td></tr><tr><td>21–27 сен</td><td>5</td></tr><tr><td>28 сен – 4 окт</td><td>14</td></tr><tr><td>5–11 окт</td><td>9</td></tr><tr><td>12–18 окт</td><td>22</td></tr><tr><td>19–25 окт</td><td>42</td></tr><tr><td>26 окт – 1 ноя</td><td>64</td></tr><tr><td>2–8 ноя</td><td>77</td></tr><tr><td>9–15 ноя</td><td>88</td></tr><tr><td>16–22 ноя</td><td>108</td></tr><tr><td>23–29 ноя</td><td>249</td></tr><tr><td>30 ноя – 4 дек</td><td>159</td></tr></tbody></table></details>
+</div>
+<ul style="margin-top:18px">
+<li>Скачок 23–29 ноября — День благодарения, Чёрная пятница и Киберпонедельник, сезон покупок в США. После него держится около 30 кликов в день.</li>
+<li><b>В январе вероятен спад после праздников.</b> Пугаться не надо: сравнивать с ноябрём до Чёрной пятницы, тогда было около 15 кликов в день.</li>
+<li>Последняя неделя — 5 дней, данные за 4 декабря ещё неполные.</li>
+</ul>
+
+<h2>Страны</h2>
+<p class="lead">Топ-10 по кликам. Справа — средняя позиция в выдаче: чем меньше, тем выше.</p>
+<div class="card">
+<div class="crow chead"><span>Страна</span><span>Клики</span><span class="cv"></span><span class="cp">Позиция</span></div>
+<div class="crow" tabindex="0" data-tip="США: 296 кликов, 17 579 показов, CTR 1,7 %, позиция 10,1"><span class="cn">США</span><span class="ctrack"><span class="cbar" style="width:100.0%"></span></span><span class="cv">296</span><span class="cp">10,1</span></div><div class="crow" tabindex="0" data-tip="Великобритания: 76 кликов, 3 036 показов, CTR 2,5 %, позиция 7,5"><span class="cn">Великобритания</span><span class="ctrack"><span class="cbar" style="width:25.7%"></span></span><span class="cv">76</span><span class="cp">7,5</span></div><div class="crow" tabindex="0" data-tip="Германия: 43 кликов, 1 534 показов, CTR 2,8 %, позиция 6,8"><span class="cn">Германия</span><span class="ctrack"><span class="cbar" style="width:14.5%"></span></span><span class="cv">43</span><span class="cp">6,8</span></div><div class="crow" tabindex="0" data-tip="Канада: 42 кликов, 1 492 показов, CTR 2,8 %, позиция 8,0"><span class="cn">Канада</span><span class="ctrack"><span class="cbar" style="width:14.2%"></span></span><span class="cv">42</span><span class="cp">8,0</span></div><div class="crow" tabindex="0" data-tip="Франция: 37 кликов, 1 342 показов, CTR 2,8 %, позиция 7,2"><span class="cn">Франция</span><span class="ctrack"><span class="cbar" style="width:12.5%"></span></span><span class="cv">37</span><span class="cp">7,2</span></div><div class="crow" tabindex="0" data-tip="Нидерланды: 33 кликов, 1 124 показов, CTR 2,9 %, позиция 6,6"><span class="cn">Нидерланды</span><span class="ctrack"><span class="cbar" style="width:11.1%"></span></span><span class="cv">33</span><span class="cp">6,6</span></div><div class="crow" tabindex="0" data-tip="Испания: 31 кликов, 1 262 показов, CTR 2,5 %, позиция 6,4"><span class="cn">Испания</span><span class="ctrack"><span class="cbar" style="width:10.5%"></span></span><span class="cv">31</span><span class="cp">6,4</span></div><div class="crow" tabindex="0" data-tip="Италия: 31 кликов, 1 175 показов, CTR 2,6 %, позиция 6,6"><span class="cn">Италия</span><span class="ctrack"><span class="cbar" style="width:10.5%"></span></span><span class="cv">31</span><span class="cp">6,6</span></div><div class="crow" tabindex="0" data-tip="Австралия: 25 кликов, 1 063 показов, CTR 2,4 %, позиция 8,4"><span class="cn">Австралия</span><span class="ctrack"><span class="cbar" style="width:8.4%"></span></span><span class="cv">25</span><span class="cp">8,4</span></div><div class="crow" tabindex="0" data-tip="Южная Корея: 19 кликов, 233 показов, CTR 8,2 %, позиция 7,9"><span class="cn">Южная Корея</span><span class="ctrack"><span class="cbar" style="width:6.4%"></span></span><span class="cv">19</span><span class="cp">7,9</span></div>
+<details><summary>Таблица с показами и CTR</summary><div class="scroll"><table><thead><tr><th>Страна</th><th>Клики</th><th>Показы</th><th>CTR</th><th>Позиция</th></tr></thead><tbody><tr><td>США</td><td>296</td><td>17 579</td><td>1,7 %</td><td>10,1</td></tr><tr><td>Великобритания</td><td>76</td><td>3 036</td><td>2,5 %</td><td>7,5</td></tr><tr><td>Германия</td><td>43</td><td>1 534</td><td>2,8 %</td><td>6,8</td></tr><tr><td>Канада</td><td>42</td><td>1 492</td><td>2,8 %</td><td>8,0</td></tr><tr><td>Франция</td><td>37</td><td>1 342</td><td>2,8 %</td><td>7,2</td></tr><tr><td>Нидерланды</td><td>33</td><td>1 124</td><td>2,9 %</td><td>6,6</td></tr><tr><td>Испания</td><td>31</td><td>1 262</td><td>2,5 %</td><td>6,4</td></tr><tr><td>Италия</td><td>31</td><td>1 175</td><td>2,6 %</td><td>6,6</td></tr><tr><td>Австралия</td><td>25</td><td>1 063</td><td>2,4 %</td><td>8,4</td></tr><tr><td>Южная Корея</td><td>19</td><td>233</td><td>8,2 %</td><td>7,9</td></tr></tbody></table></div></details>
+</div>
+<ul style="margin-top:18px">
+<li><b>США — половина показов, но там мы хуже всего:</b> позиция 10,1 против 6–8 в Европе, CTR 1,7 %. Главный резерв.</li>
+<li><b>403 клика из 847 — из стран, где говорят не по-английски.</b> Немецкий, французский, испанский, итальянский и голландский рынки почти равны.</li>
+</ul>
+
+<h2>Какие страницы приносят трафик</h2>
+<p class="lead">Топ-1000 страниц из выгрузки.</p>
+<div class="card scroll">
+<table><thead><tr><th>Тип страницы</th><th>Страниц</th><th>Клики</th><th>Доля</th><th>Показы</th><th>Позиция</th></tr></thead><tbody><tr><td>Товары</td><td>926</td><td>768</td><td>90 %</td><td>23 748</td><td>7,7</td></tr><tr><td>Главная</td><td>1</td><td>39</td><td>5 %</td><td>710</td><td>7,6</td></tr><tr><td>Бренды</td><td>50</td><td>22</td><td>3 %</td><td>2 617</td><td>15,5</td></tr><tr><td>About, Sitemap, Plans и др.</td><td>—</td><td>11</td><td>1 %</td><td>1 857</td><td>—</td></tr><tr><td>Лента образов</td><td>1</td><td>4</td><td>0,5 %</td><td>39</td><td>22,4</td></tr><tr><td>Категории</td><td>5</td><td>1</td><td>0,1 %</td><td>104</td><td>18,4</td></tr><tr><td>Журнал</td><td>3</td><td>1</td><td>0,1 %</td><td>63</td><td>18,3</td></tr><tr><td>Отдельные образы</td><td>0</td><td>0</td><td>0 %</td><td>0</td><td>—</td></tr></tbody></table>
+</div>
+<ul style="margin-top:18px">
+<li><b>Трафик разлит по сотням товаров:</b> клик был у 445 товарных страниц, 10 лучших дают всего 114 кликов.</li>
+<li><b>Бренды — на второй странице выдачи:</b> 2,6 тыс. показов, 22 клика.</li>
+<li><b>Журнал, категории и образы в поиске почти не существуют.</b></li>
+</ul>
+
+<h2>Запросы</h2>
+<ul>
+<li><b>Нас ищут по названиям вещей и брендов:</b> Scuffers, Hoodrich, Cold Culture, Vincent Boulevard. 87 % кликов — редкие запросы, в основном точные названия вещей.</li>
+<li><b>По своему названию мы не первые:</b> «goo fashion» — 2-е место, «goo style» — 104 показа и 0 кликов.</li>
+<li><b>По общим запросам о стиле нас почти нет:</b> «streetwear outfits» — 21 показ, 16-е место.</li>
+<li><b>Почти в топ-10:</b> «vincent boulevard sunglasses», «hoodrich jeans», «vincent boulevard» — на 8–12 месте.</li>
+</ul>
+
+<h2>Что делать</h2>
+<p class="lead">По порядку отдачи. Все пункты — задачи в <a href="https://claude.ai/artifact/A8x3zNh2eSMujUmzg7QLcK">роадмапе GOO 2.0</a>.</p>
+<ol>
+<li><b>Сколько товаров в индексе Google</b> — G2-43. На сайте 17 342 вещи, клики были у 445.</li>
+<li><b>Товарные карточки Google вверху выдачи</b> — G2-31. Сниппеты уже дают 47 % кликов.</li>
+<li><b>Языки: немецкий, французский, испанский</b> — G2-32.</li>
+<li><b>Первые по своему названию</b> — G2-44: ссылки на соцсети в разметке, заголовок главной.</li>
+<li><b>Страницы брендов — на первую страницу</b> — G2-45.</li>
+<li><b>Товары в выдаче: заголовки с ценой и без дублей каталога</b> — G2-47.</li>
+<li><b>Образы и подборки в поиске</b> — G2-46, вместе со статьями G2-29 и страницами функций G2-27.</li>
+<li><b>США смотреть отдельно</b> при замере каждой SEO-правки.</li>
+</ol>
+
+<p class="muted" style="margin-top:48px;font-size:14px">Страницы и запросы — только топ-1000 из Search Console, итоги по дням и странам полные. Только поиск по вебу, без картинок и Discover. Подробный отчёт — <code>docs/SEARCH_REPORT_2026-12.md</code>.</p>
+</div>
+<div class="tip" role="tooltip" aria-hidden="true"></div>
+<script>
+const tip = document.querySelector(".tip");
+const show = (el, x, y) => { tip.textContent = el.dataset.tip; tip.classList.add("on"); const r = tip.getBoundingClientRect(); tip.style.left = Math.min(x + 14, innerWidth - r.width - 8) + "px"; tip.style.top = Math.max(8, y - r.height - 12) + "px"; };
+document.querySelectorAll("[data-tip]").forEach((el) => {
+  el.addEventListener("pointermove", (ev) => show(el, ev.clientX, ev.clientY));
+  el.addEventListener("pointerleave", () => tip.classList.remove("on"));
+  el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
+  el.addEventListener("blur", () => tip.classList.remove("on"));
+});
+</script>
+</body>
+</html>
