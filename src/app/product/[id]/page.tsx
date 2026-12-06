@@ -15,6 +15,7 @@ import {
   productJsonLd,
   primaryVariantId,
   productMetaDescription,
+  productTitle,
 } from "@/lib/seo";
 import { cheapestOffer } from "@/lib/server/fx";
 import { loadCategoryTree } from "@/lib/server/category-tree";
@@ -56,15 +57,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     currency: product.currency,
   });
 
-  // The brand only when the name doesn't already carry it ("adidas Originals
-  // Gazelle" needs no "— adidas Originals" after it); the root layout's title
-  // template adds the site name.
-  const title = product.name.toLowerCase().includes(product.brand.toLowerCase())
-    ? product.name
-    : `${product.name} — ${product.brand}`;
-  const canonical = `${SITE_URL}/product/${primaryVariantId(product)}`;
   // The price as the page shows it, so the snippet and the page agree.
-  const description = productMetaDescription(product, displayedPriceLabel(lowest.amount, lowest.currency));
+  const price = displayedPriceLabel(lowest.amount, lowest.currency);
+  // Name, brand, price and the number of stores (lib/seo); the root layout's
+  // title template adds the site name.
+  const title = productTitle(product, price);
+  const canonical = `${SITE_URL}/product/${primaryVariantId(product)}`;
+  const description = productMetaDescription(product, price);
 
   return {
     title: fittedTitle(title),

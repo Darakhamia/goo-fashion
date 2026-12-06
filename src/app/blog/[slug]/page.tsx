@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Image from "@/components/ui/Image";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getAllBlogPosts, getBlogPostBySlug } from "@/lib/data/db";
+import { getAllBlogPosts, getBlogPostBySlug, isDeletedBlogSlug } from "@/lib/data/db";
 import { linkCatalogMentions, renderBlogBody } from "@/lib/blog-render";
 import { allLandings } from "@/lib/server/landing";
 import { withTimeout } from "@/lib/server/with-timeout";
@@ -75,7 +75,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
-  if (!post || !post.isPublished) notFound();
+  if (!post) {
+    // An article removed with the old Journal (G2-12): its address leads to
+    // the Journal, not to an error.
+    if (await isDeletedBlogSlug(slug)) permanentRedirect("/blog");
+    notFound();
+  }
+  if (!post.isPublished) notFound();
 
   // Catalogue pages that are indexed — brands, categories, a brand's kinds of
   // thing: the first mention of each in the post links there (SEO-23). A
