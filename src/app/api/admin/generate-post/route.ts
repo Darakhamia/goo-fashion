@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/server/admin-auth";
 import { getOpenAIKey } from "@/lib/server/get-openai-key";
 import { getPrompt } from "@/lib/server/get-prompt";
 import { slugify } from "@/lib/blog-render";
+import { fetchPublicUrl, validateTargetUrl } from "@/lib/server/parser/fetch";
 import {
   DEFAULT_BLOG_SYSTEM_PROMPT,
   DEFAULT_BLOG_USER_PROMPT,
@@ -21,39 +22,13 @@ const BRIEF_MAX = 4000;
 const MAX_COMPLETION_TOKENS = 3000;
 
 /**
- * SSRF guard: only allow public http(s) URLs — reject internal hostnames and
- * private/link-local IP ranges so the server can't be used to probe
- * infrastructure (cloud metadata endpoints, internal services).
+ * Download the source page. Same address guard as the parser (`fetch.ts`):
+ * public http(s) only, the name is resolved, and every redirect hop is
+ * checked again, so neither an internal name nor a "302 → internal address"
+ * gets dialled.
  */
-function isAllowedExternalUrl(raw: string): boolean {
-  let parsed: URL;
-  try {
-    parsed = new URL(raw);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-
-  const host = parsed.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return false;
-  // IPv6 literals (URL keeps brackets in hostname for them)
-  if (host.startsWith("[")) return false;
-  // Private / loopback / link-local IPv4 ranges
-  if (
-    /^127\./.test(host) ||
-    /^10\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-    /^169\.254\./.test(host) ||
-    host === "0.0.0.0"
-  ) {
-    return false;
-  }
-  return true;
-}
-
 async function fetchPageText(url: string): Promise<{ text: string }> {
-  const res = await fetch(url, {
+  const res = await fetchPublicUrl(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; GOO-Bot/1.0)" },
     signal: AbortSignal.timeout(10_000),
   });
@@ -94,7 +69,7 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    if (hasUrl && !isAllowedExternalUrl(url)) {
+    if (hasUrl && "error" in validateTargetUrl(url)) {
       return NextResponse.json({ error: "url must be a public http(s) address" }, { status: 400 });
     }
     if (hasBrief) {
@@ -119,7 +94,20 @@ export async function POST(req: Request) {
     }
 
     // Only the URL mode reaches out to the network.
-    const scraped = hasUrl ? await fetchPageText(url) : { text: "" };
+    let scraped = { text: "" };
+    if (hasUrl) {
+      try {
+        scraped = await fetchPageText(url);
+      } catch (err) {
+        // The address guard (or a redirect to an internal address) said no:
+        // that is a bad request, not a server failure.
+        const msg = err instanceof Error ? err.message : "";
+        if (/^Refusing to fetch|^Too many redirects/.test(msg)) {
+          return NextResponse.json({ error: `url refused: ${msg}` }, { status: 400 });
+        }
+        throw err;
+      }
+    }
 
     // 60s cap so a stuck completion can't hold the serverless function open
     const client = new OpenAI({ apiKey, timeout: 60_000 });
