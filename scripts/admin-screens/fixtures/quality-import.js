@@ -142,6 +142,18 @@ const PARSER_CONFIG = {
     { id: "example-single-brand", name: "Example — single-brand store", domain: "example.com", enabled: false, brandOverride: "Example Brand", notes: "Template: for a one-brand store, set Brand override and (optionally) a Gender override so every import is tagged correctly." },
   ],
   aiSettings: { enabled: true, mode: "auto", downloadImages: true },
+  // The extension's whole-store choices: model, monthly limit, this month's spend (G2-48).
+  aiBudget: {
+    model: "gpt-4o-mini",
+    monthlyBudgetUsd: 5,
+    spentUsd: 1.37,
+    maxUsd: 100,
+    models: [
+      { id: "gpt-4o-mini", label: "GPT-4o mini" },
+      { id: "gpt-4.1-nano", label: "GPT-4.1 nano (cheapest)" },
+      { id: "gpt-4.1-mini", label: "GPT-4.1 mini (most careful)" },
+    ],
+  },
   openai: { configured: true },
 };
 
