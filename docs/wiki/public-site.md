@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx -->
 # Публичный сайт
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-06, коммит 6f7e36d
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -42,7 +42,7 @@
 
 **Картинки** (`image.ts`). Через оптимизатор Next (`/_next/image`) идут только наши хосты: Supabase и Replicate. Фото магазинов (Farfetch и другие) отдаются браузеру напрямую: их CDN отвечает 429 на запросы с сервера. Список хостов надо держать вместе с `images.remotePatterns` в `next.config.ts`, иначе картинка получит 400. `upscaleImageUrl` пробует запросить фото крупнее, меняя размер в адресе. Подписанные адреса не трогает.
 
-**Сообщить о баге** (только для команды). Кнопка «Bug» видна после захода на любую страницу с `?internal=true`. Флаг запоминается в браузере. Форма `/report` требует входа. `POST /api/report-bug`: текст и скриншот уходят в OpenAI (`gpt-4o-mini`), он делает заголовок, шаги и приоритет на русском. Потом задача создаётся в Plane (`plane.goo-fashion.com`, адрес вписан в код). Скриншот в Plane не загружается. Не больше 5 отчётов в час на человека, текст до 4000 знаков. Скриншот — до 5 000 000 знаков base64 (около 3,6 МБ), jpeg, png, gif или webp; больше — 413. Модель отвечает JSON (`max_tokens` 1024), приоритет — `urgent`, `high`, `medium` или `low`. Нет ключа OpenAI — 503. Задание модели вписано в код роута, на экране Prompts его нет.
+**Сообщить о баге** (только для команды). Кнопка «Bug» видна после захода на любую страницу с `?internal=true`. Флаг запоминается в браузере. Форма `/report` требует входа. `POST /api/report-bug` отправляет отчёт письмом админам — тем же путём и тем же людям, что оповещения о поломках ([email.md](email.md)). В письме: приоритет, раздел, страница, кто прислал (имя из формы и почта аккаунта), текст; скриншот — вложением. OpenAI не вызывается (решение Давида 06.12, G2-53). Защита от потока писем: не больше 5 отчётов в час на человека и 30 в час на всех, текст до 4000 знаков, скриншот до 3,5 МБ. Лимит считает Upstash, если он настроен, и всегда — память процесса сайта, поэтому работает и без Upstash; после перезапуска сайта счёт начинается заново. Письмо не ушло — форма показывает ошибку, отчёт целиком остаётся в логе сервера строкой `[billing-alert] …`.
 
 **Загрузка картинок** `POST /api/upload` — только для админов: обложка образа из редактора Outfits. Кладёт JPEG, PNG, WebP или AVIF до 10 МБ в публичную корзину Storage `outfit-images`.
 
@@ -65,7 +65,7 @@
 
 - `NEXT_PUBLIC_SITE_URL` — адрес сайта без `/` в конце и без `www`. По нему строятся canonical, `sitemap.xml`, `robots.txt`, Open Graph и адреса возврата и вебхука monobank. Не задан — `https://goo-fashion.com`. Значение вшивается при сборке: после смены нужен новый деплой.
 - `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` — коды подтверждения владельца для Search Console и Bing Webmaster. Не нужны, если домен подтверждён записью DNS: это лучше, покрывает и `www`.
-- `PLANE_API_KEY` — ключ Plane, куда `/api/report-bug` создаёт задачи. Без рабочего ключа отчёт падает уже после запроса к OpenAI. Ключ OpenAI берётся тот же, что у всего сайта.
+- Отчётам о багах своих переменных не нужно: `RESEND_API_KEY` и получатели оповещений (`BILLING_ALERT_EMAIL` или `ADMIN_USER_IDS`) — [email.md](email.md).
 - `VERCEL_GIT_COMMIT_SHA` — коммит сборки. Читает только выгрузка карточек в админке (`src/app/api/admin/export-images/route.ts`), в отчёт архива. Баг-репорт его не использует. Coolify его не задаёт, поэтому в отчёте «local (not a deployed build)».
 
 ## Таблицы
@@ -81,7 +81,6 @@
 
 ## Подводные камни
 
-- По записи в `.env.example`, `plane.goo-fashion.com` 21.08.2026 не открывался. Что делать с этой связкой — решение Давида. Пока кнопка «Bug» тратит запрос к OpenAI и возвращает ошибку.
 - Список имён в форме `/report` («David», «Damir»…) вписан в код.
 - Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `sitemap.ts`.
 - Включён ли healthcheck в Coolify на проде — не проверено.

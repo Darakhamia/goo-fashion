@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/server/system-health.ts src/lib/server/attention.ts src/lib/server/health-alerts.ts src/lib/server/billing-health.ts src/lib/server/billing-alerts.ts src/components/admin/AttentionList.tsx src/app/api/admin/stats/route.ts src/app/api/billing/cron/ -->
 # Здоровье сервисов и «Needs attention»
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-06, коммит 6f7e36d
 
 ## Как работает
 
@@ -20,7 +20,7 @@
 | Проверки сервисов | `src/lib/server/system-health.ts` |
 | Сбор списка «Needs attention» | `src/lib/server/attention.ts` |
 | Письмо о поломке | `src/lib/server/health-alerts.ts` |
-| Отправка письма админам | `src/lib/server/billing-alerts.ts` (`sendAdminAlert`) |
+| Отправка письма админам (через неё же идут отчёты с кнопки «Bug», со скриншотом вложением — [public-site.md](public-site.md)) | `src/lib/server/billing-alerts.ts` (`sendAdminAlert`) |
 | Счётчики подписок | `src/lib/server/billing-health.ts` |
 | Вид списка | `src/components/admin/AttentionList.tsx` |
 | Тексты строк | `src/app/goo-studio/_i18n/en.ts`, `ru.ts`, ключи `attn.*` |
