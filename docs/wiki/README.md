@@ -62,7 +62,7 @@
 | Языки | [i18n.md](i18n.md) |
 | Аналитика | [analytics.md](analytics.md) |
 | База, миграции, деплой, CI | [database-deploy.md](database-deploy.md) |
-| Дизайн-система | [design-system.md](design-system.md), основной документ — `DESIGN_SYSTEM.md` в корне |
+| Дизайн-система | [design-system.md](design-system.md): токены, рецепты, чеклист и расхождения целиком |
 
 ## Проверка в CI
 
