@@ -6,6 +6,7 @@ import type { Product } from "@/lib/types";
 import { cardsByIds, firstCards } from "@/lib/catalogue/fetch-pieces";
 import { useCurrency } from "@/lib/context/currency-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
+import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
@@ -505,9 +506,19 @@ export function StylistDrawer({
       .catch(() => setView("chat"));
   };
 
-  // Persist history after each AI reply
+  // Persist history after each AI reply. The server keeps the last
+  // MAX_SAVED_MESSAGES and only product ids under a reply; it refuses a stylist
+  // reply it did not give itself (src/lib/stylist-history.ts).
   const saveHistory = (messages: ChatMessage[]) => {
-    const toSave = messages.filter(m => m.id !== "welcome" && !m.isError);
+    const toSave = messages
+      .filter(m => m.id !== "welcome" && !m.isError)
+      .slice(-MAX_SAVED_MESSAGES)
+      .map(m => ({
+        id: m.id,
+        role: m.role,
+        text: m.text,
+        ...(m.suggestions && m.suggestions.length > 0 ? { suggestions: m.suggestions.map(p => p.id) } : {}),
+      }));
     if (toSave.length === 0) return;
     fetch("/api/stylist/chat/history", {
       method: "POST",
