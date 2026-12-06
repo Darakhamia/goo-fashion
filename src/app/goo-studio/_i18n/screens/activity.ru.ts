@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Activity (GS4-12), in Russian: the same keys as activity.en.ts. */
+/** Activity, in Russian: the same keys as activity.en.ts. */
 export const activityRu: Partial<Record<Key, Message>> = {
   "activity.count": { one: "{count} действие", few: "{count} действия", many: "{count} действий", other: "{count} действия" },
   "activity.admins": { one: "{count} админ", few: "{count} админа", many: "{count} админов", other: "{count} админа" },

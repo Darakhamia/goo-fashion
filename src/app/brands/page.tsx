@@ -19,7 +19,7 @@ function letterOf(name: string): string {
   return /[A-Z]/.test(first) ? first : "#";
 }
 
-/** Every brand page, A to Z — the hub the brand pages hang from (docs/SEO_PLAN.md, SEO-17). */
+/** Every brand page, A to Z — the hub the brand pages hang from. */
 export default async function BrandsPage() {
   const brands = (await allLandings())
     .filter((l) => l.kind === "brand")
@@ -61,7 +61,7 @@ export default async function BrandsPage() {
                         className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors duration-150 max-md:flex max-md:h-11 max-md:items-center max-md:justify-between max-md:text-base max-md:text-[var(--foreground)]"
                       >
                         {brand.name}
-                        <span className="ml-2 text-[var(--foreground-subtle)]">{brand.products.length}</span>
+                        <span className="ml-2 text-[var(--foreground-subtle)]">{brand.count}</span>
                       </Link>
                     </li>
                   ))}

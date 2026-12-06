@@ -10,7 +10,13 @@ import {
 import { SITE_URL } from "@/lib/seo";
 import { createInvoice, isMonobankConfigured, MonobankError } from "@/lib/server/monobank";
 import { startBankSubscription } from "@/lib/server/mono-subscriptions";
-import { buildReference, getSubscription, logBillingEvent, upsertPendingSubscription } from "@/lib/server/subscriptions";
+import {
+  buildReference,
+  getSubscription,
+  isLiveSubscription,
+  logBillingEvent,
+  upsertPendingSubscription,
+} from "@/lib/server/subscriptions";
 
 /**
  * Start a real monobank checkout for the requested plan.
@@ -20,7 +26,7 @@ import { buildReference, getSubscription, logBillingEvent, upsertPendingSubscrip
  * migration 028 is missing) does it fall back to a one-off invoice that
  * tokenizes the card for the renewal cron, as before. Either way the client
  * gets a hosted `pageUrl` to redirect to, and the plan is only unlocked once
- * monobank reports the payment (BILLING.md → "How it works").
+ * monobank reports the payment (docs/wiki/billing.md).
  */
 export async function POST(req: Request) {
   const { userId } = await auth();
@@ -76,13 +82,20 @@ export async function POST(req: Request) {
       walletId: userId,
     });
 
-    await upsertPendingSubscription({
-      userId,
-      plan,
-      amount,
-      ccy: BILLING_CCY,
-      invoiceId: invoice.invoiceId,
-    });
+    // A plan already running (a plan change, or buying again after a cancel)
+    // keeps its row until the new invoice is paid: written as `pending`, an
+    // invoice left unpaid would take the row out of renewal for good (G2-49).
+    // Such an invoice is found by the `checkout_started` entry below — the
+    // webhook and the hourly sync both look there.
+    if (!isLiveSubscription(current)) {
+      await upsertPendingSubscription({
+        userId,
+        plan,
+        amount,
+        ccy: BILLING_CCY,
+        invoiceId: invoice.invoiceId,
+      });
+    }
 
     await logBillingEvent({
       userId,

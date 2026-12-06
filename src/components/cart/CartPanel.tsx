@@ -10,7 +10,7 @@ import { useCurrency } from "@/lib/context/currency-context";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 
-/* Inline SVG only — the project ships no icon library (DESIGN_SYSTEM 5.3). */
+/* Inline SVG only — the project ships no icon library (docs/wiki/design-system.md §5.3). */
 
 export function ExternalLinkIcon({ size = 14 }: { size?: number }) {
   return (
@@ -288,7 +288,7 @@ export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
   return (
     <li className="group relative flex items-center gap-3 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] transition-colors duration-200">
       <Link href={`/product/${item.id}`} onClick={onNavigate} className="flex items-center gap-3 flex-1 min-w-0">
-        {/* bg-white is the measured backdrop of a catalog cut-out, see DESIGN_SYSTEM 1 */}
+        {/* bg-white is the measured backdrop of a catalog cut-out, see docs/wiki/design-system.md §1 */}
         <div className="w-[60px] h-[60px] shrink-0 rounded-lg bg-white overflow-hidden">
           <Image src={item.imageUrl} alt={item.name} width={60} height={60}
             className="w-full h-full object-contain p-1" />

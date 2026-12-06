@@ -1,5 +1,5 @@
 /*
- * Dates, money and counts in goo-studio, one format for all (GS4-6).
+ * Dates, money and counts in goo-studio, one format for all.
  *
  * - A date: "Oct 5, 2026" ("5 окт. 2026 г." in Russian). Always with the year.
  * - When something happened: relative within a week ("22h ago", "yesterday"),

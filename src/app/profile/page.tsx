@@ -229,7 +229,7 @@ function ProfileInner() {
             </h1>
           </div>
 
-          {/* Tabs. Phones: a three-up segmented control (DESIGN_SYSTEM.md §12.10). */}
+          {/* Tabs. Phones: a three-up segmented control (docs/wiki/design-system.md §12.10). */}
           <div className="grid grid-cols-3 h-11 mb-4 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)] md:flex md:gap-0 md:h-auto md:mb-10 md:w-fit md:p-1 md:border md:border-[var(--border)] md:shadow-none md:overflow-x-auto">
             {TABS.map((tab) => (
               <button
@@ -368,7 +368,7 @@ function AccountTab({
 
   return (
     <>
-    {/* Phones: settings as rows on plaques (mockup «Б · Профиль», DESIGN_SYSTEM.md §12.11).
+    {/* Phones: settings as rows on plaques (mockup «Б · Профиль», docs/wiki/design-system.md §12.11).
         The name, email and plan are on the user card above the tabs. */}
     <div className="md:hidden animate-fade-up space-y-3">
       <div className="rounded-2xl bg-[var(--surface)] overflow-hidden">
@@ -624,7 +624,7 @@ function AccountTab({
   );
 }
 
-/** The chevron at the end of a settings row (DESIGN_SYSTEM.md §12.11). */
+/** The chevron at the end of a settings row (docs/wiki/design-system.md §12.11). */
 function RowChevron() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-muted)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
@@ -1057,7 +1057,7 @@ function StylistTab({
               <button
                 key={kw}
                 onClick={() => toggleStyle(kw)}
-                // Phones: a chip (DESIGN_SYSTEM.md §12.10) with `after:` stretching it to a 44px target.
+                // Phones: a chip (docs/wiki/design-system.md §12.10) with `after:` stretching it to a 44px target.
                 className={`relative h-9 px-3.5 text-[13px] capitalize max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 md:h-auto md:px-4 md:py-2 md:text-[10px] md:tracking-[0.12em] md:uppercase font-medium md:border rounded-full transition-colors duration-200 ${
                   selectedStyles.includes(kw)
                     ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
@@ -1120,7 +1120,7 @@ function StylistTab({
                   value={sizes[field.key]}
                   placeholder={field.placeholder}
                   onChange={(e) => setSizes({ ...sizes, [field.key]: e.target.value })}
-                  // Phones: 16px, or iOS zooms the page on focus (DESIGN_SYSTEM.md §12.1).
+                  // Phones: 16px, or iOS zooms the page on focus (docs/wiki/design-system.md §12.1).
                   className="w-full h-12 md:h-auto bg-[var(--surface)] md:bg-transparent border border-[var(--border)] max-md:rounded-2xl! md:rounded-lg text-base md:text-sm text-[var(--foreground)] px-4 md:py-3 placeholder-[var(--foreground-subtle)] focus:outline-none max-md:outline-none! focus:border-[var(--foreground)] transition-colors duration-200"
                 />
               </div>

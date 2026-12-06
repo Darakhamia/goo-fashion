@@ -12,7 +12,7 @@
  *   and which sitemap documents are worth pulling down next round.
  *
  * Being pure is what makes that honest. A planner that could fetch would
- * eventually fetch — one "just robots.txt this once" — from a Vercel address
+ * eventually fetch — one "just robots.txt this once" — from our server's address
  * the store has already refused, and the run would fail for a reason the admin
  * could not see. It cannot fetch, so it cannot.
  *

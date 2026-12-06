@@ -53,7 +53,7 @@ interface ExtMessage {
   payload?: Record<string, unknown>;
 }
 
-// ── goo-studio recipes (DESIGN_SYSTEM.md §9) ─────────────────────────────────
+// ── goo-studio recipes (docs/wiki/design-system.md §9) ─────────────────────────────────
 
 /** Inline label that leads a row of facts (robots.txt, Looking for ours). */
 const labelCls = "text-[12px] font-medium text-[var(--foreground-muted)]";

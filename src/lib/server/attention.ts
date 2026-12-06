@@ -2,7 +2,7 @@ import type { ServiceCheck, ServiceKey } from "@/lib/server/system-health";
 import { CRON_FIX } from "@/lib/billing-cron";
 
 /*
- * "Needs attention" on the dashboard (GS1-2, ADMIN_DESIGN 5.5): what is broken
+ * "Needs attention" on the dashboard: what is broken
  * or waits for a person, each with its number and the section to fix it in.
  *
  * Built from what the dashboard has already read — the service probes, the
@@ -14,9 +14,8 @@ import { CRON_FIX } from "@/lib/billing-cron";
  * (G2-02): in December 2026 mail was down and the dashboard only showed a red
  * chip in the service row, below an overdue test subscription.
  *
- * Not here yet, on purpose: open Audit issues and duplicates. Both scan the
- * whole catalogue, too slow for every visit; they join once the scans are
- * cached (GS3-3).
+ * Not here yet, on purpose: open Audit issues. The scan reads the whole
+ * catalogue, too slow for every visit.
  */
 
 export type AttentionKey =

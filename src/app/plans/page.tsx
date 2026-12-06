@@ -225,7 +225,7 @@ function PlansContent({ highlightId }: { highlightId: string }) {
     <div className="min-h-screen">
       <div className="max-w-[1100px] mx-auto px-3 md:px-12">
 
-        {/* ── Header ── Phones: a calm left-aligned title (DESIGN_SYSTEM.md §12.1). */}
+        {/* ── Header ── Phones: a calm left-aligned title (docs/wiki/design-system.md §12.1). */}
         <div className="px-1 pt-5 mb-5 md:px-0 md:pt-24 md:mb-16 md:text-center animate-fade-up">
           <p className="hidden md:block font-mono text-[10px] tracking-[0.22em] uppercase text-[var(--foreground-subtle)] mb-4">
             {t.pricing}

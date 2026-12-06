@@ -62,7 +62,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 };
 
 
-/** A removable filter. Below md it is the soft 32px chip of DESIGN_SYSTEM.md §12.10. */
+/** A removable filter. Below md it is the soft 32px chip of docs/wiki/design-system.md §12.10. */
 function ActiveChip({
   label,
   onRemove,
@@ -92,7 +92,7 @@ function ActiveChip({
   );
 }
 
-/* ── Phone filter sheet pieces (DESIGN_SYSTEM.md §12.7, §12.10) ── */
+/* ── Phone filter sheet pieces (docs/wiki/design-system.md §12.7, §12.10) ── */
 
 const SORT_CHOICES: { value: SortOption; label: string }[] = [
   { value: "featured", label: "Featured" },
@@ -1038,7 +1038,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     </div>
   );
 
-  /* Phone: sort and every filter in one sheet from the bottom (DESIGN_SYSTEM.md §12.7,
+  /* Phone: sort and every filter in one sheet from the bottom (docs/wiki/design-system.md §12.7,
      mockup v1 «Б · Фильтры и сортировка»). Same state as the desktop drawer. */
   const noun = view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces");
   const closeSheet = () => setFiltersOpen(false);
@@ -1274,7 +1274,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     <div className="min-h-screen">
       <div className="max-w-[1440px] mx-auto">
         {/* ── Page header — shown from md: on a phone the catalogue starts right
-            under the header capsule (DESIGN_SYSTEM.md §12.1), and the header
+            under the header capsule (docs/wiki/design-system.md §12.1), and the header
             stays only for screen readers. One element at every width, so the
             page has a single <h1>. ── */}
         <div className="max-md:sr-only px-6 md:px-12 pt-12 md:pt-16">
@@ -1344,7 +1344,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         {/* Main content */}
         <div>
           <main className="px-3 md:px-8 lg:px-10">
-            {/* Phone toolbar: one row — view toggle, search, filters (DESIGN_SYSTEM.md
+            {/* Phone toolbar: one row — view toggle, search, filters (docs/wiki/design-system.md
                 §12.5, mockup v2 «Б · Каталог»). Search swaps the row for a field. */}
             <div className="md:hidden pt-3">
               {!searchOpen ? (
@@ -1979,7 +1979,7 @@ function PhoneSkeleton({ noun }: { noun: string }) {
 }
 
 /**
- * Nothing to show. Phones tell an empty result from a failed load (DESIGN_SYSTEM.md
+ * Nothing to show. Phones tell an empty result from a failed load (docs/wiki/design-system.md
  * §12.12): the error says so and offers "Try again". Desktop keeps its block as is.
  */
 function CatalogEmpty({

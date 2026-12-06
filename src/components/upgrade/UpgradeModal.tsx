@@ -76,7 +76,7 @@ export function UpgradeModal({ prompt, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="Upgrade required"
-      // Phones: a sheet from the bottom (DESIGN_SYSTEM.md §12.7, mockup v2 «Б · Окно „нужен тариф“»).
+      // Phones: a sheet from the bottom (docs/wiki/design-system.md §12.7, mockup v2 «Б · Окно „нужен тариф“»).
       className={ov.cls(
         "ov-scrim fixed inset-0 z-[80] flex items-end md:items-center justify-center md:px-4 bg-black/60 backdrop-blur-sm"
       )}

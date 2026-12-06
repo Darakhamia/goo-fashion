@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 
 /*
- * What every admin dialog does (GS4-9), for Modal and SidePanel alike:
+ * What every admin dialog does, for Modal and SidePanel alike:
  * - focus goes to the first field, or else to the first button, and back to
  *   whatever opened the dialog when it closes;
  * - Escape closes it;

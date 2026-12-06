@@ -1,4 +1,5 @@
 import { clerkClient, type User } from "@clerk/nextjs/server";
+import { cachedUserScan } from "@/lib/server/user-scan";
 
 // ──────────────────────────────────────────────────────────────────────────
 // Shared by the /api/admin/users routes. Clerk cannot filter by
@@ -50,4 +51,24 @@ export async function scanUsers(
     if (res.data.length < CLERK_PAGE) break;
   }
   return { users, totalCount, truncated: users.length < totalCount };
+}
+
+export type UserScan = Awaited<ReturnType<typeof scanUsers>> & {
+  /** How long the walk over Clerk took when it was made. */
+  ms: number;
+  /** When it was made (ms since epoch): the answer may be up to SCAN_TTL_MS old. */
+  at: number;
+};
+
+/**
+ * scanUsers() over every user, shared by the dashboard, Users counts and Email
+ * counts and remembered for a few minutes (lib/server/user-scan). `fresh`
+ * walks Clerk again — the dashboard's Refresh.
+ */
+export function scanAllUsersCached(fresh = false): Promise<UserScan> {
+  return cachedUserScan(async () => {
+    const at = Date.now();
+    const scan = await scanUsers();
+    return { ...scan, ms: Date.now() - at, at };
+  }, fresh);
 }

@@ -14,7 +14,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashio
 /**
  * The brand as search results and link cards show it. "GOO" alone is a common
  * word that other sites own in search; "GOO Fashion" matches the domain and the
- * legal pages (docs/SEO_PLAN.md, Р-2).
+ * legal pages.
  */
 export const SITE_NAME = "GOO Fashion";
 
@@ -187,8 +187,7 @@ export function buildOutfitSeo(outfit: Outfit): OutfitSeo {
  * group's main product, otherwise the newest — the same one the catalogue and
  * the sitemap list (`groupVariants` in lib/data/db). Every colour of the group
  * points its canonical here: they share a name, a description and a retailer,
- * so as separate pages they were near-duplicates with one title between them
- * (docs/SEO_PLAN.md, SEO-12, Р-3).
+ * so as separate pages they were near-duplicates with one title between them.
  */
 export function primaryVariantId(product: Product): string {
   const group = product.variants ?? [];
@@ -509,32 +508,46 @@ export function breadcrumbJsonLd(items: { name: string; url?: string }[]): Recor
   };
 }
 
+/**
+ * The brand's profiles elsewhere: Instagram, TikTok and the like (G2-44). One
+ * full URL per line; the company markup lists them as `sameAs`, which is how
+ * Google ties those profiles to the site. Empty until the links are given.
+ */
+export const SOCIAL_PROFILES: readonly string[] = [];
+
+/**
+ * The other names people search the brand by (G2-44). The markup's own name
+ * stays `SITE_NAME`, as in the home page title: "GOO" alone is a word other
+ * sites own, and Google trusts a site name that matches the title.
+ */
+const BRAND_ALTERNATE_NAMES = ["GOO", "goo-fashion.com"];
+
 export function organizationJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_NAME,
-    alternateName: "GOO",
+    alternateName: BRAND_ALTERNATE_NAMES,
     url: SITE_URL,
     // app/icon.png: the real 512×512 brand mark (the site icon), not a
     // system-font render. Google wants a real image of at least 112×112.
     logo: absoluteUrl("/icon.png"),
     description: "AI-powered fashion stylist and aggregator — curated outfits and premium fashion from leading retailers.",
-    // sameAs: the brand's profiles go here once there are any (SEO-26).
+    ...(SOCIAL_PROFILES.length ? { sameAs: [...SOCIAL_PROFILES] } : {}),
   };
 }
 
 /**
- * The site's name for Google's "site name" in results — "GOO" alone is a word
- * other sites own (docs/SEO_PLAN.md, Р-2). No SearchAction: Google retired the
- * sitelinks search box it fed in November 2024.
+ * The site's name for Google's "site name" in results, with the other names
+ * people search it by. No SearchAction: Google retired the sitelinks search
+ * box it fed in November 2024.
  */
 export function websiteJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    alternateName: ["GOO", "goo-fashion.com"],
+    alternateName: BRAND_ALTERNATE_NAMES,
     url: SITE_URL,
   };
 }

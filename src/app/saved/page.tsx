@@ -65,7 +65,7 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
             ))}
           </div>
         )}
-        {/* Phones: a light pill, like every control on the photo (DESIGN_SYSTEM.md §12.6) */}
+        {/* Phones: a light pill, like every control on the photo (docs/wiki/design-system.md §12.6) */}
         <span className="absolute top-2.5 left-2.5 z-10 text-[11px] font-semibold bg-white/80 text-black px-[9px] py-1 rounded-full md:font-mono md:text-[8px] md:font-normal md:tracking-[0.18em] md:uppercase md:bg-black/55 md:text-white md:px-2 md:py-0.5 md:rounded-md backdrop-blur-sm">
           Outfit
         </span>
@@ -95,7 +95,7 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
         {/* The card's one action — same responsive treatment as the look cards:
             shorter label and no bag icon on the narrow two-up phone cards. On a
             phone it is a soft pill: a grid of primaries would be a screen of
-            accents (DESIGN_SYSTEM.md §12.1). */}
+            accents (docs/wiki/design-system.md §12.1). */}
         <button
           onClick={handleAddToBag}
           disabled={availableCount === 0}
@@ -220,7 +220,7 @@ function SavedInner() {
         </div>
 
         {/* Toggle. Phones: a three-up segmented control that fits 360px
-            (DESIGN_SYSTEM.md §12.10) — 44px segments, the ring an inset shadow. */}
+            (docs/wiki/design-system.md §12.10) — 44px segments, the ring an inset shadow. */}
         <div className="grid grid-cols-3 h-11 mb-3 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)] md:flex md:gap-0 md:h-auto md:mb-10 md:w-fit md:max-w-full md:overflow-x-auto no-scrollbar md:p-1 md:border md:border-[var(--border)] md:shadow-none">
           {tabs.map((t) => (
             <button

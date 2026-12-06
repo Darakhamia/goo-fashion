@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeStyleKeywords } from "@/lib/style-keywords";
 import { getAllColorGroups, readAllProducts } from "@/lib/data/db";
 import { executeRun, listRuns, readiness, startRun } from "@/lib/server/ai-outfits/store";
+import { callDbFunction } from "@/lib/server/db-function";
 import { MAX_OUTFITS, type RunInput } from "@/lib/server/ai-outfits/run";
 
 /**
@@ -18,7 +19,7 @@ import { MAX_OUTFITS, type RunInput } from "@/lib/server/ai-outfits/run";
  *
  * Empty styles, colours and brands leave the choice to the model; colours and
  * brands are a preference, not a filter (CEO, 2026-10-27). See
- * AI_ARCHITECTURE.md, "AI outfits".
+ * docs/wiki/looks-ai.md.
  */
 export async function GET(req: Request) {
   const admin = await requireAdmin();
@@ -40,10 +41,22 @@ export async function GET(req: Request) {
   });
 }
 
-async function formOptions() {
-  const [{ products }, colorGroups] = await Promise.all([readAllProducts(), getAllColorGroups()]);
+/**
+ * Brands by pieces as the storefront lists them (one per colour group). The
+ * database counts them (migration 042, G2-57); without it, the whole catalogue
+ * is read and counted here.
+ */
+async function brandCounts(): Promise<Map<string, number>> {
+  const counted = await callDbFunction<[string, number][]>("goo_listed_brand_counts").catch(() => null);
+  if (counted) return new Map(counted);
+  const { products } = await readAllProducts();
   const counts = new Map<string, number>();
   for (const p of products) if (p.brand) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+  return counts;
+}
+
+async function formOptions() {
+  const [counts, colorGroups] = await Promise.all([brandCounts(), getAllColorGroups()]);
   const brands = [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([name, count]) => ({ name, count }));

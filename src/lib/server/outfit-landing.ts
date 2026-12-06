@@ -1,7 +1,7 @@
 /**
  * Outfit ideas by style — /outfits/streetwear, /outfits/minimal: the outfits
  * the stylists and the AI put together, grouped by the style they are filed
- * under (docs/SEO_PLAN.md, SEO-17). Outfits are what GOO has that a store
+ * under. Outfits are what GOO has that a store
  * doesn't, and "streetwear outfit ideas" is a search people make.
  */
 import { cache } from "react";

@@ -716,7 +716,7 @@ function LookCard({
           )}
           {/* Type badge */}
           {look.generatedImage && (
-            // Phones: a light pill, like every control on the photo (DESIGN_SYSTEM.md §12.6)
+            // Phones: a light pill, like every control on the photo (docs/wiki/design-system.md §12.6)
             <span className="absolute top-2.5 left-2.5 z-10 text-[11px] font-semibold bg-white/80 text-black px-[9px] py-1 rounded-full md:font-mono md:text-[8px] md:font-normal md:tracking-[0.18em] md:uppercase md:bg-black/55 md:text-white md:px-2 md:py-0.5 md:rounded-md backdrop-blur-sm">
               {generationStyleLabel(look.generatedStyle)}
             </span>
@@ -761,7 +761,7 @@ function LookCard({
           {/* The card's one action. Cards sit two-up on phones (~160px of row
               width), so the mobile label is shorter and the bag icon is
               desktop-only. On a phone it is a soft pill: a grid of primaries
-              would be a screen of accents (DESIGN_SYSTEM.md §12.1). */}
+              would be a screen of accents (docs/wiki/design-system.md §12.1). */}
           <button
             onClick={handleAddToBag}
             disabled={availableCount === 0}
@@ -809,7 +809,7 @@ function LookCard({
             aria-modal="true"
             aria-label="Edit look details"
           >
-            {/* Phones: a sheet from the bottom (DESIGN_SYSTEM.md §12.7). */}
+            {/* Phones: a sheet from the bottom (docs/wiki/design-system.md §12.7). */}
             <div aria-hidden="true" className="md:hidden mx-auto -mt-2 mb-3 w-9 h-1 rounded-full bg-[var(--border-strong)]" />
             <p className="text-[18px] md:text-sm font-semibold md:font-medium text-[var(--foreground)] mb-4 md:mb-5">Edit look</p>
 
@@ -910,7 +910,7 @@ function LookCard({
             aria-label={displayName}
           >
             {/* Phones: a sheet from the bottom — photo, pieces, then the actions
-                pinned to its foot (DESIGN_SYSTEM.md §12.7). Desktop keeps two columns. */}
+                pinned to its foot (docs/wiki/design-system.md §12.7). Desktop keeps two columns. */}
             <div aria-hidden="true" className="md:hidden mx-auto mt-2 w-9 h-1 shrink-0 rounded-full bg-[var(--border-strong)]" />
             {/* Modal header — name + metadata only, actions live in the right column */}
             <div className="flex items-start justify-between px-5 pt-2 pb-3 md:py-4 md:border-b md:border-[var(--border)] shrink-0">

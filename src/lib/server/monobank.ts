@@ -5,7 +5,7 @@ import crypto from "node:crypto";
  *
  * Docs: https://monobank.ua/api-docs/acquiring
  *
- * Three ways to take money, tried in this order (BILLING.md → "How it works"):
+ * Three ways to take money, tried in this order (docs/wiki/billing.md):
  *   1. createSubscription() — monobank's own subscription ("Регулярні
  *      платежі"). The bank charges the card every period by itself and knocks
  *      on our chargeUrl / statusUrl; we then ask it what happened.
@@ -340,7 +340,7 @@ export async function removeSubscription(subscriptionId: string): Promise<void> 
 
 /**
  * Whether monobank accepts the token, and how fast it answers: the cheapest
- * authenticated request there is, the merchant's public key (GS1-1, the
+ * authenticated request there is, the merchant's public key (the
  * dashboard's service row). A present token is not a working one — a revoked
  * key still reads as "configured". With a separate subscription token, both
  * are asked: either one revoked stops payments.

@@ -12,7 +12,7 @@ import { BANNER, btn } from "./_ui/recipes";
 import { useFormat, useT, type Key, type T } from "./_i18n";
 
 /*
- * The dashboard (docs/ADMIN_DESIGN.md §6, mockup "Dashboard", GS4-12):
+ * The dashboard (mockup "Dashboard"):
  * what needs a person first, then the key numbers, the services, and what
  * happened lately — new customers and the catalogue's changes.
  * Everything comes from GET /api/admin/stats.

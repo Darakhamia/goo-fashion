@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Email (GS4-12). Keys start with "email." unless shared with the core dictionary. */
+/** Email. Keys start with "email." unless shared with the core dictionary. */
 export const emailEn = {
   // Header and status
   "email.subtitle": "Broadcast via Resend · every recipient gets their own copy",

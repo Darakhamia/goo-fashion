@@ -20,7 +20,7 @@ import { useConfirm } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { useDownloadCards } from "@/components/admin/DownloadCardsButton";
 import { BANNER, btn, BTN_ICON_SM, FIELD_LABEL, INPUT, PANEL } from "@/app/goo-studio/_ui/recipes";
-import { useFormat, useT, type Key } from "@/app/goo-studio/_i18n";
+import { actionLabel, useFormat, useT, type Key } from "@/app/goo-studio/_i18n";
 import {
   categoryPath,
   DEFAULT_COLOR_GROUPS,
@@ -42,11 +42,11 @@ import { StoreTable } from "../_editor/StoreTable";
 import { useListViewMemory } from "../_view";
 
 /*
- * The product page (GS6-1, ADMIN_DESIGN «Товар», mockup "Product page"):
+ * The product page (mockup "Product page"):
  * /goo-studio/products/<id> edits a product, /goo-studio/products/new adds
  * one (?from=<id> starts from a copy). It replaces the editor that was a
  * modal over the list: the page has an address, Back works, and it can be
- * linked to from Duplicates.
+ * linked to.
  *
  * The column: Basics · Photos · Category and sizes · Colors · Style · Stores
  * and price. Beside it: the card as the site shows it and its history. One SaveBar saves everything.
@@ -145,8 +145,13 @@ function ProductPage() {
   const [brands, setBrands] = useState<string[]>(SUGGESTED_BRANDS);
   const [storeLibrary, setStoreLibrary] = useState<{ name: string; logoUrl: string | null }[]>([]);
   const [storeRules, setStoreRules] = useState<{ domain: string; name: string }[]>([]);
-  /** The whole catalogue, read only when a color variant is being looked for. */
-  const [catalog, setCatalog] = useState<Product[] | null>(null);
+  /**
+   * Color variant search: what the server found for a query (G2-57 — it used
+   * to download the whole catalogue and search it here), and the products
+   * picked from it, kept so their thumbnails stay on screen.
+   */
+  const [variantFound, setVariantFound] = useState<{ q: string; rows: Product[] } | null>(null);
+  const [variantPicked, setVariantPicked] = useState<Product[]>([]);
 
   const load = async () => {
     setLoadError(null);
@@ -259,18 +264,25 @@ function ProductPage() {
   const product = data?.product ?? null;
   const known = useMemo(() => {
     const map = new Map<string, Product>();
-    for (const p of catalog ?? []) map.set(p.id, p);
+    for (const p of variantPicked) map.set(p.id, p);
     for (const p of data?.group ?? []) map.set(p.id, p);
     return map;
-  }, [catalog, data]);
+  }, [variantPicked, data]);
   const [variantQuery, setVariantQuery] = useState("");
-  const loadCatalog = () => {
-    if (catalog) return;
-    fetch("/api/products?raw=true")
-      .then((r) => r.json())
-      .then((d) => { if (Array.isArray(d)) setCatalog(d); })
-      .catch(() => {});
-  };
+  // The studio's product search (name, brand, category), newest first; the
+  // name-or-brand match is narrowed below, as the local search did.
+  useEffect(() => {
+    const q = variantQuery.trim();
+    if (!q) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/admin/products?${new URLSearchParams({ q, limit: "50" })}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (Array.isArray(d?.rows)) setVariantFound({ q, rows: d.rows }); })
+        .catch(() => {});
+    }, 250);
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, [variantQuery]);
 
   /**
    * Brings the variant group in line with "Same piece in other colors". Only
@@ -305,7 +317,15 @@ function ProductPage() {
     // share, else a new one. A primaryId outside `ids` leaves the primary alone.
     const linkedGroups = new Set(after.map((x) => known.get(x)?.variantGroupId).filter(Boolean));
     const groupId = ownGroup ?? (linkedGroups.size === 1 ? ([...linkedGroups][0] as string) : undefined);
-    const members = [...(data?.group ?? []), ...(catalog ?? [])];
+    // Linking into another product's group: its primary is among that
+    // group's members, which only the server has now.
+    let members = data?.group ?? [];
+    if (groupId && groupId !== ownGroup) {
+      const inGroup = after.find((x) => known.get(x)?.variantGroupId === groupId);
+      const res = inGroup ? await fetch(`/api/admin/products/${encodeURIComponent(inGroup)}`).catch(() => null) : null;
+      const other = res?.ok ? ((await res.json().catch(() => null)) as Payload | null) : null;
+      if (other?.product) members = [other.product, ...(other.group ?? [])];
+    }
     const currentPrimary = groupId
       ? (product?.variantGroupId === groupId && product.isGroupPrimary ? product.id : undefined) ??
         members.find((p) => p.variantGroupId === groupId && p.isGroupPrimary && !removed.includes(p.id))?.id
@@ -529,19 +549,15 @@ function ProductPage() {
             <p className="text-[12px] text-[var(--foreground-muted)]">{t("products.page.historyNone")}</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {data.history.map((h) => {
-                const key = `act.${h.action}`;
-                const label = t(key as Key);
-                return (
-                  <li key={h.id} className="flex items-baseline justify-between gap-3 text-[12px] leading-[18px]">
-                    <span className="min-w-0 text-[var(--foreground)]">
-                      {label === key ? h.action : label}
-                      {h.by && <span className="text-[var(--foreground-muted)]"> · {h.by}</span>}
-                    </span>
-                    <span className="shrink-0 text-[var(--foreground-subtle)] tabular-nums">{f.when(h.at)}</span>
-                  </li>
-                );
-              })}
+              {data.history.map((h) => (
+                <li key={h.id} className="flex items-baseline justify-between gap-3 text-[12px] leading-[18px]">
+                  <span className="min-w-0 text-[var(--foreground)]">
+                    {actionLabel(h.action, t)}
+                    {h.by && <span className="text-[var(--foreground-muted)]"> · {h.by}</span>}
+                  </span>
+                  <span className="shrink-0 text-[var(--foreground-subtle)] tabular-nums">{f.when(h.at)}</span>
+                </li>
+              ))}
             </ul>
           )}
         </section>
@@ -837,19 +853,19 @@ function ProductPage() {
                   </ul>
                 )}
                 <div className="relative">
-                  <input type="text" value={variantQuery} onFocus={loadCatalog} onChange={(e) => { loadCatalog(); setVariantQuery(e.target.value); }}
+                  <input type="text" value={variantQuery} onChange={(e) => setVariantQuery(e.target.value)}
                     placeholder={t("products.variants.search")} aria-label={t("products.variants.search")} className={`${INPUT} w-full`} />
                   {variantQuery.trim() && (() => {
-                    if (!catalog) return <p className="mt-1.5 text-[12px] text-[var(--foreground-subtle)]">{t("common.loading")}</p>;
+                    if (variantFound?.q !== variantQuery.trim()) return <p className="mt-1.5 text-[12px] text-[var(--foreground-subtle)]">{t("common.loading")}</p>;
                     const q = variantQuery.toLowerCase();
-                    const matches = catalog
+                    const matches = variantFound.rows
                       .filter((p) => p.id !== id && !form.linkedProductIds.includes(p.id) && (p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)))
                       .slice(0, 6);
                     if (!matches.length) return <p className="mt-1.5 text-[12px] text-[var(--foreground-subtle)]">{t("products.page.noMatches")}</p>;
                     return (
                       <div className="absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] max-h-60 overflow-y-auto">
                         {matches.map((mp) => (
-                          <button key={mp.id} type="button" onClick={() => { set("linkedProductIds", [...form.linkedProductIds, mp.id]); setVariantQuery(""); }}
+                          <button key={mp.id} type="button" onClick={() => { setVariantPicked((list) => [...list.filter((x) => x.id !== mp.id), mp]); set("linkedProductIds", [...form.linkedProductIds, mp.id]); setVariantQuery(""); }}
                             className="flex items-center gap-2 w-full px-3 py-2 text-left hover:bg-[var(--fg-overlay-05)] transition-colors border-b border-[var(--border)] last:border-0">
                             <Thumb src={mp.imageUrl} />
                             <span className="text-[13px] text-[var(--foreground)] flex-1 truncate">{mp.name}</span>
@@ -928,7 +944,7 @@ function ProductPage() {
 }
 
 /**
- * Sizes in one place (GS6-1): the subcategory's chart as chips, and a custom
+ * Sizes in one place: the subcategory's chart as chips, and a custom
  * size for anything the chart lacks. The order follows the chart.
  */
 function SizePicker({ sizes, preset, onChange }: { sizes: string[]; preset: string[]; onChange: (next: string[]) => void }) {

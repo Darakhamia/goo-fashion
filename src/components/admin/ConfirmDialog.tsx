@@ -8,7 +8,7 @@ import { btn } from "@/app/goo-studio/_ui/recipes";
 import { useT } from "@/app/goo-studio/_i18n";
 
 /*
- * The admin's one confirmation (docs/ADMIN_DESIGN.md 5.12), in place of the
+ * The admin's one confirmation, in place of the
  * browser's confirm(): the title names the object and what happens to it, the
  * button names the action ("Delete 14 products", not "OK").
  *

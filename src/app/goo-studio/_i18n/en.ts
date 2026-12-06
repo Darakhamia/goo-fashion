@@ -1,12 +1,12 @@
 /*
- * goo-studio interface text, English — the source dictionary (GS4-8).
- * American spelling (catalog, color; CEO decision Р5). Keys are grouped by
+ * goo-studio interface text, English — the source dictionary.
+ * American spelling (catalog, color; CEO decision). Keys are grouped by
  * where the text shows: common words, the shell (menu, header, account menu),
  * then one group per screen. A message is a string with {name} placeholders,
  * or plural forms chosen by vars.count (see index.ts).
  */
 
-// Each screen's own keys live in screens/<screen>.en.ts (GS4-12), so screens
+// Each screen's own keys live in screens/<screen>.en.ts, so screens
 // are moved onto the dictionary side by side without all editing this file.
 // The common words, the shell and the shared components stay here.
 import { productsEn } from "./screens/products.en";
@@ -21,7 +21,6 @@ import { retailersEn } from "./screens/retailers.en";
 import { categoriesEn } from "./screens/categories.en";
 import { emailEn } from "./screens/email.en";
 import { analyticsEn } from "./screens/analytics.en";
-import { duplicatesEn } from "./screens/duplicates.en";
 import { parserEn } from "./screens/parser.en";
 import { waitlistEn } from "./screens/waitlist.en";
 
@@ -47,7 +46,6 @@ export const en = {
   // ── Menu ──────────────────────────────────────────────────────────────────
   "nav.group.overview": "Overview",
   "nav.group.catalog": "Catalog",
-  "nav.group.quality": "Quality",
   "nav.group.imports": "Import",
   "nav.group.content": "Content",
   "nav.group.users": "Users",
@@ -58,7 +56,6 @@ export const en = {
   "nav.outfits": "Outfits",
   "nav.brands": "Brands",
   "nav.retailers": "Retailers",
-  "nav.duplicates": "Duplicates",
   "nav.categories": "Categories",
   "nav.blog": "Blog",
   "nav.analytics": "Analytics",
@@ -99,7 +96,7 @@ export const en = {
   "shell.customize.reset": "Reset to default",
   "shell.customize.done": "Done",
 
-  // ── Tables, filters, selection (GS4-4) ───────────────────────────────────
+  // ── Tables, filters, selection ───────────────────────────────────
   "table.actions": "Actions",
   "table.empty": "Nothing here yet.",
   "table.selectAll": { one: "Select {count} row", other: "Select all {count} rows" },
@@ -135,7 +132,7 @@ export const en = {
   "menu.more": "More actions",
   "menu.moreFor": "More actions for {name}",
 
-  // ── Products (GS4-4) ──────────────────────────────────────────────────────
+  // ── Products ──────────────────────────────────────────────────────
   "products.count": { one: "{count} product", other: "{count} products" },
   "products.recent": { one: "{count} added in the last 30 days", other: "{count} added in the last 30 days" },
   "products.needsDb": "Needs the database (Supabase)",
@@ -216,7 +213,7 @@ export const en = {
   "products.mt.download": "Download cards",
   "products.mt.downloadHint": { one: "{count} card as a picture", other: "{count} cards in one ZIP" },
 
-  // ── Users (GS4-4) ─────────────────────────────────────────────────────────
+  // ── Users ─────────────────────────────────────────────────────────
   "users.count": { one: "{count} account", other: "{count} accounts" },
   "users.bannedCount": "{count} banned",
   "users.countsPartial": "counts cover the newest {count}",
@@ -283,7 +280,7 @@ export const en = {
   "users.saveFailed": "Could not save",
   "users.deleteFailed": "Failed to delete",
 
-  // ── Outfits (GS4-4) ───────────────────────────────────────────────────────
+  // ── Outfits ───────────────────────────────────────────────────────
   "outfits.summary.count": { one: "{count} outfit", other: "{count} outfits" },
   "outfits.summary.home": "{count} on the homepage",
   "outfits.summary.ai": "{count} AI-generated",
@@ -344,7 +341,7 @@ export const en = {
   "outfits.confirm.bulkDelete": { one: "Delete {count} selected outfit?", other: "Delete {count} selected outfits?" },
   "outfits.confirm.bulkDeleteAction": { one: "Delete {count} outfit", other: "Delete {count} outfits" },
 
-  // ── Blog (GS4-4) ──────────────────────────────────────────────────────────
+  // ── Blog ──────────────────────────────────────────────────────────
   "blog.summary.count": { one: "{count} post", other: "{count} posts" },
   "blog.summary.published": "{count} published",
   "blog.summary.drafts": { one: "{count} draft", other: "{count} drafts" },
@@ -399,6 +396,7 @@ export const en = {
   "prompts.desc.prompt_blog_system": "System prompt for blog articles. Sets the role and the output format.",
   "prompts.desc.prompt_blog_user": "“From URL” mode: another site’s article is rewritten as an editorial post. Use {{url}} and {{content}}; they are filled in at generation. The category is picked from the editorial group.",
   "prompts.desc.prompt_blog_brief": "“From brief” mode: a few lines from the team become a product post for customers. Use {{brief}}. The category is picked from the product group.",
+  "prompts.desc.prompt_blog_auto": "“Automatic articles” (G2-29): an article on a topic from the plan and its main search query, linking 3–6 catalogue products. Use {{topic}}, {{keyword}}, {{category}} and {{products}}. The server still checks title lengths, product links and prices; the draft is not saved if the check fails.",
   "prompts.desc.prompt_email": "Prompt for the AI-written email body. Use {{subject}} and {{brief}}.",
   "prompts.desc.prompt_image_fidelity": "Garment fidelity block. Inserted through {{fidelity}} into every image style.",
   "prompts.desc.prompt_image_mannequin": "Generation on a mannequin. Use {{items}} and {{fidelity}}.",
@@ -427,7 +425,7 @@ export const en = {
   "crop.cleared": "Crop removed.",
   "crop.clearFailed": "Could not remove the crop",
   "crop.clearFailedWith": "Could not remove the crop: {error}",
-  // Dashboard (GS4-12)
+  // Dashboard
   "dash.updated": "Updated {when}",
   "dash.loadFailed": "Live data could not be loaded.",
   "dash.refresh": "Refresh",
@@ -460,7 +458,7 @@ export const en = {
   "plan.pro": "Pro",
   "plan.premium": "Premium",
 
-  // Needs attention (GS1-2)
+  // Needs attention
   "attn.title": "Needs attention",
   "attn.allGood": "All good: nothing is broken or waiting for you.",
   "attn.howToFix": "How to fix",
@@ -501,7 +499,7 @@ export const en = {
   "attn.open.settings": "Open Settings",
   "attn.review": "Review",
 
-  // Services (GS1-1)
+  // Services
   "svc.title": "Services",
   "svc.name.supabase": "Supabase",
   "svc.name.clerk": "Clerk",
@@ -604,7 +602,6 @@ export const en = {
   ...categoriesEn,
   ...emailEn,
   ...analyticsEn,
-  ...duplicatesEn,
   ...parserEn,
   ...waitlistEn,
 } as const satisfies Record<string, Message>;

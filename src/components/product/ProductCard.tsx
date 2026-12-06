@@ -135,7 +135,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           </div>
 
           {/* Below md the badge is a light pill, like every control on the
-              photo (DESIGN_SYSTEM.md §12.6). */}
+              photo (docs/wiki/design-system.md §12.6). */}
           {product.isNew && (
             <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10">
               <span className="block rounded-full md:rounded-sm bg-white/80 text-black md:bg-[var(--foreground)] md:text-[var(--background)] text-[10px] md:text-[9px] font-semibold md:font-bold md:tracking-[0.18em] md:uppercase px-2 py-[3px] md:px-2.5 md:py-1">
@@ -158,7 +158,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
       </Link>
 
       {/* Cart button — desktop only: on a phone a piece goes into the bag from
-          its own page (DESIGN_SYSTEM.md §12.5). */}
+          its own page (docs/wiki/design-system.md §12.5). */}
       <button
         onClick={handleAddToCart}
         aria-label={inCart ? "Remove from bag" : "Add to bag"}
@@ -173,7 +173,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
       </button>
 
       {/* Like button. Below md: a 44px target around a small light circle
-          (DESIGN_SYSTEM.md §12.6); the circle's box dissolves on desktop. */}
+          (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop. */}
       <button
         onClick={handleLike}
         aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}

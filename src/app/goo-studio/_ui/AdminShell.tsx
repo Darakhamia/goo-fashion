@@ -32,7 +32,6 @@ type NavItem = {
 const NAV_CATEGORIES = [
   { key: "overview", label: "nav.group.overview" },
   { key: "catalog", label: "nav.group.catalog" },
-  { key: "quality", label: "nav.group.quality" },
   { key: "imports", label: "nav.group.imports" },
   { key: "content", label: "nav.group.content" },
   { key: "users", label: "nav.group.users" },
@@ -98,17 +97,6 @@ const NAV_ITEMS: NavItem[] = [
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         <path d="M2.5 6H13.5L12.8 13H3.2L2.5 6Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
         <path d="M5.5 6V4.5A2.5 2.5 0 0 1 10.5 4.5V6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    href: "/goo-studio/duplicates",
-    label: "nav.duplicates",
-    category: "quality",
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="4.5" width="7.5" height="9.5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M6.5 4.5V2.5C6.5 2.2 6.7 2 7 2H13C13.3 2 13.5 2.2 13.5 2.5V10.5C13.5 10.8 13.3 11 13 11H9.5" stroke="currentColor" strokeWidth="1.2" />
       </svg>
     ),
   },
@@ -262,7 +250,7 @@ const SUBPAGE_TITLES: Record<string, Key> = {
   "/goo-studio/parser/collect": "nav.sub.collect",
 };
 
-/** The same, for pages under a path: a product's own page (GS6-1). */
+/** The same, for pages under a path: a product's own page. */
 function subpageTitleFor(pathname: string): Key | undefined {
   if (SUBPAGE_TITLES[pathname]) return SUBPAGE_TITLES[pathname];
   if (pathname === "/goo-studio/products/new") return "nav.sub.newProduct";
@@ -356,7 +344,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  // Where a page's main action is pinned on a phone (PageHeader, GS4-11).
+  // Where a page's main action is pinned on a phone (PageHeader).
   const [pinnedSlot, setPinnedSlot] = useState<HTMLDivElement | null>(null);
   const dragHref = useRef<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -458,7 +446,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const activeItem = navItemFor(pathname);
   const subpageTitle = subpageTitleFor(pathname);
 
-  // The browser tab names the page in the admin's language (GS4-7):
+  // The browser tab names the page in the admin's language:
   // "Collect · Parser · GOO Admin". The server layouts give the same title in
   // English for the first paint; this follows the language switch.
   const tabTitle = activeItem
@@ -846,7 +834,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <ConfirmProvider>
             <ToastProvider>
               {/* Every page takes the whole window (CEO, 2026-10-05): no cap
-                  here, and a page picks its layout with AdminPage (GS4-5),
+                  here, and a page picks its layout with AdminPage,
                   never a root max-w-*. */}
               <PinnedActionSlot.Provider value={pinnedSlot}>
                 <div className="min-w-0">{children}</div>

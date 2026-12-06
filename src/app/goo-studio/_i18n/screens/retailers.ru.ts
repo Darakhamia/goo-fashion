@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Retailers (GS4-12), in Russian: the same keys as retailers.en.ts. */
+/** Retailers, in Russian: the same keys as retailers.en.ts. */
 export const retailersRu: Partial<Record<Key, Message>> = {
   "retailers.help.label": "Как работают правила магазинов",
   "retailers.help.text":

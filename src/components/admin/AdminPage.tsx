@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 /*
- * The two page layouts of goo-studio (GS4-5). A page never sets its own root
+ * The two page layouts of goo-studio. A page never sets its own root
  * width; it picks one of these. Both take the whole window — no cap on wide
  * screens (CEO, 2026-10-05).
  *

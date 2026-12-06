@@ -6,7 +6,7 @@
 // --axe skips screenshots and runs axe-core on each page instead (needs axe-core
 // next to playwright-core, see README.md): colour contrast, or the rules given
 // with --axe-rules=color-contrast,button-name,aria-dialog-name,link-name.
-// --overflow skips screenshots and reports what scrolls sideways (GS4-11): a
+// --overflow skips screenshots and reports what scrolls sideways: a
 // page or box wider than the screen, and what sticks out past its right edge.
 // See README.md.
 const fs = require("fs");
@@ -38,7 +38,7 @@ for (const f of fs.readdirSync(FIX).filter((f) => f.endsWith(".js") && f !== "ca
 const BASE_PAGES = [
   ["dashboard", "/goo-studio"], ["products", "/goo-studio/products"], ["outfits", "/goo-studio/outfits"],
   ["brands", "/goo-studio/brands"], ["retailers", "/goo-studio/retailers"],
-  ["duplicates", "/goo-studio/duplicates"], ["categories", "/goo-studio/categories"], ["blog", "/goo-studio/blog"],
+  ["categories", "/goo-studio/categories"], ["blog", "/goo-studio/blog"],
   ["parser", "/goo-studio/parser"], ["parser-collect", "/goo-studio/parser/collect"], ["users", "/goo-studio/users"],
   ["waitlist", "/goo-studio/waitlist"], ["email", "/goo-studio/email"], ["analytics", "/goo-studio/analytics"],
   ["subscriptions", "/goo-studio/subscriptions"], ["activity", "/goo-studio/activity"],

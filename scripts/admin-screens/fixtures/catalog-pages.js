@@ -1,5 +1,5 @@
 // Fixtures for goo-studio catalogue pages: products, brands, retailers, categories, outfits.
-// Shapes follow src/app/api/** in the real repo; data mirrors docs/ADMIN_UX_REVIEW_2026-10.md.
+// Shapes follow src/app/api/** in the real repo; data mirrors the state of prod in October 2026.
 const { products, brands: catalogBrands, IMG, adminProductList } = require("./catalog");
 
 const P = (i) => products[i];
@@ -262,7 +262,7 @@ const aiOutfits = {
 };
 
 /* ── Interaction helpers for extra screenshots ── */
-/* A row of a DataTable: a table row on a desktop, a card on a phone (GS4-11). */
+/* A row of a DataTable: a table row on a desktop, a card on a phone. */
 const ROW = "[data-row]";
 /* Its checkbox. On a phone the photo is the box and the input under it is
    visually hidden, so the click goes through the photo: force skips the check
@@ -271,7 +271,7 @@ const tick = (box) => box.check({ force: true });
 const waitRows = async (page) => {
   await page.waitForSelector(`${ROW} :is(a, button):is([aria-label^="Edit "], [aria-label^="Изменить "])`, { state: "attached", timeout: 30000 });
 };
-/* The product page (GS6-1) replaced the editor modal: the row's Edit link, or
+/* The product page replaced the editor modal: the row's Edit link, or
    on a phone the first item of the row's "…", goes to /goo-studio/products/<id>. */
 const openFirstEditor = async (page) => {
   await waitRows(page);
@@ -303,6 +303,8 @@ const productPage = ({ url }) => {
     group,
     groupError: null,
     history: [
+      // An action the admin has no label for (seen on the db-speed stand): shown as stored (G2-61).
+      { id: 4, action: "product.update", by: "admin@example.com", at: "2026-10-05T08:40:00Z", metadata: {} },
       { id: 3, action: "catalogue_check.fixed", by: null, at: "2026-10-04T09:12:00Z", metadata: {} },
       { id: 2, action: "products.updated", by: "admin@example.com", at: "2026-10-03T11:05:00Z", metadata: {} },
       { id: 1, action: "parser.collect_ingest", by: "admin@example.com", at: "2026-09-28T17:20:00Z", metadata: {} },
@@ -382,7 +384,7 @@ module.exports = {
       ["products", "/goo-studio/products"], ["brands", "/goo-studio/brands"], ["retailers", "/goo-studio/retailers"],
       ["categories", "/goo-studio/categories"], ["outfits", "/goo-studio/outfits"],
     ].map(([name, url]) => ({ name, url, after: unclip })),
-    // GS6-1: the product page, opened from the list, and its sections.
+    // The product page, opened from the list, and its sections.
     { name: "products-editor", url: "/goo-studio/products", fullPage: false, after: openFirstEditor },
     {
       name: "products-editor-2", url: "/goo-studio/products", fullPage: false,
@@ -432,8 +434,8 @@ module.exports = {
         for (const i of [0, 1, 2]) await tick(boxes.nth(i));
       },
     },
-    // GS4-4: an open filter, the row's "…" and the header's maintenance menu.
-    // On a phone the filters are in a bottom sheet behind "Filters" (GS4-11).
+    // An open filter, the row's "…" and the header's maintenance menu.
+    // On a phone the filters are in a bottom sheet behind "Filters".
     {
       name: "products-filter", url: "/goo-studio/products", fullPage: false,
       after: async (page) => {
@@ -576,7 +578,7 @@ module.exports = {
         await page.getByRole("dialog", { name: /^(Review submitted look|Проверка присланного образа)$/ }).waitFor();
       },
     },
-    // GS4-3 components: the confirm dialog, the toast after the confirmed
+    // Shared admin components: the confirm dialog, the toast after the confirmed
     // action (DELETE has no fixture, so it answers {} and succeeds), and an
     // explanation opened from its "?".
     {
@@ -602,7 +604,7 @@ module.exports = {
         await page.waitForTimeout(300);
       },
     },
-    // GS4-5: the rule form in the side panel, opened by a click on the rule.
+    // The rule form in the side panel, opened by a click on the rule.
     {
       name: "retailers-rule", url: "/goo-studio/retailers", fullPage: false,
       after: async (page) => {

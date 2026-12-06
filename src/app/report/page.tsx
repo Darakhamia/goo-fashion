@@ -30,17 +30,10 @@ const PRIORITY_BADGE: Record<string, string> = {
   low: "bg-green-500/15 text-green-400 border border-green-500/30",
 };
 
-interface StructuredBug {
-  title: string;
-  steps: string[];
-  expected: string;
-  actual: string;
-  priority: string;
-}
-
+// What was sent, shown back on the success screen. The server answers only { sent: true }.
 interface Result {
-  structured: StructuredBug;
-  planeIssue: { id: string; sequence_id?: number };
+  description: string;
+  priority: string;
 }
 
 export default function ReportPage() {
@@ -104,7 +97,7 @@ export default function ReportPage() {
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unknown error");
-      setResult(data);
+      setResult({ description, priority });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -125,8 +118,7 @@ export default function ReportPage() {
 
   // ── Success state ──────────────────────────────────────────────
   if (result) {
-    const { structured } = result;
-    const badge = PRIORITY_BADGE[structured.priority] ?? "bg-white/10 text-white/60";
+    const badge = PRIORITY_BADGE[result.priority] ?? "bg-white/10 text-white/60";
     return (
       <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-[600px] bg-[#111] border border-white/8 rounded-2xl p-8">
@@ -140,46 +132,26 @@ export default function ReportPage() {
 
           <div className="flex items-center gap-2 mb-4">
             <div className="w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.8)]" />
-            <span className="text-green-400 text-xs uppercase tracking-widest">Issue created</span>
+            <span className="text-green-400 text-xs uppercase tracking-widest">Report sent</span>
           </div>
 
-          <h2 className="text-xl font-semibold mb-3">{structured.title}</h2>
+          <h2 className="text-xl font-semibold mb-3">Emailed to the team</h2>
 
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium mb-6 ${badge}`}>
-            {structured.priority}
+            {result.priority}
           </span>
 
           <div className="space-y-4 mb-8 text-sm">
             <div>
-              <p className="text-white/40 text-xs uppercase tracking-wider mb-1.5">Шаги воспроизведения</p>
-              <ol className="list-decimal list-inside space-y-1">
-                {structured.steps.map((step, i) => (
-                  <li key={i} className="text-white/70">{step}</li>
-                ))}
-              </ol>
-            </div>
-            <div>
-              <p className="text-white/40 text-xs uppercase tracking-wider mb-1">Ожидалось</p>
-              <p className="text-white/70">{structured.expected}</p>
-            </div>
-            <div>
-              <p className="text-white/40 text-xs uppercase tracking-wider mb-1">Фактически</p>
-              <p className="text-white/70">{structured.actual}</p>
+              <p className="text-white/40 text-xs uppercase tracking-wider mb-1.5">Описание</p>
+              <p className="text-white/70 whitespace-pre-wrap">{result.description}</p>
             </div>
           </div>
 
           <div className="flex gap-3">
-            <a
-              href="https://plane.goo-fashion.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 py-3 rounded-xl bg-white text-black text-sm font-medium text-center hover:bg-white/90 transition-colors"
-            >
-              View in Plane →
-            </a>
             <button
               onClick={resetForm}
-              className="flex-1 py-3 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white hover:border-white/25 transition-colors"
+              className="flex-1 py-3 rounded-xl bg-white text-black text-sm font-medium text-center hover:bg-white/90 transition-colors"
             >
               Report another
             </button>
@@ -201,16 +173,16 @@ export default function ReportPage() {
               <span className="text-white/20">·</span>
               <span className="text-white font-medium">Bug Report</span>
             </div>
-            <p className="text-white/30 text-xs">AI structures it, Plane tracks it.</p>
+            <p className="text-white/30 text-xs">The report goes to the team by email.</p>
           </div>
           <span className="text-[11px] uppercase tracking-widest text-white/30 border border-white/10 px-2 py-0.5 rounded-full">
             Internal Tool
           </span>
         </div>
 
-        {/* Filing a report spends OpenAI credit, so the API requires a signed-in
-            user. Say so up front rather than letting someone write a report and
-            collect a 401 on submit. */}
+        {/* The API takes reports only from signed-in users (it guards the team's
+            inbox). Say so up front rather than letting someone write a report
+            and collect a 401 on submit. */}
         <SignedOut>
           <div className="mb-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/60">
             <Link href="/login?redirect_url=%2Freport" className="text-white underline underline-offset-2">
@@ -303,7 +275,7 @@ export default function ReportPage() {
           {/* Screenshot upload */}
           <div>
             <label className="block text-white/50 text-xs uppercase tracking-wider mb-2">
-              Screenshot <span className="text-white/25 normal-case font-normal">optional · max 10MB</span>
+              Screenshot <span className="text-white/25 normal-case font-normal">optional · max 3.5MB</span>
             </label>
 
             {screenshot ? (

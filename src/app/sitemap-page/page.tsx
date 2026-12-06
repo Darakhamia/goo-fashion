@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAllProducts, getAllOutfits, getAllBlogPosts } from "@/lib/data/db";
+import { getAllOutfits, getAllBlogPosts } from "@/lib/data/db";
+import { readSitemapProducts } from "@/lib/server/sitemap-products";
 import { withTimeout } from "@/lib/server/with-timeout";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
 import { outfitDisplayName, pageMetadata } from "@/lib/seo";
@@ -43,11 +44,11 @@ export default async function SitemapPage() {
   // database that goes quiet rather than failing would otherwise hang the deploy
   // until the platform's own timeout kills it. See lib/server/with-timeout.
   const [products, outfits, blogPosts] = await Promise.all([
-    withTimeout(getAllProducts(), [], "sitemap products"),
+    withTimeout(readSitemapProducts({ shuffled: true }), [], "sitemap products"),
     withTimeout(getAllOutfits(), [], "sitemap outfits"),
     withTimeout(getAllBlogPosts({ publishedOnly: true }), [], "sitemap posts"),
   ]);
-  // Outfit ideas by style, the ones with enough outfits to be indexed (SEO-17).
+  // Outfit ideas by style, the ones with enough outfits to be indexed.
   const styleLinks = outfitLandingsFrom(outfits)
     .filter((l) => l.indexable)
     .map((l) => ({ href: l.path, label: `${l.label} outfits` }));

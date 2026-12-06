@@ -1208,8 +1208,8 @@ export async function importParsedProduct(
     if (existingId && opts.linksOnly) {
       // This page made its own card on an earlier run. A links-only run adds
       // stores and changes nothing else, so only this store's entry — its
-      // price — is refreshed. Were the card a copy of another store's, the
-      // Duplicates screen is where the two become one.
+      // price — is refreshed. Were the card a copy of another store's, the two
+      // stay two cards until an admin deletes one (G2-10 removed Duplicates).
       const id = existingId;
       const patch: Record<string, unknown> = retailers[0]
         ? { retailers: withRetailer(existingRetailers, retailers[0], { byName: !!opts.retailers }) }
@@ -1247,7 +1247,7 @@ export async function importParsedProduct(
       }
       // PostgREST reports failures in `error` rather than throwing, so an
       // unchecked update reads as success while writing nothing (the silent
-      // failure pattern audit item Б1-3 called out on the billing ledger).
+      // failure pattern once found on the billing ledger).
       const { data, error, dropped } = await writeProductRow<{ id: string }>(row, (r) =>
         supabase!.from("products").update(r).eq("id", id).select("id").maybeSingle(),
       );

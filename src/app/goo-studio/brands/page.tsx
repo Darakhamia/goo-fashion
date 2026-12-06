@@ -12,7 +12,7 @@ import { btn, BTN_ICON_SM, FIELD_LABEL, INPUT } from "../_ui/recipes";
 import { useT } from "../_i18n";
 
 /*
- * Brands (docs/ADMIN_DESIGN.md §6, mockup "Brands", GS4-12): the directory
+ * Brands (mockup "Brands"): the directory
  * product autocomplete draws on, and the logo shown beside the store of the
  * same name in "Where to buy". A brand is added in the side panel; a row's
  * logo and its deletion are the row's actions.
@@ -369,7 +369,7 @@ export default function AdminBrandsPage() {
         }
       />
 
-      {/* ── Add brand, in the side panel (ADMIN_DESIGN 5.10) ── */}
+      {/* ── Add brand, in the side panel ── */}
       <SidePanel
         open={addOpen}
         onClose={() => setAddOpen(false)}

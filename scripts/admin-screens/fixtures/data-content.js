@@ -1,7 +1,7 @@
 // Fixtures for goo-studio Analytics, Settings, Prompts and Blog.
 // Shapes follow src/app/api/admin/{analytics,schema-check,settings,embeddings,
 // homepage-showcase,homepage-stylist,prompts}/route.ts and src/app/api/blog/route.ts.
-// Numbers follow docs/ADMIN_UX_REVIEW_2026-10.md (LT ~52% of traffic, 12 missing
+// Numbers follow the state of prod in October 2026 (LT ~52% of traffic, 12 missing
 // migrations, 284/1224 embeddings, last blog post published 2026-06-15, ...).
 const fs = require("fs");
 const path = require("path");
@@ -262,7 +262,7 @@ const SCHEMA_CHECKS = [
   {"table":"products","column":"sku","migration":"020_product_codes.sql","breaks":"Store SKUs are dropped on every save and import."},
 ];
 const MISSING_MIGRATIONS = new Set(["019_product_price_usd.sql", "019_product_source_price.sql", "020_product_codes.sql", "025_catalogue_check.sql"]);
-// GS0-5: until 026 has been run by hand the deploy applies nothing, and 026 is
+// Until 026 has been run by hand the deploy applies nothing, and 026 is
 // one of the migrations to run (lib/server/schema-check.ts adds it).
 const schemaReport = () => {
   const checks = SCHEMA_CHECKS.map((c) => ({ ...c, present: !MISSING_MIGRATIONS.has(c.migration) }));
@@ -433,7 +433,7 @@ const pages = [
       await unclip(page);
     },
   },
-  // GS4-5: a showcase pick removed, so the page's one SaveBar shows.
+  // A showcase pick removed, so the page's one SaveBar shows.
   {
     name: "settings-savebar",
     url: "/goo-studio/settings",
@@ -445,7 +445,7 @@ const pages = [
       await page.waitForTimeout(600);
     },
   },
-  // GS0-5: migrations apply on deploy; the last deploy failed on one, so the
+  // Migrations apply on deploy; the last deploy failed on one, so the
   // super admin sees why and an "Apply now" button.
   {
     name: "settings-migrations",

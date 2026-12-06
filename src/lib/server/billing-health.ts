@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 
 /*
  * The state of paid subscriptions, shared by Subscriptions and the dashboard's
- * "Needs attention" (GS1-2): one reading of the table, one set of rules for
+ * "Needs attention": one reading of the table, one set of rules for
  * what counts as overdue, cardless or failing.
  */
 

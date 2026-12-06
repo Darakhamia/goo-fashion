@@ -18,8 +18,8 @@ const nextConfig: NextConfig = {
   },
   // HSTS: browsers that have seen the site once go straight to https instead of
   // through the reverse proxy's http → https redirect. Apex only — no
-  // includeSubDomains or preload until every subdomain is known to serve https
-  // (docs/SEO_PLAN.md, SEO-10). Browsers ignore it on plain-http responses, so
+  // includeSubDomains or preload until every subdomain is known to serve https.
+  // Browsers ignore it on plain-http responses, so
   // a local `next start` is unaffected.
   async headers() {
     return [

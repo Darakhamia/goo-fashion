@@ -23,7 +23,7 @@ interface Props {
 
 const load = cache(async (groupId: string) => {
   const page = await categoryLanding(groupId);
-  if (!page?.products.length) return undefined;
+  if (!page?.count) return undefined;
   const { tree } = await loadLandingCatalog();
   return { page, copy: landingCopy(page, tree) };
 });
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load(decodeURIComponent(category));
   if (!found) return {};
   const { page, copy } = found;
-  const cover = page.products.find((p) => p.imageUrl);
+  const cover = page.cover;
   return pageMetadata({
     title: copy.title,
     description: clipText(copy.intro),
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** A category group's landing page — "Footwear", "Outerwear" (SEO-17). */
+/** A category group's landing page — "Footwear", "Outerwear". */
 export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
   const found = await load(decodeURIComponent(category));

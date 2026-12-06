@@ -59,7 +59,7 @@ export default function RecentlyViewed({ kind, currentId }: Props) {
 
   return (
     <section className="mt-10 md:mt-28 mb-4">
-      {/* Phones: the section heading of DESIGN_SYSTEM.md §12 — a 13px label, a 20px title. */}
+      {/* Phones: the section heading of docs/wiki/design-system.md §12 — a 13px label, a 20px title. */}
       <div className="mb-3 md:mb-8">
         <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
           Picked up where you left off

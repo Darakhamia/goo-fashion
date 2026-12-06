@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts -->
+<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh -->
 # База, миграции, деплой
 Сверено с кодом: 2026-12-06, G2-52
 
@@ -36,7 +36,30 @@
 
 Связь у скрипта та же, что у сайта: PostgREST и ключ service role. Отдельного `DATABASE_URL` нет.
 
-**Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около тридцати важных колонок: есть ли они и что ломается без каждой. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
+**Порядок файлов.** Скрипт сортирует имена файлов как текст и берёт все, которых нет в `schema_migrations`.
+
+- Пропуски в номерах не мешают. Сейчас нет 035 и 036: номер занимает PR, который ещё не влит.
+- Два файла с одним номером работают (`019_product_price_usd.sql` и `019_product_source_price.sql`), но новых таких не заводим.
+- Файл с меньшим номером, влитый позже большего, всё равно применится на следующем деплое — после уже применённых. Поэтому новая миграция не должна рассчитывать, что файл с меньшим номером из чужого открытого PR уже есть.
+- Режимы: на деплое (`npm run start`) скрипт всегда выходит с кодом 0. `npm run migrate` и CI запускают его с `--strict`: любая проблема — код 1.
+
+**Settings → Database schema** (`schema-check.ts`) показывает три вещи. Последний прогон: «Last deploy: applied NNN_….sql» или красная строка с ошибкой. Файлы, которых база ещё не видела. Около сорока важных колонок: есть ли они и что ломается без каждой. Всё это — один запрос: функция `goo_schema_snapshot` (миграция `039`, G2-59) читает колонки из каталога Postgres, список применённых миграций и итог последнего прогона. Пока `039` нет в базе, проверка идёт по-старому: проба на каждую колонку, около сорока запросов. Кнопка «Apply now» (только супер-админ) запускает тот же скрипт ещё раз, действие пишется в журнал админки. Дашборд берёт тот же отчёт для «Needs attention», с запоминанием на 10 минут.
+
+Что может показать блок:
+
+- «Migrations are still applied by hand» — в базе нет `schema_migrations`. Значит, `026` ни разу не выполняли. Выполнить её один раз в SQL-редакторе Supabase.
+- «Not applied yet: …» — файлы этой сборки, которых база ещё не видела. Их применит следующий деплой.
+- «Last deploy: nothing new to apply / applied …» — всё хорошо.
+- Красная строка «… failed and was rolled back — ошибка» — файл упал.
+
+**«Apply now».** Кнопка видна только супер-админу и только когда список «Not applied yet» не пуст. Она запускает `migrate.mjs --strict` внутри работающего сайта, до 5 минут, и показывает его лог под кнопкой. Применяет только файлы, которые уже есть в этой сборке: исправление сначала вливается и деплоится. Строка «Last deploy» после неё тоже обновляется. В журнал админки пишется действие `settings.migrations_applied` с кодом выхода и хвостом лога. Нужна, когда во время деплоя база не отвечала.
+
+**Красная строка — что делать.**
+
+1. Прочитать ошибку: она в самой строке и в логе деплоя, строки `[migrate]`.
+2. Сайт работает, но без этого файла и всех следующих. Код живёт без новых колонок, так что спешки нет, но новые миграции не придут, пока этот файл не пройдёт.
+3. Упавший файл не записан в `schema_migrations`, и каждый следующий запуск начинает с него. Поэтому новый файл с исправлением не поможет: до него очередь не дойдёт. Исправлять нужно сам упавший файл — это можно, он ни разу не применился. Правило «применённый файл не правим» относится только к записанным файлам.
+4. Проверить исправление в CI (`migrations apply cleanly`), влить, задеплоить. Если база в момент деплоя не отвечала — «Apply now».
 
 **Новая база собирается из репозитория.** Файл `000_baseline.sql` создаёт то, на чём стоят остальные миграции и что раньше было только в корневых `supabase-schema.sql`, `supabase-migration-*.sql` или нигде: `products`, `brands`, `outfits`, `admin_audit_log`, `subscriptions`, `billing_events`, `user_likes`, `user_looks`, `pending_looks`, `stylist_chats`, `waitlist`, колонки цветовых вариантов товара, `brands.logo_url`, `outfits.source`. Номер 000, а не следующий: он должен идти раньше `004` и `008`, которые меняют `products` и `pending_looks`. На проде он выполнился один раз после остальных и ничего не изменил: каждая таблица создаётся, только если её нет, а индексы, правила доступа и стартовый список брендов — только вместе с новой таблицей. Корневые файлы теперь только история, новых таких не заводим.
 
@@ -46,7 +69,22 @@
 
 **Деплой.** Прод живёт на Coolify. Сборка — nixpacks по `nixpacks.toml`: `npm ci`, `npm run build`, `npm run start`. Там же потолок памяти сборки 3 ГБ. `.npmrc` ставит devDependencies (без них `next build` не соберётся) и повторяет скачивание пакетов при обрывах сети. Node 22 (`.node-version`).
 
-**Проверка живости.** `GET /api/health` отвечает 200 без базы и внешних сервисов. Так медленная база не роняет healthcheck контейнера.
+**Запуск в контейнере.** `npm run start` = `node scripts/migrate.mjs; next start -H 0.0.0.0 -p ${PORT:-3000}`. Порт 3000, если Coolify не задал `PORT`. Сайту не нужен свой диск: всё состояние лежит в Supabase. Единственная запись на диск — временный кеш шрифтов для экспорта карточек (`src/lib/server/card-image.ts`, папка `tmpdir()`), его можно терять.
+
+**Переменные в Coolify.** Список и что без каждой ломается — `.env.example`. Переменные `NEXT_PUBLIC_*`, `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` отмечаются как доступные при сборке: первые вшиваются в код страниц, вторые нужны, чтобы сборка нарисовала страницы по базе. `NEXT_PUBLIC_SITE_URL` — без `www`: сайт отвечает на `www` переадресацией 308, и вебхуки monobank ушли бы на переадресацию. Плановые задачи продления — в [billing.md](billing.md).
+
+**Проверка живости.** `GET /api/health` (и `HEAD`) отвечает 200 и `{"status":"ok"}` без базы и внешних сервисов. Так медленная база не роняет healthcheck контейнера. Значит это только «процесс жив». Что сайт работает, проверяет `scripts/migration-smoke.sh`. Healthcheck в Coolify настраивается так: путь `/api/health`, порт сайта, код 200. Coolify вызывает его через `curl` или `wget` внутри контейнера. Если деплой откатывается на healthcheck, первым делом проверить, что они есть в образе.
+
+**Что сайт берёт у Supabase.** Только PostgREST (все `.from(...)` и `.rpc(...)`) и Storage. Вход — Clerk, не Supabase Auth. Realtime, Edge Functions и пулер подключений не используются. Функции базы, которые зовёт код: `match_products` (поиск по смыслу, расширение `vector`), `search_products` (полнотекстовый поиск), `stylist_candidates`, `admin_product_brands`, `goo_analytics_report`, `goo_record_mono_charge` и `goo_apply_migration`.
+
+**Ссылки на файлы хранятся полными.** При загрузке код берёт `getPublicUrl` и пишет в базу адрес целиком: `https://supabase.goo-fashion.com/storage/v1/object/public/…`. Поэтому домен `supabase.goo-fashion.com` менять нельзя: другой адрес потребует переписать все ссылки в товарах, образах, статьях и логотипах.
+
+**Переезд базы или сайта на другой сервер.** Что из кода важно:
+
+- Supabase переезжает под тем же доменом и с теми же `JWT_SECRET` и ключом service role. Новые ключи — и `SUPABASE_SERVICE_ROLE_KEY` сайта перестанет подходить.
+- Переносятся и база, и файлы Storage: файлы лежат в томе Supabase, не у сайта.
+- `schema_migrations` едет вместе с базой. Деплой на новом месте применит только то, чего в ней нет.
+- Вход Clerk работает только на `goo-fashion.com`. На временном домене админку не проверить. Новый сервер до переключения DNS проверяют на настоящем домене в обход DNS: `RESOLVE_IP=<новый IP> INSECURE=1 scripts/migration-smoke.sh`.
 
 **Ограничение частоты запросов** (`rate-limit.ts`) идёт через Upstash Redis. Лимиты: AI-стилист — 10 сообщений в минуту с IP и 25 в день для гостя; отчёт об ошибке, публикация и копирование образа — свои корзины; маяки аналитики — 120 в минуту с IP. Без Upstash все лимиты выключены. Если Upstash не ответил, запрос пропускается.
 
@@ -68,6 +106,7 @@
 | Сборка и старт | `nixpacks.toml`, `.npmrc`, `package.json` (`start`, `migrate`) |
 | CI | `.github/workflows/ci.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
 | Лимиты запросов | `src/lib/server/rate-limit.ts` |
+| Проверка живого сайта и Storage снаружи | `scripts/migration-smoke.sh` |
 
 ## Переменные окружения
 
@@ -86,14 +125,15 @@
 
 - Локально как в CI: повторить шаги задачи `migrations` из `ci.yml`, затем `npm run migrate` (тот же скрипт со строгим кодом выхода).
 - Wiki: `node scripts/wiki-check.mjs`, для PR — `node scripts/wiki-check.mjs --base=origin/master`.
-- После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`.
+- После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`: «up to date (N applied)», «applied …» или «FAILED and was rolled back».
+- Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше».
 
 ## Подводные камни
 
 - `migrate.mjs` без ключей и при недоступной базе молча пропускает шаг и выходит с кодом 0. Сайт стартует, но миграций нет. Видно только в логе и в Settings.
-- Упавшая миграция блокирует все следующие. Пока её не исправят новым файлом, новые колонки не появятся, а код тихо пишет без них.
+- Упавшая миграция блокирует все следующие, а код тихо пишет без новых колонок. Чинить правкой самого упавшего файла, не новым файлом (выше, «Красная строка»).
+- Домен `supabase.goo-fashion.com` зашит в данные: в базе полные ссылки на файлы.
 - Правка уже применённого файла ни на что не влияет. Скрипт только предупредит в логе.
 - Функция с новым набором аргументов: `create or replace` создаст вторую копию, и PostgREST перестанет её вызывать. Сначала `drop function if exists` со старыми аргументами.
 - Новое изменение базы — только новым файлом со следующим номером. `000` — исключение для исходной схемы, второго такого не будет.
-- В комментариях `nixpacks.toml`, `.npmrc` и `rate-limit.ts` платформа названа Railway или Vercel. Это устарело: прод на Coolify.
 - Как запускается деплой (по push в `master` или руками в Coolify) и включён ли healthcheck в Coolify, в репозитории не записано.

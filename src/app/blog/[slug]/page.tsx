@@ -84,7 +84,7 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post.isPublished) notFound();
 
   // Catalogue pages that are indexed — brands, categories, a brand's kinds of
-  // thing: the first mention of each in the post links there (SEO-23). A
+  // thing: the first mention of each in the post links there. A
   // catalogue that can't be read costs the links, not the post.
   const catalogLinks = (await withTimeout(allLandings(), [], "journal catalogue links"))
     .filter((l) => l.indexable)
@@ -128,7 +128,7 @@ export default async function BlogPostPage({ params }: Props) {
       <ReadingProgress />
 
       <div className="max-w-[820px] mx-auto px-4 md:px-12 pt-5 md:pt-20 pb-0 md:pb-8">
-        {/* Desktop only: on a phone the header's back button leads to the Journal (R-03). */}
+        {/* Desktop only: on a phone the header's back button leads to the Journal. */}
         <Link
           href="/blog"
           className="text-[10px] tracking-[0.18em] uppercase text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors max-md:hidden"

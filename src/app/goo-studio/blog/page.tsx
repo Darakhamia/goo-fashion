@@ -403,7 +403,7 @@ export default function AdminBlogPage() {
     },
     {
       // Only the meta description itself counts: the excerpt standing in for it
-      // is not one (GS4-10).
+      // is not one.
       key: "seo",
       header: t("blog.col.seo"),
       hide: "lg",
@@ -788,7 +788,7 @@ export default function AdminBlogPage() {
               )}
             </div>
 
-            {/* Publish toggle — the switch recipe of DESIGN_SYSTEM.md §9 */}
+            {/* Publish toggle — the switch recipe of docs/wiki/design-system.md §9 */}
             <div className="flex items-center gap-3 py-1">
               <button
                 type="button"

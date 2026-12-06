@@ -12,7 +12,7 @@ import { BANNER, PANEL } from "../_ui/recipes";
 import { LOCALE, useFormat, useLang, useT, type Key, type Lang, type T } from "../_i18n";
 
 /*
- * Analytics (docs/ADMIN_DESIGN.md §6 and 5.13, mockup "Analytics", GS4-12):
+ * Analytics (mockup "Analytics"):
  * the head with the period and Refresh, the key numbers, traffic beside the
  * stylist's daily use, then the breakdowns. Everything comes from
  * GET /api/admin/analytics?range=…; the charts are in Charts.tsx.
@@ -221,7 +221,7 @@ export default function AdminAnalyticsPage() {
       key: "sessions",
       label: t("analytics.kpi.sessions"),
       value: loading ? skeleton : f.number(s?.sessions),
-      // The change as text, not a colored arrow (ADMIN_DESIGN 5.6).
+      // The change as text, not a colored arrow.
       note:
         loading || !s
           ? undefined
@@ -590,7 +590,7 @@ const WEEKDAYS: Key[] = [
   "analytics.day.sun",
 ];
 
-// The 24 hours fit the width of a phone too (GS4-11): smaller squares and an
+// The 24 hours fit the width of a phone too: smaller squares and an
 // hour label every six hours instead of three.
 function HourHeatmap({ heatmap }: { heatmap: number[][] }) {
   const t = useT();

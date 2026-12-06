@@ -3,8 +3,8 @@
  *
  * Every deploy already runs scripts/migrate.mjs before the site starts. This is
  * the same script, for when that run could not finish — the database was
- * unreachable for a moment, or a file failed and a fix has since been deployed
- * as a new file. It applies only files this build carries, so nothing reaches
+ * unreachable for a moment, or a file failed and its corrected version has
+ * since been deployed. It applies only files this build carries, so nothing reaches
  * the database that did not go through a merge first.
  */
 import { spawn } from "node:child_process";

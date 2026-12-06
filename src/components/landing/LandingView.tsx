@@ -24,7 +24,7 @@ interface ShellProps {
 /**
  * The frame every landing page shares: heading, a paragraph about what is
  * here, links to the neighbouring pages, the cards and a way on into the
- * catalogue (docs/SEO_PLAN.md, SEO-17). Server-rendered throughout, so the
+ * catalogue. Server-rendered throughout, so the
  * list is in the HTML a crawler reads.
  */
 export function LandingShell({ path, copy, eyebrow, crumbs, related, items, browseHref, browseLabel, children }: ShellProps) {
@@ -121,7 +121,7 @@ interface Props {
 /** A landing page of products: a brand, a category, a brand's kind of thing. */
 export default function LandingView({ page, copy, eyebrow, crumbs, related, limit }: Props) {
   const shown = limit ? page.products.slice(0, limit) : page.products;
-  const hidden = page.products.length - shown.length;
+  const hidden = page.count - shown.length;
 
   return (
     <LandingShell
@@ -132,7 +132,7 @@ export default function LandingView({ page, copy, eyebrow, crumbs, related, limi
       related={related}
       items={shown.map((p) => ({ url: `/product/${p.id}`, name: p.name }))}
       browseHref={page.browseHref}
-      browseLabel={hidden > 0 ? `See all ${page.products.length} in the catalog` : "Filter and sort in the catalog"}
+      browseLabel={hidden > 0 ? `See all ${page.count} in the catalog` : "Filter and sort in the catalog"}
     >
       {shown.map((product) => (
         <div key={product.id} className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200">

@@ -95,8 +95,7 @@ const MAX_CATALOG_LINKS = 8;
 
 /**
  * The first mention of each catalogue page's name in a rendered post — a brand,
- * a category, a brand's kind of thing — linked to that page (docs/SEO_PLAN.md,
- * SEO-23): the journal wrote about Prada, sneakers and Timberland boots and
+ * a category, a brand's kind of thing — linked to that page: the journal wrote about Prada, sneakers and Timberland boots and
  * linked to nothing the reader could buy.
  *
  * Works on the sanitized HTML from `renderBlogBody`, text between tags only —

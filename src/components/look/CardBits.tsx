@@ -43,7 +43,7 @@ export function NewLookIcon() {
 }
 
 /**
- * Empty tab on a phone (DESIGN_SYSTEM.md §12.12, mockup v2 «Б · Лайки — пусто»):
+ * Empty tab on a phone (docs/wiki/design-system.md §12.12, mockup v2 «Б · Лайки — пусто»):
  * one plaque, a soft icon circle, a line of what to do, and one primary pill.
  * Desktop keeps its own block, so this one hides from md up.
  */

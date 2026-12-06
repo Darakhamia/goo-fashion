@@ -3,7 +3,7 @@ import { SITE_NAME } from "@/lib/seo";
 
 /**
  * /manifest.webmanifest: the name, icon and colours a phone uses when the site
- * is added to the home screen. It answered 404 before (docs/SEO_PLAN.md, P3).
+ * is added to the home screen. It answered 404 before.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

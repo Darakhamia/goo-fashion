@@ -89,7 +89,7 @@ async function firstScreen(params: Record<string, string>, colorGroups: ColorGro
  * The catalogue, rendered on the server. It used to be a client page that
  * fetched /api/products after load — and /api/ is closed in robots.txt, so to a
  * search engine /browse was a header, a footer and the word "Browse", with no
- * link to a single product (docs/SEO_PLAN.md, SEO-16).
+ * link to a single product.
  *
  * The page reads the query string, so it renders per request: the first
  * screen of the link's view comes from the server's cached catalogue, and the

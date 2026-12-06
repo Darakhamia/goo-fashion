@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Brands (GS4-12). Keys start with "brands." unless shared with the core dictionary. */
+/** Brands. Keys start with "brands." unless shared with the core dictionary. */
 export const brandsEn = {
   "brands.subtitle": {
     one: "{count} brand · used in product autocomplete · a logo shows beside the store of that name in “Where to buy”",

@@ -25,7 +25,7 @@ function itemImageUrl(item: OutfitItem): string {
  *  6 → top 2 (40%) + mid 3 (33%) + bottom 1 wide (27%)
  *
  * Below md the 1px seams go white, so the pieces sit on one light field
- * (DESIGN_SYSTEM.md §12.5); desktop keeps the grey grid lines.
+ * (docs/wiki/design-system.md §12.5); desktop keeps the grey grid lines.
  */
 export default function OutfitCollage({
   outfit,

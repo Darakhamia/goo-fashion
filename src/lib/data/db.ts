@@ -23,7 +23,7 @@ import { genderOfPieces, normalizeGender } from "@/lib/outfit-gender";
 // read e.g. "Supreme" instead of "Farfetch"). Correct those at read time:
 // only when a retailer's name matches the brand AND its link resolves to a
 // real, different store — leaving genuine official-store rows untouched.
-function normalizeRetailers(
+export function normalizeRetailers(
   retailers: Product["retailers"],
   brand: string,
 ): Product["retailers"] {
@@ -55,7 +55,7 @@ function isWithinLastWeek(dateStr?: string): boolean {
   return Date.now() - new Date(dateStr).getTime() < 7 * 24 * 60 * 60 * 1000;
 }
 
-function shuffleArray<T>(arr: T[]): T[] {
+export function shuffleArray<T>(arr: T[]): T[] {
   let s = 0x4a3f2e1d;
   const rng = () => {
     s = (s ^ (s << 13)) >>> 0;
@@ -613,7 +613,7 @@ async function readProductsByIds(ids: string[]): Promise<{ products: Product[]; 
 
 /**
  * One product and the other colours of its group, ungrouped, for the admin's
- * product page (GS6-1). `product` is null when the id is not in the catalogue.
+ * product page. `product` is null when the id is not in the catalogue.
  * The group read failing leaves `group` empty and says so in `error`; the
  * product itself still comes back.
  */

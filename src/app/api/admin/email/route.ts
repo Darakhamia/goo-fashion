@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { clerkClient, type User } from "@clerk/nextjs/server";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
+import { scanAllUsersCached } from "../users/user-list";
 import { buildHtml, buildPlainText, footerKindFor, parseEmailList, textToHtml } from "@/lib/email-render";
 
 // A large audience is sent in many batches; give the loop room to finish.
@@ -191,12 +192,14 @@ export async function GET() {
 
   // Audience counts from Clerk. On failure report countsError instead of
   // zeros, so the page can say the audience is unknown rather than empty.
+  // The walk is the shared one, remembered for a few minutes (G2-59); sending
+  // still reads every user afresh (listAllUsers), so no one new is left out.
   let counts: Record<string, number> | null = null;
   let countsError: string | undefined;
   try {
-    const users = await listAllUsers();
-    counts = { all: users.length, free: 0, basic: 0, pro: 0, premium: 0 };
-    for (const u of users) {
+    const scan = await scanAllUsersCached();
+    counts = { all: scan.totalCount, free: 0, basic: 0, pro: 0, premium: 0 };
+    for (const u of scan.users) {
       const plan = planOf(u);
       counts[plan] = (counts[plan] ?? 0) + 1;
     }

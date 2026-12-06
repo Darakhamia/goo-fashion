@@ -23,7 +23,7 @@ interface Props {
 
 const load = cache(async (slug: string, subcategory: string) => {
   const page = await brandSubcategoryLanding(slug, subcategory);
-  if (!page?.products.length) return undefined;
+  if (!page?.count) return undefined;
   const { tree } = await loadLandingCatalog();
   return { page, copy: landingCopy(page, tree) };
 });
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load(slug, subcategory);
   if (!found) return {};
   const { page, copy } = found;
-  const cover = page.products.find((p) => p.imageUrl);
+  const cover = page.cover;
   return pageMetadata({
     title: copy.title,
     description: clipText(copy.intro),
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * One brand's pieces of one kind — "Timberland Boots", "Balenciaga Sneakers":
- * the query a shopper types when they already know what they want (SEO-17).
+ * the query a shopper types when they already know what they want.
  */
 export default async function BrandSubcategoryPage({ params }: Props) {
   const { slug, subcategory } = await params;
