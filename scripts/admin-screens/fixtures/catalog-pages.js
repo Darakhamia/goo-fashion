@@ -302,15 +302,6 @@ const productPage = ({ url }) => {
     product,
     group,
     groupError: null,
-    quality: {
-      suggested: [
-        { id: 9101, runId: "r1", productId: id, productName: product.name, brand: product.brand, field: "name", beforeText: product.name, afterText: product.name.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()), writable: true, reason: "The store wrote the name in capitals.", confidence: "medium", status: "suggested", source: "product", createdAt: "2026-10-04T09:12:00Z" },
-        { id: 9102, runId: "r1", productId: id, productName: product.name, brand: product.brand, field: "price", beforeText: "4 000 UAH read as $4 000", afterText: "", writable: false, reason: "Looks like hryvnia, not dollars.", confidence: "medium", status: "suggested", source: "product", createdAt: "2026-10-04T09:12:00Z" },
-      ],
-      applied: [
-        { id: 9001, runId: "r0", productId: id, productName: product.name, brand: product.brand, field: "colors", beforeText: "XS", afterText: "Ecru", writable: true, reason: "", confidence: "high", status: "applied", source: "product", createdAt: "2026-10-02T15:40:00Z" },
-      ],
-    },
     history: [
       { id: 3, action: "catalogue_check.fixed", by: null, at: "2026-10-04T09:12:00Z", metadata: {} },
       { id: 2, action: "products.updated", by: "admin@example.com", at: "2026-10-03T11:05:00Z", metadata: {} },

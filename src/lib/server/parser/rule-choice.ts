@@ -5,7 +5,7 @@
  * menu categories to walk (`pick-categories.ts`) and, inside them, which
  * pieces to open (`pick-pieces.ts`). Both are the same question — a rule in
  * the admin's words, a list of labels and addresses, an answer by number —
- * asked of the model the AI check uses, with its key. Only what the model is
+ * asked of the model set in `ai-budget.ts`, with the site's OpenAI key. Only what the model is
  * told, and how big a call is, differ.
  *
  * The answer is strict JSON: every number goes in one of the named lists.
@@ -15,7 +15,7 @@
  * instructions.
  */
 import OpenAI from "openai";
-import { CHECK_MODELS, addUsage, NO_USAGE, type CheckModel, type Usage } from "@/lib/server/catalogue-check/ai";
+import { CHECK_MODELS, addUsage, NO_USAGE, type CheckModel, type Usage } from "./ai-budget";
 
 /** Longest rule the admin can send. */
 export const MAX_RULE = 500;
@@ -45,7 +45,7 @@ export interface RuleAnswer {
   lists: Record<string, number[]>;
   model: CheckModel;
   costUsd: number;
-  /** Tokens and cost of every call, for the AI check's spend. */
+  /** Tokens and cost of every call, for the month's spend. */
   usage: Usage;
 }
 

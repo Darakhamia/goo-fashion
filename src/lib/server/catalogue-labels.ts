@@ -2,9 +2,8 @@
  * Loads the catalogue's hand-filled labelling, and decides what counts as a
  * meaningful word in it.
  *
- * Shared by the mining report and the label audit so the two cannot drift:
- * an audit that tokenised differently from the report that justified it would
- * flag products the report never scored.
+ * Shared by the catalogue profile and the product page's field suggestions,
+ * so the two read the same words out of the same rows.
  */
 import { supabase } from "@/lib/supabase";
 import { tokenize } from "@/lib/server/mining";

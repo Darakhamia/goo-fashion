@@ -5,14 +5,14 @@
  * broad category the rule keeps ("New in", "Sale") holds everything the
  * store sells, and so do its sitemaps. Opening a piece costs a few seconds
  * and a request to the store, so before the extension opens any, the plan
- * asks the AI check's model which of them the admin's rule wants — by the
+ * asks the model which of them the admin's rule wants — by the
  * name the store's card or sitemap gives each piece, and by its address.
  *
  * A piece with no name and an address that says nothing, or one the model
- * is unsure of ("Samba OG", "550"), is kept: the AI check sorts out its
- * category once it is in. The asking itself is `rule-choice.ts`.
+ * is unsure of ("Samba OG", "550"), is kept: opening it costs a page,
+ * dropping it loses a piece. The asking itself is `rule-choice.ts`.
  */
-import { NO_USAGE, type CheckModel, type Usage } from "@/lib/server/catalogue-check/ai";
+import { NO_USAGE, type CheckModel, type Usage } from "./ai-budget";
 import { chooseByRule, str, MAX_RULE, type ChatClient } from "./rule-choice";
 import { titles as sitemapTitles } from "./sitemap";
 

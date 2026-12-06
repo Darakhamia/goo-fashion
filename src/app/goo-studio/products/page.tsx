@@ -330,7 +330,7 @@ export default function AdminProductsPage() {
     return list;
   }, [products, searchQuery, filterGroup, filterSubcategory, filterBrand, filterColorGroup, filterStyle, filterGender, filterMissing, filterNew, sortKey, sortDir, categoryGroups, subcatToValue]);
 
-  // The Audit page links a suspect straight here by name, so the list opens
+  // Other screens link a piece straight here by name, so the list opens
   // already narrowed to the piece being fixed.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1454,7 +1454,7 @@ export default function AdminProductsPage() {
           !loadError && !loading ? `${t("products.count", { count: products.length })} · ${t("products.recent", { count: addedRecently })}` : undefined
         }
         status={maintenanceBusy}
-        actions={[{ key: "import", label: t("products.import"), href: "/goo-studio/import" }]}
+        actions={[{ key: "import", label: t("products.import"), href: "/goo-studio/parser" }]}
         primary={{
           key: "add",
           label: t("products.add"),

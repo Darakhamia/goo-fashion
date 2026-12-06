@@ -11,8 +11,7 @@
  *   ingest — one page's markup in, one product in the catalogue out
  *
  * `ingest` passes the markup to `parsePage`, so nothing is asked of the store
- * from here, and then runs the same import as the CSV feed
- * (`importParsedProduct`).
+ * from here, and then writes the product (`importParsedProduct`).
  *
  * The extension cannot call this route itself: our session is a Clerk cookie
  * that will not travel cross-origin, and an API token shipped inside an
@@ -34,11 +33,10 @@ import { notAProductPage } from "@/lib/server/parser/page-guards";
 import { planCollection, type FetchedSitemap } from "@/lib/server/parser/plan-collection";
 import { commonTitleSuffix } from "@/lib/server/product-fields";
 import { measurePendingBackdrops } from "@/lib/server/bg-color";
-import { capSpent, checkCollectedProducts, getCheckSettings, recordCollectSpend } from "@/lib/server/catalogue-check/store";
+import { capSpent, getAiBudget, recordCollectSpend, type CheckModel, type Usage } from "@/lib/server/parser/ai-budget";
 import { getOpenAIKey } from "@/lib/server/get-openai-key";
 import { pickCategories, readCategoryQuestion, type CategoryChoice } from "@/lib/server/parser/pick-categories";
 import { pickPieces, readPieceQuestion, type PieceChoice } from "@/lib/server/parser/pick-pieces";
-import type { CheckModel, Usage } from "@/lib/server/catalogue-check/ai";
 import { getSiteConfigs, getAiSettings } from "@/lib/server/parser/configs";
 import type { CrawlItemResult } from "@/lib/server/parser/types";
 
@@ -141,20 +139,20 @@ function str(v: unknown): string {
 type NoChoice = { error: string; limit?: true };
 
 /**
- * The AI check's key and model, which the extension's choices are asked of,
- * while the AI check's monthly cap has room. Its error says why there is no
+ * The key and model the extension's choices are asked of, while the monthly
+ * limit has room (`parser/ai-budget.ts`). Its error says why there is no
  * asking, for the extension to show.
  */
 async function aiModel(): Promise<{ apiKey: string; model: CheckModel } | NoChoice> {
   const [apiKey, { model }, cap] = await Promise.all([
     getOpenAIKey(),
-    getCheckSettings(),
+    getAiBudget(),
     capSpent().catch(() => null),
   ]);
   if (!apiKey) return { error: "no OpenAI key is set in the studio" };
   if (cap && cap.spent >= cap.cap) {
     return {
-      error: `this month's AI limit is spent ($${cap.spent.toFixed(2)} of $${cap.cap.toFixed(2)}); raise it in Goo Studio → AI check`,
+      error: `this month's AI limit is spent ($${cap.spent.toFixed(2)} of $${cap.cap.toFixed(2)}); it starts again on the 1st`,
       limit: true,
     };
   }
@@ -497,9 +495,6 @@ export async function POST(req: Request) {
     // Cards still without a measured backdrop, a few at a time, after the
     // answer has gone: nothing is slowed and no button has to be pressed.
     after(() => measurePendingBackdrops());
-    // And the AI check reads the record it just wrote, under its monthly cap,
-    // writing what it is sure of — the style among it — in any mode but "off".
-    after(() => checkCollectedProducts([result.productId]));
     try {
       const cc = await clerkClient();
       const adminUser = await cc.users.getUser(admin.userId);

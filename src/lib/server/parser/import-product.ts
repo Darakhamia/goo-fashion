@@ -1,8 +1,8 @@
 /**
  * Persist a parsed product into the catalog.
  *
- * Shared by the single-product import route, the bulk crawler, the collect
- * extension and the CSV feed import. Deduping is by `source_url`: re-importing
+ * Called for every page the collect extension brings
+ * (`/api/admin/parser/collect`). Deduping is by `source_url`: re-importing
  * the same page updates the existing row instead of creating a twin, which is
  * what makes a crawl safe to re-run.
  *

@@ -7,8 +7,8 @@
  * extractor reads JSON-LD / OpenGraph / microdata, and per-site "recipes" only
  * add overrides where a site is unusual.
  */
-// A spec row is defined where the helpers that read one live, so the parser
-// and the CSV importer cannot end up with two shapes for the same thing.
+// A spec row is defined where the helpers that read one live, so there is
+// one shape for it.
 import type { ColourOrigin } from "./colour-choice";
 import type { SpecPair } from "@/lib/server/product-fields";
 

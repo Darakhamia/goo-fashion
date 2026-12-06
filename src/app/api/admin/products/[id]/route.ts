@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { readProductWithGroup } from "@/lib/data/db";
 import { isSuperAdminId, requireAdmin } from "@/lib/server/admin-auth";
-import { productFixes } from "@/lib/server/catalogue-check/store";
 
 /**
  * GET /api/admin/products/[id] — everything the admin's product page shows
@@ -10,14 +9,12 @@ import { productFixes } from "@/lib/server/catalogue-check/store";
  *
  * - `product` — the row itself, fresh (404 when it is not in the catalogue);
  * - `group` — the other colours of its variant group;
- * - `quality` — AI check fixes waiting for a decision and the latest it wrote,
- *   or null before migration 025 (the page then leaves the block out);
  * - `history` — the latest Activity entries about this product, or null for
  *   an admin who is not the super admin: Activity is the super admin's, and a
  *   product page must not become a way round that.
  *
- * Write goes through the existing routes: PUT /api/products/[id], the group
- * route, the AI check's decide actions.
+ * Write goes through the existing routes: PUT /api/products/[id] and the group
+ * route.
  */
 
 const HISTORY_LIMIT = 8;
@@ -37,9 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  const [quality, history] = await Promise.all([
-    productFixes(id).catch(() => null),
-    isSuperAdminId(admin.userId) && supabase
+  const history = await (isSuperAdminId(admin.userId) && supabase
       ? supabase
           .from("admin_audit_log")
           .select("id, action, admin_email, metadata, created_at")
@@ -47,15 +42,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           .order("created_at", { ascending: false })
           .limit(HISTORY_LIMIT)
           .then(({ data, error: e }) => (e ? null : ((data ?? []) as HistoryRow[])))
-      : Promise.resolve(null),
-  ]);
+      : Promise.resolve(null));
 
   return NextResponse.json(
     {
       product,
       group,
       groupError: error,
-      quality,
       history: history?.map((h) => ({ id: h.id, action: h.action, by: h.admin_email, at: h.created_at, metadata: h.metadata })) ?? null,
     },
     { headers: { "Cache-Control": "no-store" } },

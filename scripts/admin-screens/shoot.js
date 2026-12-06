@@ -37,9 +37,8 @@ for (const f of fs.readdirSync(FIX).filter((f) => f.endsWith(".js") && f !== "ca
 
 const BASE_PAGES = [
   ["dashboard", "/goo-studio"], ["products", "/goo-studio/products"], ["outfits", "/goo-studio/outfits"],
-  ["brands", "/goo-studio/brands"], ["retailers", "/goo-studio/retailers"], ["audit", "/goo-studio/audit"],
-  ["duplicates", "/goo-studio/duplicates"], ["catalogue-check", "/goo-studio/catalogue-check"],
-  ["categories", "/goo-studio/categories"], ["blog", "/goo-studio/blog"], ["import", "/goo-studio/import"],
+  ["brands", "/goo-studio/brands"], ["retailers", "/goo-studio/retailers"],
+  ["duplicates", "/goo-studio/duplicates"], ["categories", "/goo-studio/categories"], ["blog", "/goo-studio/blog"],
   ["parser", "/goo-studio/parser"], ["parser-collect", "/goo-studio/parser/collect"], ["users", "/goo-studio/users"],
   ["waitlist", "/goo-studio/waitlist"], ["email", "/goo-studio/email"], ["analytics", "/goo-studio/analytics"],
   ["subscriptions", "/goo-studio/subscriptions"], ["activity", "/goo-studio/activity"],
