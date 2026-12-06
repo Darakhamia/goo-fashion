@@ -17,6 +17,7 @@ import {
 } from "@/lib/server/subscriptions";
 import { sendBillingAlert } from "@/lib/server/billing-alerts";
 import { syncAllBankSubscriptions } from "@/lib/server/mono-subscriptions";
+import { runHealthAlerts } from "@/lib/server/health-alerts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -74,8 +75,11 @@ export async function GET(req: Request) {
   // heartbeat, or the answer is always "just now".
   const lastRunAt = await getLastEventAt("cron_run");
   const gapHours = lastRunAt ? Math.floor((Date.now() - lastRunAt.getTime()) / HOUR_MS) : null;
+  // The daily look at the services, in case the hourly sync task is not set up
+  // (G2-02, lib/server/health-alerts). The cron's own gap is alerted below.
+  const health = await runHealthAlerts({ skip: ["cron"] });
   if (!isMonobankConfigured) {
-    return NextResponse.json({ error: "MONOBANK_TOKEN not configured." }, { status: 503 });
+    return NextResponse.json({ error: "MONOBANK_TOKEN not configured.", health }, { status: 503 });
   }
 
   // ── Bank-side subscriptions ───────────────────────────────────────────────
@@ -318,6 +322,7 @@ export async function GET(req: Request) {
     gapHours,
     alerts,
     weekly,
+    health,
     bankSync:
       "error" in bankSync
         ? bankSync
