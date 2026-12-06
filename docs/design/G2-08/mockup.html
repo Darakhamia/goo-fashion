@@ -75,11 +75,13 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 .ov[hidden]{display:none}
 .ov-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#F4F2EE;border-bottom:1px solid #C0BEB8}
 .ov-bar .ctl-l{display:none}
-.ov-close{margin-left:auto;font:inherit;font-size:13px;font-weight:500;height:38px;padding:0 14px;border-radius:10px;border:1px solid #0A0A0A;background:#0A0A0A;color:#fff;cursor:pointer;white-space:nowrap}
+.ov-bar .ctl-g.more{order:2}
+.ov-close span{display:none}
+.ov-close{order:1;margin-left:auto;font:inherit;font-size:13px;font-weight:500;height:38px;padding:0 14px;border-radius:10px;border:1px solid #0A0A0A;background:#0A0A0A;color:#fff;cursor:pointer;white-space:nowrap}
 .ov-stage{flex:1;min-height:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding:12px}
 .ov-stage.full{overflow:auto;justify-content:flex-start}
 .ov-stage .scaler{border-color:#3a3937;box-shadow:0 12px 40px rgba(0,0,0,.5)}
-@media (min-width:900px){.ov-bar .ctl-l{display:inline}.ov-stage{padding:20px}}
+@media (min-width:900px){.ov-bar .ctl-l{display:inline}.ov-stage{padding:20px}.ov-close{order:3}.ov-close span{display:inline}}
 
 /* ───────── Админка внутри кадра: токены из src/app/globals.css ───────── */
 .admin-theme-light{
@@ -254,10 +256,11 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 
 /* Промты */
 .pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.pcard{overflow:hidden}
+.pcard{overflow:hidden;display:flex;flex-direction:column}
 .pcard-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
 .pcard-h .ttl{display:flex;align-items:center;gap:8px;margin-bottom:2px}
-.pcard-b{padding:12px 16px}
+.pcard-b{padding:12px 16px;flex:1;display:flex}
+.pcard-b .ta{flex:1;height:auto;min-height:150px;max-height:150px}
 .ta{height:150px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--background);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.65;color:var(--foreground)}
 .ta.tall{height:300px}
 .pcard-f{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
@@ -286,7 +289,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 /* Страница товара (вариант Б) */
 .back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--foreground-muted);margin-bottom:10px}
 .prodlay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .flabel-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .flabel-row .flabel{margin:0}
 .editlink{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;line-height:18px;color:var(--foreground);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
@@ -344,7 +347,8 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
   .tabs{gap:20px;margin-bottom:16px}
   .fs{grid-template-columns:minmax(0,1fr);padding:16px}
   .formlay{grid-template-columns:minmax(0,1fr);gap:12px}
-  .secnav{flex-direction:row;overflow-x:auto;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none;position:static}
+  .secnav{flex-direction:row;overflow-x:auto;margin:-16px -16px 0;padding:8px 16px;scrollbar-width:none;top:-16px;z-index:2;background:var(--background);border-bottom:1px solid var(--border)}
+  .editlink{min-height:40px}
   .sn{flex:none;height:36px}
   .sn span:first-child{flex:none}
   .step-h{flex-wrap:wrap}
@@ -352,7 +356,6 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
   .cards{display:block}
   .prodlay{grid-template-columns:minmax(0,1fr)}
   .prodlay .preview{display:none}
-  .grid2{grid-template-columns:minmax(0,1fr)}
   .sp{width:100%;border-left:0}
   .sp-h{padding-left:16px}
   .sp-b{padding:20px 16px}
@@ -377,6 +380,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 }
 /* Широкий экран: карточки промтов в две колонки, форма не тянется в одну строку */
 @container frame (min-width: 1600px){
+  .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .fs{grid-template-columns:320px minmax(0,1fr)}
 }
@@ -552,16 +556,16 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
     <div class="ctl-g"><div class="seg" role="group" aria-label="Экран">
       <button type="button" data-set="screen:cur:1">Settings</button><button type="button" data-set="screen:cur:2">Бренды</button>
     </div></div>
-    <div class="ctl-g"><span class="ctl-l">Ширина</span><div class="seg" role="group" aria-label="Ширина экрана">
+    <div class="ctl-g more"><span class="ctl-l">Ширина</span><div class="seg" role="group" aria-label="Ширина экрана">
       <button type="button" data-set="w:390">390</button><button type="button" data-set="w:1280">1280</button><button type="button" data-set="w:1920">1920</button>
     </div></div>
-    <div class="ctl-g"><div class="seg" role="group" aria-label="Тема">
+    <div class="ctl-g more"><div class="seg" role="group" aria-label="Тема">
       <button type="button" data-set="theme:light">Светлая</button><button type="button" data-set="theme:dark">Тёмная</button>
     </div></div>
-    <div class="ctl-g"><div class="seg" role="group" aria-label="Масштаб">
+    <div class="ctl-g more"><div class="seg" role="group" aria-label="Масштаб">
       <button type="button" data-set="zoom:fit">Вписать</button><button type="button" data-set="zoom:full">100%</button>
     </div></div>
-    <button type="button" class="ov-close" id="ovClose" data-set="open:">Закрыть ✕</button>
+    <button type="button" class="ov-close" id="ovClose" data-set="open:" aria-label="Закрыть"><span>Закрыть </span>✕</button>
   </div>
   <div class="ov-stage" id="ovStage"><div class="scaler" id="ovScaler"></div></div>
 </div>
@@ -743,9 +747,16 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
   function promptRows() {
     return GROUPS.map(function (g) {
       return '<p class="util gl">' + g[1] + '</p><div class="plist">' + PROMPTS.filter(function (p) { return p.g === g[0]; }).map(function (p) {
-        return '<div class="prow"><div class="pt"><div class="pn"><span class="trunc">' + esc(p.name) + "</span>" + (p.custom ? '<span class="badge">Custom</span>' : "") + '</div><div class="pd">' + esc(p.desc) + '</div></div><span class="len num">' + p.len + '</span><button type="button" class="btn secondary sm" data-act="panel" data-id="prompt">Edit</button></div>';
+        return '<div class="prow"><div class="pt"><div class="pn"><span class="trunc">' + esc(p.name) + "</span>" + (p.custom ? '<span class="badge">Custom</span>' : "") + '</div><div class="pd">' + esc(p.desc) + '</div></div><span class="len num">' + p.len + '</span><button type="button" class="btn secondary sm" data-act="prompt" data-i="' + PROMPTS.indexOf(p) + '" aria-label="Edit ' + esc(p.name) + '">Edit</button></div>';
       }).join("") + "</div>";
     }).join("");
+  }
+
+  var GROUP_LABEL = { content: "Content", image: "Image generation", outfits: "AI outfits" };
+  function promptPanel(p) {
+    return '<div class="sp-h"><div class="t"><h2 class="h2 trunc">' + esc(p.name) + '</h2><p class="meta trunc">Prompt · ' + GROUP_LABEL[p.g] + " · " + p.len + ' characters</p></div><button type="button" class="ibtn" data-act="panel" data-id="" aria-label="Close">' + I.close + "</button></div>" +
+      '<div class="sp-b"><p class="meta">' + esc(p.desc) + "</p>" + (p.req ? '<p class="meta" style="color:var(--foreground-subtle);margin-top:6px">Required: ' + esc(p.req) + "</p>" : "") + '<span class="flabel" style="margin-top:14px">Prompt text</span><div class="ta tall">' + esc(p.text) + "</div></div>" +
+      '<div class="sp-f"><button type="button" class="btn ghost left"' + (p.custom ? "" : " disabled") + '>Reset</button><button type="button" class="btn ghost" data-act="panel" data-id="">Cancel</button><button type="button" class="btn primary" disabled>Save</button></div>';
   }
 
   var tabBtn = function (key, label, on, badge) {
@@ -774,9 +785,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
       '<section class="fs" data-sec="prompts" data-scrollto><div class="fs-l"><div class="fs-t"><h2 class="h2">Prompts</h2>' + help + '</div><p class="meta">The texts the AI is given for blog posts, emails, outfit images and AI outfits. Changes apply right away, without a redeploy.</p><p class="meta" style="margin-top:8px">2 of 10 are custom.</p></div><div class="fs-r" style="gap:8px">' + promptRows() + "</div></section>" +
       secKey() + secSchema() + "</div></div>";
     var layer = '<div class="layer" data-layer><div class="scrim" data-act="panel" data-id=""></div>' +
-      '<section class="sp" data-sp="prompt" role="dialog" aria-label="Edit prompt"><div class="sp-h"><div class="t"><h2 class="h2 trunc">' + esc(p.name) + '</h2><p class="meta trunc">Prompt · Content · ' + p.len + ' characters</p></div><button type="button" class="ibtn" data-act="panel" data-id="" aria-label="Close">' + I.close + "</button></div>" +
-      '<div class="sp-b"><p class="meta">' + esc(p.desc) + '</p><p class="meta" style="color:var(--foreground-subtle);margin:6px 0 14px">Required: ' + esc(p.req) + '</p><span class="flabel">Prompt text</span><div class="ta tall">' + esc(p.text) + "</div></div>" +
-      '<div class="sp-f"><button type="button" class="btn ghost left" disabled>Reset</button><button type="button" class="btn ghost" data-act="panel" data-id="">Cancel</button><button type="button" class="btn primary">Save</button></div></section></div>';
+      '<section class="sp" data-sp="prompt" role="dialog" aria-label="Edit prompt">' + promptPanel(p) + "</section></div>";
     return shell({ active: "settings", title: "Settings", main: main, layer: layer });
   }
 
@@ -862,7 +871,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
       '<div class="prodlay"><div class="panel form">' +
       '<section class="fs"><div class="fs-l"><h2 class="h2">Basics</h2><p class="meta">Name and brand as shoppers see them.</p></div><div class="fs-r">' +
       '<div><span class="flabel">Name *</span><span class="input">Wrapped Vest Cardigan</span></div>' +
-      '<div class="grid2"><div><div class="flabel-row"><span class="flabel">Brand</span><button type="button" class="editlink" data-act="panel" data-id="brand">' + I.pencil + 'Edit brand</button></div><div class="brandfield">' + logo(b) + '<span class="trunc">Alexander Wang</span></div><p class="meta" style="margin-top:6px">Logo and deletion live with the brand, not with this product.</p></div>' +
+      '<div class="grid2"><div><div class="flabel-row"><span class="flabel">Brand</span><button type="button" class="editlink" data-act="panel" data-id="brand">' + I.pencil + 'Edit brand</button></div><div class="brandfield">' + logo(b) + '<span class="trunc">Alexander Wang</span></div></div>' +
       '<div><span class="flabel">Gender</span>' + chips(["Women", "Men", "Unisex"], ["Women"]) + "</div></div>" +
       '<div><span class="flabel">Description</span><div class="descbox">Sleeveless wrap cardigan in a fine wool blend with a self-tie belt and ribbed trims.</div></div>' +
       "</div></section>" +
@@ -918,7 +927,8 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
     if (!target) { main.scrollTop = 0; return; }
     var s = scaleOf(frame);
     main.scrollTop = 0;
-    main.scrollTop = Math.max(0, (target.getBoundingClientRect().top - main.getBoundingClientRect().top) / s - 8);
+    var nav = $(".secnav", frame), stuck = nav && getComputedStyle(nav).flexDirection === "row" ? nav.offsetHeight : 0;
+    main.scrollTop = Math.max(0, (target.getBoundingClientRect().top - main.getBoundingClientRect().top) / s - stuck - 8);
   }
   function renderFrame(v) {
     var frame = frames[v], n = state.screen[v];
@@ -1025,6 +1035,9 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
       $$("[data-show]", host).forEach(function (n) { if (n.closest("[data-tabhost]") === host) n.hidden = n.getAttribute("data-show") !== key; });
     } else if (act === "panel") {
       setPanel(frame, el.getAttribute("data-id"));
+    } else if (act === "prompt") {
+      $('[data-sp="prompt"]', frame).innerHTML = promptPanel(PROMPTS[+el.getAttribute("data-i")]);
+      setPanel(frame, "prompt");
     } else if (act === "acc") {
       var open = el.getAttribute("aria-expanded") !== "true";
       el.setAttribute("aria-expanded", open);
