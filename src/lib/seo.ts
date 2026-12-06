@@ -509,32 +509,46 @@ export function breadcrumbJsonLd(items: { name: string; url?: string }[]): Recor
   };
 }
 
+/**
+ * The brand's profiles elsewhere: Instagram, TikTok and the like (G2-44). One
+ * full URL per line; the company markup lists them as `sameAs`, which is how
+ * Google ties those profiles to the site. Empty until the links are given.
+ */
+export const SOCIAL_PROFILES: readonly string[] = [];
+
+/**
+ * The brand's name in the company and site markup, and the other names people
+ * search it by (G2-44). Page titles keep `SITE_NAME`.
+ */
+const BRAND_NAME = "GOO";
+const BRAND_ALTERNATE_NAMES = [SITE_NAME, "goo-fashion.com"];
+
 export function organizationJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: SITE_NAME,
-    alternateName: "GOO",
+    name: BRAND_NAME,
+    alternateName: BRAND_ALTERNATE_NAMES,
     url: SITE_URL,
     // app/icon.png: the real 512×512 brand mark (the site icon), not a
     // system-font render. Google wants a real image of at least 112×112.
     logo: absoluteUrl("/icon.png"),
     description: "AI-powered fashion stylist and aggregator — curated outfits and premium fashion from leading retailers.",
-    // sameAs: the brand's profiles go here once there are any (SEO-26).
+    ...(SOCIAL_PROFILES.length ? { sameAs: [...SOCIAL_PROFILES] } : {}),
   };
 }
 
 /**
- * The site's name for Google's "site name" in results — "GOO" alone is a word
- * other sites own (docs/SEO_PLAN.md, Р-2). No SearchAction: Google retired the
- * sitelinks search box it fed in November 2024.
+ * The site's name for Google's "site name" in results, with the other names
+ * people search it by. No SearchAction: Google retired the sitelinks search
+ * box it fed in November 2024.
  */
 export function websiteJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: SITE_NAME,
-    alternateName: ["GOO", "goo-fashion.com"],
+    name: BRAND_NAME,
+    alternateName: BRAND_ALTERNATE_NAMES,
     url: SITE_URL,
   };
 }
