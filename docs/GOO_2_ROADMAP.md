@@ -25,7 +25,7 @@
 У каждого менеджера своя страница с его задачами. Когда появляется новый менеджер, он добавляет сюда строку.
 
 - Давид — чат `session_014ZNhZDYYRkMyvPrnitKvEH`, страница: https://claude.ai/artifact/G4VZqT2ZQKW7b4Ge8Md2Rt
-- Дамир — чат `session_01QyA6RsLejFvN5bLfR1wU2y`, страница: https://claude.ai/artifact/D7r7UMyDgLpVaNMDPwidp3
+- Дамир — чат `session_01QyA6RsN7HonaezE41AK4yK`, страница: https://claude.ai/artifact/D7r7UMyDgLpVaNMDPwidp3
 
 ## Календарь
 
