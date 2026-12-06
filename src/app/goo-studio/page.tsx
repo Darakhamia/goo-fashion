@@ -21,7 +21,7 @@ import { useFormat, useT, type Key, type T } from "./_i18n";
 type ServiceKey = "supabase" | "clerk" | "openai" | "replicate" | "resend" | "monobank" | "cron";
 type Service = { key: ServiceKey; state: "ok" | "err" | "off"; code: string; ms?: number; at?: string; message?: string };
 
-type AttentionKey = "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "aiCheck" | "pendingLooks";
+type AttentionKey = "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "aiCheck" | "notEnglish" | "pendingLooks";
 type AttentionItem = { key: AttentionKey; tone: "err" | "warn"; count?: number; at?: string; href: string; fix?: string[] };
 
 type Count = number | null;
@@ -65,6 +65,7 @@ const ATTENTION_ACTION: Record<AttentionKey, Key> = {
   failedCharges: "attn.open.subscriptions",
   embeddings: "attn.open.settings",
   aiCheck: "attn.review",
+  notEnglish: "attn.review",
   pendingLooks: "attn.review",
 };
 

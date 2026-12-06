@@ -23,6 +23,7 @@ export type AttentionKey =
   | "failedCharges"
   | "embeddings"
   | "aiCheck"
+  | "notEnglish"
   | "pendingLooks";
 
 export type AttentionItem = {
@@ -48,6 +49,8 @@ export type AttentionInput = {
   /** AI check fixes waiting for a decision; null before its migration. */
   aiSuggestions: number | null;
   pendingLooks: number | null;
+  /** Products with a Russian or Ukrainian name, description or material (G2-04); null when the count failed. */
+  notEnglish: number | null;
 };
 
 export function buildAttention(input: AttentionInput): AttentionItem[] {
@@ -86,6 +89,9 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
   }
   if (input.aiSuggestions) {
     items.push({ key: "aiCheck", tone: "warn", count: input.aiSuggestions, href: "/goo-studio/catalogue-check" });
+  }
+  if (input.notEnglish) {
+    items.push({ key: "notEnglish", tone: "warn", count: input.notEnglish, href: "/goo-studio/products?missing=english" });
   }
   if (input.pendingLooks) {
     items.push({ key: "pendingLooks", tone: "warn", count: input.pendingLooks, href: "/goo-studio/outfits" });

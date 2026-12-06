@@ -88,6 +88,21 @@ export const productsEn = {
   "products.undo.restored": { one: "Restored {count} product", other: "Restored {count} products" },
 
   // ── Maintenance: styles ──────────────────────────────────────────────────
+  // Translate to English (G2-04)
+  "products.translate.failed": "Translation failed",
+  "products.translate.nothing": "Nothing to translate — every product is in English",
+  "products.translate.nothingSelected": "Nothing to translate — the selected products are in English",
+  "products.translate.confirmTitle": { one: "Translate {count} product to English?", other: "Translate {count} products to English?" },
+  "products.translate.confirmBody":
+    "Their Russian or Ukrainian texts are replaced with English. Checked: {scanned}. To translate: names {name}, descriptions {description}, materials {material}, colors {colors}.",
+  "products.translate.cost": "OpenAI cost, estimated: about {usd}.",
+  "products.translate.list": "The first {count}:",
+  "products.translate.listMore": "…and {count} more. The full list: filter Missing → English text.",
+  "products.translate.note": "The old texts are kept in Activity. Search embeddings of the translated products are cleared — rebuild them in Settings → Embeddings.",
+  "products.translate.confirmAction": { one: "Translate {count} product", other: "Translate {count} products" },
+  "products.translate.done": "Translated: {count}",
+  "products.translate.cost.spent": "spent {usd}",
+  "products.translate.left": "left: {count}",
   "products.styles.failed": "Style reset failed",
   "products.styles.nothing": "Nothing to change — every product already has only its basic styles",
   "products.styles.none": "no style",

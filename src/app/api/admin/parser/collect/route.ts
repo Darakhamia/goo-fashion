@@ -472,6 +472,7 @@ export async function POST(req: Request) {
             colorNote: imported.colorNote,
             genderNote: imported.genderNote,
             styleNote: imported.styleNote,
+            languageNote: imported.languageNote,
             variantsLinked: imported.variantsLinked ?? 0,
             merged: !!imported.mergedInto,
             mergedBy: imported.mergedBy,

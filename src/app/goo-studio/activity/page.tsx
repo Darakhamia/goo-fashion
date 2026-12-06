@@ -69,6 +69,7 @@ const ACTION_TONE: Record<AdminAction, Tone | null> = {
   "products.recategorize_undone": null,
   "products.styles_reset": null,
   "products.styles_reset_undone": null,
+  "products.translated": null,
   "products.label_fixed": null,
   "products.label_dismissed": null,
   "products.label_restored": null,

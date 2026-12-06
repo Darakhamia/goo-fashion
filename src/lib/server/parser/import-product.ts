@@ -35,6 +35,7 @@ import {
 } from "./same-item";
 import { brandSearchWord, brandVocabulary, brandWords, decideBrand, foldBrand, isNotABrand } from "./brand-from-name";
 import { articleCodePatterns, articleCodes, modelWord, pieceName } from "./piece-name";
+import { toEnglish } from "@/lib/server/product-language";
 import { listingKey, sameListing, urlSpellings } from "./listing-url";
 import { buildCatalogueIndex, type CatalogueIndex, type CataloguePiece } from "./catalogue-match";
 import { loadRetailerRules, resolveRetailer, storeDefaultGender, type ResolvedRetailer } from "@/lib/server/retailer-domains";
@@ -706,6 +707,8 @@ export interface ImportResult {
   genderNote?: string;
   /** What argued for the style tags written, when any were. */
   styleNote?: string;
+  /** Set when the page was not in English: what was translated, or why it was not. */
+  languageNote?: string;
   /** How many colour siblings this row was grouped with, if any. */
   variantsLinked?: number;
   /** Set when this page joined an existing product instead of creating one. */
@@ -771,7 +774,7 @@ export async function importParsedProduct(
     return { ok: false, productId: null, updated: false, error: "Database not configured" };
   }
 
-  const name = String(p.name ?? "").trim().slice(0, 300);
+  let name = String(p.name ?? "").trim().slice(0, 300);
   if (!name) return { ok: false, productId: null, updated: false, error: "Product name is required" };
 
   const sourceUrl = httpUrl(sourceUrlInput ?? p.sourceUrl) || null;
@@ -948,6 +951,32 @@ export async function importParsedProduct(
         updated: false,
         error: err instanceof Error ? err.message : "Update failed",
       };
+    }
+  }
+
+  // ── English ─────────────────────────────────────────────────────────────────
+  // The site is English and a Ukrainian or Russian store's page is not. The
+  // name, description, material and colour labels are translated here, before
+  // anything reads them: the brand, the variant grouping and the same-item
+  // search below all work on the name, and should see the one that is stored.
+  // After the feed refresh above, which writes none of these, and not for a
+  // links-only page, which writes none either. A failed translation keeps the
+  // store's words and says so (`languageNote`); the product is still saved.
+  let languageNote: string | undefined;
+  if (!opts.linksOnly) {
+    const english = await toEnglish(
+      {
+        name,
+        description: String(p.description ?? ""),
+        material: String(p.material ?? ""),
+        colors: (Array.isArray(p.colors) ? p.colors : []).map((c: unknown) => String(c)),
+      },
+      String(p.brand ?? "").trim(),
+    );
+    languageNote = english.note;
+    if (english.translated.length) {
+      name = (english.text.name ?? name).trim().slice(0, 300) || name;
+      p = { ...p, description: english.text.description, material: english.text.material, colors: english.text.colors };
     }
   }
 
@@ -1417,6 +1446,7 @@ export async function importParsedProduct(
     colorNote,
     genderNote,
     styleNote,
+    ...(languageNote ? { languageNote } : {}),
     variantsLinked,
     ...(droppedColumns.length ? { droppedColumns } : {}),
     ...(newCardNote ? { linkNote: newCardNote } : {}),

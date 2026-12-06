@@ -23,6 +23,7 @@ import { useFormat, useT, type Key } from "@/app/goo-studio/_i18n";
 import { Modal } from "@/components/admin/Modal";
 import { categoryPath, DEFAULT_COLOR_GROUPS, GENDERS } from "./_editor/form";
 import { useListViewMemory, type SortColumn } from "./_view";
+import { nonEnglishFields } from "@/lib/product-language";
 
 /** A product's own page (GS6-1): the editor that used to be a modal here. */
 const productHref = (id: string) => `/goo-studio/products/${id}`;
@@ -66,6 +67,10 @@ const MISSING_FILTERS: { value: string; label: Key; test: (p: Product) => boolea
   { value: "description", label: "products.missing.description", test: (p) => !p.description?.trim() },
   { value: "sizes", label: "products.missing.sizes", test: (p) => !p.sizes?.length },
   { value: "image", label: "products.missing.image", test: (p) => !p.imageUrl?.trim() },
+  // Not a gap but the same question — "what still needs work": a name,
+  // description, material or colour in Russian or Ukrainian (G2-04). The
+  // dashboard's "not in English" row opens the list with this filter on.
+  { value: "english", label: "products.missing.english", test: (p) => nonEnglishFields(p).length > 0 },
 ];
 
 /**
@@ -158,6 +163,8 @@ export default function AdminProductsPage() {
   const [colorGroups, setColorGroups] = useState<ColorGroup[]>(DEFAULT_COLOR_GROUPS);
   const [recategorizing, setRecategorizing] = useState(false);
   const [restyling, setRestyling] = useState(false);
+  /** A translation run under way: how many are done of how many. */
+  const [translating, setTranslating] = useState<{ done: number; count: number } | null>(null);
   const [sampling, setSampling] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -326,8 +333,12 @@ export default function AdminProductsPage() {
   // The Audit page links a suspect straight here by name, so the list opens
   // already narrowed to the piece being fixed.
   useEffect(() => {
-    const search = new URLSearchParams(window.location.search).get("search");
+    const params = new URLSearchParams(window.location.search);
+    const search = params.get("search");
     if (search) setSearchQuery(search);
+    // The dashboard's attention rows link to a "Missing" filter by its value.
+    const missing = params.get("missing");
+    if (missing && MISSING_FILTERS.some((m) => m.value === missing)) setFilterMissing(missing);
   }, []);
 
   // ── Where the list is, for the way back from a product (_view.tsx) ────────
@@ -766,6 +777,95 @@ export default function AdminProductsPage() {
     }
   };
 
+  // Translates to English the products whose texts are in Russian or
+  // Ukrainian (G2-04) — among the selected ones when there is a selection,
+  // otherwise in the whole catalogue. A dry run first: how many, which, and
+  // what it should cost; nothing is sent to the model before the admin
+  // confirms. Then round after round until none is left, a round translates
+  // nothing, or a round fails.
+  const handleTranslate = async () => {
+    const ids = selectedIds.size ? [...selectedIds] : null;
+    const post = (body: Record<string, unknown>) =>
+      fetch("/api/admin/translate-products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, ...(ids ? { ids } : {}) }),
+      });
+    setTranslating({ done: 0, count: 0 });
+    let done = 0;
+    try {
+      const dryRes = await post({});
+      const dry = await dryRes.json();
+      if (!dryRes.ok) { toast.err(dry.error || t("products.translate.failed")); return; }
+      const count = dry.count as number;
+      if (!count) {
+        toast.ok(t(ids ? "products.translate.nothingSelected" : "products.translate.nothing"));
+        return;
+      }
+
+      const LISTED = 12;
+      const sample = dry.sample as { name: string; brand: string }[];
+      const by = dry.byField as Record<string, number>;
+      const ok = await confirm({
+        title: t("products.translate.confirmTitle", { count }),
+        body: [
+          t("products.translate.confirmBody", {
+            scanned: f.number(dry.scanned),
+            name: f.number(by.name),
+            description: f.number(by.description),
+            material: f.number(by.material),
+            colors: f.number(by.colors),
+          }),
+          t("products.translate.cost", { usd: f.money(Math.max(0.01, dry.estimateUsd)) }),
+          `${t("products.translate.list", { count: Math.min(LISTED, count) })}\n` +
+            sample.slice(0, LISTED).map((p) => `  ${p.brand ? `${p.brand} · ` : ""}${p.name}`).join("\n") +
+            (count > LISTED ? `\n${t("products.translate.listMore", { count: count - LISTED })}` : ""),
+          t("products.translate.note"),
+        ].join("\n\n"),
+        confirmLabel: t("products.translate.confirmAction", { count }),
+      });
+      if (!ok) return;
+
+      setTranslating({ done: 0, count });
+      const failed: string[] = [];
+      let spent = 0;
+      let left = count;
+      let lastError = "";
+      // Bounded: each round takes on up to 40, so this covers any catalogue,
+      // and a job that stopped making progress ends below rather than here.
+      for (let round = 0; round < 500 && left > 0; round++) {
+        const res = await post({ apply: true, exclude: failed });
+        const json = await res.json();
+        if (!res.ok) { lastError = json.error || t("products.applyFailed"); break; }
+        done += json.applied as number;
+        spent += json.costUsd as number;
+        for (const fail of (json.failures ?? []) as { id: string; error: string }[]) {
+          failed.push(fail.id);
+          lastError = fail.error;
+        }
+        left = json.remaining as number;
+        setTranslating({ done, count });
+        // A round that wrote nothing and failed nothing would repeat forever.
+        if (!json.applied && !(json.failures ?? []).length) break;
+      }
+      const clean = !failed.length && !left && !lastError;
+      (clean ? toast.ok : toast.err)(
+        [
+          t("products.translate.done", { count: done }),
+          ...(failed.length ? [t("products.failedCount", { count: failed.length })] : []),
+          ...(left ? [t("products.translate.left", { count: left })] : []),
+          ...(spent ? [t("products.translate.cost.spent", { usd: f.money(spent) })] : []),
+          ...(lastError ? [lastError] : []),
+        ].join(" · "),
+      );
+    } catch (e) {
+      toast.err(e instanceof Error ? e.message : t("products.translate.failed"));
+    } finally {
+      setTranslating(null);
+      if (done) await fetchProducts();
+    }
+  };
+
   /** Puts back the tags the last style reset replaced. */
   const handleUndoResetStyles = async () => {
     if (
@@ -1200,6 +1300,8 @@ export default function AdminProductsPage() {
     ? t("products.busy.categories")
     : restyling
       ? t("products.busy.styles")
+      : translating
+        ? t("products.busy.translate", translating)
       : sampling
         ? t("products.busy.backdrops")
         : cards.busy
@@ -1225,6 +1327,15 @@ export default function AdminProductsPage() {
       disabled: restyling || !canWrite,
     },
     { label: t("products.mt.undoStyles"), onSelect: handleUndoResetStyles, disabled: restyling || !canWrite },
+    { kind: "separator" },
+    {
+      label: t("products.mt.translate"),
+      hint: selectedIds.size
+        ? t("products.mt.translateSelected", { count: selectedIds.size })
+        : t("products.mt.translateHint"),
+      onSelect: handleTranslate,
+      disabled: !!translating || !canWrite,
+    },
     { kind: "separator" },
     {
       label: t("products.mt.backdrops"),
