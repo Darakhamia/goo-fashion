@@ -8,12 +8,17 @@ import {
   attachCardToken,
   buildReference,
   countSubscriptionsByStatus,
+  expireLapsedInvoicePlans,
+  getClerkPlan,
   getDueSubscriptions,
   getEventsSince,
   getLastEventAt,
   getTokenlessSubscriptions,
   logBillingEvent,
+  planChangedByHand,
   recordRenewalFailure,
+  setClerkPlan,
+  stopRenewalForManualPlan,
 } from "@/lib/server/subscriptions";
 import { sendBillingAlert } from "@/lib/server/billing-alerts";
 import { syncAllBankSubscriptions } from "@/lib/server/mono-subscriptions";
@@ -33,13 +38,15 @@ export const maxDuration = 60;
  * Monthly auto-renewal sweep.
  *
  * Triggered once a day by a Coolify Scheduled Task — the only scheduler
- * production has (BILLING.md → "Renewal cron on Coolify"). For every active
- * subscription on the invoice + saved-card road whose paid period has ended
- * (plans on a monobank subscription are charged by the bank and skipped here),
- * charge the saved card via monobank's merchant-initiated wallet payment. On
- * success we extend the period (the
- * webhook also confirms, idempotently); on failure we record it and eventually
- * downgrade.
+ * production has (docs/wiki/billing.md). For every subscription on the
+ * invoice + saved-card road whose paid period has ended (plans on a monobank
+ * subscription are charged by the bank and skipped here), charge the saved
+ * card via monobank's merchant-initiated wallet payment. On success we extend
+ * the period (the webhook also confirms, idempotently); on failure the row goes
+ * `past_due`, is charged again on the next daily run, and after three failures
+ * in a row is closed and downgraded. A plan an admin changed by hand in Users
+ * is not charged: its renewal stops and the admin's plan stays. Cancelled
+ * plans whose period is over are ended here as well as by the hourly sync.
  *
  * Auth: the scheduler calls this with GET and `Authorization: Bearer
  * $CRON_SECRET`. Manual calls must pass the same header.
@@ -140,11 +147,23 @@ export async function GET(req: Request) {
     }
   }
 
+  // Cancelled plans on this road whose period is over go back to free. The
+  // hourly sync does this too; done here so a missing hourly task still ends them.
+  let lapsed: Awaited<ReturnType<typeof expireLapsedInvoicePlans>> | { error: string };
+  try {
+    lapsed = await expireLapsedInvoicePlans();
+  } catch (err) {
+    lapsed = { error: err instanceof Error ? err.message : "ending cancelled plans failed" };
+  }
+
   // Read due subscriptions after the sweep so anything just recovered is
   // charged in this same run rather than waiting another day.
   const due = await getDueSubscriptions();
   const results: Array<{ userId: string; plan: PlanId; outcome: string }> = [];
   const failures: string[] = [];
+  const manualPlans: string[] = [];
+  /** Failures the webhook recorded and alerted before this run saw them. */
+  let alertedByWebhook = 0;
 
   for (const sub of due) {
     if (!sub.card_token) {
@@ -164,6 +183,69 @@ export async function GET(req: Request) {
       continue;
     }
     const plan = sub.plan as Exclude<PlanId, "free">;
+
+    // Clerk is what the customer actually has. An admin who changed the plan
+    // in Users decided it by hand: charging the old price would bill a plan
+    // they are no longer on and then put it back over the admin's choice.
+    let clerkPlan: PlanId;
+    try {
+      clerkPlan = await getClerkPlan(sub.user_id);
+    } catch (err) {
+      await logBillingEvent({
+        userId: sub.user_id,
+        eventType: "renewal_skipped",
+        kind: "renewal",
+        plan,
+        status: "warning",
+        detail: `could not read the plan from Clerk, will retry tomorrow: ${err instanceof Error ? err.message : String(err)}`,
+      });
+      results.push({ userId: sub.user_id, plan, outcome: "skipped" });
+      continue;
+    }
+    if (clerkPlan !== plan) {
+      // Either an admin changed the plan by hand, or a payment went through
+      // and only writing Clerk failed. The second must not cost the customer
+      // the renewal they paid for: put the paid plan back and renew as usual.
+      let byHand: boolean;
+      try {
+        byHand = await planChangedByHand(sub);
+        if (!byHand) await setClerkPlan(sub.user_id, plan);
+      } catch (err) {
+        await logBillingEvent({
+          userId: sub.user_id,
+          eventType: "renewal_skipped",
+          kind: "renewal",
+          plan,
+          status: "warning",
+          detail: `Clerk shows ${clerkPlan}; could not tell a hand change from a failed Clerk write, will retry tomorrow: ${err instanceof Error ? err.message : String(err)}`,
+        });
+        results.push({ userId: sub.user_id, plan, outcome: "skipped" });
+        continue;
+      }
+      if (byHand) {
+        await stopRenewalForManualPlan(sub.user_id);
+        await logBillingEvent({
+          userId: sub.user_id,
+          eventType: "renewal_skipped",
+          kind: "renewal",
+          plan,
+          status: "warning",
+          detail: `plan changed by hand to ${clerkPlan}; renewal of ${plan} stopped, Clerk left as is`,
+        });
+        manualPlans.push(`${sub.user_id}: paid ${plan}, now ${clerkPlan}`);
+        results.push({ userId: sub.user_id, plan, outcome: "stopped-manual-plan" });
+        continue;
+      }
+      await logBillingEvent({
+        userId: sub.user_id,
+        eventType: "ledger_error",
+        kind: "renewal",
+        plan,
+        status: "warning",
+        detail: `Clerk showed ${clerkPlan} after a paid ${plan} with no change by hand; plan restored in Clerk`,
+      });
+    }
+
     // '1d' is the goo-studio test: 10 UAH a day whatever the plan (billing-terms.ts).
     const interval = coerceInterval(sub.billing_interval);
     const amount = periodAmountMinor(plan, interval);
@@ -195,7 +277,15 @@ export async function GET(req: Request) {
         charge.status === "expired" ||
         charge.status === "reversed"
       ) {
-        await recordRenewalFailure(sub.user_id);
+        // Records the invoice on the row, so the webhook that brings the
+        // same failure again does not count it a second time.
+        const { recorded } = await recordRenewalFailure(sub.user_id, charge.invoiceId);
+        if (!recorded) {
+          // The webhook got there first and has already logged and alerted.
+          alertedByWebhook++;
+          results.push({ userId: sub.user_id, plan, outcome: "failed" });
+          continue;
+        }
         await logBillingEvent({
           userId: sub.user_id,
           eventType: "payment_failed",
@@ -252,7 +342,7 @@ export async function GET(req: Request) {
     ]);
   }
 
-  if (due.length > 0 && renewed === 0) {
+  if (due.length > alertedByWebhook && renewed === 0) {
     alerts.push("no-renewals");
     await sendBillingAlert(`${due.length} subscription${due.length === 1 ? " was" : "s were"} due, none renewed`, [
       `${due.length} subscription(s) came up for renewal and not one was charged successfully.`,
@@ -266,7 +356,16 @@ export async function GET(req: Request) {
     await sendBillingAlert(`${failures.length} renewal charge(s) failed`, [
       `${renewed} of ${due.length} due subscription(s) renewed.`,
       ...failures.map((f) => `Failed: ${f}`),
-      "After three consecutive failures a subscription is downgraded to free.",
+      "A failed charge is tried again on each daily run; after three failures in a row the subscription is downgraded to free.",
+    ]);
+  }
+
+  if (manualPlans.length > 0) {
+    alerts.push("manual-plan");
+    await sendBillingAlert(`${manualPlans.length} renewal(s) stopped: plan changed by hand`, [
+      "The plan in Users no longer matches what the saved card pays for, so the card was not charged and renewal is off.",
+      "The plan set in Users stays. To bill the customer again, they subscribe from /subscribe.",
+      ...manualPlans,
     ]);
   }
 
@@ -323,6 +422,7 @@ export async function GET(req: Request) {
     alerts,
     weekly,
     health,
+    lapsed: "error" in lapsed ? lapsed : { ended: lapsed.ended.length, entries: lapsed.ended, heldBack: lapsed.heldBack },
     bankSync:
       "error" in bankSync
         ? bankSync
