@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "src/app/api/billing/cron/renew/route.ts": {
-    "mtime": 1796574757.0200918,
-    "seen": 1796577948.9706285,
-    "ast_hash": "d0cd5e8a1cd3ba783ff6caef04525cea",
+    "mtime": 1796578529.870607,
+    "seen": 1796578559.756939,
+    "ast_hash": "ffc8770c940bd3c6bc61ac88cfa8eb55",
     "semantic_hash": ""
   },
   "src/app/api/billing/status/route.ts": {
@@ -228,9 +228,9 @@
     "semantic_hash": "8cab816f6a5ee44b795dd91bc7045f07"
   },
   "src/app/api/billing/webhook/route.ts": {
-    "mtime": 1796574757.0200918,
-    "seen": 1796577948.9706995,
-    "ast_hash": "7e6f3d445a11065b27a0de38d1a0f6d6",
+    "mtime": 1796578466.988751,
+    "seen": 1796578559.7570322,
+    "ast_hash": "f00bd68a6d1113f9d61529feb89ddf7d",
     "semantic_hash": ""
   },
   "src/app/api/blog/[id]/route.ts": {
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "src/app/api/report-bug/route.ts": {
-    "mtime": 1796570500.9161696,
-    "seen": 1796571370.5567582,
-    "ast_hash": "b3f1cc83dfeee1b0bc7d40bec07cfb70",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.757598,
+    "ast_hash": "178c29fd674f0e036c5f2a211a99ac78",
     "semantic_hash": ""
   },
   "src/app/api/stylist/chat/history/route.ts": {
@@ -618,9 +618,9 @@
     "semantic_hash": ""
   },
   "src/app/report/page.tsx": {
-    "mtime": 1796570500.928593,
-    "seen": 1796571370.5569537,
-    "ast_hash": "832b83adf3d6f3c35f450d6f71470fd9",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.7600634,
+    "ast_hash": "a19c8d4863557005f98dad3c2380a600",
     "semantic_hash": ""
   },
   "src/app/robots.ts": {
@@ -1014,9 +1014,9 @@
     "semantic_hash": "865b932aaca8148312d461022fa5da2f"
   },
   "src/lib/server/subscriptions.ts": {
-    "mtime": 1796574757.0204577,
-    "seen": 1796577948.9766998,
-    "ast_hash": "6ae43a5c7f99b1328941686baf1fb353",
+    "mtime": 1796578491.9423344,
+    "seen": 1796578559.7637322,
+    "ast_hash": "999d09b0208c973089c5bb0709102d61",
     "semantic_hash": ""
   },
   "src/lib/storage.ts": {
@@ -1310,9 +1310,9 @@
     "semantic_hash": ""
   },
   "src/lib/server/billing-alerts.ts": {
-    "mtime": 1796574371.4764857,
-    "seen": 1796577948.9758518,
-    "ast_hash": "cd6d3c26979de2949929b043b3c60cc6",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.7626388,
+    "ast_hash": "1fc14a22e9dc8e606c821622c6afd817",
     "semantic_hash": ""
   },
   "extension/background.js": {
@@ -3062,9 +3062,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796577931.0368156,
-    "seen": 1796577948.9771628,
-    "ast_hash": "3a3e2628e3c27c2e8cc549253671d466",
+    "mtime": 1796578556.2356567,
+    "seen": 1796578559.764427,
+    "ast_hash": "2fa09a4a2b60466553ed55e656cd4a38",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3074,9 +3074,9 @@
     "semantic_hash": ""
   },
   "docs/goo2-roadmap.html": {
-    "mtime": 1796574371.4202087,
-    "seen": 1796577948.9771783,
-    "ast_hash": "f4c72129617c3f4d40d1c61b2345f412",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.7645643,
+    "ast_hash": "2ca28f61bcafa9653033679f937b49aa",
     "semantic_hash": ""
   },
   ".claude/skills/project-manager/SKILL.md": {
@@ -3140,9 +3140,9 @@
     "semantic_hash": ""
   },
   "docs/managers/david.html": {
-    "mtime": 1796574371.421649,
-    "seen": 1796577948.9771843,
-    "ast_hash": "c7e69e3e1424adfc5e59cba107023939",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.7645986,
+    "ast_hash": "e67138e225ba765ece3beb28b8a0a74e",
     "semantic_hash": ""
   },
   "docs/search-report-2026-12.html": {
@@ -3182,9 +3182,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/known-issues.md": {
-    "mtime": 1796577931.0368156,
-    "seen": 1796577948.9772112,
-    "ast_hash": "558c40cf0738c129d19635b1726fac03",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.7648635,
+    "ast_hash": "eea94bf6fd04339ec10aafbc47ec6a04",
     "semantic_hash": ""
   },
   "docs/wiki/repository.md": {
@@ -3212,9 +3212,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/admin-health.md": {
-    "mtime": 1796574371.4220793,
-    "seen": 1796577948.9771886,
-    "ast_hash": "ed4c2645f100baca309953d9a8270105",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.764632,
+    "ast_hash": "a341ab57376202c2e51ae882486342a5",
     "semantic_hash": ""
   },
   "docs/wiki/seo.md": {
@@ -3344,9 +3344,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/billing.md": {
-    "mtime": 1796577937.2980464,
-    "seen": 1796577948.977201,
-    "ast_hash": "3e4221c1db0a430323f6105b03a528bc",
+    "mtime": 1796578556.2343776,
+    "seen": 1796578559.764752,
+    "ast_hash": "ce09c5c9e3a9fa32c7e99fa3b184eca2",
     "semantic_hash": ""
   },
   "docs/wiki/catalog.md": {
@@ -3368,9 +3368,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/email.md": {
-    "mtime": 1796574371.4223292,
-    "seen": 1796577948.977208,
-    "ast_hash": "797b516ce2ca9dcfd69cd2a0c8287b02",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.7648308,
+    "ast_hash": "d753c2263b9e93d61e2c6f942f09a144",
     "semantic_hash": ""
   },
   "docs/wiki/i18n.md": {
@@ -3386,9 +3386,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1796574371.4223292,
-    "seen": 1796577948.9772148,
-    "ast_hash": "803a3c8992a32947ea5f4a762a0b3cf5",
+    "mtime": 1796578390.411585,
+    "seen": 1796578559.764897,
+    "ast_hash": "1e71e4b65fbd20597cf3814534c74a47",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
@@ -3536,9 +3536,9 @@
     "semantic_hash": ""
   },
   "scripts/billing-check/fake-monobank.ts": {
-    "mtime": 1796574702.243722,
-    "seen": 1796577948.9695916,
-    "ast_hash": "d77a1b1b7b0133263f32cc14c98cd965",
+    "mtime": 1796578491.944136,
+    "seen": 1796578559.7554562,
+    "ast_hash": "ab128c5e7b90fe34f7d861b5ba9335d5",
     "semantic_hash": ""
   },
   "scripts/billing-check/fakes/alerts.ts": {
@@ -3566,9 +3566,9 @@
     "semantic_hash": ""
   },
   "scripts/billing-check/run.ts": {
-    "mtime": 1796574751.7183816,
-    "seen": 1796577948.9695997,
-    "ast_hash": "7a4b531a85f0487cdb68c5edcd6ed1ab",
+    "mtime": 1796578529.8709252,
+    "seen": 1796578559.755531,
+    "ast_hash": "52abbc073925aec7fc4c2ea5df5b1506",
     "semantic_hash": ""
   },
   "scripts/billing-check/tsconfig.json": {

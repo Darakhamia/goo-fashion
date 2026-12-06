@@ -47,8 +47,13 @@ const events = (userId: string, type?: string) =>
   ((tables.billing_events ?? []) as Row[]).filter((e) => e.user_id === userId && (!type || e.event_type === type));
 const clerkPlan = (userId: string) => users.get(userId)?.publicMetadata.plan;
 
+/** Set from the subscriptions module once it is loaded. */
+let lapseConfig: { autoCloseFrom: string } = { autoCloseFrom: "" };
+
 function reset() {
   resetDb();
+  // Every case but the threshold one: any lapse counts as "after the release".
+  lapseConfig.autoCloseFrom = ago(365 * DAY);
   bank.reset();
   users.clear();
   alerts.length = 0;
@@ -79,6 +84,25 @@ function givenPlan(userId: string, plan: string, row: Partial<Row> = {}) {
     updated_at: ago(30 * DAY),
     ...row,
   });
+  // The payment that put the plan there, as activateSubscription logs it.
+  (tables.billing_events ??= []).push({
+    id: 0,
+    user_id: userId,
+    event_type: "payment_success",
+    plan,
+    invoice_id: `paid-${userId}`,
+    created_at: ago(30 * DAY),
+  });
+}
+
+/** What Users → plan does: Clerk changes and the admin journal gets an entry. */
+function adminSetsPlan(userId: string, plan: string) {
+  users.set(userId, { publicMetadata: { plan } });
+  (tables.admin_audit_log ??= []).push({
+    action: "user.plan_changed",
+    target_id: userId,
+    created_at: new Date().toISOString(),
+  });
 }
 
 async function main() {
@@ -94,7 +118,9 @@ async function main() {
   const webhook = (await import("../../src/app/api/billing/webhook/route")).POST;
   const checkout = (await import("../../src/app/api/billing/checkout/route")).POST;
   const cancel = (await import("../../src/app/api/billing/cancel/route")).POST;
-  const { recordRenewalFailure } = await import("../../src/lib/server/subscriptions");
+  const subsLib = await import("../../src/lib/server/subscriptions");
+  const { recordRenewalFailure } = subsLib;
+  lapseConfig = subsLib.lapseConfig;
 
   const cron = (path: string) =>
     new Request(`https://goo.test/api/billing/cron/${path}`, { headers: { authorization: `Bearer ${CRON_SECRET}` } });
@@ -153,7 +179,7 @@ async function main() {
 
   reset();
   givenPlan("u2b", "pro", { auto_renew: false });
-  users.set("u2b", { publicMetadata: { plan: "premium" } }); // set by hand in Users
+  adminSetsPlan("u2b", "premium");
   await runRenew();
   check("daily run ends it too (no hourly task)", sub("u2b").status === "canceled");
   check("a plan set by hand is not reset to free", clerkPlan("u2b") === "premium", clerkPlan("u2b"));
@@ -194,7 +220,8 @@ async function main() {
   await runSync();
   check("hourly sync applies a paid plan change whose webhook was lost", sub("u3d").plan === "pro" && clerkPlan("u3d") === "pro", sub("u3d"));
   await runSync();
-  check("…once", events("u3d", "payment_success").length === 1, events("u3d", "payment_success").length);
+  const lostPaid = events("u3d", "payment_success").filter((e) => e.invoice_id === lost.invoiceId).length;
+  check("…once", lostPaid === 1, lostPaid);
 
   reset();
   givenPlan("u3e", "basic", { current_period_end: ahead(3 * DAY), auto_renew: false });
@@ -255,7 +282,7 @@ async function main() {
   console.log("\n5. Plan changed by hand in Users is not reverted by renewal");
   reset();
   givenPlan("u5", "basic");
-  users.set("u5", { publicMetadata: { plan: "premium" } });
+  adminSetsPlan("u5", "premium");
   await runRenew();
   check("card not charged", bank.charges.length === 0, bank.charges.length);
   check("admin's plan stays", clerkPlan("u5") === "premium", clerkPlan("u5"));
@@ -264,7 +291,7 @@ async function main() {
 
   reset();
   givenPlan("u5b", "pro");
-  users.set("u5b", { publicMetadata: { plan: "free" } });
+  adminSetsPlan("u5b", "free");
   await runRenew();
   check("plan taken away by hand → not charged, stays free", bank.charges.length === 0 && clerkPlan("u5b") === "free");
 
@@ -277,6 +304,104 @@ async function main() {
   };
   await runRenew();
   check("giving up after 3 failures leaves a hand-set plan", clerkPlan("u5c") === "premium", clerkPlan("u5c"));
+
+  // ── 6. Manager's review of PR #978 ─────────────────────────────────────────
+  console.log("\n6. Review fixes");
+
+  // 6.1 The webhook brings the failure before the cron has the bank's answer.
+  reset();
+  givenPlan("u6a", "basic");
+  bank.chargeAnswers.push({ status: "failure" });
+  bank.onCharge = async (inv) => {
+    await webhook(signedWebhook(inv));
+  };
+  await runRenew();
+  check("webhook first, then the cron: one payment_failed", events("u6a", "payment_failed").length === 1, events("u6a", "payment_failed").length);
+  check("…one failure counted", sub("u6a").failed_charges === 1, sub("u6a").failed_charges);
+  check(
+    "…one alert naming the user",
+    alerts.filter((x) => x.lines.some((l) => l.includes("u6a"))).length === 1,
+    alerts.map((x) => x.subject),
+  );
+
+  // 6.2 A paid plan change whose Clerk write failed is not "changed by hand".
+  reset();
+  givenPlan("u6b", "basic", { current_period_end: ahead(3 * DAY) });
+  const upgrade = await buy("u6b", "pro");
+  const uinv = bank.invoices.get(upgrade.invoiceId!)!;
+  uinv.status = "success";
+  const clerk = users.get("u6b")!;
+  const realSet = Object.getOwnPropertyDescriptor(clerk, "publicMetadata")!;
+  Object.defineProperty(clerk, "publicMetadata", {
+    get: () => ({ plan: "basic" }),
+    set: () => {
+      throw new Error("Clerk is down (fake)");
+    },
+    configurable: true,
+  });
+  await webhook(signedWebhook(uinv));
+  Object.defineProperty(clerk, "publicMetadata", { ...realSet, value: { plan: "basic" } });
+  check("paid pro, Clerk write failed: row pro, Clerk basic", sub("u6b").plan === "pro" && clerkPlan("u6b") === "basic", {
+    row: sub("u6b").plan,
+    clerk: clerkPlan("u6b"),
+  });
+  sub("u6b").current_period_end = ago(HOUR);
+  await runRenew();
+  check("renewal puts pro back in Clerk and charges", clerkPlan("u6b") === "pro" && bank.charges.length === 1, {
+    clerk: clerkPlan("u6b"),
+    charges: bank.charges.length,
+  });
+  check("…renewal stays on", sub("u6b").status === "active" && sub("u6b").auto_renew === true, sub("u6b"));
+
+  reset();
+  givenPlan("u6b2", "pro");
+  users.set("u6b2", { publicMetadata: { plan: "basic" } }); // no admin entry, no pro payment… 
+  (tables.billing_events as Row[]).length = 0; // …on record at all
+  await runRenew();
+  check("no payment of the row's plan on record → treated as by hand", bank.charges.length === 0 && sub("u6b2").status === "canceled");
+
+  // 6.3 An older failed invoice arriving again is not counted again.
+  reset();
+  givenPlan("u6c", "basic");
+  bank.chargeAnswers.push({ status: "failure" }, { status: "failure" });
+  await runRenew();
+  const oldFail = bank.charges[0];
+  await runRenew();
+  check("two daily failures → 2", sub("u6c").failed_charges === 2, sub("u6c").failed_charges);
+  const before = alerts.length;
+  const replay = await (await webhook(signedWebhook(oldFail))).json();
+  check("webhook for the first (older) invoice → duplicate", replay.duplicate === true, replay);
+  check("…still 2, no new alert", sub("u6c").failed_charges === 2 && alerts.length === before, {
+    failures: sub("u6c").failed_charges,
+    alerts: alerts.slice(before).map((x) => x.subject),
+  });
+
+  // 6.4 The sync does not ask about a bank subscription as if it were an invoice.
+  reset();
+  (tables.billing_events ??= []).push({
+    id: 0,
+    user_id: "u6d",
+    event_type: "checkout_started",
+    invoice_id: "bank-sub-1",
+    detail: "monobank subscription",
+    created_at: ago(HOUR),
+  });
+  await runSync();
+  check("bank subscription checkout is not polled as an invoice", !bank.statusQueries.includes("bank-sub-1"), bank.statusQueries);
+
+  // 6.5 Old cancelled plans are listed for a person, new ones are closed.
+  reset();
+  lapseConfig.autoCloseFrom = ago(2 * DAY);
+  givenPlan("u6old", "pro", { auto_renew: false, current_period_end: ago(20 * DAY) });
+  givenPlan("u6new", "pro", { auto_renew: false, current_period_end: ago(DAY) });
+  const res6 = (await runSync()) as { lapsedInvoicePlans: { ended: Row[]; heldBack: { count: number; userIds: string[] } } };
+  check("period ended after the release → closed, free", sub("u6new").status === "canceled" && clerkPlan("u6new") === "free");
+  check("period ended before the release → untouched", sub("u6old").status === "active" && clerkPlan("u6old") === "pro");
+  check(
+    "…and listed in the sync answer",
+    res6.lapsedInvoicePlans.heldBack.count === 1 && res6.lapsedInvoicePlans.heldBack.userIds[0] === "u6old",
+    res6.lapsedInvoicePlans.heldBack,
+  );
 
   stopBank();
   console.log(`\n${passed} passed, ${failed} failed`);

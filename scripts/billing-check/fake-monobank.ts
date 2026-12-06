@@ -29,11 +29,17 @@ export const bank = {
   chargeAnswers: [] as Array<{ status: string; failureReason?: string }>,
   /** Every charge to a saved card. */
   charges: [] as Invoice[],
+  /** Every invoice id asked about via invoice/status. */
+  statusQueries: [] as string[],
+  /** Runs after a charge is made and before the bank answers it — a webhook can arrive first. */
+  onCharge: undefined as undefined | ((inv: Invoice) => Promise<void>),
   reset() {
     this.invoices.clear();
     this.wallets.clear();
     this.chargeAnswers = [];
     this.charges = [];
+    this.statusQueries = [];
+    this.onCharge = undefined;
   },
 };
 
@@ -69,6 +75,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { invoiceId: inv.invoiceId, pageUrl: `https://pay.example/${inv.invoiceId}` });
   }
   if (url.pathname === "/api/merchant/invoice/status") {
+    bank.statusQueries.push(url.searchParams.get("invoiceId") ?? "");
     const inv = bank.invoices.get(url.searchParams.get("invoiceId") ?? "");
     return inv ? send(res, 200, inv) : send(res, 404, { errText: "invoice not found" });
   }
@@ -87,6 +94,7 @@ const server = http.createServer(async (req, res) => {
     };
     bank.invoices.set(inv.invoiceId, inv);
     bank.charges.push(inv);
+    await bank.onCharge?.(inv);
     return send(res, 200, inv);
   }
   send(res, 404, { errText: `fake monobank: ${url.pathname} is not served` });

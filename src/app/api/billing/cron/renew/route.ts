@@ -15,7 +15,9 @@ import {
   getLastEventAt,
   getTokenlessSubscriptions,
   logBillingEvent,
+  planChangedByHand,
   recordRenewalFailure,
+  setClerkPlan,
   stopRenewalForManualPlan,
 } from "@/lib/server/subscriptions";
 import { sendBillingAlert } from "@/lib/server/billing-alerts";
@@ -160,6 +162,8 @@ export async function GET(req: Request) {
   const results: Array<{ userId: string; plan: PlanId; outcome: string }> = [];
   const failures: string[] = [];
   const manualPlans: string[] = [];
+  /** Failures the webhook recorded and alerted before this run saw them. */
+  let alertedByWebhook = 0;
 
   for (const sub of due) {
     if (!sub.card_token) {
@@ -199,18 +203,47 @@ export async function GET(req: Request) {
       continue;
     }
     if (clerkPlan !== plan) {
-      await stopRenewalForManualPlan(sub.user_id);
+      // Either an admin changed the plan by hand, or a payment went through
+      // and only writing Clerk failed. The second must not cost the customer
+      // the renewal they paid for: put the paid plan back and renew as usual.
+      let byHand: boolean;
+      try {
+        byHand = await planChangedByHand(sub);
+        if (!byHand) await setClerkPlan(sub.user_id, plan);
+      } catch (err) {
+        await logBillingEvent({
+          userId: sub.user_id,
+          eventType: "renewal_skipped",
+          kind: "renewal",
+          plan,
+          status: "warning",
+          detail: `Clerk shows ${clerkPlan}; could not tell a hand change from a failed Clerk write, will retry tomorrow: ${err instanceof Error ? err.message : String(err)}`,
+        });
+        results.push({ userId: sub.user_id, plan, outcome: "skipped" });
+        continue;
+      }
+      if (byHand) {
+        await stopRenewalForManualPlan(sub.user_id);
+        await logBillingEvent({
+          userId: sub.user_id,
+          eventType: "renewal_skipped",
+          kind: "renewal",
+          plan,
+          status: "warning",
+          detail: `plan changed by hand to ${clerkPlan}; renewal of ${plan} stopped, Clerk left as is`,
+        });
+        manualPlans.push(`${sub.user_id}: paid ${plan}, now ${clerkPlan}`);
+        results.push({ userId: sub.user_id, plan, outcome: "stopped-manual-plan" });
+        continue;
+      }
       await logBillingEvent({
         userId: sub.user_id,
-        eventType: "renewal_skipped",
+        eventType: "ledger_error",
         kind: "renewal",
         plan,
         status: "warning",
-        detail: `plan changed by hand to ${clerkPlan}; renewal of ${plan} stopped, Clerk left as is`,
+        detail: `Clerk showed ${clerkPlan} after a paid ${plan} with no change by hand; plan restored in Clerk`,
       });
-      manualPlans.push(`${sub.user_id}: paid ${plan}, now ${clerkPlan}`);
-      results.push({ userId: sub.user_id, plan, outcome: "stopped-manual-plan" });
-      continue;
     }
 
     // '1d' is the goo-studio test: 10 UAH a day whatever the plan (billing-terms.ts).
@@ -246,7 +279,13 @@ export async function GET(req: Request) {
       ) {
         // Records the invoice on the row, so the webhook that brings the
         // same failure again does not count it a second time.
-        await recordRenewalFailure(sub.user_id, charge.invoiceId);
+        const { recorded } = await recordRenewalFailure(sub.user_id, charge.invoiceId);
+        if (!recorded) {
+          // The webhook got there first and has already logged and alerted.
+          alertedByWebhook++;
+          results.push({ userId: sub.user_id, plan, outcome: "failed" });
+          continue;
+        }
         await logBillingEvent({
           userId: sub.user_id,
           eventType: "payment_failed",
@@ -303,7 +342,7 @@ export async function GET(req: Request) {
     ]);
   }
 
-  if (due.length > 0 && renewed === 0) {
+  if (due.length > alertedByWebhook && renewed === 0) {
     alerts.push("no-renewals");
     await sendBillingAlert(`${due.length} subscription${due.length === 1 ? " was" : "s were"} due, none renewed`, [
       `${due.length} subscription(s) came up for renewal and not one was charged successfully.`,
@@ -383,7 +422,7 @@ export async function GET(req: Request) {
     alerts,
     weekly,
     health,
-    lapsed: "error" in lapsed ? lapsed : { ended: lapsed.length, entries: lapsed },
+    lapsed: "error" in lapsed ? lapsed : { ended: lapsed.ended.length, entries: lapsed.ended, heldBack: lapsed.heldBack },
     bankSync:
       "error" in bankSync
         ? bankSync

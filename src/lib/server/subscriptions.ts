@@ -289,11 +289,12 @@ export async function activateSubscription(args: {
     throw new Error(`Could not record subscription for ${args.userId}: ${detail}`);
   }
 
-  await setClerkPlan(args.userId, args.plan);
-
   // Single chokepoint for "money received" — logged exactly once per charge
   // (webhook initial payments and cron renewals both funnel through here, and
-  // duplicate webhooks are filtered out before this is called).
+  // duplicate webhooks are filtered out before this is called). Logged before
+  // Clerk is written: the money and the row are already there, and the renewal
+  // cron reads this entry to tell a failed Clerk write from a plan an admin
+  // changed by hand (planChangedByHand).
   await logBillingEvent({
     userId: args.userId,
     eventType: "payment_success",
@@ -304,6 +305,21 @@ export async function activateSubscription(args: {
     ccy: BILLING_CCY,
     status: "success",
   });
+
+  try {
+    await setClerkPlan(args.userId, args.plan);
+  } catch (err) {
+    await logBillingEvent({
+      userId: args.userId,
+      eventType: "ledger_error",
+      kind: args.kind ?? "initial",
+      plan: args.plan,
+      invoiceId: args.invoiceId,
+      status: "error",
+      detail: `paid and recorded, but setting the plan in Clerk failed: ${err instanceof Error ? err.message : String(err)}`,
+    });
+    throw err;
+  }
 }
 
 export async function getSubscription(userId: string): Promise<SubscriptionRow | null> {
@@ -488,6 +504,10 @@ export async function recordRenewalFailure(
     if (invoiceId && sub.last_invoice_id === invoiceId && sub.status === "past_due") {
       return { recorded: false, downgraded: false };
     }
+    // An older failed invoice, no longer the one on the row, arriving again.
+    if (invoiceId && attempt === 0 && (await hasBillingEvent("payment_failed", invoiceId))) {
+      return { recorded: false, downgraded: false };
+    }
     const failed = sub.failed_charges + 1;
     const giveUp = failed >= MAX_FAILED_CHARGES;
 
@@ -532,14 +552,26 @@ export async function stopRenewalForManualPlan(userId: string): Promise<boolean>
 }
 
 /**
+ * Cancelled invoice plans are closed automatically only if their period ended
+ * on or after this moment — the release of G2-49. Before it nothing closed
+ * them, so an old one may be a plan an admin deliberately kept running by
+ * hand; those are listed for a person to decide, not closed.
+ */
+export const LAPSE_AUTO_CLOSE_FROM = "2026-12-07T00:00:00Z";
+/** Where expireLapsedInvoicePlans reads the threshold; scripts/billing-check moves it to test both sides. */
+export const lapseConfig = { autoCloseFrom: LAPSE_AUTO_CLOSE_FROM };
+
+/**
  * Plans on the invoice + saved-card road that were cancelled (auto_renew off)
  * and whose paid period is over: the row becomes `canceled` and Clerk goes back
  * to free, unless an admin set another plan by hand (G2-49). Bank-side
- * subscriptions are not touched — mono-subscriptions.ts ends those.
+ * subscriptions are not touched — mono-subscriptions.ts ends those. Periods
+ * that ended before LAPSE_AUTO_CLOSE_FROM are only reported in `heldBack`.
  */
-export async function expireLapsedInvoicePlans(
-  now = new Date(),
-): Promise<Array<{ userId: string; plan: PlanId; downgraded: boolean }>> {
+export async function expireLapsedInvoicePlans(now = new Date()): Promise<{
+  ended: Array<{ userId: string; plan: PlanId; downgraded: boolean }>;
+  heldBack: { count: number; userIds: string[]; note: string };
+}> {
   const rows = await withoutBankSubscriptions((excludeBank) => {
     const q = db()
       .from("subscriptions")
@@ -550,8 +582,11 @@ export async function expireLapsedInvoicePlans(
     return excludeBank ? q.is("mono_subscription_id", null) : q;
   });
 
-  const out: Array<{ userId: string; plan: PlanId; downgraded: boolean }> = [];
+  const cutoff = lapseConfig.autoCloseFrom;
+  const held = rows.filter((r) => (r.current_period_end ?? "") < cutoff).map((r) => r.user_id);
+  const ended: Array<{ userId: string; plan: PlanId; downgraded: boolean }> = [];
   for (const row of rows) {
+    if ((row.current_period_end ?? "") < cutoff) continue;
     const { data, error } = await db()
       .from("subscriptions")
       .update({ status: "canceled", updated_at: now.toISOString() })
@@ -582,9 +617,48 @@ export async function expireLapsedInvoicePlans(
       status: "ended",
       detail,
     });
-    out.push({ userId: row.user_id, plan, downgraded });
+    ended.push({ userId: row.user_id, plan, downgraded });
   }
-  return out;
+  return {
+    ended,
+    heldBack: {
+      count: held.length,
+      userIds: held,
+      note: held.length
+        ? `period ended before ${cutoff}, still running: not closed automatically — a person decides (goo-studio → Users)`
+        : "",
+    },
+  };
+}
+
+/**
+ * The plan in Clerk differs from the row's: did an admin change it by hand, or
+ * did writing Clerk fail after a payment (G2-49)? By hand when the admin
+ * journal has a plan change for this user after their last payment of the
+ * row's plan, or when there is no such payment on record at all. Otherwise the
+ * payment went through and only Clerk is behind. Throws when a log cannot be read.
+ */
+export async function planChangedByHand(sub: Pick<SubscriptionRow, "user_id" | "plan">): Promise<boolean> {
+  const { data: paid, error: paidError } = await db()
+    .from("billing_events")
+    .select("created_at")
+    .eq("user_id", sub.user_id)
+    .eq("event_type", "payment_success")
+    .eq("plan", sub.plan)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (paidError) throw new Error(paidError.message);
+  const paidAt = (paid?.[0] as { created_at?: string } | undefined)?.created_at;
+  if (!paidAt) return true;
+  const { data: changes, error: auditError } = await db()
+    .from("admin_audit_log")
+    .select("created_at")
+    .eq("action", "user.plan_changed")
+    .eq("target_id", sub.user_id)
+    .gte("created_at", paidAt)
+    .limit(1);
+  if (auditError) throw new Error(auditError.message);
+  return (changes?.length ?? 0) > 0;
 }
 
 /** Whether billing_events already holds this event for this invoice. False when the log cannot be read. */
@@ -612,7 +686,7 @@ export async function getCheckoutInvoicesSince(since: Date): Promise<Array<{ use
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("billing_events")
-    .select("user_id, invoice_id")
+    .select("user_id, invoice_id, detail")
     .eq("event_type", "checkout_started")
     .not("invoice_id", "is", null)
     .gte("created_at", since.toISOString())
@@ -622,10 +696,11 @@ export async function getCheckoutInvoicesSince(since: Date): Promise<Array<{ use
     console.error(`[billing] could not read checkouts from billing_events: ${error.message}`);
     return [];
   }
-  return ((data ?? []) as Array<{ user_id: string; invoice_id: string }>).map((r) => ({
-    userId: r.user_id,
-    invoiceId: r.invoice_id,
-  }));
+  // A bank subscription logs its checkout too, under its subscription id: that
+  // is not an invoice, and mono-subscriptions.ts reconciles it.
+  return ((data ?? []) as Array<{ user_id: string; invoice_id: string; detail: string | null }>)
+    .filter((r) => r.detail !== "monobank subscription")
+    .map((r) => ({ userId: r.user_id, invoiceId: r.invoice_id }));
 }
 
 /** Whether a plan is running on this row: paid, or paid and its last renewal failed. */

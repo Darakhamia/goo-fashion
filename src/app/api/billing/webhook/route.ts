@@ -81,6 +81,10 @@ export async function POST(req: Request) {
       ) {
         return NextResponse.json({ ok: true, duplicate: true });
       }
+      // The same failure again for an older invoice, no longer the row's last.
+      if (await hasBillingEvent("payment_failed", payload.invoiceId)) {
+        return NextResponse.json({ ok: true, duplicate: true });
+      }
       const failedRenewal = isLiveSubscription(existing) && !checkout;
       const planChange = isLiveSubscription(existing) && checkout;
       if (failedRenewal) {
