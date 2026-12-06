@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { runBlogAuto } from "@/lib/server/blog-auto/run";
 
 export const dynamic = "force-dynamic";
-/** Two model calls at most (a retry), each capped at 90 s. */
+/** Three model calls at most (write, fix, expand), each capped at 90 s. */
 export const maxDuration = 300;
 
 /**
@@ -11,11 +11,11 @@ export const maxDuration = 300;
  *
  * Triggered by a Coolify Scheduled Task five times a month. Auth as the billing
  * cron: GET with `Authorization: Bearer $CRON_SECRET`. `?dry=1` writes the
- * article and returns it without saving — it still costs one model call.
+ * article and returns it without saving — it still costs one to three model calls.
  *
  * Answers 200 for a draft, a dry run or a deliberate skip (the monthly limit,
  * no topic left), 502 when the article could not be written or saved, so the
- * task's `curl -f` marks a real failure.
+ * task's `curl --fail-with-body` marks a real failure and logs the reason.
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;

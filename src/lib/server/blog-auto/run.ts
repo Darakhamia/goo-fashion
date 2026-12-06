@@ -21,6 +21,13 @@ import { BLOG_AUTO_MODEL, writeArticle, type WriteUsage } from "./write";
 export const MONTHLY_DRAFTS = 5;
 /** A topic that failed this many times is passed over: one bad topic must not stall the plan. */
 const MAX_FAILURES_PER_TOPIC = 2;
+/**
+ * How the writer reported a failed check before the 06.12 fix (3 calls, extra
+ * links unwrapped). Those runs failed on rules that no longer reject an article,
+ * so they do not count against the topic — the Scuffers topic failed twice that
+ * way on prod. The rows stay in the table.
+ */
+export const PRE_FIX_FAILURE = "The article did not pass the checks twice:";
 
 export type RunStatus = "drafted" | "dry" | "failed" | "skipped";
 
@@ -36,9 +43,10 @@ export interface RunResult {
   preview?: { title: string; metaTitle: string; metaDescription: string; excerpt: string; body: string };
 }
 
-interface RunRow {
+export interface RunRow {
   topic_slug: string | null;
   status: string;
+  detail: string | null;
   created_at: string;
 }
 
@@ -46,7 +54,7 @@ async function readRuns(): Promise<RunRow[] | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("blog_auto_runs")
-    .select("topic_slug, status, created_at")
+    .select("topic_slug, status, detail, created_at")
     .order("created_at", { ascending: false })
     .limit(500);
   if (error) {
@@ -75,6 +83,16 @@ async function logRun(row: {
     detail: row.detail.slice(0, 2000),
   });
   if (error) console.error("[blog-auto] cannot log the run:", error.message);
+}
+
+/** Failed runs per topic, leaving out the ones from before the 06.12 fix. */
+export function countFailures(runs: readonly RunRow[]): Map<string, number> {
+  const failures = new Map<string, number>();
+  for (const r of runs) {
+    if (r.status !== "failed" || !r.topic_slug || r.detail?.startsWith(PRE_FIX_FAILURE)) continue;
+    failures.set(r.topic_slug, (failures.get(r.topic_slug) ?? 0) + 1);
+  }
+  return failures;
 }
 
 function startOfMonthUtc(now = new Date()): string {
@@ -138,10 +156,7 @@ export async function runBlogAuto(opts: { dry?: boolean } = {}): Promise<RunResu
     return { status: "failed", detail };
   }
 
-  const failures = new Map<string, number>();
-  for (const r of runs ?? []) {
-    if (r.status === "failed" && r.topic_slug) failures.set(r.topic_slug, (failures.get(r.topic_slug) ?? 0) + 1);
-  }
+  const failures = countFailures(runs ?? []);
   const pick = nextTopic(
     BLOG_TOPICS,
     new Set(posts.map((p) => p.slug)),
@@ -168,16 +183,20 @@ export async function runBlogAuto(opts: { dry?: boolean } = {}): Promise<RunResu
   }
 
   if (!written.ok) {
-    const detail = `The article did not pass the checks twice: ${written.problems.join("; ")}`;
+    const detail = `The article did not pass the checks after ${written.usage.attempts} model calls: ${written.problems.join("; ")}`;
     await logRun({ topic_slug: topic.slug, status: "failed", usage: written.usage, detail });
     return { status: "failed", topic: topic.slug, costUsd: written.usage.costUsd, detail };
   }
 
-  const { draft, linkedIds } = written.check;
+  const { draft, linkedIds, extraLinksDropped, words } = written.check;
+  const summary =
+    `${words} words, ${linkedIds.length} product links` +
+    (extraLinksDropped ? ` (${extraLinksDropped} more turned into text)` : "") +
+    `, ${written.usage.attempts} model call(s)`;
   const cover = linkedIds.map((id) => products.find((p) => p.id === id)?.imageUrl).find(Boolean) ?? "";
 
   if (dry) {
-    const detail = `Dry run, nothing saved. ${linkedIds.length} product links, ${written.usage.attempts} attempt(s).`;
+    const detail = `Dry run, nothing saved. ${summary}, $${written.usage.costUsd.toFixed(4)}.`;
     await logRun({ topic_slug: topic.slug, status: "dry", usage: written.usage, detail });
     return {
       status: "dry",
@@ -212,7 +231,7 @@ export async function runBlogAuto(opts: { dry?: boolean } = {}): Promise<RunResu
     return { status: "failed", topic: topic.slug, costUsd: written.usage.costUsd, detail };
   }
 
-  const detail = `Draft saved: "${post.title}", ${linkedIds.length} product links, ${written.usage.attempts} attempt(s), $${written.usage.costUsd.toFixed(4)}.`;
+  const detail = `Draft saved: "${post.title}", ${summary}, $${written.usage.costUsd.toFixed(4)}.`;
   await logRun({ topic_slug: topic.slug, post_id: post.id, status: "drafted", usage: written.usage, detail });
   return {
     status: "drafted",
