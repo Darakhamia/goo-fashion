@@ -24,6 +24,7 @@
 | Заглушка Clerk для сервера | `scripts/db-speed/clerk-server-stub.ts` |
 | Сборка и запуск сайта | `scripts/db-speed/setup-app.sh` |
 | Прогон по экранам | `scripts/db-speed/measure.mjs` |
+| Сверка Analytics: база против старого подсчёта (G2-58) | `scripts/db-speed/analytics-compare.mjs` |
 
 ## Переменные окружения
 
@@ -47,6 +48,8 @@ psql -h localhost -p 5544 -U postgres -q -f scripts/db-speed/seed.sql
 bash scripts/db-speed/setup-app.sh
 NODE_PATH=/tmp/goo-db-speed/pw/node_modules node scripts/db-speed/measure.mjs --replay --only=products,users,browse
 ```
+
+Сверка цифр Analytics после правок подсчёта: `node scripts/db-speed/analytics-compare.mjs --edge` (нужна только база, сайт не нужен; `--edge` добавляет в базу стенда несколько сотен строк с редкими случаями).
 
 Без `--only` прогоняются все экраны. Результат — таблица в терминале и `/tmp/goo-db-speed/report.json` с каждым запросом.
 
