@@ -71,18 +71,11 @@ language sql
 immutable
 set search_path = public
 as $$
+  -- scheme://[user:password@]host[:port]… → host, then without "www." and a trailing dot.
   select nullif(
     regexp_replace(
-      regexp_replace(
-        lower(
-          regexp_replace(
-            regexp_replace(
-              substring(btrim(link) from '^[A-Za-z][A-Za-z0-9+.-]*://([^/?#]*)'),
-              '^.*@', ''),          -- user:password@
-            ':[0-9]*$', '')         -- :port
-        ),
-        '^www\.', ''),
-      '\.$', ''),
+      substring(lower(btrim(link)) from '^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?([^/?#:]*)'),
+      '^www\.|\.$', '', 'g'),
     '')
 $$;
 
@@ -96,6 +89,9 @@ create or replace function public.goo_retailer_domains()
 returns jsonb
 language sql
 stable
+-- The planner guesses 100 rows per JSON array and would spend half a second
+-- compiling (JIT) a query that runs in a tenth of that.
+set jit = off
 set search_path = public
 as $$
   with links as (
@@ -109,12 +105,13 @@ as $$
     ) with ordinality as e(link, ord)
   ),
   ok as (select * from links where domain is not null),
+  per_product as (
+    select domain, product_id, count(*) filter (where official) as official, min(seq) as first_seen
+    from ok group by domain, product_id
+  ),
   domains as (
-    select domain,
-           count(distinct product_id) as products,
-           count(*) filter (where official) as official,
-           min(seq) as first_seen
-    from ok group by domain
+    select domain, count(*) as products, sum(official) as official, min(first_seen) as first_seen
+    from per_product group by domain
   ),
   names as (
     select domain, name, count(*) as n,
@@ -211,6 +208,9 @@ create or replace function public.goo_landing_page(p_brands text[], p_pairs json
 returns jsonb
 language sql
 stable
+-- The planner guesses 100 rows per JSON array and would spend half a second
+-- compiling (JIT) a query that runs in a tenth of that.
+set jit = off
 set search_path = public
 as $$
   with page as (

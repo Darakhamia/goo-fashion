@@ -12,7 +12,7 @@
 // title, description, preview image, canonical, robots, every link and the
 // visible text — not the markup, whose script names change with every build.
 // sitemap.xml is compared as a set of entries (its order was shuffled before).
-// The admin answers are compared as JSON, without the AI runs list.
+// The admin answers are compared as JSON values (key order aside), without the AI runs list.
 // Run small-answers-edge.sql on the stand first: the seed alone has no rare cases.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
@@ -47,7 +47,10 @@ function sitemapView(xml) {
 function jsonView(body, path) {
   const data = JSON.parse(body);
   if (path.startsWith("/api/admin/ai-outfits")) delete data.runs;
-  return JSON.stringify(data, null, 1);
+  // Key order is not part of the answer: the database writes object keys in its own order.
+  const sorted = (v) =>
+    Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
+  return JSON.stringify(sorted(data), null, 1);
 }
 
 async function get(path) {
