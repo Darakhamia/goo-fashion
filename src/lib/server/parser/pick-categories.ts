@@ -12,7 +12,7 @@
  * marked mixed: the popup says so, and inside it every piece is checked by
  * name (`pick-pieces.ts`). The asking itself is `rule-choice.ts`.
  */
-import type { CheckModel, Usage } from "@/lib/server/catalogue-check/ai";
+import type { CheckModel, Usage } from "./ai-budget";
 import { chooseByRule, str, MAX_RULE, type ChatClient, type RuleItem } from "./rule-choice";
 
 export { MAX_RULE, type ChatClient };

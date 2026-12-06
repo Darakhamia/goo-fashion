@@ -22,7 +22,6 @@ export type AttentionKey =
   | "noCard"
   | "failedCharges"
   | "embeddings"
-  | "aiCheck"
   | "pendingLooks";
 
 export type AttentionItem = {
@@ -45,8 +44,6 @@ export type AttentionInput = {
   billing: { overdue: number; activeWithoutCard: number; failedCharges: number } | null;
   /** Products without a search embedding; null when the column is missing (a migration covers it). */
   withoutEmbedding: number | null;
-  /** AI check fixes waiting for a decision; null before its migration. */
-  aiSuggestions: number | null;
   pendingLooks: number | null;
 };
 
@@ -83,9 +80,6 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
 
   if (input.withoutEmbedding) {
     items.push({ key: "embeddings", tone: "warn", count: input.withoutEmbedding, href: "/goo-studio/settings#embeddings" });
-  }
-  if (input.aiSuggestions) {
-    items.push({ key: "aiCheck", tone: "warn", count: input.aiSuggestions, href: "/goo-studio/catalogue-check" });
   }
   if (input.pendingLooks) {
     items.push({ key: "pendingLooks", tone: "warn", count: input.pendingLooks, href: "/goo-studio/outfits" });

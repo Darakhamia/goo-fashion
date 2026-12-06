@@ -114,7 +114,6 @@ async function readCatalogue(now: Date) {
     brands,
     pendingLooks,
     withoutEmbedding,
-    aiSuggestions,
     recentOutfits,
   ] = await Promise.all([
     sb.from("products").select("id", head),
@@ -127,7 +126,6 @@ async function readCatalogue(now: Date) {
     // A missing column (migration 007) errors and reads null: the migrations
     // item covers it, rather than "every product lacks an embedding".
     sb.from("products").select("id", head).is("embedding", null),
-    sb.from("catalogue_check_fixes").select("id", head).eq("status", "suggested"),
     sb.from("outfits").select("id,name,image_url,created_at").order("created_at", { ascending: false }).limit(5),
   ]);
   const error = products.error?.message ?? outfits.error?.message ?? null;
@@ -142,7 +140,6 @@ async function readCatalogue(now: Date) {
     brands: countOf(brands),
     pendingLooks: countOf(pendingLooks),
     withoutEmbedding: countOf(withoutEmbedding),
-    aiSuggestions: countOf(aiSuggestions),
     recentOutfits: ((recentOutfits.data as Recent[] | null) ?? []).map((o) => ({ ...o, image_url: o.image_url ?? null })),
   };
 }
@@ -256,7 +253,6 @@ export async function GET(req: Request) {
     missingMigrations: schema ? schema.missingMigrations : null,
     billing: paymentsOff || !billing ? null : billing,
     withoutEmbedding: catalogue?.withoutEmbedding ?? null,
-    aiSuggestions: catalogue?.aiSuggestions ?? null,
     pendingLooks: catalogue?.pendingLooks ?? null,
   });
 

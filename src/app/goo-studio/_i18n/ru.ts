@@ -11,11 +11,8 @@ import { retailersRu } from "./screens/retailers.ru";
 import { categoriesRu } from "./screens/categories.ru";
 import { emailRu } from "./screens/email.ru";
 import { analyticsRu } from "./screens/analytics.ru";
-import { catalogueCheckRu } from "./screens/catalogueCheck.ru";
 import { duplicatesRu } from "./screens/duplicates.ru";
-import { importerRu } from "./screens/importer.ru";
 import { parserRu } from "./screens/parser.ru";
-import { auditRu } from "./screens/audit.ru";
 import { waitlistRu } from "./screens/waitlist.ru";
 
 /*
@@ -55,16 +52,13 @@ export const ru: Partial<Record<Key, Message>> = {
   "nav.outfits": "Образы",
   "nav.brands": "Бренды",
   "nav.retailers": "Магазины",
-  "nav.audit": "Аудит",
   "nav.duplicates": "Дубли",
-  "nav.catalogueCheck": "AI-проверка",
   "nav.categories": "Категории",
   "nav.blog": "Блог",
   "nav.analytics": "Аналитика",
   "nav.subscriptions": "Подписки",
   "nav.users": "Пользователи",
   "nav.email": "Рассылки",
-  "nav.import": "Импорт",
   "nav.parser": "Парсер",
   "nav.settings": "Настройки",
   "nav.prompts": "Промты",
@@ -474,7 +468,6 @@ export const ru: Partial<Record<Key, Message>> = {
   "attn.failedCharges.text": "Три подряд переводят клиента на Free.",
   "attn.embeddings.title": { one: "У {count} товара нет эмбеддинга для поиска", other: "У {count} товаров нет эмбеддинга для поиска" },
   "attn.embeddings.text": "Поиск стилиста их не находит.",
-  "attn.aiCheck.title": { one: "{count} правка AI check ждёт решения", few: "{count} правки AI check ждут решения", many: "{count} правок AI check ждут решения", other: "{count} правки AI check ждут решения" },
   "attn.aiCheck.text": "Предложенные изменения названий, брендов и меток, ещё не применены.",
   "attn.pendingLooks.title": { one: "{count} образ ждёт модерации", few: "{count} образа ждут модерации", many: "{count} образов ждут модерации", other: "{count} образа ждут модерации" },
   "attn.pendingLooks.text": "Присланы клиентами в общую ленту.",
@@ -584,10 +577,7 @@ export const ru: Partial<Record<Key, Message>> = {
   ...categoriesRu,
   ...emailRu,
   ...analyticsRu,
-  ...catalogueCheckRu,
   ...duplicatesRu,
-  ...importerRu,
   ...parserRu,
-  ...auditRu,
   ...waitlistRu,
 };

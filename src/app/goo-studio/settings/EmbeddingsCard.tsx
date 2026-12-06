@@ -22,7 +22,7 @@ const EMBED_BATCH = 100;
  * Coverage of product embeddings and a backfill for the missing ones.
  *
  * Imports do not embed new products, so without this the stylist's semantic
- * search (and field-mining's ?knn=1) only ever sees the products someone
+ * search only ever sees the products someone
  * embedded by hand. The backfill runs in batches, one request each, so it shows
  * progress and can be stopped between batches.
  */

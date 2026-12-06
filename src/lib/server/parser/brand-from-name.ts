@@ -140,11 +140,6 @@ export function isNotABrand(value: string): boolean {
   return NOT_A_BRAND.has(foldBrand(value));
 }
 
-/** Is this brand spelled, as whole words, inside `text`? */
-export function brandSpelledIn(text: string, brand: string): boolean {
-  return positionIn(text, brand) >= 0;
-}
-
 /** Letters and digits only, for comparing a brand to the labels of a host. */
 function compact(value: string): string {
   return foldBrand(value).replace(/[^\p{L}\p{N}]+/gu, "");

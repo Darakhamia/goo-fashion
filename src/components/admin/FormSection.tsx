@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
  * A form in sections (docs/ADMIN_DESIGN.md 5.11, GS4-5): each section names
  * itself on the left — the title and a line or two of what it is for — and
  * holds its fields on the right. That line replaces the paragraphs of
- * explanation Settings, Retailers and AI check opened with.
+ * explanation Settings and Retailers opened with.
  *
  *   <FormPanel>
  *     <FormSection id="keys" title="API keys" description="Stored in the database.">…</FormSection>

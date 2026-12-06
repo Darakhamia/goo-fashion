@@ -21,11 +21,8 @@ import { retailersEn } from "./screens/retailers.en";
 import { categoriesEn } from "./screens/categories.en";
 import { emailEn } from "./screens/email.en";
 import { analyticsEn } from "./screens/analytics.en";
-import { catalogueCheckEn } from "./screens/catalogueCheck.en";
 import { duplicatesEn } from "./screens/duplicates.en";
-import { importerEn } from "./screens/importer.en";
 import { parserEn } from "./screens/parser.en";
-import { auditEn } from "./screens/audit.en";
 import { waitlistEn } from "./screens/waitlist.en";
 
 export type Message = string | { one?: string; few?: string; many?: string; other: string };
@@ -61,16 +58,13 @@ export const en = {
   "nav.outfits": "Outfits",
   "nav.brands": "Brands",
   "nav.retailers": "Retailers",
-  "nav.audit": "Audit",
   "nav.duplicates": "Duplicates",
-  "nav.catalogueCheck": "AI check",
   "nav.categories": "Categories",
   "nav.blog": "Blog",
   "nav.analytics": "Analytics",
   "nav.subscriptions": "Subscriptions",
   "nav.users": "Users",
   "nav.email": "Email",
-  "nav.import": "Import",
   "nav.parser": "Parser",
   "nav.settings": "Settings",
   "nav.prompts": "Prompts",
@@ -478,7 +472,6 @@ export const en = {
   "attn.failedCharges.text": "Three in a row move a customer to Free.",
   "attn.embeddings.title": { one: "{count} product has no search embedding", other: "{count} products have no search embedding" },
   "attn.embeddings.text": "The stylist's search does not find them.",
-  "attn.aiCheck.title": { one: "{count} AI check fix waits for you", other: "{count} AI check fixes wait for you" },
   "attn.aiCheck.text": "Suggested changes to names, brands and labels, not applied yet.",
   "attn.pendingLooks.title": { one: "{count} look waits for review", other: "{count} looks wait for review" },
   "attn.pendingLooks.text": "Submitted by customers for the community feed.",
@@ -588,11 +581,8 @@ export const en = {
   ...categoriesEn,
   ...emailEn,
   ...analyticsEn,
-  ...catalogueCheckEn,
   ...duplicatesEn,
-  ...importerEn,
   ...parserEn,
-  ...auditEn,
   ...waitlistEn,
 } as const satisfies Record<string, Message>;
 
