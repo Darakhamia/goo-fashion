@@ -1,7 +1,6 @@
 /**
  * Normalise a RawExtract into a ParsedProduct, reusing the shared field helpers
- * so URL imports behave exactly like CSV imports (price/currency/category/gender
- * inference are identical).
+ * so every import infers price, currency, category and gender the same way.
  */
 import {
   cleanName,

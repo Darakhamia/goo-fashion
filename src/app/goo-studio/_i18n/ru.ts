@@ -11,11 +11,8 @@ import { retailersRu } from "./screens/retailers.ru";
 import { categoriesRu } from "./screens/categories.ru";
 import { emailRu } from "./screens/email.ru";
 import { analyticsRu } from "./screens/analytics.ru";
-import { catalogueCheckRu } from "./screens/catalogueCheck.ru";
 import { duplicatesRu } from "./screens/duplicates.ru";
-import { importerRu } from "./screens/importer.ru";
 import { parserRu } from "./screens/parser.ru";
-import { auditRu } from "./screens/audit.ru";
 import { waitlistRu } from "./screens/waitlist.ru";
 
 /*
@@ -55,16 +52,13 @@ export const ru: Partial<Record<Key, Message>> = {
   "nav.outfits": "Образы",
   "nav.brands": "Бренды",
   "nav.retailers": "Магазины",
-  "nav.audit": "Аудит",
   "nav.duplicates": "Дубли",
-  "nav.catalogueCheck": "AI-проверка",
   "nav.categories": "Категории",
   "nav.blog": "Блог",
   "nav.analytics": "Аналитика",
   "nav.subscriptions": "Подписки",
   "nav.users": "Пользователи",
   "nav.email": "Рассылки",
-  "nav.import": "Импорт",
   "nav.parser": "Парсер",
   "nav.settings": "Настройки",
   "nav.prompts": "Промты",
@@ -166,6 +160,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "products.missing.description": "Описание",
   "products.missing.sizes": "Размеры",
   "products.missing.image": "Фото",
+  "products.missing.english": "Английский текст",
   "products.sort.newest": "Сначала новые",
   "products.sort.oldest": "Сначала старые",
   "products.sort.nameAsc": "Название А–Я",
@@ -195,6 +190,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "products.bulk.deleting": "Удаление…",
   "products.busy.categories": "Разбираю категории…",
   "products.busy.styles": "Сбрасываю стили…",
+  "products.busy.translate": "Перевожу… {done} из {count}",
   "products.busy.backdrops": "Измеряю фоны…",
   "products.busy.download": "Собираю карточки…",
   "products.busy.downloadMb": "Собираю карточки… {mb} МБ",
@@ -204,6 +200,9 @@ export const ru: Partial<Record<Key, Message>> = {
   "products.mt.resetStyles": "Сбросить стили",
   "products.mt.resetStylesHint": "Заменить теги стиля пятью базовыми",
   "products.mt.undoStyles": "Отменить последний сброс стилей",
+  "products.mt.translate": "Перевести на английский",
+  "products.mt.translateHint": "Названия, описания, материалы и цвета на русском или украинском",
+  "products.mt.translateSelected": { one: "Среди {count} выбранного товара", few: "Среди {count} выбранных товаров", many: "Среди {count} выбранных товаров", other: "Среди {count} выбранных товаров" },
   "products.mt.backdrops": "Измерить фон фото",
   "products.mt.backdropsHint": "Для ещё не измеренных товаров",
   "products.mt.backdropsSelected": { one: "Для {count} выбранного товара", few: "Для {count} выбранных товаров", many: "Для {count} выбранных товаров", other: "Для {count} выбранных товаров" },
@@ -461,6 +460,22 @@ export const ru: Partial<Record<Key, Message>> = {
   "attn.title": "Требует внимания",
   "attn.allGood": "Всё в порядке: ничего не сломано и ничего не ждёт.",
   "attn.howToFix": "Как починить",
+  "attn.service.rejected": "{name}: ключ отклонён",
+  "attn.service.noKey": "{name}: ключ не задан",
+  "attn.service.timeout": "{name} не отвечает",
+  "attn.service.error": "{name} отвечает ошибкой",
+  "attn.service.supabase": "База недоступна: сайт не показывает товары и ничего не сохраняет.",
+  "attn.service.clerk": "Вход и список пользователей не работают.",
+  "attn.service.openai": "Стилист, поиск и AI-инструменты не работают.",
+  "attn.service.replicate": "Картинки образов не создаются.",
+  "attn.service.resend": "Письма не уходят: ни клиентам, ни оповещения команде.",
+  "attn.service.monobank": "Оплата и продления не проходят.",
+  "attn.open.supabase": "Открыть настройки",
+  "attn.open.clerk": "Открыть пользователей",
+  "attn.open.openai": "Открыть настройки",
+  "attn.open.replicate": "Открыть настройки",
+  "attn.open.resend": "Открыть почту",
+  "attn.open.monobank": "Открыть подписки",
   "attn.cron.title": "Продление подписок не работает",
   "attn.cron.never": "Задача продления ни разу не запускалась: никто не продлевается и не списывается, просроченные тарифы остаются включены.",
   "attn.cron.stale": "Последний запуск {when}: с тех пор никто не продлён и не переведён на Free.",
@@ -474,8 +489,8 @@ export const ru: Partial<Record<Key, Message>> = {
   "attn.failedCharges.text": "Три подряд переводят клиента на Free.",
   "attn.embeddings.title": { one: "У {count} товара нет эмбеддинга для поиска", other: "У {count} товаров нет эмбеддинга для поиска" },
   "attn.embeddings.text": "Поиск стилиста их не находит.",
-  "attn.aiCheck.title": { one: "{count} правка AI check ждёт решения", few: "{count} правки AI check ждут решения", many: "{count} правок AI check ждут решения", other: "{count} правки AI check ждут решения" },
-  "attn.aiCheck.text": "Предложенные изменения названий, брендов и меток, ещё не применены.",
+  "attn.notEnglish.title": { one: "{count} товар не на английском", few: "{count} товара не на английском", many: "{count} товаров не на английском", other: "{count} товара не на английском" },
+  "attn.notEnglish.text": "Название, описание или материал на русском или украинском. Исправляет «Товары → ⋯ → Перевести на английский».",
   "attn.pendingLooks.title": { one: "{count} образ ждёт модерации", few: "{count} образа ждут модерации", many: "{count} образов ждут модерации", other: "{count} образа ждут модерации" },
   "attn.pendingLooks.text": "Присланы клиентами в общую ленту.",
   "attn.open.subscriptions": "Открыть подписки",
@@ -532,6 +547,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "act.products.recategorize_undone": "Отменена правка категорий",
   "act.products.styles_reset": "Сброшены стили",
   "act.products.styles_reset_undone": "Отменён сброс стилей",
+  "act.products.translated": "Товары переведены на английский",
   "act.products.label_fixed": "Поправлены метки",
   "act.products.label_dismissed": "Отклонено замечание о метке",
   "act.products.label_restored": "Возвращено замечание о метке",
@@ -584,10 +600,7 @@ export const ru: Partial<Record<Key, Message>> = {
   ...categoriesRu,
   ...emailRu,
   ...analyticsRu,
-  ...catalogueCheckRu,
   ...duplicatesRu,
-  ...importerRu,
   ...parserRu,
-  ...auditRu,
   ...waitlistRu,
 };

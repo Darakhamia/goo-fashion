@@ -21,11 +21,8 @@ import { retailersEn } from "./screens/retailers.en";
 import { categoriesEn } from "./screens/categories.en";
 import { emailEn } from "./screens/email.en";
 import { analyticsEn } from "./screens/analytics.en";
-import { catalogueCheckEn } from "./screens/catalogueCheck.en";
 import { duplicatesEn } from "./screens/duplicates.en";
-import { importerEn } from "./screens/importer.en";
 import { parserEn } from "./screens/parser.en";
-import { auditEn } from "./screens/audit.en";
 import { waitlistEn } from "./screens/waitlist.en";
 
 export type Message = string | { one?: string; few?: string; many?: string; other: string };
@@ -61,16 +58,13 @@ export const en = {
   "nav.outfits": "Outfits",
   "nav.brands": "Brands",
   "nav.retailers": "Retailers",
-  "nav.audit": "Audit",
   "nav.duplicates": "Duplicates",
-  "nav.catalogueCheck": "AI check",
   "nav.categories": "Categories",
   "nav.blog": "Blog",
   "nav.analytics": "Analytics",
   "nav.subscriptions": "Subscriptions",
   "nav.users": "Users",
   "nav.email": "Email",
-  "nav.import": "Import",
   "nav.parser": "Parser",
   "nav.settings": "Settings",
   "nav.prompts": "Prompts",
@@ -172,6 +166,7 @@ export const en = {
   "products.missing.description": "Description",
   "products.missing.sizes": "Sizes",
   "products.missing.image": "Image",
+  "products.missing.english": "English text",
   "products.sort.newest": "Newest first",
   "products.sort.oldest": "Oldest first",
   "products.sort.nameAsc": "Name A–Z",
@@ -201,6 +196,7 @@ export const en = {
   "products.bulk.deleting": "Deleting…",
   "products.busy.categories": "Sorting categories…",
   "products.busy.styles": "Resetting styles…",
+  "products.busy.translate": "Translating… {done} of {count}",
   "products.busy.backdrops": "Measuring backdrops…",
   "products.busy.download": "Packing cards…",
   "products.busy.downloadMb": "Packing cards… {mb} MB",
@@ -210,6 +206,9 @@ export const en = {
   "products.mt.resetStyles": "Reset styles",
   "products.mt.resetStylesHint": "Replace style tags with the five basic styles",
   "products.mt.undoStyles": "Undo the last style reset",
+  "products.mt.translate": "Translate to English",
+  "products.mt.translateHint": "Names, descriptions, materials and colors written in Russian or Ukrainian",
+  "products.mt.translateSelected": { one: "Among the {count} selected product", other: "Among the {count} selected products" },
   "products.mt.backdrops": "Measure photo backdrops",
   "products.mt.backdropsHint": "For products not measured yet",
   "products.mt.backdropsSelected": { one: "For the {count} selected product", other: "For the {count} selected products" },
@@ -465,6 +464,22 @@ export const en = {
   "attn.title": "Needs attention",
   "attn.allGood": "All good: nothing is broken or waiting for you.",
   "attn.howToFix": "How to fix",
+  "attn.service.rejected": "{name}: the key is rejected",
+  "attn.service.noKey": "{name}: no key is set",
+  "attn.service.timeout": "{name} does not answer",
+  "attn.service.error": "{name} answers with an error",
+  "attn.service.supabase": "The database is out of reach: the site cannot show products or save anything.",
+  "attn.service.clerk": "Sign-in and the user list do not work.",
+  "attn.service.openai": "The stylist, search and the AI tools do not work.",
+  "attn.service.replicate": "Look images are not generated.",
+  "attn.service.resend": "No email goes out: neither to customers nor alerts to the team.",
+  "attn.service.monobank": "Payments and renewals do not go through.",
+  "attn.open.supabase": "Open Settings",
+  "attn.open.clerk": "Open Users",
+  "attn.open.openai": "Open Settings",
+  "attn.open.replicate": "Open Settings",
+  "attn.open.resend": "Open Email",
+  "attn.open.monobank": "Open Subscriptions",
   "attn.cron.title": "Subscription renewals are not running",
   "attn.cron.never": "The renewal task has never run: no one is renewed or charged, and overdue plans stay on.",
   "attn.cron.stale": "Last run {when}: nothing has been renewed or moved to Free since.",
@@ -478,8 +493,8 @@ export const en = {
   "attn.failedCharges.text": "Three in a row move a customer to Free.",
   "attn.embeddings.title": { one: "{count} product has no search embedding", other: "{count} products have no search embedding" },
   "attn.embeddings.text": "The stylist's search does not find them.",
-  "attn.aiCheck.title": { one: "{count} AI check fix waits for you", other: "{count} AI check fixes wait for you" },
-  "attn.aiCheck.text": "Suggested changes to names, brands and labels, not applied yet.",
+  "attn.notEnglish.title": { one: "{count} product is not in English", other: "{count} products are not in English" },
+  "attn.notEnglish.text": "The name, description or material is in Russian or Ukrainian. Products → ⋯ → Translate to English fixes them.",
   "attn.pendingLooks.title": { one: "{count} look waits for review", other: "{count} looks wait for review" },
   "attn.pendingLooks.text": "Submitted by customers for the community feed.",
   "attn.open.subscriptions": "Open Subscriptions",
@@ -536,6 +551,7 @@ export const en = {
   "act.products.recategorize_undone": "Undid a category fix",
   "act.products.styles_reset": "Reset styles",
   "act.products.styles_reset_undone": "Undid a style reset",
+  "act.products.translated": "Translated products to English",
   "act.products.label_fixed": "Fixed labels",
   "act.products.label_dismissed": "Dismissed a label issue",
   "act.products.label_restored": "Restored a label issue",
@@ -588,11 +604,8 @@ export const en = {
   ...categoriesEn,
   ...emailEn,
   ...analyticsEn,
-  ...catalogueCheckEn,
   ...duplicatesEn,
-  ...importerEn,
   ...parserEn,
-  ...auditEn,
   ...waitlistEn,
 } as const satisfies Record<string, Message>;
 

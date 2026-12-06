@@ -7,6 +7,7 @@ import { paymentsOff, probeServices, type ServiceCheck } from "@/lib/server/syst
 import { readAllSubscriptions, summarizeBilling } from "@/lib/server/billing-health";
 import { checkSchemaCached } from "@/lib/server/schema-check";
 import { buildAttention } from "@/lib/server/attention";
+import { NON_ENGLISH_OR_FILTER } from "@/lib/product-language";
 import { resolveAdminEmails, type AdminAction } from "@/lib/server/audit";
 import { withTimeout } from "@/lib/server/with-timeout";
 
@@ -52,6 +53,7 @@ const CATALOGUE_ACTIONS: AdminAction[] = [
   "products.recategorize_undone",
   "products.styles_reset",
   "products.styles_reset_undone",
+  "products.translated",
   "products.label_fixed",
   "products.bg_color_sampled",
   "products.bg_color_undone",
@@ -114,7 +116,7 @@ async function readCatalogue(now: Date) {
     brands,
     pendingLooks,
     withoutEmbedding,
-    aiSuggestions,
+    notEnglish,
     recentOutfits,
   ] = await Promise.all([
     sb.from("products").select("id", head),
@@ -127,7 +129,9 @@ async function readCatalogue(now: Date) {
     // A missing column (migration 007) errors and reads null: the migrations
     // item covers it, rather than "every product lacks an embedding".
     sb.from("products").select("id", head).is("embedding", null),
-    sb.from("catalogue_check_fixes").select("id", head).eq("status", "suggested"),
+    // Texts with a Cyrillic letter (G2-04). A failed count reads null and the
+    // row is not shown: Products → Missing → English text is the full check.
+    sb.from("products").select("id", head).or(NON_ENGLISH_OR_FILTER),
     sb.from("outfits").select("id,name,image_url,created_at").order("created_at", { ascending: false }).limit(5),
   ]);
   const error = products.error?.message ?? outfits.error?.message ?? null;
@@ -142,7 +146,7 @@ async function readCatalogue(now: Date) {
     brands: countOf(brands),
     pendingLooks: countOf(pendingLooks),
     withoutEmbedding: countOf(withoutEmbedding),
-    aiSuggestions: countOf(aiSuggestions),
+    notEnglish: countOf(notEnglish),
     recentOutfits: ((recentOutfits.data as Recent[] | null) ?? []).map((o) => ({ ...o, image_url: o.image_url ?? null })),
   };
 }
@@ -256,7 +260,7 @@ export async function GET(req: Request) {
     missingMigrations: schema ? schema.missingMigrations : null,
     billing: paymentsOff || !billing ? null : billing,
     withoutEmbedding: catalogue?.withoutEmbedding ?? null,
-    aiSuggestions: catalogue?.aiSuggestions ?? null,
+    notEnglish: catalogue?.notEnglish ?? null,
     pendingLooks: catalogue?.pendingLooks ?? null,
   });
 

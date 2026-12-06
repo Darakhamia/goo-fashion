@@ -37,9 +37,8 @@ for (const f of fs.readdirSync(FIX).filter((f) => f.endsWith(".js") && f !== "ca
 
 const BASE_PAGES = [
   ["dashboard", "/goo-studio"], ["products", "/goo-studio/products"], ["outfits", "/goo-studio/outfits"],
-  ["brands", "/goo-studio/brands"], ["retailers", "/goo-studio/retailers"], ["audit", "/goo-studio/audit"],
-  ["duplicates", "/goo-studio/duplicates"], ["catalogue-check", "/goo-studio/catalogue-check"],
-  ["categories", "/goo-studio/categories"], ["blog", "/goo-studio/blog"], ["import", "/goo-studio/import"],
+  ["brands", "/goo-studio/brands"], ["retailers", "/goo-studio/retailers"],
+  ["duplicates", "/goo-studio/duplicates"], ["categories", "/goo-studio/categories"], ["blog", "/goo-studio/blog"],
   ["parser", "/goo-studio/parser"], ["parser-collect", "/goo-studio/parser/collect"], ["users", "/goo-studio/users"],
   ["waitlist", "/goo-studio/waitlist"], ["email", "/goo-studio/email"], ["analytics", "/goo-studio/analytics"],
   ["subscriptions", "/goo-studio/subscriptions"], ["activity", "/goo-studio/activity"],
@@ -52,7 +51,7 @@ const themes = args.theme === "both" ? ["light", "dark"] : [args.theme || "light
 const vps = args.vp === "both" ? ["desktop", "mobile"] : args.vp === "all" ? ["desktop", "mobile", "wide"] : [args.vp || "desktop"];
 const LANG = args.lang === "ru" ? "ru" : "en";
 // "wide" is a 27-inch monitor: the admin takes the whole window (CEO, 2026-10-05).
-const VIEWPORT = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 }, wide: { width: 2560, height: 1440 } };
+const VIEWPORT = { desktop: { width: 1440, height: 900 }, laptop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 }, wide: { width: 2560, height: 1440 } };
 
 function svg(u) {
   const c = u.searchParams.get("c") || "#ddd";

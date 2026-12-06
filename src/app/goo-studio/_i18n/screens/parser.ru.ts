@@ -82,6 +82,17 @@ export const parserRu: Partial<Record<Key, Message>> = {
   "parser.ai.downloadHint":
     "Фото скачиваются с заголовками браузера, поэтому работают и CDN магазинов, которые запрещают хотлинкинг. Фото, которое не удалось скачать, сохраняет исходную ссылку и не пропадает.",
 
+  // Сколько может потратить выбор по правилу при сборе магазина (G2-48).
+  "parser.budget.title": "ИИ при сборе магазина",
+  "parser.budget.hint": "Когда вы собираете весь магазин с правилом вроде «только обувь», модель выбирает категории и вещи. Каждый ответ стоит денег.",
+  "parser.budget.model": "Модель",
+  "parser.budget.limit": "Лимит в месяц, $",
+  "parser.budget.spent": "Потрачено в этом месяце: {spent} из {limit}",
+  "parser.budget.spentUnknown": "Не удалось прочитать траты за месяц.",
+  "parser.budget.reached": "Лимит исчерпан",
+  "parser.budget.spentHint": "Считается с 1-го числа (UTC). После лимита сбор идёт дальше без выбора ИИ. Не больше ${max}.",
+  "parser.budget.invalid": "Лимит — число от 0 до {max}.",
+
   // ── Collect with the extension (/goo-studio/parser/collect) ───────────────
   "collect.title": "Сбор расширением для браузера",
   "collect.subtitle":

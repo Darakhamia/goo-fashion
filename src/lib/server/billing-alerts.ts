@@ -46,26 +46,35 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function render(subject: string, lines: string[]): { html: string; text: string } {
+/** Which alert it is: the label in the letter's header, the subject's tag, the footer's pointer. */
+export type AlertChannel = { label: string; tag: string; footer: string };
+
+const BILLING: AlertChannel = {
+  label: "Billing alert",
+  tag: "GOO billing",
+  footer: "Automated message from goo-fashion.com billing. Details in /goo-studio/subscriptions.",
+};
+
+function render(subject: string, lines: string[], channel: AlertChannel): { html: string; text: string } {
   const body = lines
     .map((l) => `<p style="margin:0 0 8px;color:#333;line-height:1.6;">${esc(l)}</p>`)
     .join("\n");
   return {
-    text: `${subject}\n${"=".repeat(subject.length)}\n\n${lines.join("\n")}\n\n— goo-fashion.com billing`,
+    text: `${subject}\n${"=".repeat(subject.length)}\n\n${lines.join("\n")}\n\n— ${channel.footer}`,
     html: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f9f9f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9f9f7;padding:32px 0;"><tr><td align="center">
     <table width="600" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #e8e8e4;">
       <tr><td style="padding:24px 32px;border-bottom:1px solid #f0f0ec;">
         <span style="font-family:Georgia,serif;font-size:22px;font-weight:300;letter-spacing:0.2em;color:#0a0a0a;">GOO</span>
-        <span style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#999;margin-left:12px;">Billing alert</span>
+        <span style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#999;margin-left:12px;">${esc(channel.label)}</span>
       </td></tr>
       <tr><td style="padding:28px 32px;">
         <h1 style="margin:0 0 16px;font-size:18px;font-weight:600;color:#0a0a0a;">${esc(subject)}</h1>
         ${body}
       </td></tr>
       <tr><td style="padding:18px 32px;border-top:1px solid #f0f0ec;background:#fafaf8;">
-        <p style="margin:0;font-size:11px;color:#aaa;">Automated message from goo-fashion.com billing. Details in /goo-studio/subscriptions.</p>
+        <p style="margin:0;font-size:11px;color:#aaa;">${esc(channel.footer)}</p>
       </td></tr>
     </table>
   </td></tr></table>
@@ -77,7 +86,15 @@ function render(subject: string, lines: string[]): { html: string; text: string 
  * Send an alert to the billing admins. Returns whether anything was sent —
  * callers may record that, but must not depend on it.
  */
-export async function sendBillingAlert(subject: string, lines: string[]): Promise<boolean> {
+export function sendBillingAlert(subject: string, lines: string[]): Promise<boolean> {
+  return sendAdminAlert(subject, lines, BILLING);
+}
+
+/**
+ * The same letter to the same admins under another header: health alerts
+ * (lib/server/health-alerts) go through here. Never throws.
+ */
+export async function sendAdminAlert(subject: string, lines: string[], channel: AlertChannel): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   // The alert still has to reach a human somehow, so an unsendable alert is
   // printed in full rather than dropped.
@@ -96,13 +113,13 @@ export async function sendBillingAlert(subject: string, lines: string[]): Promis
     return false;
   }
 
-  const { html, text } = render(subject, lines);
+  const { html, text } = render(subject, lines, channel);
   try {
     const resend = new Resend(apiKey);
     const res = await resend.emails.send({
       from: FROM_ADDRESS,
       to,
-      subject: `[GOO billing] ${subject}`,
+      subject: `[${channel.tag}] ${subject}`,
       html,
       text,
     });

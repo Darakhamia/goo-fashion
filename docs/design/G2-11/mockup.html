@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет G2-11 · Категории: товары без подкатегории</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════════════
+   Страница макета (обвязка вокруг экранов админки)
+   ══════════════════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+.pg{
+  --pg-bg:#E9E6DF;--pg-card:#F6F4F0;--pg-ink:#0A0A0A;--pg-muted:#56544F;--pg-line:#CFCBC2;
+  --pg-ring:rgba(10,10,10,.16);--pg-shadow:0 10px 30px rgba(20,18,12,.12);
+  --fw:1280;--fh:800;
+  color-scheme:light;
+  min-height:100vh;background:var(--pg-bg);color:var(--pg-ink);
+  font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+.pg[data-theme="dark"]{
+  --pg-bg:#1B1B1A;--pg-card:#242423;--pg-ink:#F0EEE8;--pg-muted:#A8A6A0;--pg-line:#3A3A37;
+  --pg-ring:rgba(240,238,232,.18);--pg-shadow:0 10px 30px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+.pg[data-w="390"]{--fw:390;--fh:844}
+.pg[data-w="1280"]{--fw:1280;--fh:800}
+.pg[data-w="1920"]{--fw:1920;--fh:1080}
+
+.pg-wrap{max-width:2200px;margin:0 auto;padding:28px 24px 56px}
+.pg-kicker{margin:0 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--pg-muted)}
+.pg-head h1{margin:0;font-size:clamp(24px,3.2vw,34px);line-height:1.15;font-weight:300;text-wrap:balance}
+.pg-lede{margin:10px 0 0;max-width:76ch;font-size:16px;color:var(--pg-muted);text-wrap:pretty}
+.pg-vote{display:inline-block;margin:14px 0 0;padding:8px 14px;border:1px solid var(--pg-ink);border-radius:10px;font-weight:500}
+
+/* Переключатели */
+.ctl-home{position:sticky;top:0;z-index:40;margin:18px -24px 0;padding:0 24px;background:var(--pg-bg)}
+.pg-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 20px;padding:10px 0;border-bottom:1px solid var(--pg-line)}
+.ctl-row{display:contents}
+.ctl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ctl-l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--pg-muted)}
+.seg{display:inline-flex;padding:2px;border:1px solid var(--pg-line);border-radius:10px;background:var(--pg-card);max-width:100%}
+.seg button{
+  appearance:none;border:0;background:none;margin:0;font:inherit;font-size:13px;font-weight:500;color:var(--pg-ink);
+  height:32px;padding:0 12px;border-radius:8px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+}
+.seg button small{font-size:12px;font-weight:400;color:var(--pg-muted)}
+.seg button[aria-pressed="true"]{background:var(--pg-ink);color:var(--pg-bg)}
+.seg button[aria-pressed="true"] small{color:inherit;opacity:.75}
+.seg button:focus-visible,.btn-plain:focus-visible,.stage:focus-visible{outline:2px solid var(--pg-ink);outline-offset:2px}
+.seg[data-ctl="step"] b{font-weight:600}
+.ctl-hint{margin:0 0 7px auto;font-size:13px;color:var(--pg-muted)}
+
+/* Сетка вариантов */
+.pg-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:44px;margin-top:24px}
+.variant{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);row-gap:14px;align-content:start}
+@media (min-width:1000px){
+  .pg-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;row-gap:0}
+  .variant{grid-row:span 4;grid-template-rows:subgrid}
+}
+.v-head{display:flex;gap:12px;align-items:flex-start}
+.v-letter{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pg-ink);color:var(--pg-bg);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:500;line-height:1}
+.v-head h2{margin:0;font-size:19px;line-height:1.25;font-weight:500}
+.v-head p{margin:4px 0 0;font-size:14px;color:var(--pg-muted)}
+
+.stage{display:flex;justify-content:center;align-items:flex-start;cursor:zoom-in;border-radius:12px}
+.fit{position:relative;overflow:hidden;flex:none;width:min(100%,calc(var(--fw)*1px));aspect-ratio:var(--fw)/var(--fh);border-radius:10px;box-shadow:0 0 0 1px var(--pg-ring),var(--pg-shadow);background:var(--pg-card)}
+.scaler{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+
+.v-cap{margin:0;font-size:14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.v-cap span{flex:1;min-width:200px}
+.v-cap b{font-weight:600}
+.btn-plain{appearance:none;font:inherit;font-size:13px;font-weight:500;color:var(--pg-ink);background:none;border:1px solid var(--pg-line);border-radius:8px;height:32px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.btn-plain:hover{border-color:var(--pg-ink)}
+
+.how{border:1px solid var(--pg-line);border-radius:14px;background:var(--pg-card);padding:16px 18px;align-self:start}
+.how h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.how ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}
+.how li::marker{color:var(--pg-muted)}
+.how h4{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--pg-line);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--pg-muted)}
+.how dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 14px;font-size:13.5px;line-height:1.4}
+.how dt{color:var(--pg-muted)}
+.how dd{margin:0}
+.pg-foot{margin:36px 0 0;padding-top:16px;border-top:1px solid var(--pg-line);font-size:13px;color:var(--pg-muted);max-width:90ch}
+
+/* Крупный просмотр */
+.ov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--pg-bg)}
+.ov[hidden]{display:none}
+.ov-bar{display:flex;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--pg-line)}
+.ov-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.ov-bar .pg-controls{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;border:0;align-items:center}
+.ov-bar .ctl{flex-direction:row;align-items:center;gap:8px}
+.ov-bar .ctl-hint{display:none}
+.ov-name{flex:1;min-width:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ov-close{display:inline-flex;align-items:center;gap:6px;border-color:var(--pg-ink)}
+.ov-stage{flex:1;min-height:0;overflow:auto;display:flex;padding:20px;overscroll-behavior:contain}
+.ov-stage .fit{margin:auto;aspect-ratio:auto}
+.ov-stage .scaler{pointer-events:auto}
+.ov-cap{margin:0;padding:10px 16px;border-top:1px solid var(--pg-line);font-size:14px}
+.ov-cap b{font-weight:600}
+
+@media (max-width:700px){
+  .pg-wrap{padding:20px 16px 40px}
+  .ctl-home,.ctl-home>.pg-controls{display:contents}
+  .ctl-row{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:16px}
+  .ctl-step{position:sticky;top:0;z-index:40;margin:10px -16px 0;padding:8px 16px;background:var(--pg-bg);border-bottom:1px solid var(--pg-line)}
+  .ctl-hint{display:none}
+  .seg button{height:38px;padding:0 11px}
+  .seg[data-ctl="w"] small{display:none}
+  .seg[data-ctl="step"] button:not([aria-pressed="true"]) span{display:none}
+  .pg-grid{margin-top:20px}
+  .how dl{grid-template-columns:minmax(0,1fr);gap:0}
+  .how dd{margin-bottom:8px}
+  .ov-bar{padding:8px 12px}
+  .ov-row{gap:8px}
+  .ov-name{visibility:hidden;font-size:0}
+  #ov-close{height:38px}
+  .ov-row .seg button{padding:0 10px}
+  .ov-bar .ctl-l{display:none}
+  .ov-bar .ctl-row{margin-top:0}
+  .ov-bar .ctl-step{position:static;margin:0;padding:0;border:0}
+  .ov-stage{padding:12px}
+}
+
+@media (max-width:380px){
+  #ov-close span{display:none}
+  #ov-close{width:38px;padding:0;justify-content:center}
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Экран админки. Цвета, шрифт, радиусы и рецепты — как в goo-studio
+   (globals.css, блоки .admin-theme-*; _ui/recipes.ts; DESIGN_SYSTEM §9).
+   Раскладка реагирует на ширину рамки (@container), а не окна.
+   ══════════════════════════════════════════════════════════════════════ */
+.admin-theme-light{
+  --background:#F4F2EE;--surface:#FFFFFF;--foreground:#0A0A0A;--foreground-muted:#6B6B6B;--foreground-subtle:#706E6A;
+  --border:#E8E6E0;--border-strong:#C0BEB8;--fg-overlay-05:rgba(10,10,10,.05);--fg-overlay-08:rgba(10,10,10,.08);
+  --ok:#047857;--ok-bg:rgba(52,211,153,.14);--ok-line:rgba(4,120,87,.3);
+  --warn:#92400E;--warn-bg:rgba(251,191,36,.16);--warn-line:rgba(146,64,14,.3);
+  --err:#B91C1C;--err-bg:rgba(248,113,113,.14);--err-line:rgba(185,28,28,.3);
+  --inverse-hover:rgba(244,242,238,.12);--err-on-inverse:#F87171;color-scheme:light;
+}
+.admin-theme-dark{
+  --background:#0A0A0A;--surface:#141414;--foreground:#F0EEE8;--foreground-muted:#888884;--foreground-subtle:#80807C;
+  --border:#222220;--border-strong:#3A3A38;--fg-overlay-05:rgba(240,238,232,.05);--fg-overlay-08:rgba(240,238,232,.08);
+  --ok:#34D399;--ok-bg:rgba(52,211,153,.12);--ok-line:rgba(52,211,153,.3);
+  --warn:#FBBF24;--warn-bg:rgba(251,191,36,.12);--warn-line:rgba(251,191,36,.3);
+  --err:#F87171;--err-bg:rgba(248,113,113,.12);--err-line:rgba(248,113,113,.3);
+  --inverse-hover:rgba(10,10,10,.08);--err-on-inverse:#B91C1C;color-scheme:dark;
+}
+.frame{width:calc(var(--fw)*1px);height:calc(var(--fh)*1px);container-type:inline-size;container-name:frame;overflow:hidden;text-align:left}
+.g{position:relative;display:flex;height:100%;overflow:hidden;background:var(--background);color:var(--foreground);
+  font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.6;letter-spacing:.01em;font-weight:400}
+.g p,.g h1,.g h2{margin:0}
+.g svg{display:block;flex:none}
+.g i{font-style:normal}
+.g b{font-weight:500}
+
+/* Оболочка: меню слева + шапка */
+.g-aside{display:none;flex:none;width:240px;height:100%;flex-direction:column;border-right:1px solid var(--border);background:var(--background)}
+.g-logo{height:56px;flex:none;display:flex;align-items:center}
+.g-logo-l{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 8px 0 20px;white-space:nowrap}
+.g-brand{font-size:20px;line-height:28px;letter-spacing:.2em;text-transform:uppercase}
+.g-studio{font-size:12px;color:var(--foreground-muted)}
+.g-collapse{width:32px;height:32px;margin-right:8px;display:flex;align-items:center;justify-content:center;color:var(--foreground-muted)}
+.g-nav{flex:1;min-height:0;padding:4px 0 16px;overflow:hidden}
+.g-navl{padding:14px 8px 4px}
+.g-navl span{display:block;padding:2px 12px;font-size:11px;line-height:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--foreground-muted)}
+.g-navg{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.g-navi{display:flex;align-items:center;gap:10px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--foreground-muted);white-space:nowrap}
+.g-navi.on{color:var(--foreground);background:var(--surface);box-shadow:0 0 0 1px var(--border)}
+.g-navi .lock{color:var(--foreground-subtle);margin-left:-2px}
+/* Как в админке: на экране ниже 1024px по высоте строки меню плотнее. */
+.pg[data-w="1280"] .g-navi{height:28px}
+.pg[data-w="1280"] .g-navl{padding:8px 8px 2px}
+
+.g-col{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--background)}
+.g-top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-bottom:1px solid var(--border)}
+.g-top-l{display:flex;align-items:center;gap:8px;min-width:0}
+.g-burger{width:40px;height:40px;margin-left:-8px;display:flex;align-items:center;justify-content:center;color:var(--foreground-muted)}
+.g-sect{font-size:13px;font-weight:500}
+.g-ava{width:40px;height:40px;flex:none;border-radius:999px;background:var(--foreground);color:var(--background);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.g-main{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:16px;scrollbar-width:none}
+.g-main>*{flex:none}
+.g-main::-webkit-scrollbar{display:none}
+
+/* Шапка страницы */
+.g-ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:24px}
+.g-ph-l{min-width:0}
+.g-ph-t{display:flex;align-items:center;gap:8px}
+.g-h1{font-size:22px;line-height:28px;font-weight:300}
+.g-help{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center}
+.g-help i{width:20px;height:20px;border-radius:999px;border:1px solid var(--border-strong);color:var(--foreground-muted);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.g-sub{font-size:13px;color:var(--foreground-muted);margin-top:4px !important}
+.g-under{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.g-ph-r{display:flex;align-items:center;gap:8px;flex:none}
+.g-pha{display:none;align-items:center;gap:8px}
+.g-php{display:flex}
+
+/* Кнопки — рецепты _ui/recipes.ts */
+.g-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;line-height:1;white-space:nowrap;min-height:40px}
+.g-btn.sm{height:28px;padding:0 10px}
+.g-btn.lg{height:48px;padding:0 16px;font-size:15px;width:100%}
+.g-btn.primary{background:var(--foreground);color:var(--surface)}
+.g-btn.secondary{border:1px solid var(--border-strong);color:var(--foreground)}
+.g-btn.ghost{color:var(--foreground-muted)}
+.g-btn.dis{opacity:.4}
+.g-ib{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;min-width:40px;min-height:40px;border-radius:8px;color:var(--foreground-muted)}
+.g-ib.sm{width:28px;height:28px}
+.g-ib.out{border:1px solid var(--border-strong);color:var(--foreground)}
+.g-ib.dis{opacity:.4}
+
+/* Бейдж и чипы */
+.g-bd{display:inline-flex;align-items:center;gap:4px;flex:none;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;line-height:1;white-space:nowrap;background:var(--fg-overlay-08);color:var(--foreground)}
+.g-bd.ok{background:var(--ok-bg);color:var(--ok)}
+.g-bd.warn{background:var(--warn-bg);color:var(--warn)}
+.g-chip{display:inline-flex;align-items:center;gap:6px;flex:none;height:32px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--foreground);font-size:13px;font-weight:500;line-height:1;white-space:nowrap}
+.g-chip .n{font-size:12px;font-weight:400;opacity:.7;font-variant-numeric:tabular-nums}
+.g-chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.g-chip.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
+.g-chip.warn .n{opacity:1;font-weight:500}
+.g-chip.on{border-color:var(--foreground);background:var(--foreground);color:var(--surface)}
+.g-chip.quiet{color:var(--foreground-muted)}
+.g-chip.sm{height:24px;min-height:32px;padding:0 10px;font-size:12px}
+
+/* Панель фильтров */
+.g-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:16px}
+.g-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.g-fb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;flex-basis:100%}
+.g-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--foreground-muted);font-size:13px}
+.g-search span{color:var(--foreground-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-fm{display:none;align-items:center;gap:6px;flex:none;height:32px;padding:0 8px 0 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:13px;line-height:1;white-space:nowrap}
+.g-fm .l{color:var(--foreground-muted)}
+.g-fm .v{font-weight:500}
+.g-fm svg{color:var(--foreground-muted)}
+.g-fm.on{border-color:var(--foreground)}
+.g-fm.warn{border-color:var(--warn-line)}
+.g-fm.warn .v{color:var(--warn)}
+.g-fm.ghost{border-color:transparent;display:inline-flex;min-height:40px}
+.g-fbtn{display:inline-flex;align-items:center;flex:none;height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);font-size:13px;font-weight:500;white-space:nowrap}
+.g-fbtn.on{border-color:var(--foreground)}
+.g-count{margin-left:auto;font-size:12px;color:var(--foreground-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.g-af{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:24px;margin:-4px 0 12px;font-size:12px;color:var(--foreground-muted)}
+.g-afc{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 10px;border-radius:999px;background:var(--fg-overlay-08);color:var(--foreground)}
+.g-afc svg{color:var(--foreground-muted)}
+.g-afx{text-decoration:underline;text-underline-offset:3px;padding:0 6px}
+.g-af .r{margin-left:auto;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+
+/* Баннер — рецепт BANNER.warn */
+.g-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:24px;border-radius:12px;border:1px solid var(--warn-line);background:var(--warn-bg);padding:12px 16px;font-size:13px;line-height:20px;color:var(--warn)}
+.g-banner p{flex:1;min-width:200px}
+.g-banner b{font-weight:600}
+
+/* Дерево категорий */
+.g-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.g-panel{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.g-gh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)}
+.g-gh .ttl{min-width:0}
+.g-gh h2{display:inline;font-size:15px;line-height:22px;font-weight:500}
+.g-gh .cnt{margin-left:8px;font-size:13px;color:var(--foreground-muted)}
+.g-gh .meta{margin-top:2px;font-size:12px;line-height:19px;color:var(--foreground-subtle)}
+.g-gh .meta .w{margin-left:8px;color:var(--warn)}
+.g-gh .meta .w.lnk{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.g-gh .acts{display:flex;align-items:center;gap:4px;flex:none}
+.g-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 20px;border-bottom:1px solid var(--border)}
+.g-list>.g-row:last-child{border-bottom:0}
+.g-row .nm{flex:1 1 100%;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-row .val,.g-row .sz{flex:none;font-size:12px;color:var(--foreground-subtle)}
+.g-row .sz{display:none}
+.g-row .pc{flex:none;min-width:64px;text-align:right;font-size:11px;color:var(--foreground-muted);font-variant-numeric:tabular-nums}
+.g-row .ra{display:flex;align-items:center;gap:2px;flex:none;margin-left:auto}
+.g-row .pen{display:none}
+.g-gf{padding:12px 20px;border-top:1px solid var(--border)}
+.g-gf.note{font-size:12px;color:var(--foreground-muted)}
+
+/* Вариант Б: строка «No subcategory» внутри группы */
+.g-uns{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--warn-bg)}
+.g-uns .nm{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--warn)}
+.g-uns .nm .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.g-uns .pc{flex:none;font-size:12px;font-weight:500;color:var(--warn);font-variant-numeric:tabular-nums}
+.g-uns .ra{margin-left:auto;flex:none}
+.g-ub{background:var(--fg-overlay-05);border-bottom:1px solid var(--border)}
+.g-ubar{display:flex;align-items:center;gap:12px;padding:6px 20px;min-height:44px;border-bottom:1px solid var(--border);font-size:12px;color:var(--foreground-muted)}
+.g-ubar .sp{flex:1}
+.g-ubar .hint{text-align:right}
+.g-pr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 20px;min-height:52px;border-bottom:1px solid var(--border)}
+.g-pr .tx{flex:1;min-width:0}
+.g-ufoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 20px;min-height:44px;font-size:12px;color:var(--foreground-muted)}
+.g-anch{position:relative;display:inline-flex;flex:none}
+.g-pr .g-anch{flex-basis:100%;padding-left:80px}
+
+/* Строка товара: фото + название + бренд */
+.g-ck{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border-radius:3px;border:1px solid var(--border-strong);background:var(--surface);color:var(--surface)}
+.g-ck.on{background:var(--foreground);border-color:var(--foreground)}
+.g-th{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:6px;background:#EFEDE8}
+.g-th .s{display:block;width:62%;height:62%}
+.g-th .s.top{clip-path:polygon(30% 0,70% 0,100% 22%,86% 42%,76% 34%,76% 100%,24% 100%,24% 34%,14% 42%,0 22%)}
+.g-th .s.pant{width:50%;height:66%;clip-path:polygon(18% 0,82% 0,92% 100%,60% 100%,50% 30%,40% 100%,8% 100%)}
+.g-th .s.bag{width:54%;height:40%;margin-top:14%;border-radius:2px 2px 5px 5px;position:relative}
+.g-th .s.bag::before{content:"";position:absolute;left:22%;right:22%;bottom:96%;height:60%;border:2px solid currentColor;border-bottom:0;border-radius:99px 99px 0 0;color:inherit;opacity:.85}
+.g-th .s.shoe{width:70%;height:36%;clip-path:polygon(0 30%,26% 26%,48% 58%,100% 70%,100% 100%,0 100%)}
+.g-circ{display:none;position:absolute;top:-4px;left:-4px;width:20px;height:20px;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface);color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.12);align-items:center;justify-content:center}
+.t1{display:block;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{display:block;font-size:12px;line-height:17px;color:var(--foreground-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Таблица — рецепт DataTable: на телефоне список карточек */
+.g-t{border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:13px}
+.g-tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:76px;padding:10px 4px 10px 12px;border-top:1px solid var(--border)}
+.g-tr.h{display:none}
+.g-tr.h+.g-tr{border-top:0}
+.g-tr.sel{background:var(--fg-overlay-05)}
+.g-tr.sel .g-circ{background:var(--foreground);border-color:var(--foreground);color:var(--surface)}
+.g-tr .c-ck,.g-tr .c-x{display:none}
+.g-tr .c-prod{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.g-tr .c-prod .tx{flex:1;min-width:0}
+.g-tr .g-th{width:56px;height:56px;border-radius:8px}
+.g-tr .g-circ{display:flex}
+.g-tr .t1{font-size:14px;line-height:19px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.g-tr .t2{margin-top:2px;display:flex;align-items:center;gap:6px}
+.g-tr .t2 .tt{overflow:hidden;text-overflow:ellipsis}
+.g-tr .t2 .dk{display:none}
+.g-tr .c-act{flex:none;display:flex;align-items:center}
+.g-t.a .g-tr .c-act{flex-basis:100%;padding-left:68px;padding-right:8px}
+.g-tf{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:48px;padding:8px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--foreground-muted);font-variant-numeric:tabular-nums}
+.g-tf .rng{margin-right:auto}
+.g-tf .more{order:9;width:100%;margin-top:4px}
+.g-pg{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px}
+.g-pg.cur{background:var(--fg-overlay-08);color:var(--foreground)}
+.g-pg.arr{border:1px solid var(--border)}
+.g-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 16px;text-align:center}
+.g-empty .ic{color:var(--foreground-subtle)}
+.g-empty .ic.ok{color:var(--ok)}
+.g-empty p{font-size:13px;color:var(--foreground-muted);max-width:48ch}
+
+/* Панель выделения — рецепт BulkBar */
+.g-bulk{position:sticky;bottom:16px;z-index:30;margin-top:16px;display:flex;justify-content:center}
+.g-bulk-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;max-width:100%;padding:6px 6px 6px 16px;border-radius:12px;background:var(--foreground);color:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.g-bulk .n{margin-right:8px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.g-bb{display:inline-flex;align-items:center;gap:6px;height:32px;min-height:40px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;line-height:1;white-space:nowrap}
+.g-bb.open{background:var(--inverse-hover)}
+.g-bb.danger{color:var(--err-on-inverse)}
+.g-bb.x{width:32px;min-width:40px;padding:0;justify-content:center}
+.g-bulk .div{width:1px;height:20px;margin:0 4px;background:var(--surface);opacity:.3}
+
+/* Меню-поповер (десктоп) и нижний лист (телефон) */
+.g-pop{display:none;position:absolute;z-index:95;top:calc(100% + 6px);right:0;min-width:200px;max-width:360px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--foreground);padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,.12);flex-direction:column;overflow:hidden}
+.g-pop.up{top:auto;bottom:calc(100% + 8px);right:auto;left:0}
+.g-pop.cut{max-height:426px}
+.g-pop .ps{padding:4px 8px 6px;border-bottom:1px solid var(--border)}
+.g-pop .ps span{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;font-size:13px;color:var(--foreground-subtle)}
+.g-pl{padding:8px 12px 4px;font-size:11px;line-height:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--foreground-muted)}
+.g-pi{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;line-height:20px;white-space:nowrap}
+.g-pi.hi{background:var(--fg-overlay-05)}
+.g-pi .k{margin-left:auto;padding-left:16px;font-size:12px;color:var(--foreground-muted);font-variant-numeric:tabular-nums}
+.g-scrim{display:block;position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.6)}
+.g-sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:91;max-height:74%;overflow:hidden;border-radius:16px 16px 0 0;border:1px solid var(--border);border-bottom:0;background:var(--surface);color:var(--foreground)}
+.g-sheet .sh{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--border)}
+.g-sheet .sh div{flex:1;min-width:0}
+.g-sheet .sh h2{font-size:15px;line-height:22px;font-weight:500}
+.g-sheet .sh p{font-size:12px;line-height:18px;color:var(--foreground-muted)}
+.g-sheet .sb{padding:6px 0 14px;overflow:hidden}
+.g-sheet .g-pi{padding:11px 16px;font-size:14px}
+.g-sheet .g-pl{padding:10px 16px 4px}
+.g-sheet .ps{padding:10px 16px 6px}
+
+/* Тост — рецепт Toast */
+.g-toast{position:absolute;z-index:100;left:16px;right:16px;bottom:16px;display:flex;align-items:flex-start;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.g-toast.up{bottom:92px}
+.g-toast .d{width:8px;height:8px;margin-top:13px;border-radius:50%;background:var(--ok);flex:none}
+.g-toast p{flex:1;min-width:0;padding:6px 0;font-size:13px;line-height:20px}
+.g-pin{position:sticky;bottom:0;z-index:20;margin:auto -16px -16px;padding:28px 16px 16px;background:linear-gradient(to top,var(--background) 62%,transparent)}
+.dk{display:none}
+
+/* ── Рамка от 768px: как md в админке ── */
+@container frame (min-width:768px){
+  .g-aside{display:flex}
+  .g-top{padding:0 32px}
+  .g-burger,.g-sect,.g-php,.g-pin,.ph-only{display:none}
+  .g-ava{width:32px;height:32px}
+  .g-main{padding:32px}
+  .g-ph{align-items:flex-end}
+  .g-h1{font-size:24px;line-height:32px}
+  .g-pha{display:flex}
+  .dk{display:revert}
+  .g-btn,.g-ib,.g-chip,.g-bb,.g-fm.ghost{min-height:0}
+  .g-ib,.g-bb.x{min-width:0}
+  .g-search{flex:none;width:280px;height:32px}
+  .g-fb{flex-basis:auto}
+  .g-fm{display:inline-flex}
+  .g-fbtn{display:none}
+  .g-afc{height:24px}
+  .g-row .nm{flex:1 1 0}
+  .g-row .sz,.g-row .pen{display:inline-flex}
+  .g-uns .nm{flex:1 1 0}
+  .g-pr{flex-wrap:nowrap;padding:6px 20px}
+  .g-pr .g-anch{flex-basis:auto;padding-left:0}
+  .g-tr{display:grid;gap:0;min-height:52px;padding:0;flex-wrap:nowrap}
+  .g-t.a .g-tr{grid-template-columns:44px minmax(0,1fr) 150px 130px 196px}
+  .g-t.p .g-tr{grid-template-columns:44px minmax(0,1fr) 170px 150px 76px 124px 48px}
+  .g-tr.h{display:grid;min-height:36px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--foreground-muted);white-space:nowrap}
+  .g-tr.h+.g-tr{border-top:1px solid var(--border)}
+  .g-tr .c-ck{display:flex;padding-left:16px}
+  .g-tr .c-x{display:block;padding:0 12px;color:var(--foreground-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-tr.h .c-x{color:inherit}
+  .g-tr .c-x.r{text-align:right;font-variant-numeric:tabular-nums}
+  .g-tr .c-x.fg{color:var(--foreground)}
+  .g-tr .c-prod{padding:0 12px}
+  .g-tr .g-th{width:40px;height:40px;border-radius:6px}
+  .g-tr .g-circ{display:none}
+  .g-tr .t1{font-size:13px;line-height:18px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .g-tr .t1 .tt{overflow:hidden;text-overflow:ellipsis}
+  .g-tr .t2{margin-top:0}
+  .g-tr .t2 .ph,.g-tr .t1+.t2 .g-bd{display:none}
+  .g-t.a .g-tr .c-act{flex-basis:auto;padding:0 16px 0 12px;justify-content:flex-end}
+  .g-tf .more{order:0;width:auto;margin:0 8px 0 0}
+  .g-pop{display:flex}
+  .g-scrim,.g-sheet{display:none}
+  .g-toast,.g-toast.up{left:auto;right:24px;bottom:24px;width:380px}
+}
+/* ── Рамка от 1280px: группы в две колонки (xl) ── */
+@container frame (min-width:1280px){
+  .g-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container frame (min-width:1600px){
+  .g-t.a .g-tr{grid-template-columns:44px minmax(0,1fr) 220px 180px 220px}
+  .g-t.p .g-tr{grid-template-columns:44px minmax(0,1fr) 240px 200px 110px 160px 56px}
+}
+</style>
+</head>
+<body class="pg" data-theme="light" data-w="1280" data-step="1">
+<div class="pg-wrap">
+
+  <header class="pg-head">
+    <p class="pg-kicker">GOO 2.0 · задача G2-11 · макет на голосование</p>
+    <h1>Макет G2-11 · Категории: товары без подкатегории</h1>
+    <p class="pg-lede">Зачем: у части товаров нет подкатегории, и в разделе Categories это легко пропустить. Такой товар попадает во все фильтры своей группы сразу. Нужно, чтобы эти товары было видно и чтобы их можно было разнести в пару кликов.</p>
+    <p class="pg-vote">Голос — комментарий к этой странице: А, Б или В. Решает Давид.</p>
+  </header>
+
+  <div class="ctl-home" id="ctl-home">
+    <div class="pg-controls" id="controls">
+      <div class="ctl-row">
+        <div class="ctl">
+          <span class="ctl-l" id="l-w">Ширина экрана</span>
+          <div class="seg" data-ctl="w" role="group" aria-labelledby="l-w">
+            <button type="button" data-v="390">390<small>телефон</small></button>
+            <button type="button" data-v="1280">1280<small>ноутбук</small></button>
+            <button type="button" data-v="1920">1920<small>широкий</small></button>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="ctl-l" id="l-t">Тема</span>
+          <div class="seg" data-ctl="theme" role="group" aria-labelledby="l-t">
+            <button type="button" data-v="light">Светлая</button>
+            <button type="button" data-v="dark">Тёмная</button>
+          </div>
+        </div>
+      </div>
+      <div class="ctl ctl-step">
+        <span class="ctl-l" id="l-s">Шаг</span>
+        <div class="seg" data-ctl="step" role="group" aria-labelledby="l-s">
+          <button type="button" data-v="1"><b>1</b><span>Заметили</span></button>
+          <button type="button" data-v="2"><b>2</b><span>Открыли</span></button>
+          <button type="button" data-v="3"><b>3</b><span>Назначаем</span></button>
+          <button type="button" data-v="4"><b>4</b><span>Всё разнесено</span></button>
+        </div>
+      </div>
+      <p class="ctl-hint">Нажмите на экран — он откроется крупно.</p>
+    </div>
+  </div>
+
+  <main class="pg-grid" id="grid">
+
+    <section class="variant" data-variant="a" aria-labelledby="h-a">
+      <div class="v-head">
+        <span class="v-letter" aria-hidden="true">А</span>
+        <div>
+          <h2 id="h-a">А. Счётчик-фильтр вверху</h2>
+          <p>Одна кнопка с числом над деревом. Нажали — вместо дерева список таких товаров.</p>
+        </div>
+      </div>
+      <div class="stage" data-open="a" title="Открыть крупно"><div class="fit"><div class="scaler"><div class="frame" aria-hidden="true"></div></div></div></div>
+      <p class="v-cap"><span data-cap="a"></span><button type="button" class="btn-plain" data-open="a">Открыть вариант А крупно</button></p>
+      <div class="how">
+        <h3>Как работает</h3>
+        <ol>
+          <li>Видят администраторы, в разделе Categories. Счётчик стоит сразу под заголовком.</li>
+          <li>Нажали счётчик — вместо дерева открывается общий список товаров без подкатегории.</li>
+          <li>У каждого товара кнопка «Set subcategory»: нажал, выбрал — товар ушёл из списка. Два клика.</li>
+          <li>Можно отметить несколько товаров галочками и дать им одну подкатегорию сразу.</li>
+          <li>Товаров много — показываем по 50, ниже кнопка «Load 50 more». Есть поиск и фильтр по группе.</li>
+          <li>Ошибка при сохранении — красное сообщение внизу. Товар остаётся в списке, ничего не теряется.</li>
+          <li>Таких товаров нет — счётчик показывает 0, в списке надпись «Every piece has a subcategory».</li>
+          <li>Чего не делает: сама подкатегорию не угадывает. Новые подкатегории здесь не создаёт. Товары совсем без категории не показывает.</li>
+        </ol>
+        <h4>Подписи по-русски</h4>
+        <dl>
+          <dt>No subcategory · 214</dt><dd>Без подкатегории · 214</dd>
+          <dt>Set subcategory</dt><dd>Назначить подкатегорию</dd>
+          <dt>3 selected</dt><dd>Выбрано 3</dd>
+          <dt>Load 50 more</dt><dd>Показать ещё 50</dd>
+          <dt>Every piece has a subcategory</dt><dd>У всех вещей есть подкатегория</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="variant" data-variant="b" aria-labelledby="h-b">
+      <div class="v-head">
+        <span class="v-letter" aria-hidden="true">Б</span>
+        <div>
+          <h2 id="h-b">Б. Строка в каждой группе</h2>
+          <p>Первая строка группы — «No subcategory» с числом. Товары раскрываются прямо в группе.</p>
+        </div>
+      </div>
+      <div class="stage" data-open="b" title="Открыть крупно"><div class="fit"><div class="scaler"><div class="frame" aria-hidden="true"></div></div></div></div>
+      <p class="v-cap"><span data-cap="b"></span><button type="button" class="btn-plain" data-open="b">Открыть вариант Б крупно</button></p>
+      <div class="how">
+        <h3>Как работает</h3>
+        <ol>
+          <li>Видят администраторы, в разделе Categories. Общее число — под заголовком, строка — в каждой группе.</li>
+          <li>В группе, где такие товары есть, первой идёт жёлтая строка «No subcategory» с числом.</li>
+          <li>Нажали «Assign» — товары раскрываются прямо в группе. Выбор только из подкатегорий этой группы.</li>
+          <li>У товара нажали «Set subcategory», выбрали — товар уходит, число в строке уменьшается. Можно отметить несколько галочками и назначить всем сразу.</li>
+          <li>Число под заголовком работает как фильтр: оставляет на странице только такие строки.</li>
+          <li>Товаров много — показываем первые 6, дальше кнопка «Show 10 more». Большая группа сильно растягивает страницу.</li>
+          <li>Ошибка при сохранении — красное сообщение внизу, товар остаётся на месте.</li>
+          <li>Таких товаров нет — жёлтых строк нет, под заголовком зелёная отметка «All sorted».</li>
+          <li>Чего не делает: не даёт за раз разнести товары из разных групп. Сама подкатегорию не угадывает. Новая подкатегория создаётся как раньше, кнопкой «Add subcategory».</li>
+        </ol>
+        <h4>Подписи по-русски</h4>
+        <dl>
+          <dt>No subcategory</dt><dd>Без подкатегории</dd>
+          <dt>Assign</dt><dd>Разнести</dd>
+          <dt>Set subcategory</dt><dd>Назначить подкатегорию</dd>
+          <dt>Show 10 more</dt><dd>Показать ещё 10</dd>
+          <dt>All sorted</dt><dd>Всё разнесено</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="variant" data-variant="c" aria-labelledby="h-c">
+      <div class="v-head">
+        <span class="v-letter" aria-hidden="true">В</span>
+        <div>
+          <h2 id="h-c">В. Плашка и переход в Products</h2>
+          <p>В Categories — только плашка с числом. Список и разнос — в разделе Products.</p>
+        </div>
+      </div>
+      <div class="stage" data-open="c" title="Открыть крупно"><div class="fit"><div class="scaler"><div class="frame" aria-hidden="true"></div></div></div></div>
+      <p class="v-cap"><span data-cap="c"></span><button type="button" class="btn-plain" data-open="c">Открыть вариант В крупно</button></p>
+      <div class="how">
+        <h3>Как работает</h3>
+        <ol>
+          <li>Видят администраторы. В Categories появляется жёлтая плашка с числом. Сама работа идёт в разделе Products.</li>
+          <li>Нажали «Review in Products» — открывается список товаров с уже включённым фильтром «Missing: Subcategory». Этот фильтр там есть и сейчас.</li>
+          <li>Отметили товары галочками — внизу появляется панель. В ней новая кнопка «Set subcategory».</li>
+          <li>Выбрали подкатегорию — она ставится всем отмеченным. Категория товара меняется вместе с ней.</li>
+          <li>Товаров много — по 50 на странице. Работают все фильтры Products: бренд, категория, поиск.</li>
+          <li>Ошибка при сохранении — красное сообщение внизу, товары остаются отмеченными.</li>
+          <li>Таких товаров нет — плашки в Categories просто нет.</li>
+          <li>Чего не делает: в самих Categories разнести нельзя, фильтр и список живут в Products. Быстрой кнопки у одного товара нет — нужна галочка.</li>
+        </ol>
+        <h4>Подписи по-русски</h4>
+        <dl>
+          <dt>214 products have no subcategory</dt><dd>У 214 товаров нет подкатегории</dd>
+          <dt>Review in Products</dt><dd>Открыть в товарах</dd>
+          <dt>Missing: Subcategory</dt><dd>Не заполнено: Подкатегория</dd>
+          <dt>Set subcategory</dt><dd>Назначить подкатегорию</dd>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+
+  <p class="pg-foot">Это картинка, а не работающая админка: кнопки внутри экранов не нажимаются. Товары, бренды и числа выдуманы, каталог взят как 17 342 товара. Меню слева — как в админке сейчас: 16 пунктов, Parser на месте. Audit, AI check и Import (CSV) убрала задача G2-07.</p>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ov-name" hidden>
+  <div class="ov-bar">
+    <div class="ov-row">
+      <div class="seg" data-ctl="ov" role="group" aria-label="Вариант">
+        <button type="button" data-v="a">А</button>
+        <button type="button" data-v="b">Б</button>
+        <button type="button" data-v="c">В</button>
+      </div>
+      <span class="ov-name" id="ov-name"></span>
+      <div class="seg" data-ctl="zoom" role="group" aria-label="Масштаб">
+        <button type="button" data-v="fit">Вписать</button>
+        <button type="button" data-v="full">100%</button>
+      </div>
+      <button type="button" class="btn-plain" id="ov-close" aria-label="Закрыть крупный просмотр"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Закрыть</span></button>
+    </div>
+    <div id="ov-ctl"></div>
+  </div>
+  <div class="ov-stage" id="ov-stage"><div class="fit"><div class="scaler"><div class="frame" aria-hidden="true"></div></div></div></div>
+  <p class="ov-cap" id="ov-cap"></p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ───────── Состояние страницы ───────── */
+  var FH = { '390': 844, '1280': 800, '1920': 1080 };
+  var S = { w: window.innerWidth < 700 ? '390' : '1280', theme: 'light', step: '1', ov: null, zoom: 'fit' };
+  var NAMES = { a: 'А. Счётчик-фильтр вверху', b: 'Б. Строка в каждой группе', c: 'В. Плашка и переход в Products' };
+  var CAPS = {
+    a: ['Открыли Categories. Под заголовком — счётчик «No subcategory · 214». Дерево как сейчас.',
+        'Нажали счётчик. Вместо дерева — список всех 214 товаров. У каждого своя кнопка выбора.',
+        'Отметили три пуховика галочками. Внизу панель: выбираем подкатегорию для всех сразу.',
+        'Всё разнесено: счётчик показывает 0, список пуст.'],
+    b: ['Открыли Categories. В каждой группе первой идёт строка «No subcategory» с числом.',
+        'Нажали «Assign» в группе Outerwear. Товары раскрылись прямо в группе.',
+        'Включили фильтр под заголовком: остались только такие строки. У товара открыт выбор подкатегории.',
+        'Всё разнесено: жёлтых строк нет, под заголовком отметка «All sorted».'],
+    c: ['Открыли Categories. Вверху плашка с числом и кнопкой «Review in Products».',
+        'Нажали кнопку. Открылся раздел Products с включённым фильтром «Missing: Subcategory».',
+        'Отметили три пуховика. В нижней панели — новая кнопка «Set subcategory».',
+        'Всё разнесено: список пуст. В Categories плашка исчезает.']
+  };
+
+  /* ───────── Иконки (контуры из AdminShell и общих компонентов) ───────── */
+  function svg(size, vb, body) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + vb + ' ' + vb + '" fill="none" aria-hidden="true">' + body + '</svg>';
+  }
+  function pa(d, w, extra) {
+    return '<path d="' + d + '" stroke="currentColor" stroke-width="' + (w || 1.2) + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '/>';
+  }
+  var IC = {
+    dashboard: svg(16, 16, '<rect x="2" y="2" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="2" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><rect x="2" y="9" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="5" height="5" stroke="currentColor" stroke-width="1.2"/>'),
+    products: svg(16, 16, pa('M2 5L8 2L14 5V11L8 14L2 11V5Z') + pa('M8 2V14') + pa('M2 5L14 11') + pa('M14 5L2 11')),
+    outfits: svg(16, 16, pa('M5 2L3 5H13L11 2H5Z') + pa('M3 5V13H13V5') + pa('M6 8H10') + pa('M6 10.5H10')),
+    brands: svg(16, 16, pa('M2 4H14M2 8H10M2 12H7')),
+    retailers: svg(16, 16, pa('M2.5 6H13.5L12.8 13H3.2L2.5 6Z') + pa('M5.5 6V4.5A2.5 2.5 0 0 1 10.5 4.5V6')),
+    categories: svg(16, 16, pa('M2 3.5H5.5M2 8H8M2 12.5H8') + pa('M10.5 3.5H14M10.5 8V3.5M10.5 12.5V8M10.5 8H14')),
+    duplicates: svg(16, 16, '<rect x="2" y="4.5" width="7.5" height="9.5" rx="1" stroke="currentColor" stroke-width="1.2"/>' + pa('M6.5 4.5V2.5C6.5 2.2 6.7 2 7 2H13C13.3 2 13.5 2.2 13.5 2.5V10.5C13.5 10.8 13.3 11 13 11H9.5')),
+    blog: svg(16, 16, pa('M3 2H13V14L8 11.5L3 14V2Z') + pa('M6 5.5H10M6 8H10')),
+    prompts: svg(16, 16, pa('M2 4H14M2 7H10M2 10H12M2 13H8')),
+    users: svg(16, 16, '<circle cx="6" cy="5" r="2.5" stroke="currentColor" stroke-width="1.2"/>' + pa('M1 14C1 11.239 3.239 9 6 9C8.761 9 11 11.239 11 14') + pa('M11 7C12.381 7 13.5 5.881 13.5 4.5C13.5 3.119 12.381 2 11 2') + pa('M13 10C14.105 10.5 15 11.7 15 13.5')),
+    email: svg(16, 16, '<rect x="2" y="4" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/>' + pa('M2 5L8 9.5L14 5')),
+    analytics: svg(16, 16, pa('M2 13V3M2 13H14') + pa('M5 10L8 7L10 9L13 5')),
+    subscriptions: svg(16, 16, '<rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/>' + pa('M2 6.5H14') + pa('M4.5 10H7')),
+    settings: svg(16, 16, '<circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.2"/>' + pa('M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.4 4.4M11.6 11.6L12.6 12.6M3.4 12.6L4.4 11.6M11.6 4.4L12.6 3.4')),
+    parser: svg(16, 16, pa('M8 1.5V4M8 12V14.5M1.5 8H4M12 8H14.5M3.5 3.5L5.2 5.2M10.8 10.8L12.5 12.5M3.5 12.5L5.2 10.8M10.8 5.2L12.5 3.5') + '<circle cx="8" cy="8" r="2.4" stroke="currentColor" stroke-width="1.2"/>'),
+    activity: svg(16, 16, pa('M2 8H5L6.5 4L9 12L10.5 8H14')),
+    lock: '<span class="lock">' + svg(12, 16, '<rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.3"/>' + pa('M5.5 7V5a2.5 2.5 0 015 0v2', 1.3)) + '</span>',
+    chevL: svg(14, 14, pa('M9 2L4 7L9 12', 1.3)),
+    burger: svg(16, 16, pa('M2 4H14M2 8H14M2 12H14')),
+    plus: svg(12, 12, pa('M6 1V11M1 6H11', 1.4)),
+    dots: svg(16, 16, pa('M3.5 8h.01M8 8h.01M12.5 8h.01', 2.2)),
+    up: svg(14, 16, pa('M8 13V3M4 7l4-4 4 4', 1.5)),
+    down: svg(14, 16, pa('M8 3v10M4 9l4 4 4-4', 1.5)),
+    pencil: svg(14, 16, pa('M11 2.5L13.5 5 6 12.5l-3 .5.5-3z', 1.4)),
+    chev: svg(12, 16, pa('M4 6l4 4 4-4', 1.6)),
+    chevUp: svg(12, 16, pa('M4 10l4-4 4 4', 1.6)),
+    chevUpB: svg(10, 16, pa('M4 10l4-4 4 4', 1.8)),
+    x: svg(12, 16, pa('M4 4l8 8M12 4l-8 8', 2)),
+    xs: svg(10, 16, pa('M4 4l8 8M12 4l-8 8', 2)),
+    search: svg(14, 16, pa('M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM11 11l3 3', 1.5)),
+    check: svg(10, 12, pa('M2.5 6.5L5 9l4.5-5.5', 1.8)),
+    checkS: svg(12, 12, pa('M2.5 6.5L5 9l4.5-5.5', 1.6)),
+    arrow: svg(12, 16, pa('M3 8h10M9 4l4 4-4 4', 1.5)),
+    okBig: svg(24, 24, '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/>' + pa('M8 12.2l2.8 2.8L16 9.5', 1.5)),
+    find: svg(24, 24, '<circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.5"/>' + pa('M16 16l4 4', 1.5))
+  };
+
+  /* ───────── Данные ───────── */
+  var NAV = [
+    ['Overview', [['Dashboard', 'dashboard']]],
+    ['Catalog', [['Products', 'products'], ['Outfits', 'outfits'], ['Brands', 'brands'], ['Retailers', 'retailers'], ['Categories', 'categories']]],
+    ['Quality', [['Duplicates', 'duplicates']]],
+    ['Import', [['Parser', 'parser']]],
+    ['Content', [['Blog', 'blog'], ['Prompts', 'prompts']]],
+    ['Users', [['Users', 'users'], ['Email', 'email']]],
+    ['Data', [['Analytics', 'analytics'], ['Subscriptions', 'subscriptions']]],
+    ['System', [['Settings', 'settings'], ['Activity', 'activity', true]]]
+  ];
+  /* Группа: подкатегории [название, значение, размеров, вещей] и число вещей без подкатегории. */
+  var GROUPS = [
+    { id: 'outerwear', label: 'Outerwear', loose: 38, items: [['Jackets', 'outerwear', 6, 1204], ['Coats', 'outerwear', 6, 688], ['Puffers', 'outerwear', 0, 402], ['Parkas', 'outerwear', 6, 171], ['Vests', 'outerwear', 6, 133], ['Bomber Jackets', 'outerwear', 6, 246], ['Raincoats', 'outerwear', 6, 74], ['Blazers', 'blazers', 6, 318]] },
+    { id: 'tops', label: 'Tops', loose: 96, items: [['T-Shirts', 'tops', 6, 2300], ['Polos', 'tops', 6, 356], ['Blouses', 'tops', 0, 281], ['Hoodies', 'tops', 6, 1032], ['Sweatshirts', 'tops', 6, 644], ['Shirts', 'shirts', 6, 913], ['Knitwear', 'knitwear', 6, 787]] },
+    { id: 'bottoms', label: 'Bottoms', loose: 27, items: [['Trousers', 'bottoms', 10, 1118], ['Jeans', 'bottoms', 10, 934], ['Shorts', 'shorts', 6, 402], ['Skirts', 'skirts', 6, 251]] },
+    { id: 'dresses', label: 'Dresses', loose: 0, items: [['Dresses', 'dresses', 6, 486], ['Jumpsuits', 'jumpsuits', 6, 58]] },
+    { id: 'footwear', label: 'Footwear', loose: 14, items: [['Sneakers', 'footwear', 8, 1960], ['Boots', 'footwear', 8, 421], ['Sandals', 'footwear', 8, 263], ['Loafers', 'footwear', 8, 147]] },
+    { id: 'accessories', label: 'Accessories', loose: 39, items: [['Bags', 'bags', 1, 826], ['Wallets', 'accessories', 1, 148], ['Belts', 'accessories', 6, 163], ['Hats', 'accessories', 2, 121], ['Socks', 'accessories', 2, 96], ['Sunglasses', 'accessories', 0, 71], ['Watches', 'accessories', 0, 22], ['Other', 'accessories', 0, 92]] }
+  ];
+  var TOTAL_LOOSE = 214;
+  /* Товар: название, бренд, группа, цена, магазинов, добавлен, цвет, силуэт, новый. */
+  var P = [
+    ['Maya Short Down Jacket', 'Moncler', 'Outerwear', '$1,650–$1,782', 2, 'Dec 5, 2026', '#14161B', 'top', 1],
+    ['1996 Retro Nuptse Jacket — Recycled TNF Black', 'The North Face', 'Outerwear', '$330', 1, 'Dec 5, 2026', '#C3161C', 'top', 1],
+    ['Ultra Light Down Packable Puffer', 'UNIQLO', 'Outerwear', '$79.90', 1, 'Dec 5, 2026', '#3E5C4A', 'top', 1],
+    ['Wrapped Vest Cardigan', 'Alexander Wang', 'Tops', '$595', 1, 'Dec 4, 2026', '#C9CBD2', 'top', 1],
+    ['Trefoil Essentials Hoodie | Size: XS', 'adidas Originals', 'Tops', '$75–$81', 2, 'Dec 4, 2026', '#9AA0AB', 'top', 1],
+    ['Le 5 À 7 Hobo Bag', 'Saint Laurent', 'Accessories', '$2,450', 1, 'Dec 4, 2026', '#151515', 'bag', 1],
+    ['Reedition Vinyl Jacket', 'Courrèges', 'Outerwear', '$890–$961', 2, 'Dec 3, 2026', '#B9B2A3', 'top', 1],
+    ['Giacca trapuntata reversibile in nylon riciclato con cappuccio staccabile', 'Herno', 'Outerwear', '$720', 1, 'Dec 3, 2026', '#4B5A44', 'top', 1],
+    ['TWISTED WIDE LEG PANT', 'ZARA', 'Bottoms', '$49.90–$53.89', 2, 'Dec 3, 2026', '#2B3142', 'pant', 0],
+    ['Chaussure de running Pegasus 41 pour homme', 'Nike', 'Footwear', '$140', 1, 'Dec 2, 2026', '#8D96A6', 'shoe', 0],
+    ['Signature Wool Coat', 'Totême', 'Outerwear', '$890', 1, 'Dec 2, 2026', '#A99F90', 'top', 0],
+    ['Face Patch Crew Neck Sweater', 'Acne Studios', 'Tops', '$380–$410', 2, 'Dec 2, 2026', '#6FAEE6', 'top', 0],
+    ['Margaux 15 Bag', 'The Row', 'Accessories', '$4,900', 1, 'Dec 1, 2026', '#7A3B12', 'bag', 0],
+    ['Detroit Jacket — Winter Lined, Hamilton Brown', 'Carhartt WIP', 'Outerwear', '$240', 1, 'Dec 1, 2026', '#7A4A22', 'top', 0],
+    ["SHAI 001 Lace Up 'Cheetah'", 'Converse', 'Footwear', '$150', 1, 'Nov 30, 2026', '#D98A12', 'shoe', 0],
+    ['Adicolor Classics Firebird Track Top | Size: XL', 'adidas Originals', 'Tops', '$85', 1, 'Nov 30, 2026', '#0F1830', 'top', 0],
+    ['Wool Blend Blazer', 'Arket', 'Outerwear', '$199', 1, 'Nov 29, 2026', '#5B564F', 'top', 0],
+    ['Kensington Heritage Trench Coat', 'Burberry', 'Outerwear', '$2,590', 1, 'Nov 29, 2026', '#C0A06E', 'top', 0],
+    ['4-Bar Cardigan', 'Thom Browne', 'Tops', '$1,450–$1,566', 2, 'Nov 28, 2026', '#2A3140', 'top', 0],
+    ['Intrecciato Cardholder', 'Bottega Veneta', 'Accessories', '$420', 1, 'Nov 28, 2026', '#4E7A1E', 'bag', 0],
+    ['Padded Liner Vest', 'Our Legacy', 'Outerwear', '$410', 1, 'Nov 27, 2026', '#6B7257', 'top', 0],
+    ['Cropped Leather Biker Jacket', 'Acne Studios', 'Outerwear', '$1,900', 1, 'Nov 27, 2026', '#1A1A1A', 'top', 0],
+    ['MA-1 Bomber — Sage Green', 'Alpha Industries', 'Outerwear', '$180', 2, 'Nov 26, 2026', '#5F6B4E', 'top', 0],
+    ['Expedition Parka Heritage', 'Canada Goose', 'Outerwear', '$1,795', 1, 'Nov 25, 2026', '#B01C24', 'top', 0],
+    ['Recycled Nylon Rain Shell', 'Rains', 'Outerwear', '$125', 1, 'Nov 25, 2026', '#D2B22E', 'top', 0],
+    ['Oversized Double-Breasted Coat', 'COS', 'Outerwear', '$350', 1, 'Nov 24, 2026', '#3A3A3C', 'top', 0],
+    ['Shearling Collar Trucker Jacket', "Levi's", 'Outerwear', '$198', 2, 'Nov 23, 2026', '#3B5B8C', 'top', 0],
+    ['Quilted Field Jacket', 'Barbour', 'Outerwear', '$279', 1, 'Nov 22, 2026', '#2F4034', 'top', 0],
+    ['Crinkle Reps Hooded Windbreaker', 'Stone Island', 'Outerwear', '$890', 1, 'Nov 21, 2026', '#A7A294', 'top', 0],
+    ['Cocoon Wool Cape Coat', 'Max Mara', 'Outerwear', '$3,290', 1, 'Nov 20, 2026', '#B79A7B', 'top', 0]
+  ];
+  var P_ALL = P.slice(0, 20);
+  var P_OUT = P.filter(function (p) { return p[2] === 'Outerwear'; });
+  var SUBS_OUT = GROUPS[0].items.map(function (i) { return [i[0], i[3]]; });
+  var SUBS_TOPS = GROUPS[1].items.map(function (i) { return [i[0], i[3]]; });
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function num(n) { return Number(n).toLocaleString('en-US'); }
+
+  /* ───────── Кирпичи админки ───────── */
+  function btn(kind, label, extra) { return '<span class="g-btn ' + kind + '">' + label + (extra || '') + '</span>'; }
+  function ib(icon, cls) { return '<span class="g-ib sm' + (cls ? ' ' + cls : '') + '">' + icon + '</span>'; }
+  function ck(on) { return '<span class="g-ck' + (on ? ' on' : '') + '">' + (on ? IC.check : '') + '</span>'; }
+  function thumb(p) {
+    return '<span class="g-th"><i class="s ' + p[7] + '" style="background:' + p[6] + ';color:' + p[6] + '"></i><i class="g-circ">' + IC.check + '</i></span>';
+  }
+  function chip(label, n, cls, lead, tail) {
+    return '<span class="g-chip' + (cls ? ' ' + cls : '') + '">' + (lead || '') + label + (n === null ? '' : ' <span class="n">' + n + '</span>') + (tail || '') + '</span>';
+  }
+  function fm(label, value, cls) {
+    return '<span class="g-fm' + (cls ? ' ' + cls : '') + '"><span class="l">' + label + '</span><span class="v">' + value + '</span>' + IC.chev + '</span>';
+  }
+  function search(ph) { return '<span class="g-search">' + IC.search + '<span>' + ph + '</span></span>'; }
+
+  function shell(active, main, extra) {
+    var nav = NAV.map(function (g) {
+      return '<div class="g-navl"><span>' + g[0] + '</span></div><div class="g-navg">' + g[1].map(function (i) {
+        return '<div class="g-navi' + (i[0] === active ? ' on' : '') + '">' + IC[i[1]] + '<span>' + i[0] + '</span>' + (i[2] ? IC.lock : '') + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+    return '<div class="g">' +
+      '<div class="g-aside"><div class="g-logo"><div class="g-logo-l"><span class="g-brand">GOO</span><span class="g-studio">Studio</span></div><span class="g-collapse">' + IC.chevL + '</span></div><div class="g-nav">' + nav + '</div></div>' +
+      '<div class="g-col"><div class="g-top"><div class="g-top-l"><span class="g-burger">' + IC.burger + '</span><span class="g-sect">' + active + '</span></div><span class="g-ava">DA</span></div>' +
+      '<div class="g-main">' + main + '</div></div>' + (extra || '') + '</div>';
+  }
+  function pageHead(o) {
+    return '<div class="g-ph"><div class="g-ph-l"><div class="g-ph-t"><h1 class="g-h1">' + o.title + '</h1>' + (o.help ? '<span class="g-help"><i>?</i></span>' : '') + '</div>' +
+      '<p class="g-sub">' + o.sub + '</p>' + (o.under ? '<div class="g-under">' + o.under + '</div>' : '') + '</div>' +
+      '<div class="g-ph-r"><div class="g-pha">' + (o.actions || '') + '</div>' + (o.phone ? '<div class="g-php">' + o.phone + '</div>' : '') + '</div></div>';
+  }
+  var CAT_SUB = '6 groups · 33 subcategories · drives the catalog filters, the product editor and breadcrumbs';
+  function catHead(under) {
+    return pageHead({ title: 'Categories', help: true, sub: CAT_SUB, under: under, actions: btn('primary', IC.plus + 'Add group') });
+  }
+  function pin(label) { return '<div class="g-pin">' + btn('primary lg', IC.plus + label) + '</div>'; }
+
+  function pop(groups, hi, o) {
+    o = o || {};
+    var body = (o.search ? '<div class="ps"><span>' + IC.search + o.search + '</span></div>' : '') + groups.map(function (g) {
+      return '<div class="g-pl">' + g[0] + '</div>' + g[1].map(function (i) {
+        return '<div class="g-pi' + (i[0] === hi ? ' hi' : '') + '">' + i[0] + '<span class="k">' + num(i[1]) + '</span></div>';
+      }).join('');
+    }).join('');
+    return '<div class="g-pop' + (o.up ? ' up' : '') + (o.cut ? ' cut' : '') + '">' + body + '</div>';
+  }
+  function sheet(title, sub, groups, hi, searchPh) {
+    var body = (searchPh ? '<div class="ps">' + search(searchPh) + '</div>' : '') + groups.map(function (g) {
+      return '<div class="g-pl">' + g[0] + '</div>' + g[1].map(function (i) {
+        return '<div class="g-pi' + (i[0] === hi ? ' hi' : '') + '">' + i[0] + '<span class="k">' + num(i[1]) + '</span></div>';
+      }).join('');
+    }).join('');
+    return '<div class="g-scrim"></div><div class="g-sheet"><div class="sh"><div><h2>' + title + '</h2><p>' + sub + '</p></div><span class="g-ib">' + IC.x + '</span></div><div class="sb">' + body + '</div></div>';
+  }
+  function toast(text, up) {
+    return '<div class="g-toast' + (up ? ' up' : '') + '"><span class="d"></span><p>' + text + '</p><span class="g-ib">' + IC.x + '</span></div>';
+  }
+  function bulk(n, acts) {
+    var out = '<span class="n">' + n + ' selected</span>';
+    acts.forEach(function (a) {
+      if (a === '|') { out += '<span class="div"></span>'; return; }
+      var b = '<span class="g-bb' + (a.open ? ' open' : '') + (a.danger ? ' danger' : '') + '">' + a.label + (a.menu ? IC.chevUpB : '') + '</span>';
+      out += a.pop ? '<span class="g-anch">' + b + a.pop + '</span>' : b;
+    });
+    out += '<span class="g-bb x">' + IC.x + '</span>';
+    return '<div class="g-bulk"><div class="g-bulk-in">' + out + '</div></div>';
+  }
+  function footer(from, to, total, pages) {
+    var p = '';
+    if (pages > 1) {
+      p = '<span class="g-btn secondary sm more">Load 50 more</span><span class="g-pg arr">' + svg(12, 16, pa('M10 4l-4 4 4 4', 1.6)) + '</span>';
+      for (var i = 1; i <= pages; i++) p += '<span class="g-pg' + (i === 1 ? ' cur' : '') + '">' + i + '</span>';
+      p += '<span class="g-pg arr">' + svg(12, 16, pa('M6 4l4 4-4 4', 1.6)) + '</span>';
+    }
+    return '<div class="g-tf"><span class="rng">' + from + '–' + to + ' of ' + num(total) + '</span>' + p + '</div>';
+  }
+
+  /* ───────── Дерево категорий ───────── */
+  function subRow(it, i, n) {
+    return '<div class="g-row"><span class="nm">' + it[0] + '</span><span class="val">' + it[1] + '</span><span class="sz">' + (it[2] ? it[2] + (it[2] === 1 ? ' size' : ' sizes') : '—') + '</span>' +
+      '<span class="pc">' + num(it[3]) + ' pieces</span><span class="ra">' + ib(IC.up, i === 0 ? 'dis' : '') + ib(IC.down, i === n - 1 ? 'dis' : '') + ib(IC.pencil, 'pen') + ib(IC.dots) + '</span></div>';
+  }
+  function looseRow(p, menu) {
+    var b = '<span class="g-btn secondary sm">Set subcategory' + IC.chev + '</span>';
+    return '<div class="g-pr">' + ck(false) + thumb(p) + '<span class="tx"><span class="t1">' + esc(p[0]) + '</span><span class="t2">' + esc(p[1]) + '</span></span>' +
+      '<span class="g-anch">' + b + (menu ? pop([['Outerwear', SUBS_OUT]], 'Puffers') : '') + '</span></div>';
+  }
+  /* o.mode: a | b | c; o.zero — всё разнесено; o.expand — id раскрытой группы (Б);
+     o.only — фильтр «только без подкатегории» (Б); o.menu — открыт выбор у первого товара. */
+  function tree(o) {
+    var groups = GROUPS.filter(function (g) { return !o.only || g.loose > 0; });
+    return '<div class="g-grid">' + groups.map(function (g) {
+      var loose = o.zero ? 0 : g.loose;
+      var warn = '';
+      if (loose && o.mode === 'a') warn = '<span class="w">' + loose + ' pieces with no subcategory</span>';
+      if (loose && o.mode === 'c') warn = '<span class="w lnk">' + loose + ' pieces with no subcategory</span>';
+      var head = '<div class="g-gh"><div class="ttl"><h2>' + g.label + '</h2><span class="cnt">' + g.items.length + '</span><p class="meta">?category=' + g.id + warn + '</p></div>' +
+        '<div class="acts">' + btn('ghost sm', 'Rename') + ib(IC.dots) + '</div></div>';
+      var list = '';
+      if (loose && o.mode === 'b') {
+        var open = o.expand === g.id;
+        list += '<div class="g-uns"><span class="nm"><i class="dot"></i>No subcategory</span><span class="pc">' + loose + ' pieces</span>' +
+          '<span class="ra">' + btn('secondary sm', open ? 'Hide' : 'Assign', open ? IC.chevUp : IC.chev) + '</span></div>';
+        if (open) {
+          list += '<div class="g-ub"><div class="g-ubar">' + ck(false) + '<span>Select all ' + loose + '</span><span class="sp"></span><span class="hint">Tick several to set them at once</span></div>' +
+            P_OUT.slice(0, 6).map(function (p, i) { return looseRow(p, o.menu && i === 0); }).join('') +
+            '<div class="g-ufoot"><span>6 of ' + loose + ' shown</span>' + btn('ghost sm', 'Show 10 more') + '</div></div>';
+        }
+      }
+      var foot;
+      if (o.only) {
+        foot = '<div class="g-gf note">' + g.items.length + ' subcategories hidden by the filter</div>';
+      } else {
+        list += g.items.map(function (it, i) { return subRow(it, i, g.items.length); }).join('');
+        foot = '<div class="g-gf">' + btn('ghost', IC.plus + 'Add subcategory') + '</div>';
+      }
+      return '<div class="g-panel">' + head + '<div class="g-list">' + list + '</div>' + foot + '</div>';
+    }).join('') + '</div>';
+  }
+
+  /* ───────── Вариант А ───────── */
+  function barA(on, total, group) {
+    var chips = '<div class="g-chips">' + chip('Subcategories', 33, on ? '' : 'on') +
+      chip('No subcategory', total, on ? 'on' : (total ? 'warn' : 'quiet'), !on && total ? '<i class="dot"></i>' : '') + '</div>';
+    if (!on) return '<div class="g-bar">' + chips + '</div>';
+    return '<div class="g-bar">' + chips + '<div class="g-fb">' + search('Name or brand') + fm('Group', group || 'All', group ? 'on' : '') +
+      '<span class="g-fbtn' + (group ? ' on' : '') + '">' + (group ? 'Filters · 1' : 'Filters') + '</span></div>' +
+      '<span class="g-count dk">' + (group ? '38 of 214 pieces' : num(total) + ' pieces') + '</span></div>';
+  }
+  function rowA(p, sel) {
+    return '<div class="g-tr' + (sel ? ' sel' : '') + '"><span class="c-ck">' + ck(sel) + '</span>' +
+      '<span class="c-prod">' + thumb(p) + '<span class="tx"><span class="t1"><span class="tt">' + esc(p[0]) + '</span></span>' +
+      '<span class="t2"><span class="tt">' + esc(p[1]) + '<span class="ph-only"> · ' + p[2] + '</span></span></span></span></span>' +
+      '<span class="c-x">' + p[2] + '</span><span class="c-x">' + p[5] + '</span>' +
+      '<span class="c-act"><span class="g-btn secondary sm">Set subcategory' + IC.chev + '</span></span></div>';
+  }
+  function tableA(rows, selN, total, pages) {
+    return '<div class="g-t a"><div class="g-tr h"><span class="c-ck">' + ck(false) + '</span><span class="c-x" style="padding-left:12px">Product</span><span class="c-x">Group</span><span class="c-x">Added</span><span class="c-x r" style="padding-right:16px">Subcategory</span></div>' +
+      rows.map(function (p, i) { return rowA(p, i < selN); }).join('') + footer(1, Math.min(50, total), total, pages) + '</div>';
+  }
+  function screenA(step) {
+    if (step === 1) return shell('Categories', catHead() + barA(false, TOTAL_LOOSE) + tree({ mode: 'a' }) + pin('Add group'));
+    if (step === 2) return shell('Categories', catHead() + barA(true, TOTAL_LOOSE) + tableA(P_ALL, 0, 214, 5));
+    if (step === 3) {
+      var menu = pop([['Outerwear', SUBS_OUT]], 'Puffers', { up: true });
+      return shell('Categories', catHead() + barA(true, TOTAL_LOOSE, 'Outerwear') + tableA(P_OUT, 3, 38, 1) +
+        bulk(3, [{ label: 'Set subcategory', menu: true, open: true, pop: menu }]),
+        sheet('Set subcategory', '3 pieces · Outerwear', [['Outerwear', SUBS_OUT]], 'Puffers'));
+    }
+    return shell('Categories', catHead() + barA(true, 0) +
+      '<div class="g-t a"><div class="g-empty"><span class="ic ok">' + IC.okBig + '</span><p>Every piece has a subcategory.</p>' + btn('secondary', 'Back to subcategories') + '</div></div>',
+      toast('3 pieces moved to Puffers.'));
+  }
+
+  /* ───────── Вариант Б ───────── */
+  function screenB(step) {
+    var warnChip = chip('No subcategory', TOTAL_LOOSE, 'sm warn', '<i class="dot"></i>');
+    if (step === 1) return shell('Categories', catHead(warnChip) + tree({ mode: 'b' }) + pin('Add group'));
+    if (step === 2) return shell('Categories', catHead(warnChip) + tree({ mode: 'b', expand: 'outerwear' }) + pin('Add group'));
+    if (step === 3) {
+      return shell('Categories', catHead(chip('No subcategory', TOTAL_LOOSE, 'sm on', '', IC.xs)) + tree({ mode: 'b', expand: 'outerwear', only: true, menu: true }),
+        sheet('Set subcategory', 'Maya Short Down Jacket · Moncler', [['Outerwear', SUBS_OUT]], 'Puffers'));
+    }
+    return shell('Categories', catHead('<span class="g-bd ok">' + IC.checkS + 'All sorted</span>') + tree({ mode: 'b', zero: true }) + pin('Add group'),
+      toast('Wool Blend Blazer moved to Blazers.', true));
+  }
+
+  /* ───────── Вариант В ───────── */
+  function rowP(p, sel) {
+    var badge = p[8] ? '<span class="g-bd">New</span>' : '';
+    return '<div class="g-tr' + (sel ? ' sel' : '') + '"><span class="c-ck">' + ck(sel) + '</span>' +
+      '<span class="c-prod">' + thumb(p) + '<span class="tx"><span class="t1"><span class="tt">' + esc(p[0]) + '</span><span class="dk">' + badge + '</span></span>' +
+      '<span class="t2">' + '<span class="ph-only">' + badge + '</span>' + '<span class="tt">' + esc(p[1]) + '<span class="ph-only"> · ' + p[3] + '</span></span></span></span></span>' +
+      '<span class="c-x">' + p[2] + '</span><span class="c-x r fg">' + p[3] + '</span><span class="c-x r">' + p[4] + '</span><span class="c-x">' + p[5] + '</span>' +
+      '<span class="c-act"><span class="g-ib sm ph-only">' + IC.dots + '</span></span></div>';
+  }
+  function screenProducts(step) {
+    var head = pageHead({
+      title: 'Products', sub: '17,342 products · 412 added in the last 30 days',
+      actions: btn('secondary', 'Import') + btn('primary', IC.plus + 'Add product') + '<span class="g-ib out">' + IC.dots + '</span>',
+      phone: '<span class="g-ib out">' + IC.dots + '</span>'
+    });
+    var bar = '<div class="g-bar"><div class="g-fb">' + search('Name, brand or category') + fm('Category', 'All') + fm('Brand', 'All') + fm('Color', 'All') + fm('Style', 'All') + fm('Gender', 'All') + fm('Status', 'All') + fm('Missing', 'Subcategory', 'warn') +
+      '<span class="g-fbtn on">Filters · 1</span></div></div>';
+    var active = '<div class="g-af"><span class="g-afc">Missing: Subcategory' + IC.xs + '</span><span class="g-afx">Clear all</span>' +
+      '<span class="r"><span>' + (step === 4 ? '0' : '214') + ' of 17,342</span><span class="g-fm ghost"><span class="l">Sort</span><span class="v">Newest first</span>' + IC.chev + '</span></span></div>';
+    var th = '<div class="g-tr h"><span class="c-ck">' + ck(false) + '</span><span class="c-x" style="padding-left:12px">Product</span><span class="c-x">Category</span><span class="c-x r">Price</span><span class="c-x r">Stores</span><span class="c-x">Added</span><span class="c-x"></span></div>';
+    if (step === 4) {
+      return shell('Products', head + bar + active +
+        '<div class="g-t p"><div class="g-empty"><span class="ic">' + IC.find + '</span><p>No products match these filters.</p>' + btn('secondary', 'Clear filters') + '</div></div>' + pin('Add product'),
+        toast('3 products moved to Puffers.', true));
+    }
+    var selN = step === 3 ? 3 : 0;
+    var table = '<div class="g-t p">' + th + P_ALL.map(function (p, i) { return rowP(p, i < selN); }).join('') + footer(1, 50, 214, 5) + '</div>';
+    if (step === 2) return shell('Products', head + bar + active + table + pin('Add product'));
+    var groups = [['Outerwear', SUBS_OUT], ['Tops', SUBS_TOPS]];
+    var menu = pop(groups, 'Puffers', { up: true, cut: true, search: 'Search subcategories' });
+    return shell('Products', head + bar + active + table +
+      bulk(3, [{ label: 'Set subcategory', menu: true, open: true, pop: menu }, { label: 'Edit fields' }, { label: 'Group variants' }, { label: 'Download cards' }, '|', { label: 'Delete…', danger: true }]),
+      sheet('Set subcategory', '3 products', groups, 'Puffers', 'Search subcategories'));
+  }
+  function screenC(step) {
+    if (step === 1) {
+      var banner = '<div class="g-banner"><p><b>214 products have no subcategory.</b> Until you pick one, each shows under every filter of its group.</p>' + btn('secondary', 'Review in Products', IC.arrow) + '</div>';
+      return shell('Categories', catHead() + banner + tree({ mode: 'c' }) + pin('Add group'));
+    }
+    return screenProducts(step);
+  }
+
+  function screen(v, step) {
+    step = Number(step);
+    return v === 'a' ? screenA(step) : v === 'b' ? screenB(step) : screenC(step);
+  }
+
+  /* ───────── Сборка страницы ───────── */
+  var body = document.body;
+  var ov = document.getElementById('ov');
+  var ovStage = document.getElementById('ov-stage');
+  var controls = document.getElementById('controls');
+  var home = document.getElementById('ctl-home');
+  var lastFocus = null;
+
+  function each(sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); }
+
+  function fitThumb(fit) {
+    var s = fit.clientWidth / Number(S.w);
+    fit.firstElementChild.style.transform = 'scale(' + s + ')';
+  }
+  function fitOverlay() {
+    if (!S.ov) return;
+    var fit = ovStage.firstElementChild;
+    var cs = getComputedStyle(ovStage);
+    var aw = ovStage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var ah = ovStage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var fw = Number(S.w), fh = FH[S.w];
+    var s = S.zoom === 'full' ? 1 : Math.min(1, aw / fw, ah / fh);
+    fit.style.width = Math.floor(fw * s) + 'px';
+    fit.style.height = Math.floor(fh * s) + 'px';
+    fit.firstElementChild.style.transform = 'scale(' + s + ')';
+  }
+  function layout() {
+    each('.variant .fit', fitThumb);
+    fitOverlay();
+  }
+
+  function render() {
+    body.dataset.w = S.w;
+    body.dataset.theme = S.theme;
+    body.dataset.step = S.step;
+    each('.seg', function (seg) {
+      var key = seg.dataset.ctl;
+      each('button', function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === String(S[key]))); }, seg);
+    });
+    each('.variant', function (sec) {
+      var v = sec.dataset.variant;
+      var frame = sec.querySelector('.frame');
+      frame.className = 'frame admin-theme-' + S.theme;
+      frame.innerHTML = screen(v, S.step);
+      sec.querySelector('[data-cap]').innerHTML = '<b>Шаг ' + S.step + ' из 4.</b> ' + CAPS[v][S.step - 1];
+    });
+    if (S.ov) {
+      var f = ovStage.querySelector('.frame');
+      f.className = 'frame admin-theme-' + S.theme;
+      f.innerHTML = screen(S.ov, S.step);
+      document.getElementById('ov-name').textContent = NAMES[S.ov];
+      document.getElementById('ov-cap').innerHTML = '<b>Шаг ' + S.step + ' из 4.</b> ' + CAPS[S.ov][S.step - 1];
+    }
+    layout();
+  }
+
+  function openOverlay(v, from) {
+    lastFocus = from || document.activeElement;
+    S.ov = v;
+    S.zoom = 'fit';
+    home.style.minHeight = home.offsetHeight + 'px';
+    document.getElementById('ov-ctl').appendChild(controls);
+    ov.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    render();
+    ovStage.scrollTop = 0;
+    ovStage.scrollLeft = 0;
+    document.getElementById('ov-close').focus();
+  }
+  function closeOverlay() {
+    if (!S.ov) return;
+    S.ov = null;
+    ov.hidden = true;
+    home.appendChild(controls);
+    home.style.minHeight = '';
+    document.documentElement.style.overflow = '';
+    render();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  document.addEventListener('click', function (e) {
+    var segBtn = e.target.closest('.seg button');
+    if (segBtn) {
+      var key = segBtn.parentNode.dataset.ctl;
+      S[key] = segBtn.dataset.v;
+      render();
+      if (key === 'zoom' || key === 'w') { ovStage.scrollTop = 0; ovStage.scrollLeft = 0; }
+      return;
+    }
+    if (e.target.closest('#ov-close')) { closeOverlay(); return; }
+    var opener = e.target.closest('[data-open]');
+    if (opener) openOverlay(opener.dataset.open, opener.closest('.variant').querySelector('button[data-open]'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!S.ov) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); return; }
+    if (e.key === 'Tab') {
+      var items = ov.querySelectorAll('button');
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { layout(); });
+    each('.variant .fit', function (f) { ro.observe(f); });
+    ro.observe(ovStage);
+  }
+  window.addEventListener('resize', layout);
+
+  render();
+})();
+</script>
+</body>
+</html>

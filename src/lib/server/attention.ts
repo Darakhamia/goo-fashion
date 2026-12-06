@@ -1,4 +1,4 @@
-import type { ServiceCheck } from "@/lib/server/system-health";
+import type { ServiceCheck, ServiceKey } from "@/lib/server/system-health";
 import { CRON_FIX } from "@/lib/billing-cron";
 
 /*
@@ -10,25 +10,33 @@ import { CRON_FIX } from "@/lib/billing-cron";
  * of its own. Items carry a key, numbers and dates; the page words them in the
  * admin's language. Errors first, then warnings. An empty list is "All good".
  *
+ * A service that does not work — a rejected key, no answer — is the first row
+ * (G2-02): in December 2026 mail was down and the dashboard only showed a red
+ * chip in the service row, below an overdue test subscription.
+ *
  * Not here yet, on purpose: open Audit issues and duplicates. Both scan the
  * whole catalogue, too slow for every visit; they join once the scans are
  * cached (GS3-3).
  */
 
 export type AttentionKey =
+  | "service"
   | "cron"
   | "migrations"
   | "overdue"
   | "noCard"
   | "failedCharges"
   | "embeddings"
-  | "aiCheck"
+  | "notEnglish"
   | "pendingLooks";
 
 export type AttentionItem = {
   key: AttentionKey;
   tone: "err" | "warn";
   count?: number;
+  /** For "service": which one is down and how (the probe's code: rejected, no_key, timeout, error). */
+  service?: Exclude<ServiceKey, "cron">;
+  code?: string;
   /** When the cron last ran, for a stale heartbeat. */
   at?: string;
   /** Where it is fixed. */
@@ -45,13 +53,53 @@ export type AttentionInput = {
   billing: { overdue: number; activeWithoutCard: number; failedCharges: number } | null;
   /** Products without a search embedding; null when the column is missing (a migration covers it). */
   withoutEmbedding: number | null;
-  /** AI check fixes waiting for a decision; null before its migration. */
-  aiSuggestions: number | null;
   pendingLooks: number | null;
+  /** Products with a Russian or Ukrainian name, description or material (G2-04); null when the count failed. */
+  notEnglish: number | null;
 };
+
+/** Where an admin looks first when the service is down. */
+const SERVICE_HREF: Record<Exclude<ServiceKey, "cron">, string> = {
+  supabase: "/goo-studio/settings#schema",
+  clerk: "/goo-studio/users",
+  openai: "/goo-studio/settings",
+  replicate: "/goo-studio/settings",
+  resend: "/goo-studio/email",
+  monobank: "/goo-studio/subscriptions",
+};
+
+/** The environment variable that holds the service's key. */
+export const SERVICE_ENV: Record<Exclude<ServiceKey, "cron">, string> = {
+  supabase: "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY",
+  clerk: "CLERK_SECRET_KEY",
+  openai: "OPENAI_API_KEY (or the key saved in Settings)",
+  replicate: "REPLICATE_API_TOKEN",
+  resend: "RESEND_API_KEY",
+  monobank: "MONOBANK_TOKEN",
+};
+
+function serviceFix(s: ServiceCheck): string[] | undefined {
+  if (s.key === "cron") return undefined;
+  if (s.code === "rejected" || s.code === "no_key") {
+    return [`Coolify → the app → Environment Variables: ${SERVICE_ENV[s.key]}`, "Save a working key, then redeploy"];
+  }
+  return s.message ? [s.message] : undefined;
+}
 
 export function buildAttention(input: AttentionInput): AttentionItem[] {
   const items: AttentionItem[] = [];
+
+  for (const s of input.services) {
+    if (s.key === "cron" || s.state !== "err") continue;
+    items.push({
+      key: "service",
+      tone: "err",
+      service: s.key,
+      code: s.code,
+      href: SERVICE_HREF[s.key],
+      fix: serviceFix(s),
+    });
+  }
 
   const cron = input.services.find((s) => s.key === "cron");
   if (cron && cron.state === "err") {
@@ -84,8 +132,8 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
   if (input.withoutEmbedding) {
     items.push({ key: "embeddings", tone: "warn", count: input.withoutEmbedding, href: "/goo-studio/settings#embeddings" });
   }
-  if (input.aiSuggestions) {
-    items.push({ key: "aiCheck", tone: "warn", count: input.aiSuggestions, href: "/goo-studio/catalogue-check" });
+  if (input.notEnglish) {
+    items.push({ key: "notEnglish", tone: "warn", count: input.notEnglish, href: "/goo-studio/products?missing=english" });
   }
   if (input.pendingLooks) {
     items.push({ key: "pendingLooks", tone: "warn", count: input.pendingLooks, href: "/goo-studio/outfits" });

@@ -46,29 +46,18 @@ import { useListViewMemory } from "../_view";
  * /goo-studio/products/<id> edits a product, /goo-studio/products/new adds
  * one (?from=<id> starts from a copy). It replaces the editor that was a
  * modal over the list: the page has an address, Back works, and it can be
- * linked to from Audit, AI check and Duplicates.
+ * linked to from Duplicates.
  *
  * The column: Basics · Photos · Category and sizes · Colors · Style · Stores
- * and price. Beside it: the card as the site shows it, what Audit's AI check
- * says about this product, and its history. One SaveBar saves everything.
+ * and price. Beside it: the card as the site shows it and its history. One SaveBar saves everything.
  */
 
-type Fix = {
-  id: number;
-  field: string;
-  beforeText: string;
-  afterText: string;
-  writable: boolean;
-  reason: string;
-  confidence: string;
-};
 type HistoryEntry = { id: number; action: string; by: string | null; at: string };
 type Payload = {
   product: Product;
   group: Product[];
   /** The group read failed: the page says so, and saving leaves the group alone. */
   groupError: string | null;
-  quality: { suggested: Fix[]; applied: Fix[] } | null;
   history: HistoryEntry[] | null;
 };
 
@@ -452,31 +441,6 @@ function ProductPage() {
     setChosen(new Set());
   };
 
-  // ── AI check fixes for this product ──────────────────────────────────────
-  const [deciding, setDeciding] = useState<number | null>(null);
-  const decide = async (fix: Fix, action: "apply" | "dismiss") => {
-    // An applied fix rewrites the product: edits not saved yet would be lost
-    // when the page reloads it.
-    if (action === "apply" && dirty && !(await confirm({ title: t("products.page.applyDirtyTitle"), body: t("products.page.applyDirtyBody"), confirmLabel: t("products.page.applyDirtyAction") }))) return;
-    setDeciding(fix.id);
-    try {
-      const res = await fetch("/api/admin/catalogue-check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ids: [fix.id] }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.err(json.error || t("products.page.fixFailed")); return; }
-      if (json.stale) toast.err(t("products.page.fixStale"));
-      else toast.ok(t(action === "apply" ? "products.page.fixApplied" : "products.page.fixDismissed"));
-      await load();
-    } catch {
-      toast.err(t("common.networkError"));
-    } finally {
-      setDeciding(null);
-    }
-  };
-
   // ── Brand picker ─────────────────────────────────────────────────────────
   const [brandOpen, setBrandOpen] = useState(false);
   const [addingBrand, setAddingBrand] = useState(false);
@@ -523,7 +487,6 @@ function ProductPage() {
   }
 
   const loading = !isNew && !data && !loadError;
-  const issues = data?.quality?.suggested.length ?? 0;
   const storesWithPrice = form.retailers.map(storeUsd).filter((x) => x > 0);
   /** Currencies the catalog price was converted from: "converted from UAH to USD". */
   const converted = [...new Set(form.retailers.filter((r) => storeUsd(r) > 0 && (r.currency || "USD").toUpperCase() !== "USD").map((r) => r.currency.toUpperCase()))];
@@ -558,63 +521,6 @@ function ProductPage() {
         </p>
         <p className="text-[13px] text-[var(--foreground)] mt-1 tabular-nums">{priceRange ?? "—"}</p>
       </section>
-
-      {!isNew && data?.quality && (
-        <section aria-labelledby="quality-title" className={`${PANEL} p-4`}>
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 id="quality-title" className="text-[15px] leading-[22px] font-medium text-[var(--foreground)]">{t("products.page.quality")}</h2>
-            <Link href="/goo-studio/catalogue-check" className="text-[12px] text-[var(--foreground-muted)] hover:text-[var(--foreground)] underline-offset-2 hover:underline">
-              {t("products.page.openAiCheck")}
-            </Link>
-          </div>
-          {data.quality.suggested.length === 0 && data.quality.applied.length === 0 && (
-            <p className="text-[12px] text-[var(--foreground-muted)]">{t("products.page.qualityNone")}</p>
-          )}
-          <ul className="flex flex-col divide-y divide-[var(--border)]">
-            {data.quality.suggested.map((fix) => (
-              <li key={fix.id} className="py-2.5 flex flex-col gap-1.5">
-                <div className="flex items-start gap-2">
-                  <span className="mt-1.5 w-1.5 h-1.5 shrink-0 rounded-full bg-[var(--warn)]" aria-hidden="true" />
-                  <div className="min-w-0 text-[12px] leading-[18px]">
-                    <p className="text-[var(--foreground)]">
-                      <span className="text-[var(--foreground-muted)]">{fix.field}:</span>{" "}
-                      {fix.writable ? (
-                        <>
-                          <span className="line-through text-[var(--foreground-subtle)]">{fix.beforeText || "—"}</span> → {fix.afterText || "—"}
-                        </>
-                      ) : (
-                        fix.beforeText
-                      )}
-                    </p>
-                    {fix.reason && <p className="text-[var(--foreground-muted)] break-words">{fix.reason}</p>}
-                  </div>
-                </div>
-                <div className="flex gap-2 pl-3.5">
-                  {fix.writable && (
-                    <button type="button" onClick={() => void decide(fix, "apply")} disabled={deciding !== null || !canWrite} className={btn("secondary", "sm")}>
-                      {t("products.page.apply")}
-                    </button>
-                  )}
-                  <button type="button" onClick={() => void decide(fix, "dismiss")} disabled={deciding !== null || !canWrite} className={btn("ghost", "sm")}>
-                    {t("common.dismiss")}
-                  </button>
-                </div>
-              </li>
-            ))}
-            {data.quality.applied.map((fix) => (
-              <li key={fix.id} className="py-2.5 flex items-start gap-2 text-[12px] leading-[18px]">
-                <span className="mt-1.5 w-1.5 h-1.5 shrink-0 rounded-full bg-[var(--ok)]" aria-hidden="true" />
-                <p className="min-w-0 text-[var(--foreground-muted)] break-words">
-                  {t("products.page.fixedByCheck", { field: fix.field, value: fix.afterText || "—" })}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <Link href="/goo-studio/audit" className="inline-block mt-2 text-[12px] text-[var(--foreground-muted)] hover:text-[var(--foreground)] underline-offset-2 hover:underline">
-            {t("products.page.openAudit")}
-          </Link>
-        </section>
-      )}
 
       {!isNew && data?.history && (
         <section aria-labelledby="history-title" className={`${PANEL} p-4`}>
@@ -676,7 +582,6 @@ function ProductPage() {
                 {meta && <span>{meta}</span>}
                 {form.isNew && !pastNewWindow && <Badge>{t("products.badge.new")}</Badge>}
                 {form.retailers.length > 0 && <Badge>{t("products.stores.count", { count: form.retailers.length })}</Badge>}
-                {issues > 0 && <Badge tone="warn">{t("products.page.issues", { count: issues })}</Badge>}
               </span>
             }
             actions={isNew ? [] : [{ key: "site", label: t("products.page.openOnSite"), onClick: () => window.open(`/product/${id}`, "_blank", "noopener") }]}

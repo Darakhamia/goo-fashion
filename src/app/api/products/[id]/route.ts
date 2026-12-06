@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
 import { isMissingTableLoose } from "@/lib/server/db-errors";
 import { storeBackgroundColor, urlToSample } from "@/lib/server/bg-color";
-import { markReviewed } from "@/lib/server/catalogue-check/store";
+import { toEnglish } from "@/lib/server/product-language";
 
 const noDb = () =>
   NextResponse.json(
@@ -24,7 +24,12 @@ export async function PUT(
   if (!isSupabaseConfigured || !supabase) return noDb();
   const { id } = await params;
   const body = await req.json();
-  const row = productToDb(body);
+  // As on create: texts saved in Russian or Ukrainian are stored in English.
+  const english = await toEnglish(
+    { name: body.name, description: body.description, material: body.material, colors: body.colors },
+    body.brand,
+  );
+  const row = productToDb(english.translated.length ? { ...body, ...english.text } : body);
 
   // A replaced photo invalidates the backdrop measured off the old one, and the
   // new photo's colour cannot be measured without downloading it — which does
@@ -59,8 +64,6 @@ export async function PUT(
       }
     });
   }
-  // A person's edit stands: the AI check does not re-read a record to argue with it.
-  after(() => markReviewed(id));
   await logAdminAction({
     admin_id: admin.userId,
     action: "products.updated",

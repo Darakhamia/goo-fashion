@@ -19,8 +19,8 @@ const OUT = args.out || "/tmp/goo-db-speed/report.json";
 
 const ADMIN = [
   ["dashboard", ""], ["products", "/products"], ["product-editor", "/products/p-000123"], ["outfits", "/outfits"],
-  ["brands", "/brands"], ["retailers", "/retailers"], ["audit", "/audit"], ["duplicates", "/duplicates"],
-  ["catalogue-check", "/catalogue-check"], ["categories", "/categories"], ["blog", "/blog"], ["import", "/import"],
+  ["brands", "/brands"], ["retailers", "/retailers"], ["duplicates", "/duplicates"],
+  ["categories", "/categories"], ["blog", "/blog"],
   ["parser", "/parser"], ["parser-collect", "/parser/collect"], ["users", "/users"], ["waitlist", "/waitlist"],
   ["email", "/email"], ["analytics", "/analytics"], ["subscriptions", "/subscriptions"], ["activity", "/activity"],
   ["settings", "/settings"], ["prompts", "/prompts"],

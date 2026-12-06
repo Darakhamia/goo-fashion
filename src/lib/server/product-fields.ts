@@ -1,9 +1,8 @@
 /**
  * Shared, pure field-normalisation helpers for product ingestion.
  *
- * These are used by BOTH the CSV affiliate-feed importer
- * (`/api/admin/csv-import`) and the universal URL parser
- * (`/api/admin/parser/*`). Keep them dependency-free and side-effect-free so
+ * Used by the import the extension feeds (`/api/admin/parser/*`) and by the
+ * catalogue's own maintenance. Keep them dependency-free and side-effect-free so
  * they can run in any serverless route.
  */
 import { garmentCategory } from "@/lib/taxonomy/garments";
@@ -188,13 +187,6 @@ export function commonTitleSuffix(titles: string[], minTitles = 3): string {
   const trimmed = suffix.slice(at);
   // A bare separator is not worth subtracting.
   return trimmed.replace(/[\s|—–·•-]/g, "") ? trimmed : "";
-}
-
-// ── Strip trailing color suffix from a size-cleaned name ──────────────────────
-// "Polo Shirt - Blue" → "Polo Shirt". Used for variant grouping.
-
-export function getBaseProductName(sizeCleanedName: string): string {
-  return (sizeCleanedName ?? "").replace(/\s+-\s+[\w/]+$/, "").trim();
 }
 
 // ── Parse price handling "49.99", European "49,99", thousands-sep "1.267" ─────
@@ -772,20 +764,6 @@ export function matchCategory(text: string): Category | null {
   return garmentCategory(text ?? "") ?? matchCategoryByRules(text);
 }
 
-// ── Retail category path → { category, gender } ───────────────────────────────
-// Works for AWIN `category_name`, Farfetch breadcrumbs, generic category strings.
-
-export function parseRetailCategory(raw: string): { category: Category; gender?: Gender } {
-  const t = (raw ?? "").toLowerCase();
-
-  let gender: Gender | undefined;
-  if (/^(women|girls|ladies|femme|woman)/.test(t)) gender = "women";
-  else if (/^(men|boys|homme|man\b)/.test(t)) gender = "men";
-  else if (/unisex/.test(t)) gender = "unisex";
-
-  return { category: matchCategory(t) ?? "accessories", gender };
-}
-
 // ── Infer gender from free text (suitable-for field, URL segment, etc.) ───────
 
 export function inferGenderFromText(text: string): Gender | undefined {
@@ -990,35 +968,6 @@ export function colourFromName(name: string): string | undefined {
     else if (!COLOUR_QUALIFIERS.has(word.toLowerCase())) return undefined;
   }
   return colours ? tail : undefined;
-}
-
-/** Why a stored colour label is not one, in the admin's words. */
-export function whyNotAColour(label: string): string {
-  const v = (label ?? "").trim();
-  if (looksLikeSize(v)) return `"${v}" is a size`;
-  if (/\.(?:jpe?g|png|webp|gif|avif|svg|bmp|tiff?|heic)(?:[?#].*)?$/i.test(v) || v.includes("_")) return `"${v}" is a file name`;
-  return `"${v}" is not a colour name`;
-}
-
-/**
- * A stored colour list with the entries that are not colours taken out, and
- * what stands in for them — or null when every entry is a colour.
- *
- * What remains is kept when anything does. Otherwise the name's colourway
- * ("Mia Jacket - Beige/White"), then the one base colour the name mentions,
- * then nothing: an empty colour is visibly unfinished, a size shown as the
- * colour is not.
- */
-export function repairColourLabels(name: string, colors: string[]): { bad: string[]; next: string[] } | null {
-  const list = (colors ?? []).map((c) => String(c ?? "").trim()).filter(Boolean);
-  const bad = list.filter((c) => !looksLikeColourLabel(c));
-  if (!bad.length) return null;
-  const kept = list.filter((c) => looksLikeColourLabel(c));
-  if (kept.length) return { bad, next: kept };
-  const fromName = colourFromName(name);
-  if (fromName) return { bad, next: [fromName] };
-  const base = canonicalColor(name ?? "");
-  return { bad, next: base ? [base.charAt(0).toUpperCase() + base.slice(1)] : [] };
 }
 
 /**

@@ -36,11 +36,34 @@ const RULE_FIELDS: ParserRuleField[] = [
   "name", "brand", "price", "currency", "image", "sizes", "color", "material", "description",
 ];
 
+/** The model and monthly limit of the extension's whole-store choices (`ai-budget.ts`). */
+interface AiBudgetState {
+  model: string;
+  monthlyBudgetUsd: number;
+  /** This calendar month (UTC); null when the spend table cannot be read. */
+  spentUsd: number | null;
+  maxUsd: number;
+  models: { id: string; label: string }[];
+}
+
 interface ConfigState {
   siteConfigs: ParserSiteConfig[];
   aiSettings: ParserAiSettings;
+  aiBudget: AiBudgetState;
   openai: { configured: boolean };
 }
+
+/** The limit draft: the field's text as typed, so "" and "2." stay editable. */
+interface BudgetDraft {
+  model: string;
+  limit: string;
+}
+
+function budgetDraft(b: AiBudgetState): BudgetDraft {
+  return { model: b.model, limit: String(b.monthlyBudgetUsd) };
+}
+
+const usd = (n: number) => `$${n.toFixed(2)}`;
 
 type Tab = "recipes" | "ai";
 
@@ -390,18 +413,28 @@ function AiTab({ config, onSaved }: { config: ConfigState; onSaved: (c: ConfigSt
   const t = useT();
   const toast = useToast();
   const [ai, setAi] = useState<ParserAiSettings>(config.aiSettings);
+  const [budget, setBudget] = useState<BudgetDraft>(budgetDraft(config.aiBudget));
   const [saving, setSaving] = useState(false);
 
-  const dirty = stableJson(ai) !== stableJson(config.aiSettings);
+  const aiDirty = stableJson(ai) !== stableJson(config.aiSettings);
+  const limitNum = Number(budget.limit);
+  const limitValid = budget.limit.trim() !== "" && Number.isFinite(limitNum) && limitNum >= 0 && limitNum <= config.aiBudget.maxUsd;
+  const budgetDirty = budget.model !== config.aiBudget.model || limitNum !== config.aiBudget.monthlyBudgetUsd;
+  const dirty = aiDirty || budgetDirty;
+  const spent = config.aiBudget.spentUsd;
 
   // The page's SaveBar saves and says how it went in a toast (DESIGN_SYSTEM.md §9).
   async function save() {
+    if (budgetDirty && !limitValid) { toast.err(t("parser.budget.invalid", { max: config.aiBudget.maxUsd })); return; }
     setSaving(true);
     try {
       const res = await fetch("/api/admin/parser/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ aiSettings: ai }),
+        body: JSON.stringify({
+          ...(aiDirty ? { aiSettings: ai } : {}),
+          ...(budgetDirty ? { aiBudget: { model: budget.model, monthlyBudgetUsd: limitNum } } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) { toast.err(data.error ?? t("parser.saveFailed")); return; }
@@ -409,6 +442,7 @@ function AiTab({ config, onSaved }: { config: ConfigState; onSaved: (c: ConfigSt
       // The server sanitises what it stores; show that, so the draft matches
       // the saved state instead of reading as unsaved.
       setAi(data.aiSettings);
+      setBudget(budgetDraft(data.aiBudget));
       toast.ok(t("common.saved"));
     } catch {
       toast.err(t("common.networkError"));
@@ -457,9 +491,49 @@ function AiTab({ config, onSaved }: { config: ConfigState; onSaved: (c: ConfigSt
             {t("parser.ai.downloadHint")}
           </p>
         </FormSection>
+
+        {/* What the extension's whole-store run asks a model, and how much it may spend (G2-48). */}
+        <FormSection id="parser-budget" title={t("parser.budget.title")} description={t("parser.budget.hint")}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Field label={t("parser.budget.model")}>
+              <select className={selectCls} value={budget.model} onChange={(e) => setBudget((b) => ({ ...b, model: e.target.value }))}>
+                {config.aiBudget.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </Field>
+            <Field label={t("parser.budget.limit")}>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max={config.aiBudget.maxUsd}
+                step="0.5"
+                value={budget.limit}
+                aria-invalid={!limitValid}
+                onChange={(e) => setBudget((b) => ({ ...b, limit: e.target.value }))}
+                className={`${inputCls} tabular-nums`}
+              />
+            </Field>
+          </div>
+          <p className="text-[12px] text-[var(--foreground)] tabular-nums">
+            {spent === null
+              ? t("parser.budget.spentUnknown")
+              : t("parser.budget.spent", { spent: usd(spent), limit: usd(config.aiBudget.monthlyBudgetUsd) })}
+            {spent !== null && spent >= config.aiBudget.monthlyBudgetUsd && (
+              <span className="ml-2 align-middle"><Badge tone="warn">{t("parser.budget.reached")}</Badge></span>
+            )}
+          </p>
+          <p className="text-[11px] text-[var(--foreground-subtle)] leading-relaxed -mt-1">
+            {t("parser.budget.spentHint", { max: config.aiBudget.maxUsd })}
+          </p>
+        </FormSection>
       </FormPanel>
 
-      <SaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={() => setAi(config.aiSettings)} />
+      <SaveBar
+        dirty={dirty}
+        saving={saving}
+        onSave={save}
+        onDiscard={() => { setAi(config.aiSettings); setBudget(budgetDraft(config.aiBudget)); }}
+      />
     </>
   );
 }

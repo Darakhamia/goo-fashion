@@ -26,7 +26,7 @@ NODE_PATH=/tmp/goo-admin-screens/pw/node_modules \
 **Параметры:**
 - `--only` — имена страниц через запятую; без него снимаются все.
 - `--theme` — `light` | `dark` | `both`.
-- `--vp` — `desktop` | `mobile` | `both` | `wide` (2560×1440: админка во всю ширину монитора) | `all` (все три).
+- `--vp` — `desktop` | `mobile` | `both` | `wide` (2560×1440: админка во всю ширину монитора) | `laptop` (1280×800, ноутбук из правил макетов) | `all` (десктоп, телефон и широкий).
 - `--out` — папка для снимков; по умолчанию `$TMPDIR/goo-admin-screens/shots`.
 - `--lang` — `en` (по умолчанию) | `ru`: язык админки (GS4-8). У снимков на русском в имени суффикс `-ru`.
 - `--axe` — вместо снимков проверка axe-core на каждой странице. Печатает число нарушений и первые десять элементов с правилом в скобках. По умолчанию — контраст (`color-contrast`, DoD GS4-1); `--axe-rules=color-contrast,button-name,aria-dialog-name,link-name` — ещё кнопки и ссылки без имени и диалоги без названия (DoD GS4-9).
@@ -44,7 +44,7 @@ NODE_PATH=/tmp/goo-admin-screens/pw/node_modules \
 
 ## Имена страниц
 
-- **Основные:** `dashboard`, `products`, `outfits`, `brands`, `retailers`, `audit`, `duplicates`, `catalogue-check`, `categories`, `blog`, `import`, `parser`, `parser-collect`, `users`, `waitlist`, `email`, `analytics`, `subscriptions`, `activity`, `settings`, `prompts`.
+- **Основные:** `dashboard`, `products`, `outfits`, `brands`, `retailers`, `duplicates`, `categories`, `blog`, `parser`, `parser-collect`, `users`, `waitlist`, `email`, `analytics`, `subscriptions`, `activity`, `settings`, `prompts`.
 - **Состояния** (открытая модалка, вкладка, шаг) — их объявляют фикстуры через `pages`:
   - `products-editor` … `products-editor-4`, `products-bulk`, `products-filter`, `products-row-menu`, `products-maintenance`, `products-more` (нажата «Load 50 more»), `products-back` (список после «← Products» со страницы товара: на том же месте);
   - `outfits-bulk`, `outfits-editor` (правка образа из меню «…» строки), `outfits-editor-rewrite` (та же правка после «Rewrite name and description»), `outfits-pending`, `outfits-pending-review`, `outfits-ai` (окно «Generate with AI»), `outfits-pending-review-ai` (проверка образа, собранного AI);
@@ -52,8 +52,6 @@ NODE_PATH=/tmp/goo-admin-screens/pw/node_modules \
   - `dashboard-fix` («How to fix» открыт), `dashboard-healthy` («All good»), `dashboard-payments-off` (оплата выключена);
   - `subscriptions-test` (идёт тестовая подписка: строка в списке и блок со Stop);
   - `users-drawer`, `users-bulk`, `email-confirm`, `account-menu`;
-  - `catalogue-check-ready`;
-  - `import-merchants`, `import-preview`;
   - `parser-recipes`, `parser-ai`, `parser-collect-run`;
   - `blog-editor`, `prompts-image`, `analytics-30d`, `settings-savebar`.
 

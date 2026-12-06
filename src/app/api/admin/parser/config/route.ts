@@ -9,18 +9,38 @@ import {
   saveAiSettings,
 } from "@/lib/server/parser/configs";
 import { getOpenAIKey } from "@/lib/server/get-openai-key";
+import { CHECK_MODELS, MAX_BUDGET_USD, capSpent, getAiBudget, saveAiBudget } from "@/lib/server/parser/ai-budget";
 import { DEFAULT_AI_SETTINGS } from "@/lib/server/parser/types";
 import type { ParserAiSettings, ParserSiteConfig } from "@/lib/server/parser/types";
 
+/** What this month's whole-store choices have cost; null when it cannot be read. */
+async function spentThisMonth(): Promise<number | null> {
+  try {
+    return (await capSpent()).spent;
+  } catch {
+    return null;
+  }
+}
+
 async function buildState() {
-  const [siteConfigs, aiSettings, openaiKey] = await Promise.all([
+  const [siteConfigs, aiSettings, openaiKey, budget, spentUsd] = await Promise.all([
     getSiteConfigs(),
     getAiSettings(),
     getOpenAIKey(),
+    getAiBudget(),
+    spentThisMonth(),
   ]);
   return {
     siteConfigs,
     aiSettings,
+    // The model and monthly limit the extension's whole-store choices run on —
+    // the same values `pick-categories.ts` / `pick-pieces.ts` read (G2-48).
+    aiBudget: {
+      ...budget,
+      spentUsd,
+      maxUsd: MAX_BUDGET_USD,
+      models: Object.entries(CHECK_MODELS).map(([id, m]) => ({ id, label: m.label })),
+    },
     // The AI fallback rides on the site's existing OpenAI key — the screen needs
     // to say whether one is actually there before promising AI extraction.
     openai: { configured: !!openaiKey },
@@ -76,7 +96,7 @@ function sanitizeSiteConfigs(input: unknown): ParserSiteConfig[] | null {
   return out;
 }
 
-// POST — partial update: any of { aiSettings, siteConfigs }.
+// POST — partial update: any of { aiSettings, aiBudget, siteConfigs }.
 export async function POST(req: Request) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -91,6 +111,15 @@ export async function POST(req: Request) {
   if ("aiSettings" in body) {
     const { error } = await saveAiSettings(sanitizeAiSettings(body.aiSettings));
     if (error) errors.push(error);
+  }
+
+  let budgetChange: { from: unknown; to: unknown } | null = null;
+  if ("aiBudget" in body) {
+    const before = await getAiBudget();
+    const input = (body.aiBudget && typeof body.aiBudget === "object" ? body.aiBudget : {}) as Record<string, unknown>;
+    const { budget, error } = await saveAiBudget({ model: input.model, monthlyBudgetUsd: input.monthlyBudgetUsd });
+    if (error) errors.push(error);
+    else budgetChange = { from: before, to: budget };
   }
 
   if ("siteConfigs" in body) {
@@ -112,7 +141,7 @@ export async function POST(req: Request) {
       admin_email: adminUser.emailAddresses[0]?.emailAddress,
       action: "parser.config_updated",
       target_type: "parser",
-      metadata: { fields: Object.keys(body) },
+      metadata: { fields: Object.keys(body), ...(budgetChange ? { aiBudget: budgetChange } : {}) },
     });
   } catch { /* non-critical */ }
 
