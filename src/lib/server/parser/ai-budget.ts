@@ -9,8 +9,8 @@
  * The setting and the table were the AI check's, and are read where it left
  * them: the `catalogue_check` row of `settings` (model, monthlyBudgetUsd) and
  * `catalogue_check_runs` (migration 025). The AI check itself was removed
- * (G2-07), and with it the screen that edited the setting — see
- * docs/wiki/known-issues.md.
+ * (G2-07); the setting is now edited on the Parser screen, tab "AI & images"
+ * (G2-48, `/api/admin/parser/config`).
  */
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -44,7 +44,7 @@ export function addUsage(a: Usage, b: Usage): Usage {
 
 const SETTINGS_KEY = "catalogue_check";
 const DEFAULT_BUDGET_USD = 5;
-const MAX_BUDGET_USD = 100;
+export const MAX_BUDGET_USD = 100;
 
 export interface AiBudget {
   model: CheckModel;
@@ -68,6 +68,35 @@ export async function getAiBudget(): Promise<AiBudget> {
   } catch {
     return DEFAULT_BUDGET;
   }
+}
+
+/**
+ * Store the model and the limit. The row may still hold the removed AI check's
+ * other fields (mode, notes); they are kept as they were, so nothing else in
+ * the row changes. Returns what is now in force.
+ */
+export async function saveAiBudget(input: { model?: unknown; monthlyBudgetUsd?: unknown }): Promise<{ budget: AiBudget; error: string | null }> {
+  const current = await getAiBudget();
+  if (!isSupabaseConfigured || !supabase) return { budget: current, error: "Database not configured" };
+  const budgetIn = Number(input.monthlyBudgetUsd);
+  const next: AiBudget = {
+    model: isCheckModel(input.model) ? input.model : current.model,
+    monthlyBudgetUsd:
+      input.monthlyBudgetUsd !== undefined && input.monthlyBudgetUsd !== "" && Number.isFinite(budgetIn) && budgetIn >= 0
+        ? Math.round(Math.min(budgetIn, MAX_BUDGET_USD) * 100) / 100
+        : current.monthlyBudgetUsd,
+  };
+  let rest: Record<string, unknown> = {};
+  const { data } = await supabase.from("settings").select("value").eq("key", SETTINGS_KEY).maybeSingle();
+  try {
+    const value = (data as { value: string } | null)?.value;
+    const parsed: unknown = value ? JSON.parse(value) : null;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) rest = parsed as Record<string, unknown>;
+  } catch { /* an unreadable row is replaced */ }
+  const { error } = await supabase
+    .from("settings")
+    .upsert({ key: SETTINGS_KEY, value: JSON.stringify({ ...rest, ...next }), updated_at: new Date().toISOString() }, { onConflict: "key" });
+  return { budget: error ? current : next, error: error?.message ?? null };
 }
 
 // ── Spend ────────────────────────────────────────────────────────────────────
