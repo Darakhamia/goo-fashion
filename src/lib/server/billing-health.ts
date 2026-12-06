@@ -89,6 +89,11 @@ export function isOverdue(s: Pick<SubRow, "status" | "current_period_end">, now 
 /** The counts that say whether billing works. Amounts stay in kopiykas. */
 export function summarizeBilling(subs: SubRow[], now = Date.now()) {
   const active = subs.filter((s) => s.status === "active");
+  // The three problem counts leave the goo-studio test subscription out (G2-02):
+  // its day ends before each daily run, so it reads "overdue" most of the time
+  // and is the admin's own 10 UAH, not a customer.
+  const real = subs.filter((s) => !isTestSubscription(s));
+  const realActive = real.filter((s) => s.status === "active");
   return {
     active: active.length,
     // Monthly money only: a test subscription's daily 10 UAH is not revenue.
@@ -101,14 +106,14 @@ export function summarizeBilling(subs: SubRow[], now = Date.now()) {
     // out, so each one is a customer who paid once and is now using the plan
     // for free. Should be zero. A plan on a monobank subscription is charged by
     // the bank and has no card of ours, so it is not one of them.
-    activeWithoutCard: active.filter((s) => s.auto_renew && !s.card_token && !s.mono_subscription_id).length,
+    activeWithoutCard: realActive.filter((s) => s.auto_renew && !s.card_token && !s.mono_subscription_id).length,
     // Active, paid period already ended, still not renewed. The cron should
     // clear these within a day, so a standing number means it is not working.
-    overdue: active.filter((s) => isOverdue(s, now)).length,
+    overdue: realActive.filter((s) => isOverdue(s, now)).length,
     // Only subscriptions still being billed. A canceled one keeps its failure
     // count forever (three failures is what cancels it), which would pin this
     // red after the first dunning downgrade.
-    failedCharges: subs
+    failedCharges: real
       .filter((s) => s.status === "active" || s.status === "past_due")
       .reduce((sum, s) => sum + (s.failed_charges ?? 0), 0),
   };

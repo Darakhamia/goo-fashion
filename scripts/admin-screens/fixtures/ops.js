@@ -156,6 +156,11 @@ const stats = {
     brands: { total: 72, products: TOTAL_PRODUCTS },
   },
   attention: [
+    // A service that does not work is the first row (G2-02): mail with a rejected key, as on the 05.12 review.
+    {
+      key: "service", tone: "err", service: "resend", code: "rejected", href: "/goo-studio/email",
+      fix: ["Coolify → the app → Environment Variables: RESEND_API_KEY", "Save a working key, then redeploy"],
+    },
     {
       key: "cron", tone: "err", href: "/goo-studio/subscriptions",
       fix: [
@@ -182,7 +187,7 @@ const stats = {
     { key: "clerk", state: "ok", code: "answered", ms: 214 },
     { key: "openai", state: "ok", code: "answered", ms: 182 },
     { key: "replicate", state: "ok", code: "answered", ms: 301 },
-    { key: "resend", state: "ok", code: "send_only" },
+    { key: "resend", state: "err", code: "rejected" },
     { key: "monobank", state: "ok", code: "answered", ms: 240 },
     { key: "cron", state: "err", code: "never_ran" },
   ],
@@ -208,7 +213,9 @@ const stats = {
 const statsHealthy = {
   ...stats,
   attention: [],
-  services: stats.services.map((s) => (s.key === "cron" ? { key: "cron", state: "ok", code: "ran", at: iso(NOW - 3 * H) } : s)),
+  services: stats.services.map((s) =>
+    s.key === "cron" ? { key: "cron", state: "ok", code: "ran", at: iso(NOW - 3 * H) } : s.key === "resend" ? { key: "resend", state: "ok", code: "send_only" } : s,
+  ),
 };
 const statsPaymentsOff = {
   ...stats,

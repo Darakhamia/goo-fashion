@@ -21,8 +21,18 @@ import { useFormat, useT, type Key, type T } from "./_i18n";
 type ServiceKey = "supabase" | "clerk" | "openai" | "replicate" | "resend" | "monobank" | "cron";
 type Service = { key: ServiceKey; state: "ok" | "err" | "off"; code: string; ms?: number; at?: string; message?: string };
 
-type AttentionKey = "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "pendingLooks";
-type AttentionItem = { key: AttentionKey; tone: "err" | "warn"; count?: number; at?: string; href: string; fix?: string[] };
+type AttentionKey = "service" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "pendingLooks";
+type AttentionItem = {
+  key: AttentionKey;
+  tone: "err" | "warn";
+  count?: number;
+  /** For "service": which one is down and the probe's code. */
+  service?: Exclude<ServiceKey, "cron">;
+  code?: string;
+  at?: string;
+  href: string;
+  fix?: string[];
+};
 
 type Count = number | null;
 
@@ -57,7 +67,7 @@ interface StatsPayload {
 type Format = ReturnType<typeof useFormat>;
 
 /** The way to the section that fixes it, by item. */
-const ATTENTION_ACTION: Record<AttentionKey, Key> = {
+const ATTENTION_ACTION: Record<Exclude<AttentionKey, "service">, Key> = {
   cron: "attn.open.subscriptions",
   migrations: "attn.open.settings",
   overdue: "attn.open.subscriptions",
@@ -67,7 +77,27 @@ const ATTENTION_ACTION: Record<AttentionKey, Key> = {
   pendingLooks: "attn.review",
 };
 
+/** A service that does not work: "Resend: key rejected", what stops with it, and where to look. */
+function serviceRow(item: AttentionItem, t: T): AttentionRow {
+  const service = item.service ?? "supabase";
+  const name = t(`svc.name.${service}` as Key);
+  const how: Key =
+    item.code === "rejected" ? "attn.service.rejected"
+    : item.code === "no_key" ? "attn.service.noKey"
+    : item.code === "timeout" ? "attn.service.timeout"
+    : "attn.service.error";
+  return {
+    key: `service-${service}`,
+    tone: item.tone,
+    title: t(how, { name }),
+    text: t(`attn.service.${service}` as Key),
+    action: { label: t(`attn.open.${service}` as Key), href: item.href },
+    fix: item.fix,
+  };
+}
+
 function attentionRow(item: AttentionItem, t: T, f: Format): AttentionRow {
+  if (item.key === "service") return serviceRow(item, t);
   const vars = { count: item.count ?? 0 };
   const title = item.key === "cron" ? t("attn.cron.title") : t(`attn.${item.key}.title` as Key, vars);
   const text =
