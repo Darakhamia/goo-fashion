@@ -20,7 +20,7 @@
 | Проверки сервисов | `src/lib/server/system-health.ts` |
 | Сбор списка «Needs attention» | `src/lib/server/attention.ts` |
 | Письмо о поломке | `src/lib/server/health-alerts.ts` |
-| Отправка письма админам | `src/lib/server/billing-alerts.ts` (`sendAdminAlert`) |
+| Отправка письма админам (через неё же идут отчёты с кнопки «Bug», со скриншотом вложением — [public-site.md](public-site.md)) | `src/lib/server/billing-alerts.ts` (`sendAdminAlert`) |
 | Счётчики подписок | `src/lib/server/billing-health.ts` |
 | Вид списка | `src/components/admin/AttentionList.tsx` |
 | Тексты строк | `src/app/goo-studio/_i18n/en.ts`, `ru.ts`, ключи `attn.*` |
