@@ -1,6 +1,6 @@
 <!-- wiki:code extension/ src/app/goo-studio/parser/ src/app/api/admin/parser/ src/lib/server/parser/ -->
 # Сбор товаров: расширение и парсер
-Сверено с кодом: 2026-12-06, коммит 333a21d; лимит AI — после G2-48 (master `f7d5431`)
+Сверено с кодом: 2026-12-06, коммит f2e27aa; лимит AI — после G2-48 (master `f7d5431`)
 
 ## Как работает
 
@@ -88,7 +88,7 @@
 | API настроек | `src/app/api/admin/parser/config/route.ts` |
 | Какие адреса открыть | `src/lib/server/parser/plan-collection.ts`, `robots.ts`, `sitemap.ts` |
 | Разбор страницы | `parse-page.ts`, `extract.ts`, `gallery.ts`, `shopify.ts`, `ai-extract.ts`, `normalize.ts`, `colour-choice.ts`, `page-guards.ts` |
-| Запись в каталог, склейка дублей и цветов | `import-product.ts`, `same-item.ts`, `variant-group.ts`, `catalogue-match.ts`, `brand-from-name.ts`, `piece-name.ts`, `listing-url.ts` |
+| Запись в каталог, склейка дублей и цветов | `import-product.ts`, `same-item.ts`, `variant-group.ts`, `catalogue-match.ts`, `brand-from-name.ts`, `piece-name.ts`, `listing-url.ts`. Склеивает только импорт: экрана Duplicates для старых дублей больше нет (G2-10) |
 | Защита от внутренних адресов | `fetch.ts` |
 | Копия фото в наш бакет | `src/lib/server/storage/product-images.ts` |
 | Выбор по правилу | `pick-categories.ts`, `pick-pieces.ts`, `rule-choice.ts` |

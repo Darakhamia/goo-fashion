@@ -46,7 +46,7 @@ import { useListViewMemory } from "../_view";
  * /goo-studio/products/<id> edits a product, /goo-studio/products/new adds
  * one (?from=<id> starts from a copy). It replaces the editor that was a
  * modal over the list: the page has an address, Back works, and it can be
- * linked to from Duplicates.
+ * linked to.
  *
  * The column: Basics · Photos · Category and sizes · Colors · Style · Stores
  * and price. Beside it: the card as the site shows it and its history. One SaveBar saves everything.

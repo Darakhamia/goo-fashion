@@ -33,6 +33,7 @@ const DESCRIPTIONS: Record<string, Key> = {
   prompt_blog_system: "prompts.desc.prompt_blog_system",
   prompt_blog_user: "prompts.desc.prompt_blog_user",
   prompt_blog_brief: "prompts.desc.prompt_blog_brief",
+  prompt_blog_auto: "prompts.desc.prompt_blog_auto",
   prompt_email: "prompts.desc.prompt_email",
   prompt_image_fidelity: "prompts.desc.prompt_image_fidelity",
   prompt_image_mannequin: "prompts.desc.prompt_image_mannequin",

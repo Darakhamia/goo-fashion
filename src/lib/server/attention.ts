@@ -14,9 +14,8 @@ import { CRON_FIX } from "@/lib/billing-cron";
  * (G2-02): in December 2026 mail was down and the dashboard only showed a red
  * chip in the service row, below an overdue test subscription.
  *
- * Not here yet, on purpose: open Audit issues and duplicates. Both scan the
- * whole catalogue, too slow for every visit; they join once the scans are
- * cached.
+ * Not here yet, on purpose: open Audit issues. The scan reads the whole
+ * catalogue, too slow for every visit.
  */
 
 export type AttentionKey =

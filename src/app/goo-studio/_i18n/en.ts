@@ -21,7 +21,6 @@ import { retailersEn } from "./screens/retailers.en";
 import { categoriesEn } from "./screens/categories.en";
 import { emailEn } from "./screens/email.en";
 import { analyticsEn } from "./screens/analytics.en";
-import { duplicatesEn } from "./screens/duplicates.en";
 import { parserEn } from "./screens/parser.en";
 import { waitlistEn } from "./screens/waitlist.en";
 
@@ -47,7 +46,6 @@ export const en = {
   // ── Menu ──────────────────────────────────────────────────────────────────
   "nav.group.overview": "Overview",
   "nav.group.catalog": "Catalog",
-  "nav.group.quality": "Quality",
   "nav.group.imports": "Import",
   "nav.group.content": "Content",
   "nav.group.users": "Users",
@@ -58,7 +56,6 @@ export const en = {
   "nav.outfits": "Outfits",
   "nav.brands": "Brands",
   "nav.retailers": "Retailers",
-  "nav.duplicates": "Duplicates",
   "nav.categories": "Categories",
   "nav.blog": "Blog",
   "nav.analytics": "Analytics",
@@ -399,6 +396,7 @@ export const en = {
   "prompts.desc.prompt_blog_system": "System prompt for blog articles. Sets the role and the output format.",
   "prompts.desc.prompt_blog_user": "“From URL” mode: another site’s article is rewritten as an editorial post. Use {{url}} and {{content}}; they are filled in at generation. The category is picked from the editorial group.",
   "prompts.desc.prompt_blog_brief": "“From brief” mode: a few lines from the team become a product post for customers. Use {{brief}}. The category is picked from the product group.",
+  "prompts.desc.prompt_blog_auto": "“Automatic articles” (G2-29): an article on a topic from the plan and its main search query, linking 3–6 catalogue products. Use {{topic}}, {{keyword}}, {{category}} and {{products}}. The server still checks title lengths, product links and prices; the draft is not saved if the check fails.",
   "prompts.desc.prompt_email": "Prompt for the AI-written email body. Use {{subject}} and {{brief}}.",
   "prompts.desc.prompt_image_fidelity": "Garment fidelity block. Inserted through {{fidelity}} into every image style.",
   "prompts.desc.prompt_image_mannequin": "Generation on a mannequin. Use {{items}} and {{fidelity}}.",
@@ -604,7 +602,6 @@ export const en = {
   ...categoriesEn,
   ...emailEn,
   ...analyticsEn,
-  ...duplicatesEn,
   ...parserEn,
   ...waitlistEn,
 } as const satisfies Record<string, Message>;
