@@ -29,6 +29,7 @@ export type AdminAction =
   | "products.recategorize_undone"
   | "products.styles_reset"
   | "products.styles_reset_undone"
+  | "products.translated"
   | "products.label_fixed"
   | "products.label_dismissed"
   | "products.label_restored"

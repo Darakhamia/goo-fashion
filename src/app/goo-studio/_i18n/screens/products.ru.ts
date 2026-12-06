@@ -123,6 +123,21 @@ export const productsRu: Partial<Record<Key, Message>> = {
   "products.undo.restored": { one: "Восстановлен {count} товар", few: "Восстановлено {count} товара", many: "Восстановлено {count} товаров", other: "Восстановлено {count} товара" },
 
   // ── Обслуживание: стили ──────────────────────────────────────────────────
+  // Translate to English (G2-04)
+  "products.translate.failed": "Не удалось перевести",
+  "products.translate.nothing": "Переводить нечего — все товары на английском",
+  "products.translate.nothingSelected": "Переводить нечего — выбранные товары на английском",
+  "products.translate.confirmTitle": { one: "Перевести {count} товар на английский?", few: "Перевести {count} товара на английский?", many: "Перевести {count} товаров на английский?", other: "Перевести {count} товара на английский?" },
+  "products.translate.confirmBody":
+    "Русские и украинские тексты будут заменены английскими. Проверено: {scanned}. К переводу: названий {name}, описаний {description}, материалов {material}, цветов {colors}.",
+  "products.translate.cost": "Расход OpenAI, оценка: около {usd}.",
+  "products.translate.list": "Первые {count}:",
+  "products.translate.listMore": "…и ещё {count}. Полный список: фильтр «Не заполнено → Английский текст».",
+  "products.translate.note": "Старые тексты сохраняются в журнале действий. Эмбеддинги поиска у переведённых товаров сбрасываются — пересоберите их в «Настройки → Эмбеддинги».",
+  "products.translate.confirmAction": { one: "Перевести {count} товар", few: "Перевести {count} товара", many: "Перевести {count} товаров", other: "Перевести {count} товара" },
+  "products.translate.done": "Переведено: {count}",
+  "products.translate.cost.spent": "потрачено {usd}",
+  "products.translate.left": "осталось: {count}",
   "products.styles.failed": "Не удалось сбросить стили",
   "products.styles.nothing": "Менять нечего — у всех товаров уже только базовые стили",
   "products.styles.none": "без стиля",

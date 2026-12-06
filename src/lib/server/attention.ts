@@ -27,6 +27,7 @@ export type AttentionKey =
   | "noCard"
   | "failedCharges"
   | "embeddings"
+  | "notEnglish"
   | "pendingLooks";
 
 export type AttentionItem = {
@@ -53,6 +54,8 @@ export type AttentionInput = {
   /** Products without a search embedding; null when the column is missing (a migration covers it). */
   withoutEmbedding: number | null;
   pendingLooks: number | null;
+  /** Products with a Russian or Ukrainian name, description or material (G2-04); null when the count failed. */
+  notEnglish: number | null;
 };
 
 /** Where an admin looks first when the service is down. */
@@ -128,6 +131,9 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
 
   if (input.withoutEmbedding) {
     items.push({ key: "embeddings", tone: "warn", count: input.withoutEmbedding, href: "/goo-studio/settings#embeddings" });
+  }
+  if (input.notEnglish) {
+    items.push({ key: "notEnglish", tone: "warn", count: input.notEnglish, href: "/goo-studio/products?missing=english" });
   }
   if (input.pendingLooks) {
     items.push({ key: "pendingLooks", tone: "warn", count: input.pendingLooks, href: "/goo-studio/outfits" });

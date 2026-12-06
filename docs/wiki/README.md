@@ -50,6 +50,7 @@
 |---|---|---|
 | Каталог и товары | — | `README.md`, `src/lib/data/db.ts` |
 | Сбор товаров: парсер и расширение | [collect.md](collect.md) | `extension/README.md` — инструкция для людей |
+| Язык товаров: перевод на английский | [product-language.md](product-language.md) | — |
 | Образы и AI | — | `AI_ARCHITECTURE.md` |
 | Подписки и оплата | — | `BILLING.md` |
 | Вход и пользователи | — | `README.md` |
