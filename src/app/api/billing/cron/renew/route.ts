@@ -33,7 +33,7 @@ export const maxDuration = 60;
  * Monthly auto-renewal sweep.
  *
  * Triggered once a day by a Coolify Scheduled Task — the only scheduler
- * production has (BILLING.md → "Renewal cron on Coolify"). For every active
+ * production has (docs/wiki/billing.md). For every active
  * subscription on the invoice + saved-card road whose paid period has ended
  * (plans on a monobank subscription are charged by the bank and skipped here),
  * charge the saved card via monobank's merchant-initiated wallet payment. On

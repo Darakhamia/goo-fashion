@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Products (GS4-12). Keys start with "products." unless shared with the core dictionary. */
+/** Products. Keys start with "products." unless shared with the core dictionary. */
 export const productsEn = {
   // ── Loading and the database ─────────────────────────────────────────────
   "products.load.failed": "Could not load products",
@@ -238,7 +238,7 @@ export const productsEn = {
   "products.availability.lowStock": "Low stock",
   "products.availability.soldOut": "Sold out",
 
-  // ── The product page (GS6-1) ────────────────────────────────────────────
+  // ── The product page ────────────────────────────────────────────
   "products.page.back": "Back to Products",
   "products.page.notFoundTitle": "Product not found",
   "products.page.notFound": "No product with this address. It may have been deleted or merged into another card.",

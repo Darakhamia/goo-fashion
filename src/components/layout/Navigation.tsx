@@ -57,7 +57,7 @@ function AccountAvatar() {
 }
 
 /**
- * Inner pages get a back button in the phone header (DESIGN_SYSTEM.md §12.3):
+ * Inner pages get a back button in the phone header (docs/wiki/design-system.md §12.3):
  * the page it falls back to when there is no history to go back to.
  */
 function backFallback(pathname: string): string | null {
@@ -228,7 +228,7 @@ export default function Navigation() {
   }, [cartOpen]);
 
   // The phone sheet takes focus and closes on Escape, like the other sheets
-  // (DESIGN_SYSTEM.md §12.7). An open store menu inside uses the key first.
+  // (docs/wiki/design-system.md §12.7). An open store menu inside uses the key first.
   useEffect(() => {
     if (!cartOpen || !window.matchMedia("(max-width: 767px)").matches) return;
     bagCloseRef.current?.focus({ preventScroll: true });
@@ -260,7 +260,7 @@ export default function Navigation() {
           width equally (1fr each), so the links in the middle track sit on the
           bar's true centre no matter how wide the right-hand cluster grows.
           Below md there are only two children, so it falls back to flex. */}
-      {/* Phones: a thin token-coloured capsule with no shadow (DESIGN_SYSTEM.md
+      {/* Phones: a thin token-coloured capsule with no shadow (docs/wiki/design-system.md
           §12.3). Desktop keeps the palette it has always had, passed in as
           variables so the md: classes can pick it up. */}
       <nav
@@ -622,7 +622,7 @@ export default function Navigation() {
           </SignedOut>
         </div>
 
-        {/* Mobile: AI and bag, 44px targets with no rings or dividers (DESIGN_SYSTEM.md §12.3) */}
+        {/* Mobile: AI and bag, 44px targets with no rings or dividers (docs/wiki/design-system.md §12.3) */}
         <div className="md:hidden flex items-center">
           <button onClick={toggleStylist} aria-label={t.openStylist} aria-pressed={stylistOpen}
             className={`w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold text-[var(--foreground)] transition-colors duration-200 ${
@@ -724,7 +724,7 @@ export default function Navigation() {
         </>
       )}
 
-      {/* Bag — phones: a sheet from the bottom (DESIGN_SYSTEM.md §12.7, mockup v2 «Б · Корзина») */}
+      {/* Bag — phones: a sheet from the bottom (docs/wiki/design-system.md §12.7, mockup v2 «Б · Корзина») */}
       {bagOv.rendered && (
         <div className="md:hidden">
           <div aria-hidden="true" className={bagOv.cls("ov-scrim fixed inset-0 z-50 bg-black/60 backdrop-blur-sm")} onClick={() => setCartOpen(false)} />

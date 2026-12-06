@@ -13,7 +13,7 @@ import { BANNER } from "@/app/goo-studio/_ui/recipes";
 import { TestSubscription } from "./TestSubscription";
 
 /*
- * Subscriptions (docs/ADMIN_DESIGN.md §6, mockup "Subscriptions", GS4-12):
+ * Subscriptions (mockup "Subscriptions"):
  * what is wrong with billing first, then the key numbers, the subscribers and
  * the transaction log. Read-only; everything comes from
  * GET /api/admin/subscriptions. Below them, for the super admin only, the test
@@ -74,14 +74,14 @@ interface TxItem {
 interface Payload { summary: Summary; subscriptions: SubItem[]; transactions: TxItem[] }
 
 // ── Words for stored values ───────────────────────────────────────────────────
-// Hryvnia amounts and dates go through useFormat (GS4-6): "₴1,224", "Oct 5, 2026".
+// Hryvnia amounts and dates go through useFormat: "₴1,224", "Oct 5, 2026".
 
 const PLAN: Record<string, Key> = { free: "plan.free", basic: "plan.basic", pro: "plan.pro", premium: "plan.premium" };
 
 /**
  * A subscription's state as the table shows it. "overdue" is not a stored
  * status: an active subscription whose paid period ended without a renewal.
- * Active is the usual state and gets no badge (ADMIN_DESIGN 5.4).
+ * Active is the usual state and gets no badge.
  */
 const STATUS: Record<string, { label: Key; tone: BadgeTone }> = {
   active: { label: "subs.status.active", tone: "ok" },

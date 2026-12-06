@@ -1,4 +1,4 @@
-// Checks the goo-studio dictionaries (docs/ADMIN_ROADMAP.md, GS4-8).
+// Checks the goo-studio dictionaries.
 //
 //   node scripts/i18n-check.mjs            report; fails only on translated files
 //   node scripts/i18n-check.mjs --list     also print every raw string found
@@ -10,7 +10,7 @@
 //    JSX text, and string literals in placeholder / title / aria-label / alt /
 //    label attributes. Files listed in TRANSLATED must have none — CI runs this
 //    script, so a translated screen cannot slide back. Every other admin file
-//    is reported with its count until GS4-12 moves it onto the dictionary.
+//    is reported with its count until it moves onto the dictionary.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";

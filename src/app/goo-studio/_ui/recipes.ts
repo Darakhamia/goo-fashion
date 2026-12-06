@@ -1,6 +1,6 @@
 /*
- * Button and field recipes for goo-studio (docs/ADMIN_DESIGN.md 5.3,
- * DESIGN_SYSTEM.md §9). Class strings, not a component: CLAUDE.md forbids a
+ * Button and field recipes for goo-studio
+ * (docs/wiki/design-system.md §9). Class strings, not a component: CLAUDE.md forbids a
  * shared button primitive competing with the recipes.
  *
  * One utility per property: each recipe sets its own height, padding and
@@ -55,7 +55,7 @@ export const BTN_ICON =
 export const BTN_ICON_OUTLINE =
   "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--border-strong)] text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
-/** The same, 28px, for a table row (ADMIN_DESIGN 5.3: h-7 in a row). */
+/** The same, 28px, for a table row (h-7 in a row). */
 export const BTN_ICON_SM =
   "inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
@@ -71,13 +71,13 @@ export const FIELD_LABEL = "block text-[12px] font-medium text-[var(--foreground
 
 /**
  * A block's card: the surface on the page background with a hairline border
- * (DESIGN_SYSTEM §9). The call site adds padding, overflow and layout.
+ * (docs/wiki/design-system.md §9). The call site adds padding, overflow and layout.
  */
 export const PANEL = "rounded-xl border border-[var(--border)] bg-[var(--surface)]";
 
 /**
  * A notice across the content: the page failed to load, or a step is missing
- * (DESIGN_SYSTEM §9). What is broken and how to fix it, with a count and a
+ * (docs/wiki/design-system.md §9). What is broken and how to fix it, with a count and a
  * link, is an AttentionList row instead. The error banner gets role="alert".
  * A call site adds layout (`flex`, `mb-6`), never a second padding or colour.
  */

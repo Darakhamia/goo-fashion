@@ -1,6 +1,6 @@
 // Fixtures for: duplicates, parser, parser-collect
 // Shapes follow src/app/api/admin/{duplicates,parser/*}.
-// Data follows docs/ADMIN_UX_REVIEW_2026-10.md (state of prod on 2026-10-05).
+// Data follows the state of prod on 2026-10-05.
 const { products, IMG, TOTAL_PRODUCTS } = require("./catalog");
 
 // ── helpers ──────────────────────────────────────────────────────────────────

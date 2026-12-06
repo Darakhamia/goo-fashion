@@ -975,7 +975,7 @@ export default function SettingsPage() {
   const editingKey =
     status !== null && status.source !== "env" && (!status.configured || showInput);
 
-  // ── One Save for the page (GS4-5) ─────────────────────────────────────────
+  // ── One Save for the page ─────────────────────────────────────────
   // The homepage selections and a new key are saved together from the
   // SaveBar; what is unsaved is told apart from what is live by comparing
   // with the last loaded or saved copy.

@@ -578,7 +578,7 @@ async function readProductsByIds(ids: string[]): Promise<{ products: Product[]; 
 
 /**
  * One product and the other colours of its group, ungrouped, for the admin's
- * product page (GS6-1). `product` is null when the id is not in the catalogue.
+ * product page. `product` is null when the id is not in the catalogue.
  * The group read failing leaves `group` empty and says so in `error`; the
  * product itself still comes back.
  */

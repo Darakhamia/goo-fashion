@@ -24,7 +24,7 @@ interface ShellProps {
 /**
  * The frame every landing page shares: heading, a paragraph about what is
  * here, links to the neighbouring pages, the cards and a way on into the
- * catalogue (docs/SEO_PLAN.md, SEO-17). Server-rendered throughout, so the
+ * catalogue. Server-rendered throughout, so the
  * list is in the HTML a crawler reads.
  */
 export function LandingShell({ path, copy, eyebrow, crumbs, related, items, browseHref, browseLabel, children }: ShellProps) {

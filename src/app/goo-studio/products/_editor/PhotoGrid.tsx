@@ -10,7 +10,7 @@ import { pastedUrl } from "@/lib/url";
 import { EXAMPLE } from "./form";
 
 /*
- * The product's photos (GS6-1, ADMIN_DESIGN «Товар»): a grid, four to a row,
+ * The product's photos: a grid, four to a row,
  * the first one the main photo. Drag a photo to reorder; the "…" on a photo
  * does the same from the keyboard (make main, move, remove). New photos come
  * from a file or a link, and both end up in our storage: a link is copied in

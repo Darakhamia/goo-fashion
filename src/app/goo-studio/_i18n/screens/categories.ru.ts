@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Categories (GS4-12), in Russian: the same keys as categories.en.ts. */
+/** Categories, in Russian: the same keys as categories.en.ts. */
 export const categoriesRu: Partial<Record<Key, Message>> = {
   "categories.groups": { one: "{count} группа", few: "{count} группы", many: "{count} групп", other: "{count} группы" },
   "categories.subcategories": {

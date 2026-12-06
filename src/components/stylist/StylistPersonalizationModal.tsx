@@ -94,7 +94,7 @@ export function StylistPersonalizationModal({
          добавить его значило бы держать её смонтированной всегда — то есть
          менять поведение формы между открытиями. Вход через `@starting-style`
          работает и так, скрим больше не включается мгновенно. */
-      /* Phones: a sheet from the bottom on the common scrim (DESIGN_SYSTEM.md §12.7);
+      /* Phones: a sheet from the bottom on the common scrim (docs/wiki/design-system.md §12.7);
          desktop keeps the centred window. */
       className="ov-scrim fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4 bg-black/60 md:bg-[var(--background)]/80 backdrop-blur-sm"
       onClick={onClose}

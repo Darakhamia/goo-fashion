@@ -1,9 +1,9 @@
-// Screenshots and checks of the public site at phone and desktop widths, for the mobile
-// track (docs/MOBILE_ROADMAP.md). Run setup.sh first (it starts the site on :3200), then:
+// Screenshots and checks of the public site at phone and desktop widths, for phone
+// work. Run setup.sh first (it starts the site on :3200), then:
 //   NODE_PATH=<work>/pw/node_modules node shoot.js [--only=browse,product] [--theme=dark|light|both]
 //     [--vp=phone|small|desktop|mobile|all] [--full] [--out=DIR] [--metrics] [--overflow] [--lang=en|uk]
 // --full scrolls the page through (so in-view animations play) and shoots it whole.
-// --metrics prints the numbers docs/MOBILE_PLAN.md measures; --overflow what scrolls sideways.
+// --metrics prints first-screen numbers (see measure()); --overflow what scrolls sideways.
 // --lang=uk shoots the Ukrainian version (the visitor's saved choice, src/lib/i18n/locale.ts).
 // See README.md.
 const fs = require("fs");
@@ -40,7 +40,7 @@ const PAGES = [
   ["saved", "/saved"], ["profile", "/profile"], ["plans", "/plans"], ["subscribe", "/subscribe?plan=pro"],
   ["cart", "/cart"], ["about", "/about"], ["privacy", "/privacy"], ["terms", "/terms"], ["cookie-policy", "/cookie"], ["contacts", "/contacts"],
   ["refund", "/refund"], ["sitemap", "/sitemap-page"], ["not-found", "/no-such-page"], ["login", "/login"],
-  // Landing pages (docs/SEO_PLAN.md, SEO-17), on the demo catalogue.
+  // Landing pages, on the demo catalogue.
   ["brands", "/brands"], ["brand", "/brands/zara"], ["category", "/c/outerwear"], ["subcategory", "/c/tops/knitwear"],
   ["brand-subcategory", "/brands/zara/jackets"], ["outfit-style", "/outfits/minimal"],
 ].map(([name, url]) => ({ name, url }));
@@ -79,7 +79,7 @@ const vps = VP_SETS[args.vp] || [args.vp || "phone"];
 const COLORS = ["#c9b8a3", "#8a8f7a", "#2f3640", "#d8d2c4", "#6b5a4a", "#a7b1bf", "#3d3a36", "#e6e0d6"];
 const placeholder = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750" viewBox="0 0 600 750"><rect width="600" height="750" fill="#efede8"/><rect x="170" y="140" width="260" height="470" rx="36" fill="${COLORS[i % COLORS.length]}"/></svg>`;
 
-// What docs/MOBILE_PLAN.md measures on the first screen.
+// Numbers measured on the first screen.
 function measure() {
   const H = innerHeight;
   const vis = (el) => {

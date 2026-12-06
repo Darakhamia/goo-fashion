@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Analytics (with Charts) (GS4-12). Keys start with "analytics." unless shared with the core dictionary. */
+/** Analytics (with Charts). Keys start with "analytics." unless shared with the core dictionary. */
 export const analyticsEn = {
   // The head: the period, Refresh, one line of numbers.
   "analytics.subtitle": { one: "{count} page view · {period}", other: "{count} page views · {period}" },

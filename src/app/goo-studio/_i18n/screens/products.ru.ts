@@ -1,6 +1,6 @@
 import type { Key, Message } from "../en";
 
-/** Products (GS4-12), in Russian: the same keys as products.en.ts. */
+/** Products, in Russian: the same keys as products.en.ts. */
 export const productsRu: Partial<Record<Key, Message>> = {
   // ── Загрузка и база данных ───────────────────────────────────────────────
   "products.load.failed": "Не удалось загрузить товары",
@@ -288,7 +288,7 @@ export const productsRu: Partial<Record<Key, Message>> = {
   "products.availability.lowStock": "Заканчивается",
   "products.availability.soldOut": "Нет в наличии",
 
-  // ── Страница товара (GS6-1) ─────────────────────────────────────────────
+  // ── Страница товара ─────────────────────────────────────────────
   "products.page.back": "К товарам",
   "products.page.notFoundTitle": "Товар не найден",
   "products.page.notFound": "По этому адресу товара нет. Возможно, его удалили или слили с другой карточкой.",

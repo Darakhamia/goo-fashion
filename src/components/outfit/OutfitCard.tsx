@@ -83,7 +83,7 @@ export default function OutfitCard({ outfit }: OutfitCardProps) {
           {/* Who put it together — a person or the AI (lib/outfit-kind); every
               outfit has one. A perfect circle that expands to a pill on hover.
               Below md it is light, like every control on the photo
-              (DESIGN_SYSTEM.md §12.6). It used to show for `source = community`
+              (docs/wiki/design-system.md §12.6). It used to show for `source = community`
               only, which left the AI's outfits and older ones unmarked. */}
           <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10">
             <div
@@ -107,7 +107,7 @@ export default function OutfitCard({ outfit }: OutfitCardProps) {
       </Link>
 
       {/* Like button. Below md: a 44px target around a small light circle, as on
-          the product card (DESIGN_SYSTEM.md §12.6); the circle's box dissolves on desktop. */}
+          the product card (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop. */}
       <button
         onClick={handleLike}
         aria-label={!isLoggedIn ? "Sign in to save outfit" : liked ? "Unlike outfit" : "Like outfit"}

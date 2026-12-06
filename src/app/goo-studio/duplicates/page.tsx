@@ -12,7 +12,7 @@
  * suggested card to keep is the one on the brand's own store, and any card can
  * be kept instead or left out.
  *
- * Laid out per docs/ADMIN_DESIGN.md §6 "Duplicates" and its mockup (GS4-12):
+ * Laid out per the mockup "Duplicates":
  * two tabs, duplicates first and the color groups second; the explanations
  * once, under the header's "?", not in every card; Split and Merge outlined.
  */
@@ -112,7 +112,7 @@ const CHECK = (
   </svg>
 );
 
-/** A store's price in its own currency, through the admin's one format (GS4-6); "—" for none. */
+/** A store's price in its own currency, through the admin's one format; "—" for none. */
 function useMoney() {
   const f = useFormat();
   return (amount: number, currency: string) => (amount ? f.money(amount, currency || "USD") : "—");

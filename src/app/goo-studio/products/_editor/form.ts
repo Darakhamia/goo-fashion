@@ -3,8 +3,8 @@ import { groupForProduct, resolveSubcategory, type CategoryGroup } from "@/lib/c
 import type { Key } from "@/app/goo-studio/_i18n";
 
 /*
- * The product form: its state, what it is filled from and what it saves
- * (GS6-1). Shared by the product page and the Products list, which still
+ * The product form: its state, what it is filled from and what it saves.
+ * Shared by the product page and the Products list, which still
  * needs a few of the same tables (genders, color groups, the category path).
  */
 

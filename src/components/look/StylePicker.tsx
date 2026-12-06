@@ -274,7 +274,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
     </div>
     )}
 
-    {/* Phones: the same choices as a sheet from the bottom (DESIGN_SYSTEM.md
+    {/* Phones: the same choices as a sheet from the bottom (docs/wiki/design-system.md
         §12.7) — sentence case, 13–15px type, rounded tiles. */}
     {sheet.rendered && (
       <div className="md:hidden">

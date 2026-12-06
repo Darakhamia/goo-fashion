@@ -67,7 +67,7 @@ const usd = (n: number) => `$${n.toFixed(2)}`;
 
 type Tab = "recipes" | "ai";
 
-// ── Tiny styled primitives (goo-studio recipes, DESIGN_SYSTEM.md §9) ─────────
+// ── Tiny styled primitives (goo-studio recipes, docs/wiki/design-system.md §9) ─────────
 
 /** The admin field without its size and fill, for the one variant the recipes lack. */
 const fieldBase =
@@ -278,7 +278,7 @@ function RecipesTab({ config, onSaved }: { config: ConfigState; onSaved: (c: Par
 
   const dirty = stableJson(items) !== stableJson(config.siteConfigs);
 
-  // The page's SaveBar saves and says how it went in a toast (DESIGN_SYSTEM.md §9).
+  // The page's SaveBar saves and says how it went in a toast (docs/wiki/design-system.md §9).
   async function save() {
     setSaving(true);
     try {
@@ -423,7 +423,7 @@ function AiTab({ config, onSaved }: { config: ConfigState; onSaved: (c: ConfigSt
   const dirty = aiDirty || budgetDirty;
   const spent = config.aiBudget.spentUsd;
 
-  // The page's SaveBar saves and says how it went in a toast (DESIGN_SYSTEM.md §9).
+  // The page's SaveBar saves and says how it went in a toast (docs/wiki/design-system.md §9).
   async function save() {
     if (budgetDirty && !limitValid) { toast.err(t("parser.budget.invalid", { max: config.aiBudget.maxUsd })); return; }
     setSaving(true);

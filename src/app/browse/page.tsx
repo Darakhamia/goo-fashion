@@ -102,7 +102,7 @@ function firstScreen(
  * The catalogue, rendered on the server. It used to be a client page that
  * fetched /api/products after load — and /api/ is closed in robots.txt, so to a
  * search engine /browse was a header, a footer and the word "Browse", with no
- * link to a single product (docs/SEO_PLAN.md, SEO-16).
+ * link to a single product.
  *
  * The page reads the query string, so it renders per request: the same one
  * catalogue read the client used to make through the API, now made here.

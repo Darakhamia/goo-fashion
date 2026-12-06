@@ -29,7 +29,7 @@ assert old in s, "getProductById changed shape: update scripts/site-screens/setu
 open(p, "w").write(s.replace(old, new, 1))
 EOF
 
-# /browse renders the catalogue on the server (SEO-16), so the states that fake
+# /browse renders the catalogue on the server, so the states that fake
 # /api/products in the browser (catalog-empty, catalog-error) would never see
 # their fake. shoot.js sends x-stand-client-fetch for those; in the copy, that
 # header makes the page hand the client no lists, so it fetches them as before.

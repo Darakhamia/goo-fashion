@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Hourly reconciliation with monobank (BILLING.md → "Renewal cron on Coolify").
+ * Hourly reconciliation with monobank (docs/wiki/billing.md).
  *
  * monobank's notifications get lost, so every live bank subscription is synced
  * here: unseen charges recorded, cancellations picked up, unpaid payment pages

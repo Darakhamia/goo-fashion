@@ -5,8 +5,7 @@ import { en, type Key, type Message } from "./en";
 import { ru } from "./ru";
 
 /*
- * goo-studio speaks English and Russian (CEO decision 2026-10-05, Р5;
- * docs/ADMIN_ROADMAP.md GS4-8). Interface text lives in en.ts (the source)
+ * goo-studio speaks English and Russian (CEO decision 2026-10-05). Interface text lives in en.ts (the source)
  * and ru.ts (the translation); components read it through useT():
  *
  *   const t = useT();
@@ -35,7 +34,7 @@ export const LANGS: { code: Lang; name: string }[] = [
 const LANG_KEY = "goo-admin-lang";
 const DICTS: Record<Lang, Partial<Record<Key, Message>>> = { en, ru };
 
-/** BCP 47 locale for dates and numbers in the chosen language (GS4-6). */
+/** BCP 47 locale for dates and numbers in the chosen language. */
 export const LOCALE: Record<Lang, string> = { en: "en-US", ru: "ru-RU" };
 
 const pluralRules: Partial<Record<Lang, Intl.PluralRules>> = {};
@@ -75,7 +74,7 @@ export function useT(): T {
 }
 
 /**
- * Dates, money and counts in the chosen language (GS4-6, src/lib/admin-format.ts):
+ * Dates, money and counts in the chosen language (src/lib/admin-format.ts):
  *
  *   const f = useFormat();
  *   f.date(post.publishedAt)      → "Oct 5, 2026" / "5 окт. 2026 г."

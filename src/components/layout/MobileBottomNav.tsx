@@ -26,12 +26,12 @@ const TABS = [
   { href: "/profile", label: "Profile", d: "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M4.5 20.5c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5" },
 ];
 
-/** Pages whose own buy bar stands where the tab bar would (DESIGN_SYSTEM.md §12.8). */
+/** Pages whose own buy bar stands where the tab bar would (docs/wiki/design-system.md §12.8). */
 export const hasBuyBar = (pathname: string) =>
   pathname === "/subscribe" || ["/product/", "/outfit/", "/look/"].some((prefix) => pathname.startsWith(prefix));
 
 /**
- * The phone tab bar: a thin floating capsule (DESIGN_SYSTEM.md §12.4). Every tab
+ * The phone tab bar: a thin floating capsule (docs/wiki/design-system.md §12.4). Every tab
  * is a 44px target; only the current one carries its label, sitting in a soft
  * pill that slides between tabs. Colours come from tokens, so the bar follows
  * the theme through the CSS cascade rather than through JS.

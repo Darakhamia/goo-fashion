@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSetting, writeSetting } from "@/app/goo-studio/_ui/settings";
 
 /*
- * Explanations behind a "?" (docs/ADMIN_DESIGN.md 5.12): the page opens on
+ * Explanations behind a "?": the page opens on
  * the work, and the paragraph about how it works is one click away. Whether
  * a panel is open is remembered per browser (localStorage), so someone who
  * wants the text keeps seeing it. A click, not a hover, so it works on touch.

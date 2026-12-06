@@ -42,7 +42,7 @@ import { StoreTable } from "../_editor/StoreTable";
 import { useListViewMemory } from "../_view";
 
 /*
- * The product page (GS6-1, ADMIN_DESIGN «Товар», mockup "Product page"):
+ * The product page (mockup "Product page"):
  * /goo-studio/products/<id> edits a product, /goo-studio/products/new adds
  * one (?from=<id> starts from a copy). It replaces the editor that was a
  * modal over the list: the page has an address, Back works, and it can be
@@ -928,7 +928,7 @@ function ProductPage() {
 }
 
 /**
- * Sizes in one place (GS6-1): the subcategory's chart as chips, and a custom
+ * Sizes in one place: the subcategory's chart as chips, and a custom
  * size for anything the chart lacks. The order follows the chart.
  */
 function SizePicker({ sizes, preset, onChange }: { sizes: string[]; preset: string[]; onChange: (next: string[]) => void }) {

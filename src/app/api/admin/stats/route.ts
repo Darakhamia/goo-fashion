@@ -14,15 +14,15 @@ import { withTimeout } from "@/lib/server/with-timeout";
 export const dynamic = "force-dynamic";
 
 /*
- * GET /api/admin/stats[?fresh=1] — everything the dashboard shows (GS4-12):
+ * GET /api/admin/stats[?fresh=1] — everything the dashboard shows:
  *
  * - kpis: products, outfits, customers, paying, brands. Customers leave out the
  *   team (ADMIN_USER_IDS, isAdmin, the super admin), growth is the absolute
  *   number this month, and the percentage only comes with it once last month's
- *   stretch had enough to compare with (GS1-4).
+ *   stretch had enough to compare with.
  * - services: Supabase and Clerk by this request's own reads, the rest probed
- *   (GS1-1, lib/server/system-health).
- * - attention: what is broken or waits for a person (GS1-2, lib/server/attention).
+ *   (lib/server/system-health).
+ * - attention: what is broken or waits for a person (lib/server/attention).
  * - recent: new customers; the catalogue's latest changes from the admin log,
  *   for the super admin only (the log is theirs: /goo-studio/activity), and the
  *   newest outfits for everyone else.

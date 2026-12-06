@@ -14,8 +14,7 @@ import {
 } from "@/lib/server/subscriptions";
 
 /*
- * Test subscription (goo-studio → Subscriptions; BILLING.md, "Test
- * subscription"): the super admin subscribes their own account for 10 UAH a
+ * Test subscription (goo-studio → Subscriptions; docs/wiki/billing.md): the super admin subscribes their own account for 10 UAH a
  * day, through the same roads as a real checkout — a monobank subscription if
  * the bank opens one, otherwise an invoice that saves the card, renewed daily
  * by the renewal cron. Only the period and the amount differ

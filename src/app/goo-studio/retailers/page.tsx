@@ -119,7 +119,7 @@ export default function RetailersPage() {
   const [loadError, setLoadError] = useState<{ text?: string; status?: number } | null>(null);
 
   const [draft, setDraft] = useState(EMPTY_DRAFT);
-  /** The rule form is open in the side panel (GS4-5). */
+  /** The rule form is open in the side panel. */
   const [panelOpen, setPanelOpen] = useState(false);
   const [editingDomain, setEditingDomain] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -433,7 +433,7 @@ export default function RetailersPage() {
         <p className="text-[11px] text-[var(--err)] mt-6">{report.rulesError}</p>
       )}
 
-      {/* ── The rule form, in the side panel (GS4-5) ── */}
+      {/* ── The rule form, in the side panel ── */}
       <SidePanel
         open={panelOpen}
         onClose={closePanel}

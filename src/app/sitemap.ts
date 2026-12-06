@@ -89,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  // Brand and category pages that have enough products to be indexed (SEO-17);
+  // Brand and category pages that have enough products to be indexed;
   // a page changes when one of its products does.
   const landingRoutes: MetadataRoute.Sitemap = landings
     .filter((l) => l.indexable)
@@ -100,7 +100,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: l.kind === "brand" || l.kind === "category" ? 0.7 : 0.6,
     }));
 
-  // Outfit ideas by style, from the same outfit list (SEO-17).
+  // Outfit ideas by style, from the same outfit list.
   const outfitStyleRoutes: MetadataRoute.Sitemap = outfitLandingsFrom(outfits)
     .filter((l) => l.indexable)
     .map((l) => ({

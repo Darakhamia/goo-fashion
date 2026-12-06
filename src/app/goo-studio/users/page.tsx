@@ -190,7 +190,7 @@ function isOverdue(s: UserSubscription | null | undefined): s is UserSubscriptio
   return !!s && s.status === "active" && !!s.currentPeriodEnd && Date.parse(s.currentPeriodEnd) < Date.now();
 }
 
-/** The state worth a badge (ADMIN_DESIGN 5.4): none for an active account in good standing. */
+/** The state worth a badge: none for an active account in good standing. */
 function statusBadge(u: UserRow, t: T) {
   if (u.banned) return <Badge tone="err">{t("users.badge.banned")}</Badge>;
   if (u.locked) return <Badge tone="warn">{t("users.badge.locked")}</Badge>;
@@ -919,7 +919,7 @@ function UserDrawer({
 
   const isSuperAdmin = detail?.isSuperAdmin ?? false;
 
-  // The details in the admin's side panel (GS4-5): the header names the user,
+  // The details in the admin's side panel: the header names the user,
   // the buttons sit at the bottom — Delete on its own on the left.
   return (
     <SidePanel
@@ -1190,7 +1190,7 @@ function StatCard({ label, value, note }: { label: string; value: ReactNode; not
   );
 }
 
-/** A labelled on/off row: the switch recipe of DESIGN_SYSTEM §9, rule 10. */
+/** A labelled on/off row: the switch recipe of docs/wiki/design-system.md §9, rule 10. */
 function ToggleRow({
   label,
   description,
@@ -1216,7 +1216,7 @@ function ToggleRow({
         <p className={`text-xs ${danger && checked ? "text-[var(--err)]" : "text-[var(--foreground)]"}`}>{label}</p>
         <p className="text-[12px] text-[var(--foreground-subtle)] mt-0.5">{description}</p>
       </div>
-      {/* Off is --border-strong: a --border track vanishes on the panel (GS1-0). */}
+      {/* Off is --border-strong: a --border track vanishes on the panel. */}
       <div aria-hidden="true" className={`relative w-9 h-5 rounded-full transition-colors flex-shrink-0 ${
         checked ? (danger ? "bg-[var(--err)]" : "bg-[var(--foreground)]") : "bg-[var(--border-strong)]"
       }`}>

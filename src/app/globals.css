@@ -59,7 +59,7 @@
   --fg-on-dark-60: rgba(244, 242, 238, 0.60);
   --fg-on-dark-70: rgba(244, 242, 238, 0.70);
   --fg-on-dark-80: rgba(244, 242, 238, 0.80);
-  /* Floating bars on phones (bottom nav, buy bar), see DESIGN_SYSTEM.md §12 */
+  /* Floating bars on phones (bottom nav, buy bar), see docs/wiki/design-system.md §12 */
   --surface-overlay-92: rgba(255, 255, 255, 0.92);
 }
 
@@ -93,7 +93,7 @@
   color-scheme: dark;
 }
 
-/* goo-studio only (docs/ADMIN_DESIGN.md §4.1). These come after the shared
+/* goo-studio only. These come after the shared
    blocks above, so on the admin root they win over them.
    - --foreground-subtle is darkened to pass 4.5:1 on the admin's panels and
      canvas: the admin uses it for dates, counts and evidence, which people
@@ -510,7 +510,7 @@ summary:not(.no-press):not([class*="active:scale"]):active {
 }
 
 /* Long-form article typography. The rem sizes here sit outside the component
-   scale in DESIGN_SYSTEM.md §2 on purpose — that scale is for interface text,
+   scale in docs/wiki/design-system.md §2 on purpose — that scale is for interface text,
    this is a reading measure, and the rest of this block already works in rem. */
 .blog-prose { font-size: 1.0625rem; line-height: 1.75; }
 .blog-prose > * + * { margin-top: 1.15em; }

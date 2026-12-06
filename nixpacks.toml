@@ -1,4 +1,4 @@
-# Deterministic Railway / nixpacks build for this Next.js app.
+# Deterministic nixpacks build (Coolify) for this Next.js app.
 #
 # Without this file nixpacks auto-detects the build. On the hosted builder that
 # detection has intermittently failed (see the ECONNRESET note in .npmrc), and
@@ -37,5 +37,5 @@ cmds = ["npm ci --no-audit --no-fund"]
 cmds = ["npm run build"]
 
 [start]
-# package.json's `start` already binds 0.0.0.0 and honours $PORT for Railway.
+# package.json's `start` already binds 0.0.0.0 and honours $PORT for Coolify.
 cmd = "npm run start"

@@ -1,6 +1,6 @@
 import type { Message } from "../en";
 
-/** Duplicates (GS4-12). Keys start with "dupes." unless shared with the core dictionary. */
+/** Duplicates. Keys start with "dupes." unless shared with the core dictionary. */
 export const duplicatesEn = {
   // Header, the numbers under it, and the one "?" of the page.
   "dupes.summary.items": { one: "{count} item held as {cards} cards", other: "{count} items held as {cards} cards" },

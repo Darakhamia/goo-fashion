@@ -4,7 +4,7 @@ import { planPriceMinor, type PlanId } from "@/lib/plans";
  * What a paid period costs and how long it lasts (migration 029).
  *
  * Every real plan is monthly at its price. The only other period is the test
- * subscription in goo-studio (BILLING.md, "Test subscription"): 10 UAH a day,
+ * subscription in goo-studio (docs/wiki/billing.md): 10 UAH a day,
  * whatever the plan, so a renewal can be watched tomorrow instead of next
  * month. The amount follows from the interval, never from a stored number, so
  * a daily row cannot charge a plan's monthly price.

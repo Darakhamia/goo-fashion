@@ -1,6 +1,6 @@
 /**
- * How to start the renewal cron: the task as BILLING.md "Renewal cron on
- * Coolify" gives it. Shown under "How to fix" on the dashboard
+ * How to start the renewal cron: the Coolify Scheduled Task
+ * from docs/wiki/billing.md. Shown under "How to fix" on the dashboard
  * (lib/server/attention) and on Subscriptions, so both say the same thing.
  * Plain data in a neutral module, so the browser page can import it too.
  */

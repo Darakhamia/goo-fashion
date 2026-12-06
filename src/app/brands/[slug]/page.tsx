@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** A brand's landing page: every product of it and of its lines, newest first (SEO-17). */
+/** A brand's landing page: every product of it and of its lines, newest first. */
 export default async function BrandPage({ params }: Props) {
   const { slug } = await params;
   const found = await load(slug);

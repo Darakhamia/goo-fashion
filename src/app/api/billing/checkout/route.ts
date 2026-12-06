@@ -20,7 +20,7 @@ import { buildReference, getSubscription, logBillingEvent, upsertPendingSubscrip
  * migration 028 is missing) does it fall back to a one-off invoice that
  * tokenizes the card for the renewal cron, as before. Either way the client
  * gets a hosted `pageUrl` to redirect to, and the plan is only unlocked once
- * monobank reports the payment (BILLING.md → "How it works").
+ * monobank reports the payment (docs/wiki/billing.md).
  */
 export async function POST(req: Request) {
   const { userId } = await auth();

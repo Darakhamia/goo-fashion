@@ -570,7 +570,7 @@ export async function syncAllBankSubscriptions(): Promise<{
  * Plans on a monobank subscription that will not renew (cancelled by the
  * customer, by us or by the bank) end when the paid period does. Only these:
  * rows on the old invoice + card road keep their documented behaviour
- * (BILLING.md, "Known gaps").
+ * (docs/wiki/billing.md, «Подводные камни»).
  */
 async function expireLapsedBankPlans(now = new Date()): Promise<Array<{ userId: string; plan: string; downgraded: boolean }>> {
   const { data, error } = await db()

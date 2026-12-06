@@ -47,7 +47,7 @@ export interface RateLimitResult {
   limit: number | null;
 }
 
-// Prefer x-forwarded-for for real client IP behind proxies / Vercel edge
+// Prefer x-forwarded-for for real client IP behind proxies (Coolify's reverse proxy)
 function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   return forwarded ? forwarded.split(",")[0].trim() : "127.0.0.1";
