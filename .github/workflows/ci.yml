@@ -49,6 +49,36 @@ jobs:
       - name: Build
         run: npm run build
 
+  # Документация docs/wiki/ (G2-06): битые ссылки, таблицы и переменные без
+  # описания, а в PR — код раздела изменился, а его страница нет. Исключение —
+  # строка «docs: не нужно — почему» в описании PR или в сообщении коммита.
+  # Описание PR читается через API, поэтому после правки описания хватит
+  # «Re-run» этой задачи. Подробно — docs/wiki/database-deploy.md.
+  docs:
+    name: "docs: wiki"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check docs/wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            node scripts/wiki-check.mjs --base="$BASE_SHA"
+          else
+            node scripts/wiki-check.mjs
+          fi
+
   # Every migration, applied the way a deploy applies it: scripts/migrate.mjs →
   # PostgREST → goo_apply_migration (migration 026). Since migrations run by
   # themselves on deploy, a file that fails must fail here, before the merge.

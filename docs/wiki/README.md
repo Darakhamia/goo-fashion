@@ -37,27 +37,40 @@
 ## Оглавление
 
 - [Карта репозитория](repository.md): что где лежит.
-- [Здоровье сервисов и «Needs attention»](admin-health.md): что проверяется, когда приходит письмо.
-- [Журнал (статьи)](journal.md): статьи, их адреса и удаление старых.
 - [Решения](adr/): почему сделано именно так. Одно решение — одна страница `NNNN-тема.md`.
 - [Известные проблемы](known-issues.md): что видно, почему так, как обойти, какая задача чинит.
 
 ## Разделы
 
-Страницы появляются по ходу работы. Пока страницы нет, смотрите старый документ.
+У каждого раздела своя страница. Первая строка страницы (`<!-- wiki:code … -->`) перечисляет код раздела.
 
-| Раздел | Страница | Пока смотреть |
-|---|---|---|
-| Каталог и товары | — | `README.md`, `src/lib/data/db.ts` |
-| Сбор товаров: парсер и расширение | [collect.md](collect.md) | `extension/README.md` — инструкция для людей |
-| Язык товаров: перевод на английский | [product-language.md](product-language.md) | — |
-| Образы и AI | — | `AI_ARCHITECTURE.md` |
-| Подписки и оплата | — | `BILLING.md` |
-| Вход и пользователи | — | `README.md` |
-| Почта | — | `README.md` |
-| Админка `goo-studio` | — | `docs/ADMIN.md` |
-| Публичный сайт и SEO | [Товар и каталог в выдаче](seo.md) | `README.md` — остальное |
-| Языки | — | `src/lib/i18n/` |
-| Аналитика | — | `src/lib/analytics/` |
-| База, миграции, деплой | — | `README.md`, `MIGRATION_RUNBOOK.md` |
-| Дизайн-система | — | `DESIGN_SYSTEM.md` |
+| Раздел | Страница |
+|---|---|
+| Каталог и товары | [catalog.md](catalog.md) |
+| Сбор товаров: парсер и расширение | [collect.md](collect.md) |
+| Язык товаров: перевод на английский | [product-language.md](product-language.md) |
+| Образы и AI | [looks-ai.md](looks-ai.md) |
+| Подписки и оплата | [billing.md](billing.md) |
+| Вход и пользователи | [auth-users.md](auth-users.md) |
+| Почта | [email.md](email.md) |
+| Админка `goo-studio` | [admin.md](admin.md) |
+| Здоровье сервисов и «Needs attention» | [admin-health.md](admin-health.md) |
+| Публичный сайт | [public-site.md](public-site.md) |
+| Товар и каталог в выдаче Google (SEO) | [seo.md](seo.md) |
+| Журнал (статьи) | [journal.md](journal.md) |
+| Языки | [i18n.md](i18n.md) |
+| Аналитика | [analytics.md](analytics.md) |
+| База, миграции, деплой, CI | [database-deploy.md](database-deploy.md) |
+| Дизайн-система | [design-system.md](design-system.md), основной документ — `DESIGN_SYSTEM.md` в корне |
+
+## Проверка в CI
+
+Задача CI `docs: wiki` запускает `node scripts/wiki-check.mjs` на каждом PR и на `master`. Она падает, если:
+
+- ссылка между страницами битая или путь из строки `wiki:code` не существует;
+- на страницу нет ссылки из этого файла;
+- таблица из `supabase/migrations/` или исходной схемы не упомянута ни на одной странице в `обратных кавычках`;
+- переменная из `.env.example` не упомянута так же;
+- в PR изменился код из строки `wiki:code` страницы, а сама страница нет.
+
+Если правка кода ничего описанного не меняет, в описание PR или в сообщение коммита пишется строка «docs: не нужно — почему». После правки описания PR достаточно перезапустить эту задачу. Подробно — [database-deploy.md](database-deploy.md).
