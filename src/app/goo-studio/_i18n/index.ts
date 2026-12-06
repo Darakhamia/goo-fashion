@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { formatDate, formatDateTime, formatMoney, formatMoneyRange, formatNumber, formatWhen } from "@/lib/admin-format";
 import { useSetting, writeSetting } from "../_ui/settings";
-import { en, type Key, type Message } from "./en";
-import { ru } from "./ru";
+import type { Key } from "./en";
+import { translate, type Lang, type T } from "./translate";
 
 /*
  * goo-studio speaks English and Russian (CEO decision 2026-10-05, Р5;
@@ -23,41 +23,11 @@ import { ru } from "./ru";
  * switches the whole admin at once, without a reload.
  */
 
-export type Lang = "en" | "ru";
+export { LANGS, LOCALE, translate, actionLabel } from "./translate";
+export type { Lang, Vars, T } from "./translate";
 export type { Key };
-export type Vars = Record<string, string | number>;
-
-export const LANGS: { code: Lang; name: string }[] = [
-  { code: "en", name: "English" },
-  { code: "ru", name: "Русский" },
-];
 
 const LANG_KEY = "goo-admin-lang";
-const DICTS: Record<Lang, Partial<Record<Key, Message>>> = { en, ru };
-
-/** BCP 47 locale for dates and numbers in the chosen language (GS4-6). */
-export const LOCALE: Record<Lang, string> = { en: "en-US", ru: "ru-RU" };
-
-const pluralRules: Partial<Record<Lang, Intl.PluralRules>> = {};
-
-export function translate(lang: Lang, key: Key, vars?: Vars): string {
-  const message = DICTS[lang][key] ?? en[key];
-  let text: string;
-  if (typeof message === "string") {
-    text = message;
-  } else {
-    const rules = (pluralRules[lang] ??= new Intl.PluralRules(LOCALE[lang]));
-    const form = rules.select(Number(vars?.count ?? 0)) as keyof typeof message;
-    text = message[form] ?? message.other;
-  }
-  if (!vars) return text;
-  // A number reads in the language's grouping: "1,224 products" / "1 224 товара".
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
-    if (!(name in vars)) return whole;
-    const value = vars[name];
-    return typeof value === "number" ? value.toLocaleString(LOCALE[lang]) : String(value);
-  });
-}
 
 export function useLang(): Lang {
   return useSetting(LANG_KEY) === "ru" ? "ru" : "en";
@@ -66,8 +36,6 @@ export function useLang(): Lang {
 export function setLang(lang: Lang) {
   writeSetting(LANG_KEY, lang === "en" ? null : lang);
 }
-
-export type T = (key: Key, vars?: Vars) => string;
 
 export function useT(): T {
   const lang = useLang();
