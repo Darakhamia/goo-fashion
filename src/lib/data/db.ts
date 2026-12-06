@@ -248,7 +248,7 @@ type ReadResult = { data: unknown; error: { code?: string; message: string } | n
  * writeProductRow. Without it, naming a column is riskier than `*`: one
  * migration not yet run would take the whole catalogue down.
  */
-async function selectProducts(
+export async function selectProducts(
   // Supabase query builders are thenable rather than real Promises.
   run: (columns: string) => PromiseLike<ReadResult>,
 ): Promise<ReadResult> {

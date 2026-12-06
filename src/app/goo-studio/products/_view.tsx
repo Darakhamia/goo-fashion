@@ -7,7 +7,7 @@ import type { Product } from "@/lib/types";
 
 /*
  * Where the product list was (2026-10-23): its search, filters, sort, page,
- * the pages "Load more" added, how far it was scrolled, and the catalogue and
+ * the pages "Load more" added, how far it was scrolled, and the rows and
  * category tree it had loaded. The Products layout keeps it, and that layout
  * stays mounted while you go from the list to a product and back — so Back,
  * "← Products" and the sidebar's Products all reopen the list where you left
@@ -35,8 +35,14 @@ export type ListView = {
   extra: number;
   /** The admin scrolls <main>, not the window: the browser cannot restore it. */
   scrollTop: number;
-  /** The last catalogue that loaded without an error. */
+  /** The rows on screen when it last loaded without an error (G2-54: pages, not the catalogue). */
   products: Product[];
+  /** How many products those filters matched, on all pages. */
+  total: number;
+  /** The query the rows were read with: the same one reopens them as they were. */
+  params: string;
+  /** The header numbers and the brand filter's options. */
+  facets: { total: number; recent: number; brands: string[] };
   /** The category tree the filters used: a fresh mount starts from the default. */
   tree: CategoryGroup[];
 };

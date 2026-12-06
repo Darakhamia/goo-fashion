@@ -1,6 +1,6 @@
 // Fixtures for goo-studio catalogue pages: products, brands, retailers, categories, outfits.
 // Shapes follow src/app/api/** in the real repo; data mirrors docs/ADMIN_UX_REVIEW_2026-10.md.
-const { products, brands: catalogBrands, IMG } = require("./catalog");
+const { products, brands: catalogBrands, IMG, adminProductList } = require("./catalog");
 
 const P = (i) => products[i];
 
@@ -330,7 +330,7 @@ const unclip = async (page) => {
 module.exports = {
   routes: {
     // Products page
-    "GET /api/products?raw=true": products,
+    "GET /api/admin/products": ({ url }) => adminProductList(products, url),
     "GET /api/products/seed": { configured: true },
     "GET /api/admin/products/*": productPage,
     // Saving on the product page: the row as the API would return it.
@@ -469,7 +469,7 @@ module.exports = {
       name: "products-more", url: "/goo-studio/products", fullPage: false,
       after: async (page) => {
         const many = [0, 1, 2].flatMap((n) => products.map((p) => ({ ...p, id: n ? `${p.id}-${n}` : p.id })));
-        await page.route((u) => u.pathname === "/api/products" && u.searchParams.get("raw") === "true", (r) => r.fulfill({ json: many }));
+        await page.route((u) => u.pathname === "/api/admin/products", (r) => r.fulfill({ json: adminProductList(many, new URL(r.request().url())) }));
         await page.reload({ waitUntil: "networkidle" });
         await waitRows(page);
         await page.getByRole("button", { name: /^(Load|Показать ещё) \d+/ }).click();
@@ -483,7 +483,7 @@ module.exports = {
       name: "products-back", url: "/goo-studio/products", fullPage: false,
       after: async (page) => {
         const many = [0, 1, 2].flatMap((n) => products.map((p) => ({ ...p, id: n ? `${p.id}-${n}` : p.id })));
-        await page.route((u) => u.pathname === "/api/products" && u.searchParams.get("raw") === "true", (r) => r.fulfill({ json: many }));
+        await page.route((u) => u.pathname === "/api/admin/products", (r) => r.fulfill({ json: adminProductList(many, new URL(r.request().url())) }));
         // The copies open as the product they copy.
         await page.route((u) => /^\/api\/admin\/products\/.+-\d$/.test(u.pathname), (r) => {
           const url = new URL(r.request().url().replace(/-\d$/, ""));
