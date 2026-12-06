@@ -31,7 +31,6 @@ const TRANSLATED = [
   "src/app/goo-studio/blog/page.tsx",
   "src/app/goo-studio/brands/page.tsx",
   "src/app/goo-studio/categories/page.tsx",
-  "src/app/goo-studio/duplicates/page.tsx",
   "src/app/goo-studio/email/page.tsx",
   "src/app/goo-studio/outfits/page.tsx",
   "src/app/goo-studio/page.tsx",
