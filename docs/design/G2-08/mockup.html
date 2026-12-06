@@ -332,6 +332,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
 .app.drawer-open .drawer{display:block}
 .drawer .dpanel{position:absolute;left:0;top:0;bottom:0;width:280px;max-width:85%;background:var(--surface);overflow:hidden;display:flex;flex-direction:column}
 .drawer .brandrow{justify-content:space-between}
+.drawer .nav{overflow-y:auto;scrollbar-width:thin}
 .pin{display:none}
 
 /* ── Телефон: кадр уже 768px (в админке это md) ── */
@@ -594,6 +595,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
     subscriptions: svg(16, '<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M2 6.5h12M4.5 10h3"/>'),
     settings: svg(16, '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'),
     activity: svg(16, '<path d="M1.5 8.5h3l1.5-4 3 8 1.5-4h4"/>'),
+    parser: svg(16, '<path d="M8 1.5V4M8 12V14.5M1.5 8H4M12 8H14.5M3.5 3.5L5.2 5.2M10.8 10.8L12.5 12.5M3.5 12.5L5.2 10.8M10.8 5.2L12.5 3.5"/><circle cx="8" cy="8" r="2.4"/>'),
     lock: svg(11, '<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>', 1.4),
     chevL: svg(16, '<path d="M10 3 5 8l5 5"/>', 1.4),
     chevR: svg(14, '<path d="M6 3l5 5-5 5"/>', 1.5),
@@ -615,7 +617,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
     { label: "Content", items: [["blog", "Blog"]] },
     { label: "Users", items: [["users", "Users"], ["email", "Email"]] },
     { label: "Data", items: [["analytics", "Analytics"], ["subscriptions", "Subscriptions"]] },
-    { label: "System", items: [["settings", "Settings"], ["activity", "Activity", true]] }
+    { label: "System", items: [["parser", "Parser"], ["settings", "Settings"], ["activity", "Activity", true]] }
   ];
 
   /* name, logo wordmark (или ""), сколько товаров */
@@ -726,7 +728,7 @@ body{margin:0;background:#F4F2EE;color:#0A0A0A;font-family:"Inter Tight",system-
       "</div></section>";
   }
   function secKey() {
-    return '<section class="fs" data-sec="openai"><div class="fs-l"><div class="fs-t"><h2 class="h2">OpenAI API key</h2>' + help + '</div><p class="meta">Shared by blog drafts, AI emails and AI outfit texts. Never sent to the browser.</p></div><div class="fs-r">' +
+    return '<section class="fs" data-sec="openai"><div class="fs-l"><div class="fs-t"><h2 class="h2">OpenAI API key</h2>' + help + '</div><p class="meta">Shared by blog drafts, AI emails and the parser’s AI extraction. Never sent to the browser.</p></div><div class="fs-r">' +
       '<div class="keyline"><span class="dot"></span>Configured</div><p class="meta num" style="margin-top:-6px">sk-proj-••••••••Xq7A</p><p class="meta" style="margin-top:-8px">Stored in the database. The raw key is never sent back to the browser.</p>' +
       '<div class="btnrow"><button type="button" class="btn secondary">Test key</button><button type="button" class="btn secondary">Update</button><button type="button" class="btn danger right">Clear</button></div></div></section>';
   }
