@@ -47,7 +47,7 @@
 | Раздел | Страница | Пока смотреть |
 |---|---|---|
 | Каталог и товары | — | `README.md`, `src/lib/data/db.ts` |
-| Сбор товаров: парсер и расширение | — | `PARSER.md`, `extension/README.md` |
+| Сбор товаров: парсер и расширение | [collect.md](collect.md) | `extension/README.md` — инструкция для людей |
 | Образы и AI | — | `AI_ARCHITECTURE.md` |
 | Подписки и оплата | — | `BILLING.md` |
 | Вход и пользователи | — | `README.md` |
