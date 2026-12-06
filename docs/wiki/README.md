@@ -53,7 +53,7 @@
 | Вход и пользователи | — | `README.md` |
 | Почта | — | `README.md` |
 | Админка `goo-studio` | — | `docs/ADMIN.md` |
-| Публичный сайт и SEO | — | `README.md` |
+| Публичный сайт и SEO | [Товар и каталог в выдаче](seo.md) | `README.md` — остальное |
 | Языки | — | `src/lib/i18n/` |
 | Аналитика | — | `src/lib/analytics/` |
 | База, миграции, деплой | — | `README.md`, `MIGRATION_RUNBOOK.md` |

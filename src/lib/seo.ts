@@ -261,21 +261,52 @@ function plainColor(product: Product): string | undefined {
 const MIN_OWN_DESCRIPTION = 60;
 
 /**
- * The meta description of a product page: its own copy when there is enough of
- * it, otherwise a line built from the product — what it is, who makes it, the
- * lowest price and how many stores carry it.
+ * The price and the number of stores as a search result states them: "from
+ * $120 at 3 stores", "$120 at 1 store". The count is the page's own — every
+ * store it lists (ProductClient's `storeCount`). A product with no store
+ * listed has only its price.
+ */
+export function productOfferLabel(product: Product, lowestPrice: string): string {
+  const stores = product.retailers?.length ?? 0;
+  if (stores > 1) return `from ${lowestPrice} at ${stores} stores`;
+  return stores === 1 ? `${lowestPrice} at 1 store` : `from ${lowestPrice}`;
+}
+
+/**
+ * The title of a product page: the name, the brand, the price and the number
+ * of stores (G2-47) — "Loose Tapered Pant — Gramicci — from $120 at 3 stores".
+ * In results the price is what sets one listing of a piece apart from the
+ * next. The root layout's title template adds the site name (`fittedTitle`).
+ *
+ * The brand is named only when the name doesn't already carry it ("adidas
+ * Originals Gazelle"). When all three run past what a results page shows, the
+ * price goes ahead of the brand: a cut then lands on the brand, which the
+ * result's address and description still name, and not on the price.
+ */
+export function productTitle(product: Product, lowestPrice: string): string {
+  const offer = productOfferLabel(product, lowestPrice);
+  const brand = product.name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : product.brand;
+  if (!brand) return `${product.name} — ${offer}`;
+  const brandFirst = `${product.name} — ${brand} — ${offer}`;
+  return brandFirst.length <= TITLE_MAX ? brandFirst : `${product.name} — ${offer} — ${brand}`;
+}
+
+/**
+ * The meta description of a product page. It opens with the price and the
+ * number of stores, so a snippet shows them wherever it is cut (G2-47). Then
+ * the product's own copy when there is enough of it, otherwise a line built
+ * from the product: what it is and who makes it.
  */
 export function productMetaDescription(product: Product, lowestPrice: string): string {
+  const offer = productOfferLabel(product, lowestPrice);
   const own = (product.description ?? "").trim();
   if (own.replace(/\s+/g, " ").length >= MIN_OWN_DESCRIPTION && !isBoilerplateDescription(own)) {
-    return clipText(own);
+    return clipText(`${offer[0].toUpperCase()}${offer.slice(1)}. ${own}`);
   }
   const color = plainColor(product);
   const byBrand = product.name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : ` by ${product.brand}`;
   const inColor = color && !product.name.toLowerCase().includes(color.toLowerCase()) ? ` in ${color.toLowerCase()}` : "";
-  const stores = product.retailers?.length ?? 0;
-  const where = stores > 1 ? `Compare prices at ${stores} stores` : "Compare prices";
-  return clipText(`${product.name}${byBrand}${inColor}, from ${lowestPrice}. ${where} and buy from the original retailer on GOO.`);
+  return clipText(`${product.name}${byBrand}${inColor}, ${offer}. Compare prices and buy from the original retailer on GOO.`);
 }
 
 // ── Product styling copy (thin-affiliate mitigation) ─────────────────────────
