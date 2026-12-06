@@ -1,12 +1,12 @@
 <!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx -->
 # Публичный сайт
-Сверено с кодом: 2026-12-06, коммит 6f7e36d
+Сверено с кодом: 2026-12-06, коммит 31ce9b3
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
 ## Как работает
 
-**Общая рамка.** `src/app/layout.tsx` оборачивает каждую страницу: шрифты, Clerk (вход), тема, язык, лайки, корзина, валюта. Шапку, подвал и нижнее меню на телефоне ставит `ConditionalSiteLayout`. В админке `goo-studio` и на страницах входа их нет. Там же подключены счётчики посещений ([analytics.md](analytics.md)), баннер cookie и кнопка «Bug».
+**Общая рамка.** `src/app/layout.tsx` оборачивает каждую страницу: шрифты, Clerk (вход), тема, язык, лайки, корзина, валюта. Шапку, подвал и нижнее меню на телефоне ставит `ConditionalSiteLayout`. Там же общее окно AI-стилиста; каталог для него больше не скачивается (G2-56, [looks-ai.md](looks-ai.md)). В админке `goo-studio` и на страницах входа их нет. Там же подключены счётчики посещений ([analytics.md](analytics.md)), баннер cookie и кнопка «Bug».
 
 **Карта страниц.**
 

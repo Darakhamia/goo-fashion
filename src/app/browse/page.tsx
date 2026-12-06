@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import BrowseClient, { type BrowseInitial } from "./BrowseClient";
-import { getAllColorGroups, readAllOutfits, readAllProducts } from "@/lib/data/db";
-import { toListOutfit, toListProduct } from "@/lib/data/list-product";
+import BrowseClient from "./BrowseClient";
+import { getAllColorGroups, readAllOutfits, readStorefrontCatalogue } from "@/lib/data/db";
+import { toListOutfit } from "@/lib/data/list-product";
 import { withTimeout } from "@/lib/server/with-timeout";
+import { cataloguePage } from "@/lib/server/catalogue-page";
 import { pageMetadata } from "@/lib/seo";
-import type { ColorGroup, Product } from "@/lib/types";
+import type { ColorGroup } from "@/lib/types";
+import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, piecesQuery } from "./query";
 
 interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -19,10 +21,6 @@ function singleValues(query: Record<string, string | string[] | undefined>): Rec
   }
   return params;
 }
-
-// The storefront's catalogue read, in its shuffled "featured" order.
-const readCatalog = () =>
-  withTimeout(readAllProducts(), { products: [], error: "timed out" }, "browse products");
 
 const TITLE = "Browse Clothing, Shoes & Outfits";
 const DESCRIPTION =
@@ -65,37 +63,26 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 /** Two pages of cards: what the first screen shows, and the next one's start. */
-const FIRST_SCREEN = 40;
-
-/** URL parameters that filter the pieces (BrowseClient's `filtersFromParams`). */
-const PIECE_FILTERS = ["search", "subcat", "category", "color", "gender", "brand", "ai", "style"];
+const FIRST_SCREEN = 2 * PAGE_SIZE;
 
 /**
- * The pieces written into the page.
+ * The first screen of pieces for the link's filters, written into the page.
  *
  * Every prop here is serialised into the HTML and parsed before the page can
- * be used, and the whole catalogue — 4,000 pieces, a couple of thousand cards
- * once colourways are grouped — made that page megabytes long for a first
- * screen of twenty cards. A plain /browse now carries its first two pages, and
- * the client fetches the rest from /api/products, which answers from the
- * server's cached catalogue. A filtered link keeps the whole list, since its
- * matches can be anywhere in it. Either way as lists carry pieces
- * (lib/data/list-product), not as the database holds them.
+ * be used. The page used to carry the whole catalogue on a filtered link (22 MB
+ * of HTML at 17,000 pieces) and the client then downloaded it again from
+ * /api/products. Now the server answers the same query the client will ask
+ * (app/browse/query.ts) for its first two pages, the count and the brands, and
+ * the client fetches each further page from /api/products/list (G2-56).
  */
-function firstScreen(
-  read: { products: Product[]; error: string | null },
-  params: Record<string, string>,
-): Pick<BrowseInitial, "products" | "productsPartial" | "productsTotal"> {
-  if (read.error) return {};
-  const all = read.products;
-  if (PIECE_FILTERS.some((k) => params[k]) || all.length <= FIRST_SCREEN) {
-    return { products: all.map(toListProduct) };
-  }
-  return {
-    products: all.slice(0, FIRST_SCREEN).map(toListProduct),
-    productsPartial: true,
-    productsTotal: all.length,
-  };
+async function firstScreen(params: Record<string, string>, colorGroups: ColorGroup[] | undefined) {
+  const f = filtersFromParams(params, colorGroups ?? DEFAULT_COLOR_GROUPS);
+  const query = piecesQuery({
+    search: f.search, brands: f.brands, subcategories: f.subcategories, gender: f.gender,
+    maxPrice: null, colorGroupIds: f.colorGroupIds, styles: f.styles, sort: "featured",
+  });
+  const { page } = await cataloguePage(query, { limit: FIRST_SCREEN, facets: true });
+  return page ? { query, page } : undefined;
 }
 
 /**
@@ -104,26 +91,29 @@ function firstScreen(
  * search engine /browse was a header, a footer and the word "Browse", with no
  * link to a single product.
  *
- * The page reads the query string, so it renders per request: the same one
- * catalogue read the client used to make through the API, now made here.
- * Filtering, sorting and paging stay in the client component.
+ * The page reads the query string, so it renders per request: the first
+ * screen of the link's view comes from the server's cached catalogue, and the
+ * client asks for every page after it.
  */
 export default async function BrowsePage({ searchParams }: Props) {
   const query = await searchParams;
   const params = singleValues(query);
 
   // A failed or slow read leaves that list out, and the client fetches it as
-  // it always did — showing its own error state if that fails too.
-  const [products, outfits, colorGroups] = await Promise.all([
-    readCatalog(),
+  // it always did — showing its own error state if that fails too. The
+  // catalogue read starts alongside: the first screen waits for the colour
+  // groups only to read a ?color= link.
+  void readStorefrontCatalogue();
+  const [outfits, colorGroups] = await Promise.all([
     withTimeout(readAllOutfits(), { outfits: [], error: "timed out" }, "browse outfits"),
     withTimeout<ColorGroup[] | undefined>(getAllColorGroups(), undefined, "browse colour groups"),
   ]);
+  const pieces = await withTimeout(firstScreen(params, colorGroups), undefined, "browse products");
 
   return (
     <BrowseClient
       initial={{
-        ...firstScreen(products, params),
+        pieces,
         outfits: outfits.error ? undefined : outfits.outfits.map(toListOutfit),
         colorGroups,
         params,

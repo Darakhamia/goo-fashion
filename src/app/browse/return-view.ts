@@ -1,5 +1,5 @@
-import type { Gender, Product, Season, StyleKeyword } from "@/lib/types";
-import type { SortOption, View } from "./BrowseClient";
+import type { Gender, Season, StyleKeyword } from "@/lib/types";
+import type { SortOption, View } from "./query";
 
 /*
  * Back to the catalogue where it was left (2026-10-24).
@@ -8,9 +8,7 @@ import type { SortOption, View } from "./BrowseClient";
  * and the catalogue used to start over: page 1, twenty cards, the filters
  * picked on the page gone, the scroll clamped to the top. Now Back (the
  * browser's, the phone's swipe, the header's arrow) brings it back as it was:
- * the tab, search, filters, sort, page and "Show more" pages, the scroll, and
- * the same order of cards — "Featured" is reshuffled every minute, so a fresh
- * catalogue would put other pieces where these were.
+ * the tab, search, filters, sort, page and "Show more" pages, and the scroll.
  *
  * Each visit stamps its history entry (`history.state.gooBrowse`) and saves its
  * view under that stamp in sessionStorage when it is left. Back and Forward
@@ -22,8 +20,10 @@ import type { SortOption, View } from "./BrowseClient";
  * Next keeps the stamp on Back and Forward; a router refresh wipes it, and the
  * catalogue stamps its entry again.
  *
- * The pieces themselves are kept in memory, so Back within the page shows the
- * cards at once instead of fetching them first.
+ * The cards themselves are kept in memory by the page fetcher
+ * (lib/catalogue/use-catalogue-pages), so Back within the page shows them at
+ * once instead of fetching them first. Their order is the server's: "Featured"
+ * is the catalogue's own shuffle, the same until the catalogue changes.
  */
 
 export type SavedView = {
@@ -45,12 +45,10 @@ export type SavedView = {
   page: number;
   extraPages: number;
   scrollY: number;
-  /** The pieces' ids in the order the cards stood. */
-  order: string[];
 };
 
 const KEY = "goo-browse-views";
-/** Views kept: the latest visits in this tab, each ~150 KB of ids on a full catalogue. */
+/** Views kept: the latest visits in this tab. */
 const KEEP = 3;
 
 type Saved = Record<string, SavedView & { at: number }>;
@@ -113,23 +111,4 @@ export function saveView(visit: string, view: SavedView) {
   } catch {
     // Storage full or blocked: Back starts over, as it did before.
   }
-}
-
-/** The pieces the catalogue last had, in their order: shown at once on the way back. */
-let kept: Product[] | null = null;
-
-export const keptCatalogue = () => kept;
-
-export function keepCatalogue(products: Product[]) {
-  kept = products;
-}
-
-/**
- * `products` in the saved order: the pieces it names first, as they stood, and
- * any new ones after them. A piece gone since is simply not there.
- */
-export function inOrder(products: Product[], order: string[]): Product[] {
-  const rank = new Map(order.map((id, i) => [id, i]));
-  const at = (p: Product) => rank.get(p.id) ?? order.length;
-  return [...products].sort((a, b) => at(a) - at(b));
 }

@@ -5,36 +5,21 @@ import { motion, AnimatePresence } from "framer-motion";
 import OutfitCard from "@/components/outfit/OutfitCard";
 import ProductCard from "@/components/product/ProductCard";
 import type { ColorGroup, Gender, Outfit, Product, ProductSwatch, Season, StyleKeyword } from "@/lib/types";
-import { STYLE_KEYWORD_LIST, matchesStyles, styleLabel, stylesFromParam } from "@/lib/style-keywords";
-import { SEASON_LIST, matchesSeasons, seasonLabel, seasonsFromParam } from "@/lib/seasons";
+import { STYLE_KEYWORD_LIST, matchesStyles, styleLabel } from "@/lib/style-keywords";
+import { SEASON_LIST, matchesSeasons, seasonLabel } from "@/lib/seasons";
 import { matchesOutfitGender } from "@/lib/outfit-gender";
-import { DEFAULT_CATEGORY_GROUPS, subcategoryToValue, resolveSubcategory } from "@/lib/categories";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { StylistDrawer } from "@/components/stylist/StylistDrawer";
 import { useLikes } from "@/lib/context/likes-context";
 import { track } from "@/lib/analytics/track";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
-import { entryView, entryVisit, inOrder, keepCatalogue, keptCatalogue, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
+import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
+import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, piecesQuery, type SortOption, type View } from "./query";
+import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
+import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
 
-export type View = "outfits" | "pieces";
-export type SortOption = "featured" | "price-asc" | "price-desc" | "newest";
-
-const DEFAULT_COLOR_GROUPS: ColorGroup[] = [
-  { id: 1,  name: "White",      hexCode: "#ffffff", sortOrder: 1 },
-  { id: 2,  name: "Multicolor", hexCode: "#multicolor", sortOrder: 2 },
-  { id: 3,  name: "Brown",      hexCode: "#7a4f35", sortOrder: 3 },
-  { id: 4,  name: "Pink",       hexCode: "#e8698a", sortOrder: 4 },
-  { id: 5,  name: "Yellow",     hexCode: "#f5c518", sortOrder: 5 },
-  { id: 6,  name: "Orange",     hexCode: "#e87722", sortOrder: 6 },
-  { id: 7,  name: "Grey",       hexCode: "#808080", sortOrder: 7 },
-  { id: 8,  name: "Black",      hexCode: "#111111", sortOrder: 8 },
-  { id: 9,  name: "Green",      hexCode: "#2d6a3f", sortOrder: 9 },
-  { id: 10, name: "Red",        hexCode: "#c0392b", sortOrder: 10 },
-  { id: 11, name: "Violet",     hexCode: "#7b3fa0", sortOrder: 11 },
-  { id: 12, name: "Blue",       hexCode: "#1a47a0", sortOrder: 12 },
-  { id: 13, name: "Beige",      hexCode: "#d4c5a9", sortOrder: 13 },
-];
+export type { View, SortOption } from "./query";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   outerwear: (
@@ -186,63 +171,15 @@ function SheetToggle({ label, on, onChange }: { label: string; on: boolean; onCh
  * could not read is left out and the client fetches it as before.
  */
 export interface BrowseInitial {
-  products?: Product[];
   /**
-   * Set when `products` is only the start of the catalogue — the first screen,
-   * written into the page so it shows at once. The rest is fetched straight
-   * after, and `productsTotal` stands for the count until it arrives.
+   * The first screen of pieces for the link's filters, as the server answered
+   * the query (app/browse/query.ts) — its cards, the count and the brands.
+   * Every later page is fetched from /api/products/list.
    */
-  productsPartial?: boolean;
-  productsTotal?: number;
+  pieces?: { query: CatalogueQuery; page: CataloguePage };
   outfits?: Outfit[];
   colorGroups?: ColorGroup[];
   params: Record<string, string>;
-}
-
-/**
- * The filters a URL asks for — what the breadcrumbs on a product or outfit
- * page link into, and what survives browser back navigation. Colours and
- * category groups are named in the link and resolved against the lists the
- * page starts with; one not in them yet is held as pending and resolved when
- * the live list arrives (the admin panel edits both).
- */
-function filtersFromParams(params: Record<string, string>, colorGroups: ColorGroup[]) {
-  const view: View = params.view === "outfits" ? "outfits" : "pieces";
-  const gender = params.gender;
-
-  // ?category= is a group id and selects every subcategory under it;
-  // ?subcat= picks a single one. A breadcrumb uses whichever it means.
-  let subcategories: string[] = [];
-  let pendingCategoryGroup: string | null = null;
-  if (params.subcat) subcategories = [params.subcat];
-  else if (params.category) {
-    const group = DEFAULT_CATEGORY_GROUPS.find((g) => g.id === params.category);
-    if (group) subcategories = group.items.map((i) => i.label);
-    else pendingCategoryGroup = params.category;
-  }
-
-  // Colours are stored as groups; the link carries the group's name.
-  let colorGroupIds: number[] = [];
-  let pendingColorName: string | null = null;
-  if (params.color) {
-    const match = colorGroups.find((g) => g.name.toLowerCase() === params.color.toLowerCase());
-    if (match) colorGroupIds = [match.id];
-    else pendingColorName = params.color;
-  }
-
-  return {
-    view,
-    search: params.search ?? "",
-    subcategories,
-    pendingCategoryGroup,
-    gender: gender === "women" || gender === "men" || gender === "unisex" ? (gender as Gender) : null,
-    brands: params.brand ? [params.brand] : [],
-    seasons: seasonsFromParam(params.season ?? null),
-    aiOnly: params.ai === "1",
-    styles: stylesFromParam(params.style ?? null),
-    colorGroupIds,
-    pendingColorName,
-  };
 }
 
 const subscribeNever = () => () => {};
@@ -301,7 +238,6 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const [sort, setSort] = useState<SortOption>(restore?.sort ?? "featured");
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef<HTMLDivElement>(null);
-  const PAGE_SIZE = 20;
   const [page, setPage] = useState(restore?.page ?? 1);
   // Pages appended below the current one via "Show more". Reset whenever the
   // page or the filters change, so it never silently carries over.
@@ -338,51 +274,18 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // Lock background scroll while the filter sidebar is open
   useScrollLock(filtersOpen);
 
-  // Back to a view: the cards it had, in their order — kept from the visit, or
-  // the server's whole list. A first screen is not enough to find the place, so
-  // without either the catalogue loads first.
-  const [startProducts] = useState<Product[] | null>(() => {
-    if (!restore) return initial.products ?? null;
-    const whole = keptCatalogue() ?? (initial.productsPartial ? null : initial.products);
-    return whole ? inOrder(whole, restore.order) : null;
-  });
-  const [catalogProducts, setCatalogProducts] = useState<Product[]>(startProducts ?? []);
-  const [loadingProducts, setLoadingProducts] = useState(!startProducts);
   const [catalogOutfits, setCatalogOutfits] = useState<Outfit[]>(initial.outfits ?? []);
   const [loadingOutfits, setLoadingOutfits] = useState(!initial.outfits);
   // A failed load is an error, not an empty catalogue: phones say so and offer
   // "Try again", which bumps the attempt and re-runs the fetch.
-  const [productsFailed, setProductsFailed] = useState(false);
   const [outfitsFailed, setOutfitsFailed] = useState(false);
-  const [productsAttempt, setProductsAttempt] = useState(0);
   const [outfitsAttempt, setOutfitsAttempt] = useState(0);
   const [colorGroups, setColorGroups] = useState<ColorGroup[]>(initial.colorGroups ?? DEFAULT_COLOR_GROUPS);
 
   // The server's lists are the first load; the client fetches only what it
   // didn't get, or again when "Try again" bumps the attempt.
-  // A first screen is not the catalogue: the rest is fetched as if none had come.
-  const hasProducts = Boolean(initial.products) && !initial.productsPartial;
-  const [productsComplete, setProductsComplete] = useState(hasProducts || Boolean(restore && startProducts));
   const hasOutfits = Boolean(initial.outfits);
   const hasColorGroups = Boolean(initial.colorGroups);
-
-  useEffect(() => {
-    if (productsAttempt === 0 && hasProducts) return;
-    fetch("/api/products")
-      .then((r) => { if (!r.ok) throw new Error(`products ${r.status}`); return r.json(); })
-      .then((d) => {
-        if (!Array.isArray(d)) throw new Error("products: not a list");
-        // A restored view keeps its cards where they stood; the fresh list
-        // only updates them.
-        const list: Product[] = restore ? inOrder(d, restore.order) : d;
-        setCatalogProducts(list);
-        keepCatalogue(list);
-        setProductsFailed(false);
-        setProductsComplete(true);
-      })
-      .catch(() => setProductsFailed(true))
-      .finally(() => setLoadingProducts(false));
-  }, [productsAttempt, hasProducts, restore]);
 
   useEffect(() => {
     if (outfitsAttempt === 0 && hasOutfits) return;
@@ -400,12 +303,6 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       .then((d) => { if (Array.isArray(d)) setColorGroups(d); })
       .catch(() => {});
   }, [hasColorGroups]);
-
-  const products = catalogProducts;
-  const BRANDS = useMemo(
-    () => [...new Set(products.map((p) => p.brand))].sort() as string[],
-    [products]
-  );
 
   /* Filters */
   const [selectedBrands, setSelectedBrands] = useState<string[]>(restore?.brands ?? fromUrl.brands);
@@ -441,7 +338,6 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     () => categoryGroups.map((g) => ({ ...g, icon: CATEGORY_ICONS[g.id] })),
     [categoryGroups],
   );
-  const subcatToValue = useMemo(() => subcategoryToValue(categoryGroups), [categoryGroups]);
 
   // A colour or category group the starting lists didn't know (filtersFromParams)
   // is resolved here once the live list arrives — the admin panel edits both.
@@ -523,53 +419,38 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   };
 
   /* Filtered data */
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.toLowerCase();
-    let r = products
-      .filter((p) => !selectedBrands.length || selectedBrands.includes(p.brand))
-      .filter((p) => {
-        if (!selectedSubcategories.length) return true;
-        const vals = [...new Set(selectedSubcategories.map(l => subcatToValue[l]).filter(Boolean))];
-        if (!vals.includes(p.category)) return false;
-        // Narrow by subcategory only for pieces that record one. A piece
-        // without it still answers to its whole category, so nothing vanishes
-        // from the catalog while the field is being filled in.
-        const sub = resolveSubcategory(p.category, p.subcategory, categoryGroups);
-        return !sub || selectedSubcategories.includes(sub);
-      })
-      .filter(
-        (p) =>
-          !selectedGender ||
-          !p.gender ||
-          p.gender === selectedGender ||
-          p.gender === "unisex"
-      )
-      .filter(
-        (p) =>
-          maxPrice === null || p.priceMin <= maxPrice
-      )
-      .filter(
-        (p) =>
-          !selectedColorGroupIds.length ||
-          (p.colorGroupIds ?? []).some((id) => selectedColorGroupIds.includes(id))
-      )
-      .filter((p) => matchesStyles(p.styleKeywords, selectedStyles))
-      .filter(
-        (p) =>
-          !q ||
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q)
-      )
-      .filter((p) => !likedOnly || likedProducts.includes(p.id));
-
-    if (sort === "price-asc") r = [...r].sort((a, b) => a.priceMin - b.priceMin);
-    else if (sort === "price-desc")
-      r = [...r].sort((a, b) => b.priceMax - a.priceMax);
-    else if (sort === "newest")
-      r = [...r].sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
-    return r;
-  }, [products, selectedBrands, selectedSubcategories, subcatToValue, categoryGroups, selectedGender, maxPrice, selectedColorGroupIds, selectedStyles, searchQuery, sort, likedOnly, likedProducts]);
+  // The pieces are filtered, sorted and paged by the server (G2-56): the page
+  // asks for the cards it shows, from the first on the page up to the last
+  // "Show more" appended.
+  const searchSettled = useSettled(searchQuery);
+  const pieces = useMemo(
+    () => piecesQuery({
+      search: searchSettled, brands: selectedBrands, subcategories: selectedSubcategories,
+      gender: selectedGender, maxPrice, colorGroupIds: selectedColorGroupIds, styles: selectedStyles, sort,
+    }),
+    [searchSettled, selectedBrands, selectedSubcategories, selectedGender, maxPrice, selectedColorGroupIds, selectedStyles, sort],
+  );
+  const [brandList, setBrandList] = useState<string[]>(initial.pieces?.page.brands ?? []);
+  // One object for the mount: the server's answer is used once (use-catalogue-pages).
+  const [initialPieces] = useState(() => (initial.pieces ? { ...initial.pieces, offset: 0 } : null));
+  const piecesPages = useCataloguePages(pieces, {
+    chunk: PAGE_SIZE,
+    start: (page - 1) * PAGE_SIZE,
+    end: (page + extraPages) * PAGE_SIZE,
+    facets: brandList.length === 0,
+    liked: likedOnly ? likedProducts : null,
+    initial: initialPieces,
+    enabled: view === "pieces",
+  });
+  // Every brand in the catalogue: one list, whatever the filters.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (brandList.length === 0 && piecesPages.brands?.length) setBrandList(piecesPages.brands);
+  }, [brandList.length, piecesPages.brands]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  const BRANDS = brandList;
+  const loadingProducts = piecesPages.loading;
+  const productsFailed = piecesPages.failed;
 
   const filteredOutfits = useMemo(() => {
     const q = searchQuery.toLowerCase();
@@ -597,66 +478,23 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     return r;
   }, [catalogOutfits, selectedSeasons, selectedGender, aiOnly, maxPrice, selectedStyles, searchQuery, sort]);
 
-  // When color filters are active, expand each product into one entry per matching
-  // color variant. This lets a single product appear as multiple cards when multiple
-  // selected colors are present in its variant group.
+  // With a colour picked, a piece can be several cards, one per matching
+  // colour (lib/catalogue/query): the server says which colour each opens on.
   type DisplayItem = { product: Product; forcedVariant: ProductSwatch | null; key: string };
-  const displayItems = useMemo((): DisplayItem[] => {
-    if (!selectedColorGroupIds.length) {
-      return filteredProducts.map((p) => ({ product: p, forcedVariant: null, key: p.id }));
-    }
+  const pagedItems = useMemo(
+    (): DisplayItem[] =>
+      piecesPages.items.map(({ product, variantId }) => ({
+        product,
+        forcedVariant: variantId ? product.variants?.find((v) => v.id === variantId) ?? null : null,
+        key: variantId ? `${product.id}__${variantId}` : product.id,
+      })),
+    [piecesPages.items],
+  );
 
-    const items: DisplayItem[] = [];
-    const seen = new Set<string>();
-
-    for (const product of filteredProducts) {
-      const variants = product.variants ?? [];
-
-      if (!variants.length) {
-        // Standalone product (no variant group) — show once
-        if (!seen.has(product.id)) {
-          seen.add(product.id);
-          items.push({ product, forcedVariant: null, key: product.id });
-        }
-        continue;
-      }
-
-      // Find all variants whose colorGroupIds intersect the active color filter
-      const matching = variants.filter((v) =>
-        (v.colorGroupIds ?? []).some((id) => selectedColorGroupIds.includes(id))
-      );
-
-      if (!matching.length) {
-        // No variant specifically tagged — fall back to showing the base card once
-        if (!seen.has(product.id)) {
-          seen.add(product.id);
-          items.push({ product, forcedVariant: null, key: product.id });
-        }
-        continue;
-      }
-
-      for (const variant of matching) {
-        if (!seen.has(variant.id)) {
-          seen.add(variant.id);
-          // If the matching variant IS the base product, don't force a variant
-          const forcedVariant = variant.id === product.id ? null : variant;
-          items.push({ product, forcedVariant, key: `${product.id}__${variant.id}` });
-        }
-      }
-    }
-
-    return items;
-  }, [filteredProducts, selectedColorGroupIds]);
-
-  // While only the first screen is in, an unfiltered count is the server's
-  // total rather than the forty cards that have arrived; a filter picked in that
-  // second counts what is here, and recounts when the rest lands.
   const count =
     view === "outfits"
       ? filteredOutfits.length
-      : !productsComplete && initial.productsTotal && activeFiltersCount === 0 && !searchQuery.trim()
-        ? initial.productsTotal
-        : displayItems.length;
+      : piecesPages.shownTotal ?? 0;
 
   // Reset to page 1 whenever filters/sort/view change. Done while rendering
   // (React's "adjust state when inputs change" pattern) rather than in an
@@ -674,13 +512,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // "Show more" has appended.
   const shownEnd = Math.min((page + extraPages) * PAGE_SIZE, count);
   const hasMore = shownEnd < count;
-  const pagedItems = useMemo(
-    () => displayItems.slice((page - 1) * PAGE_SIZE, (page + extraPages) * PAGE_SIZE),
-    [displayItems, page, extraPages, PAGE_SIZE]
-  );
   const pagedOutfits = useMemo(
     () => filteredOutfits.slice((page - 1) * PAGE_SIZE, (page + extraPages) * PAGE_SIZE),
-    [filteredOutfits, page, extraPages, PAGE_SIZE]
+    [filteredOutfits, page, extraPages]
   );
 
   // ── Where the catalogue is, for Back from a piece (return-view.ts) ──────────
@@ -695,11 +529,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       gender: selectedGender, maxPrice, colorGroupIds: selectedColorGroupIds, aiOnly,
       styles: selectedStyles, likedOnly, page, extraPages,
       scrollY: here.current?.scrollY ?? window.scrollY,
-      order: catalogProducts.map((p) => p.id),
     };
     // Again after a change of tab: replacing the URL drops the stamp.
     if (visit.current) stampEntry(visit.current, here.current.url);
-  }, [view, searchQuery, sort, selectedBrands, selectedSubcategories, selectedSeasons, selectedGender, maxPrice, selectedColorGroupIds, aiOnly, selectedStyles, likedOnly, page, extraPages, catalogProducts]);
+  }, [view, searchQuery, sort, selectedBrands, selectedSubcategories, selectedSeasons, selectedGender, maxPrice, selectedColorGroupIds, aiOnly, selectedStyles, likedOnly, page, extraPages]);
   // Saved on the way out: when the page that replaces it mounts, or when the
   // tab leaves the site. A layout effect, so it is saved before the next page
   // scrolls the window to its own top.
@@ -730,7 +563,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // idea of the place, taken as the piece's page replaced this one and cut to
   // that page's height. A scroll of the visitor's own ends the hold.
   const pendingScroll = useRef(restore?.scrollY ?? null);
-  const listReady = view === "outfits" ? !loadingOutfits : !loadingProducts && productsComplete;
+  const listReady = view === "outfits" ? !loadingOutfits : !loadingProducts && !piecesPages.stale;
   useLayoutEffect(() => {
     const saved = pendingScroll.current;
     if (saved === null || !listReady) return;
@@ -1985,7 +1818,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     onRetry={() => { setLoadingOutfits(true); setOutfitsFailed(false); setOutfitsAttempt((n) => n + 1); }}
                   />
                 )
-              ) : displayItems.length > 0 ? (
+              ) : pagedItems.length > 0 ? (
                 <motion.div
                   className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-2.5 md:gap-4 stagger-children"
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
@@ -2008,8 +1841,22 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   failed={productsFailed}
                   canClear={activeFiltersCount > 0 || searchQuery.trim() !== ""}
                   onClear={clearAll}
-                  onRetry={() => { setLoadingProducts(true); setProductsFailed(false); setProductsAttempt((n) => n + 1); }}
+                  onRetry={piecesPages.retry}
                 />
+              )}
+
+              {/* A page that failed below cards already shown: they stay, and this says so. */}
+              {view === "pieces" && piecesPages.failed && pagedItems.length > 0 && (
+                <div role="alert" className="flex flex-col items-center gap-3 pt-5 md:pt-10 text-center">
+                  <p className="text-[14px] text-[var(--foreground-muted)]">Couldn&apos;t load these pieces. Check your connection.</p>
+                  <button
+                    type="button"
+                    onClick={piecesPages.retry}
+                    className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
+                  >
+                    Try again
+                  </button>
+                </div>
               )}
 
               {/* ── Show more — appends the next page below the current one, so the
@@ -2114,7 +1961,6 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         isOpen={stylistOpen}
         onClose={() => setStylistOpen(false)}
         surface="browse"
-        products={catalogProducts}
         browseContext={browseContext}
       />
 

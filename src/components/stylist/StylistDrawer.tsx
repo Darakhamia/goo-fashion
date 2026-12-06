@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
+import { cardsByIds, firstCards } from "@/lib/catalogue/fetch-pieces";
 import { useCurrency } from "@/lib/context/currency-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
 
@@ -241,7 +242,6 @@ export interface StylistDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   surface: "builder" | "browse" | "product";
-  products: Product[];
   position?: "fixed" | "absolute";
   selection?: Partial<Record<string, Product>>;
   onSelectProduct?: (product: Product) => void;
@@ -255,7 +255,6 @@ export function StylistDrawer({
   isOpen,
   onClose,
   surface,
-  products,
   position = "fixed",
   selection,
   onSelectProduct,
@@ -480,15 +479,20 @@ export function StylistDrawer({
   const loadSession = (s: ChatSession) => {
     fetch(`/api/stylist/chat/history?surface=${encodeURIComponent(s.surface)}&context_id=${encodeURIComponent(s.contextId)}`)
       .then(r => r.ok ? r.json() : null)
-      .then(data => {
+      .then(async data => {
         if (Array.isArray(data?.messages) && data.messages.length > 0) {
-          // Hydrate suggestions from products list
-          const hydrated: ChatMessage[] = data.messages.map((m: ChatMessage) => {
+          // Suggestions are stored as ids: fetch their cards.
+          const messages = data.messages as ChatMessage[];
+          const ids = messages.flatMap(m =>
+            m.role === "assistant" && Array.isArray(m.suggestions) ? (m.suggestions as unknown as string[]) : [],
+          );
+          const cards = ids.length ? await cardsByIds(ids).catch(() => new Map<string, Product>()) : new Map<string, Product>();
+          const hydrated: ChatMessage[] = messages.map((m: ChatMessage) => {
             if (m.role === "assistant" && Array.isArray(m.suggestions)) {
               return {
                 ...m,
                 suggestions: (m.suggestions as unknown as string[])
-                  .map((id: string) => products.find(p => p.id === id))
+                  .map((id: string) => cards.get(id))
                   .filter((p): p is Product => p != null),
               };
             }
@@ -596,15 +600,20 @@ export function StylistDrawer({
       if (json.remaining !== undefined) setRemaining(json.remaining as number | null);
       if (json.limit !== undefined) setDailyLimit(json.limit as number | null);
 
-      // Prefer full product data returned by the API (includes imageUrl, currency for
-      // products that may not be in the local `products` prop list).
-      // Fall back to local lookup for backwards compatibility.
+      // The suggested pieces' catalogue cards (photos, colours, stores); the
+      // API's own short description of a piece stands in for one not found.
       type ApiProduct = { id: string; name: string; brand: string; category: string; priceMin: number; currency: string; imageUrl: string; styleKeywords: string[] };
       const apiProducts: ApiProduct[] = Array.isArray(json.suggestedProducts) ? json.suggestedProducts : [];
+      const suggestedIds: string[] = apiProducts.length > 0
+        ? apiProducts.map(ap => ap.id)
+        : Array.isArray(json.suggestedProductIds) ? (json.suggestedProductIds as string[]) : [];
+      const cards = suggestedIds.length
+        ? await cardsByIds(suggestedIds).catch(() => new Map<string, Product>())
+        : new Map<string, Product>();
       let finalSuggestions: Product[];
       if (apiProducts.length > 0) {
         finalSuggestions = apiProducts.map(ap => {
-          const local = products.find(p => p.id === ap.id);
+          const local = cards.get(ap.id);
           if (local) return local;
           return {
             id: ap.id, name: ap.name, brand: ap.brand as Product["brand"],
@@ -617,15 +626,15 @@ export function StylistDrawer({
           } as Product;
         });
       } else {
-        // Fallback: look up by ID from props
-        const byId = (json.suggestedProductIds as string[] ?? [])
-          .map((id: string) => products.find(p => p.id === id))
+        // Fallback: the cards of the ids, or six pieces in the reply's styles.
+        const byId = suggestedIds
+          .map((id: string) => cards.get(id))
           .filter((p): p is Product => p != null);
         const keywords = (json.styleKeywords as string[] ?? []);
         finalSuggestions = byId.length > 0
           ? byId
           : keywords.length > 0
-            ? products.filter(p => keywords.some(kw => (p.styleKeywords as string[] ?? []).includes(kw))).slice(0, 6)
+            ? await firstCards({ surface: "browse", styles: keywords }, 6).catch(() => [])
             : [];
       }
 
