@@ -71,37 +71,45 @@ order by l.target_id, l.created_at desc
 on conflict (id) do nothing;
 
 -- ── Where each address leads ────────────────────────────────────────────────
--- One row per remembered product that is not in the catalogue again. Each
--- column is set only when its page still has something to show; the site
--- picks the first one set, in this order: product_id, brand, category_path.
--- A product merged into one that was later removed too takes that one's brand.
+-- One element per remembered product that is not in the catalogue again:
+-- {id, product_id, brand, category_path}. Each field is set only when its page
+-- still has something to show; the site picks the first one set, in this
+-- order: product_id, brand, category_path. A product merged into one that was
+-- later removed too takes that one's brand. Brands are compared trimmed, as
+-- the rest of the code compares them.
+--
+-- One jsonb array, not a set of rows: PostgREST caps a set at 1 000 rows and
+-- cuts the rest without a word, and there are more removed products than that.
 
 create or replace function public.goo_removed_product_redirects()
-returns table (id text, product_id text, brand text, category_path text)
+returns jsonb
 language sql
 stable
 set search_path = public
 as $$
   with live_brands as (
-    select distinct p.brand from products p where p.brand is not null
+    select distinct btrim(p.brand) as brand from products p where nullif(btrim(p.brand), '') is not null
   ),
   live_categories as (
     select distinct p.category from products p where p.category is not null
   ),
   gone as (
-    select r.*, coalesce(r.brand, m.brand) as any_brand,
+    select r.id, r.merged_into,
+           btrim(coalesce(nullif(btrim(r.brand), ''), m.brand)) as any_brand,
            coalesce(r.category, m.category) as any_category,
            coalesce(r.category_path, m.category_path) as any_category_path
     from removed_products r
     left join removed_products m on m.id = r.merged_into
     where not exists (select 1 from products p where p.id = r.id)
   )
-  select g.id,
-         (select p.id from products p where p.id = g.merged_into),
-         (select b.brand from live_brands b where b.brand = g.any_brand),
-         case when g.any_category_path is not null
-               and exists (select 1 from live_categories c where c.category = g.any_category)
-              then g.any_category_path end
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', g.id,
+           'product_id', (select p.id from products p where p.id = g.merged_into),
+           'brand', (select b.brand from live_brands b where b.brand = g.any_brand),
+           'category_path', case when g.any_category_path is not null
+                                  and exists (select 1 from live_categories c where c.category = g.any_category)
+                                 then g.any_category_path end
+         ) order by g.id), '[]'::jsonb)
   from gone g
 $$;
 

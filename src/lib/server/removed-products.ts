@@ -75,7 +75,11 @@ async function read(): Promise<void> {
     return;
   }
   const next = new Map<string, RemovedAnswer>();
-  for (const row of (data ?? []) as RedirectRow[]) next.set(row.id, answerFor(row));
+  // One jsonb array (migration 044): a set of rows would stop at PostgREST's
+  // 1 000-row cap.
+  for (const row of (Array.isArray(data) ? data : []) as RedirectRow[]) {
+    if (row?.id) next.set(row.id, answerFor(row));
+  }
   answers = next;
   readAt = Date.now();
 }

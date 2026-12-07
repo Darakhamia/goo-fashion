@@ -93,6 +93,9 @@
 - `lint / typecheck / build` — eslint, `tsc`, словари админки (`npm run i18n:check`), история чата стилиста (`npm run stylist:check`, [looks-ai.md](looks-ai.md)), `next build`. Всё блокирует слияние.
 - `migrations apply cleanly` — чистый Postgres 15 с pgvector и PostgREST 14.6 (как на проде). Пустая база: только роли Supabase и `026`, потом вся цепочка от `000` тем же `migrate.mjs --strict`. Корневые файлы и заглушки не участвуют. Второй прогон должен сказать «up to date».
 - `docs: wiki` — `node scripts/wiki-check.mjs`. Ловит битые ссылки между страницами wiki и несуществующие пути в строке `wiki:code`, страницы без ссылки из `README.md` wiki, таблицы и переменные `.env.example` без упоминания в wiki. В PR (`--base`) ещё проверяет: изменился код из строки `wiki:code` страницы, а сама страница нет — ошибка. Исключение — строка «docs: не нужно — почему» в описании PR или в сообщении коммита. Описание PR читается через GitHub API, поэтому после правки описания достаточно перезапустить задачу.
+- `speed: pages within limits` — стенд скорости: сборка сайта на базе размером с прод, замер каждой страницы и сравнение с порогами `scripts/db-speed/budgets.json`. Лишние запросы, мегабайты или время — красный. Подробно — [db-speed.md](db-speed.md).
+
+**Скорость живого сайта** — `.github/workflows/speed-prod.yml`, раз в 6 часов и вручную: публичные страницы `goo-fashion.com` против порогов `prod` из того же файла ([db-speed.md](db-speed.md)).
 
 ## Где лежит
 
@@ -104,7 +107,7 @@
 | Применение миграций | `scripts/migrate.mjs`, функция в `supabase/migrations/026_migration_runner.sql` |
 | Settings → Database schema | `src/lib/server/schema-check.ts`, `src/app/api/admin/schema-check/`, «Apply now» — `src/app/api/admin/migrations/` |
 | Сборка и старт | `nixpacks.toml`, `.npmrc`, `package.json` (`start`, `migrate`) |
-| CI | `.github/workflows/ci.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
+| CI | `.github/workflows/ci.yml`, скорость живого сайта — `.github/workflows/speed-prod.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
 | Лимиты запросов | `src/lib/server/rate-limit.ts` |
 | Проверка живого сайта и Storage снаружи | `scripts/migration-smoke.sh` |
 

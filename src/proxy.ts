@@ -72,6 +72,9 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   return clerk(req, event);
 }
 
+/** The site's public address, as lib/seo.ts reads it (not imported: it pulls in far more). */
+const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
+
 /** /product/<id>, one segment, optional trailing slash. */
 const PRODUCT_PATH = /^\/product\/([^/]+)\/?$/;
 
@@ -93,11 +96,16 @@ async function removedProductResponse(req: NextRequest): Promise<NextResponse | 
   const answer = await removedProductAnswer(id);
   if (answer === undefined) return null;
   if (answer) {
-    // The address the visitor asked on: behind the reverse proxy req.nextUrl
-    // carries the internal host and port (see above).
-    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
-    const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || req.nextUrl.protocol.replace(/:$/, "");
-    return NextResponse.redirect(new URL(answer.location, `${proto}://${host}`), 301);
+    // Built on the site's own address, never on a request header: a forged
+    // X-Forwarded-Host must not turn this into a redirect to another site.
+    // The query (utm and the like) goes along.
+    const target = new URL(answer.location, SITE_ORIGIN);
+    target.search = req.nextUrl.search;
+    const res = NextResponse.redirect(target, 301);
+    // A 301 is otherwise kept by browsers and CDNs for good; a day lets a
+    // product that comes back, or a changed target, take over.
+    res.headers.set("Cache-Control", "public, max-age=86400");
+    return res;
   }
   // 410 with the site's own "not found" page, so the visitor sees what a 404
   // showed them before; only the status tells crawlers it is for good.

@@ -1,0 +1,28 @@
+name: Live site speed
+
+# Outside check of goo-fashion.com (G2-15): the public pages, three tries each,
+# against the "prod" limits in scripts/db-speed/budgets.json. Slow or not 200:
+# the run fails and GitHub sends the usual failed-run email. No secrets: only
+# pages anyone can open. docs/wiki/db-speed.md.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: "speed: live site"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      - name: Public pages within limits
+        run: node scripts/db-speed/prod-check.mjs

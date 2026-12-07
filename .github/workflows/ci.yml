@@ -161,3 +161,57 @@ jobs:
       - name: PostgREST log
         if: failure()
         run: cat /tmp/postgrest.log || true
+
+  # Speed check (G2-15): the db-speed stand — a production build of the site and
+  # admin against a database the size of prod — opens every page from
+  # scripts/db-speed/measure.mjs and compares it with scripts/db-speed/budgets.json.
+  # Too many queries, too many MB or too slow: red. The table is in the job
+  # summary, the full report in the "speed-report" artifact. docs/wiki/db-speed.md.
+  speed:
+    name: "speed: pages within limits"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DB_SPEED_DIR: /tmp/goo-db-speed
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Postgres 16 with pgvector
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-pgvector
+          sudo systemctl stop postgresql || true
+
+      - name: Database and data the size of prod
+        run: |
+          bash scripts/db-speed/setup-db.sh
+          psql -h localhost -p 5544 -U postgres -q -v ON_ERROR_STOP=1 -f scripts/db-speed/seed.sql
+
+      - name: Build and start the site
+        run: bash scripts/db-speed/setup-app.sh
+
+      - name: Chromium for the measurement
+        run: cd "$DB_SPEED_DIR/pw" && npx playwright-core install --with-deps chromium
+
+      - name: Measure every page
+        run: NODE_PATH="$DB_SPEED_DIR/pw/node_modules" node scripts/db-speed/measure.mjs --no-prefetch
+
+      - name: Compare with the limits
+        run: node scripts/db-speed/check.mjs
+
+      - name: Speed report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: speed-report
+          path: |
+            ${{ env.DB_SPEED_DIR }}/report.json
+            ${{ env.DB_SPEED_DIR }}/start.log
+            ${{ env.DB_SPEED_DIR }}/build.log
+          if-no-files-found: ignore

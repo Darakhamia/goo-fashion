@@ -7,6 +7,8 @@
 //
 // --replay: after a page, each GET /api/… it sent is requested again on its
 // own, so queries are counted per endpoint, not only per page.
+// --no-prefetch: links the page prefetches are not loaded, so a page's numbers
+// are its own (the speed check, G2-15, runs with it).
 import { createRequire } from "node:module";
 import fs from "node:fs";
 const require = createRequire(import.meta.url);
@@ -57,13 +59,19 @@ const sum = (entries) => ({
   queries: entries.map((e) => ({ kind: e.kind, method: e.method, path: e.path.slice(0, 300), ms: e.ms, bytes: e.bytes, status: e.status, range: e.range || undefined })),
 });
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
+// CHROMIUM_PATH, else the cloud container's Chromium, else playwright's own (CI).
+const chromiumPath = process.env.CHROMIUM_PATH || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
+const browser = await chromium.launch({ executablePath: chromiumPath, args: ["--no-sandbox"] });
 const report = [];
 for (const pg of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   // Nothing leaves the stand: product photos and third parties are answered empty.
   await page.route((u) => !u.href.startsWith(BASE), (r) => r.fulfill({ status: 200, body: "" }));
+  if (args["no-prefetch"]) {
+    await page.route((u) => u.href.startsWith(BASE), (r) =>
+      r.request().headers()["next-router-prefetch"] ? r.fulfill({ status: 204, body: "" }) : r.continue());
+  }
   const api = [];
   page.on("requestfinished", async (req) => {
     const u = new URL(req.url());
@@ -77,13 +85,14 @@ for (const pg of pages) {
   const from = await mark();
   const started = Date.now();
   let error = null;
+  let status = 0;
   try {
-    await page.goto(BASE + pg.url, { waitUntil: "networkidle", timeout: 120_000 });
+    status = (await page.goto(BASE + pg.url, { waitUntil: "networkidle", timeout: 120_000 }))?.status() ?? 0;
   } catch (e) { error = String(e).slice(0, 200); }
   const idleMs = Date.now() - started;
   await settled(from);
   const html = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.transferSize ?? 0).catch(() => 0);
-  const entry = { ...pg, idleMs, htmlBytes: html, error, api, apiBytes: api.reduce((a, r) => a + r.bytes, 0), ...sum(await since(from)) };
+  const entry = { ...pg, status, idleMs, htmlBytes: html, error, api, apiBytes: api.reduce((a, r) => a + r.bytes, 0), ...sum(await since(from)) };
   await ctx.close();
 
   if (args.replay) {
