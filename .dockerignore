@@ -1,0 +1,16 @@
+# Kept out of the image build context (Dockerfile, G2-67).
+# Rebuilt inside the image:
+node_modules
+.next
+# Never in the image: local secrets.
+.env*
+!.env.example
+# Not needed to build or run the site:
+.git
+.github
+.claude
+graphify-out
+docs
+extension
+*.md
+!src/**/*.md

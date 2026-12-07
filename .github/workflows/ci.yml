@@ -162,6 +162,84 @@ jobs:
         if: failure()
         run: cat /tmp/postgrest.log || true
 
+  # The production image (G2-67): Coolify builds the Dockerfile, so this job
+  # builds the same file and starts it the way Coolify does, against the same
+  # throwaway database as "migrations apply cleanly". Red when the image does
+  # not build, the start skips or breaks the migrations, /api/health does not
+  # answer, or curl (Coolify's healthcheck) is missing. scripts/ci/docker-smoke.sh.
+  docker:
+    name: "docker image: build and start"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+      POSTGREST_VERSION: v14.6
+      JWT_SECRET: ci-only-jwt-secret-ci-only-jwt-secret-0000
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      # A dummy Clerk key goes in as a build variable, the way Coolify passes
+      # NEXT_PUBLIC_*: it proves build variables reach `next build`, and Clerk's
+      # middleware needs one to answer at all.
+      - name: Build the image
+        run: |
+          docker build -t goo:ci \
+            --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_$(printf 'example.clerk.accounts.dev$' | base64)" \
+            --build-arg NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100 \
+            .
+          docker image ls goo:ci
+
+      - name: Supabase roles and the migration runner
+        run: |
+          psql -v ON_ERROR_STOP=1 -q <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create role authenticator login noinherit password 'authenticator';
+          grant anon, authenticated, service_role to authenticator;
+          grant usage on schema public to anon, authenticated, service_role;
+          alter default privileges in schema public grant all on tables to service_role;
+          alter default privileges in schema public grant all on sequences to service_role;
+          alter default privileges in schema public grant all on functions to service_role;
+          SQL
+          PGOPTIONS='-c goo.migration_baseline=skip' psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/026_migration_runner.sql
+
+      - name: Start PostgREST
+        run: |
+          curl -sSfL -o /tmp/postgrest.tar.xz \
+            "https://github.com/PostgREST/postgrest/releases/download/${POSTGREST_VERSION}/postgrest-${POSTGREST_VERSION}-linux-static-x86-64.tar.xz"
+          tar -xf /tmp/postgrest.tar.xz -C /tmp
+          PGRST_DB_URI="postgres://authenticator:authenticator@localhost:5432/postgres" \
+          PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$JWT_SECRET" \
+          PGRST_SERVER_PORT=3001 nohup /tmp/postgrest > /tmp/postgrest.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3001/ > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:3001/ > /dev/null
+
+      - name: Start the image the way Coolify does
+        run: |
+          export SUPABASE_REST_URL=http://localhost:3001
+          export SUPABASE_SERVICE_ROLE_KEY="$(node scripts/ci/service-role-jwt.mjs)"
+          IMAGE=goo:ci bash scripts/ci/docker-smoke.sh
+
   # Speed check (G2-15): the db-speed stand — a production build of the site and
   # admin against a database the size of prod — opens every page from
   # scripts/db-speed/measure.mjs and compares it with scripts/db-speed/budgets.json.
