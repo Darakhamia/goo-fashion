@@ -1,0 +1,403 @@
+{
+  "about": "Speed check limits (G2-15). pages: the stand in CI, written by check.mjs --write. prod: the live site, by hand. How to change: docs/wiki/db-speed.md.",
+  "measuredOn": "local stand, master fb751bb, 07.12",
+  "pages": {
+    "admin:dashboard": {
+      "url": "/goo-studio",
+      "status": 200,
+      "db": 23,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 2,
+      "ms": 3000
+    },
+    "admin:products": {
+      "url": "/goo-studio/products",
+      "status": 200,
+      "db": 14,
+      "dbMB": 0.5,
+      "browserMB": 0.5,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:product-editor": {
+      "url": "/goo-studio/products/p-000123",
+      "status": 200,
+      "db": 11,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:outfits": {
+      "url": "/goo-studio/outfits",
+      "status": 200,
+      "db": 15,
+      "dbMB": 1,
+      "browserMB": 1,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:brands": {
+      "url": "/goo-studio/brands",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:retailers": {
+      "url": "/goo-studio/retailers",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:categories": {
+      "url": "/goo-studio/categories",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:blog": {
+      "url": "/goo-studio/blog",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.5,
+      "browserMB": 0.5,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:parser": {
+      "url": "/goo-studio/parser",
+      "status": 200,
+      "db": 13,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:parser-collect": {
+      "url": "/goo-studio/parser/collect",
+      "status": 200,
+      "db": 5,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:users": {
+      "url": "/goo-studio/users",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 2,
+      "ms": 3000
+    },
+    "admin:waitlist": {
+      "url": "/goo-studio/waitlist",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:email": {
+      "url": "/goo-studio/email",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:analytics": {
+      "url": "/goo-studio/analytics",
+      "status": 200,
+      "db": 11,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:subscriptions": {
+      "url": "/goo-studio/subscriptions",
+      "status": 200,
+      "db": 11,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 2,
+      "ms": 3000
+    },
+    "admin:activity": {
+      "url": "/goo-studio/activity",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 2,
+      "ms": 3000
+    },
+    "admin:settings": {
+      "url": "/goo-studio/settings",
+      "status": 200,
+      "db": 16,
+      "dbMB": 1,
+      "browserMB": 1,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "admin:prompts": {
+      "url": "/goo-studio/prompts",
+      "status": 200,
+      "db": 6,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:home": {
+      "url": "/",
+      "status": 200,
+      "db": 20,
+      "dbMB": 1,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:browse": {
+      "url": "/browse",
+      "status": 200,
+      "db": 40,
+      "dbMB": 48.3,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 4400
+    },
+    "site:browse-outfits": {
+      "url": "/browse?view=outfits",
+      "status": 200,
+      "db": 14,
+      "dbMB": 1,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:product": {
+      "url": "/product/p-000123",
+      "status": 200,
+      "db": 18,
+      "dbMB": 0.5,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:outfit": {
+      "url": "/outfit/o-0001",
+      "status": 200,
+      "db": 15,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:outfits-style": {
+      "url": "/outfits/streetwear",
+      "status": 200,
+      "db": 13,
+      "dbMB": 1,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:builder": {
+      "url": "/builder",
+      "status": 200,
+      "db": 11,
+      "dbMB": 0.4,
+      "browserMB": 0.5,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:cart": {
+      "url": "/cart",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:saved": {
+      "url": "/saved",
+      "status": 200,
+      "db": 13,
+      "dbMB": 1,
+      "browserMB": 1,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:profile": {
+      "url": "/profile",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:plans": {
+      "url": "/plans",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:subscribe": {
+      "url": "/subscribe",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:blog": {
+      "url": "/blog",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:article": {
+      "url": "/blog/post-1",
+      "status": 200,
+      "db": 14,
+      "dbMB": 0.5,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:brands": {
+      "url": "/brands",
+      "status": 200,
+      "db": 9,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:brand": {
+      "url": "/brands/brand-1",
+      "status": 200,
+      "db": 11,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:category": {
+      "url": "/c/outerwear",
+      "status": 200,
+      "db": 11,
+      "dbMB": 0.9,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3400
+    },
+    "site:subcategory": {
+      "url": "/c/tops/hoodies",
+      "status": 404,
+      "db": 10,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:look": {
+      "url": "/look/look-1",
+      "status": 200,
+      "db": 10,
+      "dbMB": 0.4,
+      "browserMB": 0.4,
+      "clerk": 1,
+      "ms": 3000
+    },
+    "site:sitemap.xml": {
+      "url": "/sitemap.xml",
+      "status": 200,
+      "db": 3,
+      "dbMB": 0.3,
+      "browserMB": 15,
+      "clerk": 1,
+      "ms": 15600
+    }
+  },
+  "prod": {
+    "measuredOn": "goo-fashion.com from the cloud container, 07.12: browse ~2.0 s, home ~0.9 s, the rest 0.1-0.4 s",
+    "pages": {
+      "home": {
+        "url": "/",
+        "ms": 2500,
+        "kB": 600
+      },
+      "browse": {
+        "url": "/browse",
+        "ms": 3500,
+        "kB": 1300
+      },
+      "outfits": {
+        "url": "/browse?view=outfits",
+        "ms": 2500,
+        "kB": 1100
+      },
+      "builder": {
+        "url": "/builder",
+        "ms": 2000,
+        "kB": 150
+      },
+      "product": {
+        "url": "{product}",
+        "ms": 2000,
+        "kB": 400
+      },
+      "brands": {
+        "url": "/brands",
+        "ms": 2000,
+        "kB": 1100
+      },
+      "brand": {
+        "url": "{brand}",
+        "ms": 2000,
+        "kB": 500
+      },
+      "blog": {
+        "url": "/blog",
+        "ms": 2000,
+        "kB": 150
+      },
+      "plans": {
+        "url": "/plans",
+        "ms": 2000,
+        "kB": 150
+      },
+      "health": {
+        "url": "/api/health",
+        "ms": 1000,
+        "kB": 5
+      }
+    }
+  }
+}
