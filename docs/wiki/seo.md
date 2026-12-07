@@ -36,7 +36,7 @@
 
 **Разметка компании и сайта** (`organizationJsonLd`, `websiteJsonLd`) стоит только на главной. Название — `GOO Fashion` (`SITE_NAME`), как в заголовке главной. Другие названия (`alternateName`) — `GOO` и `goo-fashion.com`. По ним Google понимает, что запросы «goo», «goo fashion» и адрес — один сайт. Одно слово `GOO` названием не ставим: это слово занято другими сайтами, а Google доверяет названию, которое совпадает с заголовком.
 
-**Соцсети** — список `SOCIAL_PROFILES` в `src/lib/seo.ts`, одна ссылка на строку. Разметка компании отдаёт их как `sameAs`: так Google связывает профили с сайтом. Пока список пуст, `sameAs` в разметке нет.
+**Соцсети** — список `SOCIAL_PROFILES` в `src/lib/seo.ts`, одна ссылка на строку. Разметка компании отдаёт их как `sameAs`: так Google связывает профили с сайтом. Сейчас там Instagram `goo_fashi0n` и TikTok `@goofashi0n` (прислал Давид 07.12).
 
 ## Индекс Google (G2-43)
 
@@ -109,7 +109,7 @@
 - товар: в заголовке и описании есть цена и число магазинов;
 - `/browse?subcat=Hoodies`: есть `noindex, follow`, нет canonical;
 - `/browse`: canonical на себя, `noindex` нет;
-- главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и, когда соцсети вписаны, `sameAs`. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
+- главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и `sameAs` со ссылками на Instagram и TikTok. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни
 
