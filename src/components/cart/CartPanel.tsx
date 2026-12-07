@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "@/components/ui/Image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CartItem, CartRetailer } from "@/lib/context/cart-context";
 import type { Product } from "@/lib/types";
 import { toCartRetailers } from "@/lib/cart-item";
@@ -55,8 +55,8 @@ export function storesOf(item: CartItem): CartRetailer[] {
   return item.retailerUrl ? [{ name: "", url: item.retailerUrl }] : [];
 }
 
-/** Where "open all" sends a piece: its first store, else its page here. */
-function openAllTarget(item: CartItem) {
+/** Where the buy step sends a piece: its first store, else its page here. */
+function openTarget(item: CartItem) {
   return storesOf(item)[0]?.url ?? `/product/${item.id}`;
 }
 
@@ -109,12 +109,15 @@ interface StoreLinksProps {
   variant: "icon" | "pill";
 }
 
+/** Opening a piece from its row counts towards the buy step, like the step's own button. */
+const markOnOpen = (id: string) => () => markOpened(id);
+
 /**
  * Where a piece can be bought. A piece sold in several stores is not opened by
  * our guess: the button lists them and the buyer picks. One store means one
  * link and no menu in the way.
  */
-function StoreLinks({ item, variant }: StoreLinksProps) {
+export function StoreLinks({ item, variant }: StoreLinksProps) {
   const { formatPrice } = useCurrency();
   const [storesOpen, setStoresOpen] = useState(false);
   const storesOv = useOverlayPresence(storesOpen);
@@ -159,6 +162,7 @@ function StoreLinks({ item, variant }: StoreLinksProps) {
         href={stores[0].url}
         target="_blank"
         rel={RETAILER_LINK_REL}
+        onClick={markOnOpen(item.id)}
         aria-label={`Open ${item.name} on ${storeLabel(stores[0])}`}
         className={PILL}
       >
@@ -172,6 +176,7 @@ function StoreLinks({ item, variant }: StoreLinksProps) {
         href={stores[0].url}
         target="_blank"
         rel={RETAILER_LINK_REL}
+        onClick={markOnOpen(item.id)}
         aria-label={`Open ${item.name} on ${storeLabel(stores[0])}`}
         className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors"
       >
@@ -241,7 +246,7 @@ function StoreLinks({ item, variant }: StoreLinksProps) {
                   target="_blank"
                   rel={RETAILER_LINK_REL}
                   role="menuitem"
-                  onClick={() => setStoresOpen(false)}
+                  onClick={() => { markOpened(item.id); setStoresOpen(false); }}
                   className={`flex items-center justify-between gap-3 ${pill ? "min-h-12 px-4 py-2" : "px-3 py-2.5"} hover:bg-[var(--fg-overlay-05)] transition-colors`}
                 >
                   <span className="min-w-0">
@@ -378,174 +383,461 @@ export function BagEmpty({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/**
- * Where each browser hides the switch that lets a site open more than one tab.
- * Named exactly, because "allow pop-ups" is not a thing anyone finds by being
- * told to look for it.
+/* ── The buy step: stores, one at a time ─────────────────────────────────────
+ *
+ * Every piece is bought on its own store, so the bag's job is to get the buyer
+ * to each store once. It used to be one "Open all" button, and a browser lets a
+ * site open one tab per click: the first store opened, the rest were blocked,
+ * and the buyer left with one piece (G2-22). Now the bag is grouped by store and
+ * each store is its own step — a plain link, which no pop-up blocker touches —
+ * checked off once opened (Давид 06.12, вариант А).
+ *
+ * What has been opened lives in sessionStorage: it is this tab's shopping trip,
+ * survives a reload and a trip to the store and back, and is gone tomorrow.
  */
-function allowPopupsHint() {
-  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
-  if (/Firefox\//.test(ua)) return "click Options in the bar Firefox shows at the top of the page and allow pop-ups for this site";
-  if (/Edg\//.test(ua) || /Chrome\//.test(ua)) return "click the blocked-pop-ups icon at the right of the address bar and choose “Always allow”";
-  if (/Safari\//.test(ua)) return "open Safari → Settings → Websites → Pop-up Windows and set this site to Allow";
-  return "allow pop-ups for this site in your browser settings";
+
+const OPENED_KEY = "goo-cart-opened";
+const EMPTY: readonly string[] = [];
+let openedIds: readonly string[] | null = null;
+const listeners = new Set<() => void>();
+
+function readOpened(): readonly string[] {
+  if (openedIds) return openedIds;
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(OPENED_KEY) ?? "[]");
+    openedIds = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    openedIds = [];
+  }
+  return openedIds;
+}
+
+function writeOpened(next: readonly string[]) {
+  openedIds = next;
+  try { sessionStorage.setItem(OPENED_KEY, JSON.stringify(next)); } catch {}
+  listeners.forEach((fn) => fn());
+}
+
+function subscribeOpened(fn: () => void) {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
+}
+
+/** Marks a piece as opened in its store. */
+export function markOpened(id: string) {
+  const now = readOpened();
+  if (!now.includes(id)) writeOpened([...now, id]);
+}
+
+/** Starts the buy step over — after "Clear bag", or when the buyer asks. */
+export function resetOpened() {
+  writeOpened([]);
+}
+
+/** The ids opened in this tab; empty on the server and in the first client frame. */
+export function useOpenedIds(): readonly string[] {
+  return useSyncExternalStore(subscribeOpened, readOpened, () => EMPTY);
+}
+
+export interface StoreGroup {
+  /** The store's hostname, or "" for pieces with no store link. */
+  key: string;
+  label: string;
+  items: CartItem[];
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 /**
- * The buy step. Every piece is bought on its own store, so checkout here is
- * "open all of them at once".
- *
- * Whether that happens is the browser's call, not ours. Measured in Chrome with
- * its pop-up blocker on: five links open one tab, and it makes no difference
- * whether they are opened by window.open, by window.open without a features
- * string, or by clicking synthesised anchors — one click is one gesture and the
- * gesture is worth one tab. With the site allowed to open pop-ups, the same
- * five links open five tabs. So there is nothing to work around in code: the
- * panel opens them all, and when the browser refuses it says which switch turns
- * this on, in that browser's own words.
- *
- * Until it is turned on, the refused pieces are listed as ordinary links: each
- * tap is its own gesture, which no blocker touches, and the list shrinks as
- * they are opened.
+ * The bag by store, in the order pieces were added. A piece goes to its first
+ * store — the official one when there is one (`toCartRetailers`). Pieces with no
+ * store link come last, in a group of their own that is not a store to open.
  */
-function useOpenAll(items: CartItem[]) {
-  const [blockedItems, setBlockedItems] = useState<CartItem[]>([]);
-  const [hint, setHint] = useState("");
-  const linked = items.filter((item) => storesOf(item).length > 0);
-  const count = items.length;
-  const allVerified = linked.length > 0 && linked.length === count;
-
-  const openAll = () => {
-    const blocked: CartItem[] = [];
-    items.forEach((item) => {
-      // No features string: with one, Chrome opens pop-up *windows* rather than
-      // tabs. `opener` is cleared by hand for what the string used to carry.
-      const win = window.open(openAllTarget(item), "_blank");
-      if (win) win.opener = null;
-      else blocked.push(item);
-    });
-    setBlockedItems(blocked);
-    setHint(blocked.length > 0 ? allowPopupsHint() : "");
-  };
-
-  const status = linked.length === 0
-    ? "No store links yet"
-    : allVerified
-      ? "All links verified"
-      : `${linked.length} of ${count} links verified`;
-
-  const caption = blockedItems.length > 0
-    ? `Your browser opened ${count - blockedItems.length} of ${count} tabs and blocked the rest — it allows a site one tab per click.`
-    : linked.length === count
-      ? `This will open ${count} official product ${count === 1 ? "page" : "pages"} in new tabs.`
-      : `This will open ${count} tabs: ${linked.length} official product ${linked.length === 1 ? "page" : "pages"}, and ${count - linked.length} ${count - linked.length === 1 ? "piece" : "pieces"} on GOO.`;
-
-  /** A refused piece, opened by hand, leaves the list. */
-  const openedBlocked = (id: string) => setBlockedItems((rest) => rest.filter((x) => x.id !== id));
-
-  return { count, linked, status, caption, hint, blockedItems, openAll, openedBlocked };
+export function groupByStore(items: CartItem[]): StoreGroup[] {
+  const groups = new Map<string, StoreGroup>();
+  const loose: CartItem[] = [];
+  for (const item of items) {
+    const store = storesOf(item)[0];
+    if (!store) { loose.push(item); continue; }
+    const key = hostOf(store.url);
+    const group = groups.get(key);
+    if (group) {
+      group.items.push(item);
+      if (!group.label && store.name?.trim()) group.label = store.name.trim();
+    } else {
+      groups.set(key, { key, label: store.name?.trim() ?? "", items: [item] });
+    }
+  }
+  const out = [...groups.values()].map((g) => ({ ...g, label: g.label || g.key }));
+  if (loose.length) out.push({ key: "", label: "No store link yet", items: loose });
+  return out;
 }
 
-export function OpenAllPanel({ items }: { items: CartItem[] }) {
-  const { count, linked, status, caption, hint, blockedItems, openAll, openedBlocked } = useOpenAll(items);
+/**
+ * Where the buyer is in the buy step: how many stores are done and which piece
+ * opens next. A store is done when every piece of it has been opened.
+ */
+export function useStoreRun(items: CartItem[]) {
+  const opened = useOpenedIds();
+  const groups = groupByStore(items);
+  const stores = groups.filter((g) => g.key);
+  const isOpened = (id: string) => opened.includes(id);
+  const isDone = (g: StoreGroup) => g.items.every((item) => isOpened(item.id));
+  const doneCount = stores.filter(isDone).length;
+  const nextGroup = stores.find((g) => !isDone(g));
+  const nextItem = nextGroup?.items.find((item) => !isOpened(item.id));
+  return { groups, stores, doneCount, nextGroup, nextItem, isOpened, isDone };
+}
+
+function CheckIcon({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+/** A store's place in the step: its number, or a filled check once it is done. */
+function StepMark({ n, done }: { n: number; done: boolean }) {
+  return done ? (
+    <span className="w-7 h-7 shrink-0 rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center justify-center">
+      <CheckIcon />
+    </span>
+  ) : (
+    <span className="w-7 h-7 shrink-0 rounded-full border border-[var(--border-strong)] text-[var(--foreground-muted)] text-[12px] font-semibold flex items-center justify-center">
+      {n}
+    </span>
+  );
+}
+
+/** "Open Zara", or "Open Zara · 2 of 3" while a store with several pieces is half done. */
+function nextLabel(group: StoreGroup, item: CartItem) {
+  if (group.items.length === 1) return `Open ${group.label}`;
+  return `Open ${group.label} · ${group.items.indexOf(item) + 1} of ${group.items.length}`;
+}
+
+function progressText(done: number, total: number) {
+  return `${done} of ${total} ${total === 1 ? "store" : "stores"} opened`;
+}
+
+/** Segments, one per store, filled as stores are done. */
+function ProgressSegments({ done, total }: { done: number; total: number }) {
+  return (
+    <div className="flex gap-1" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i < done ? "bg-[var(--foreground)]" : "bg-[var(--fg-overlay-08)]"}`} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The one primary action of the bag: open the next store. A link, not
+ * window.open, so it is never blocked; it marks the piece as it opens.
+ */
+function NextStoreLink({ group, item, className }: { group: StoreGroup; item: CartItem; className: string }) {
+  return (
+    <a href={openTarget(item)} target="_blank" rel={RETAILER_LINK_REL} onClick={() => markOpened(item.id)} className={className}>
+      <span className="truncate">{nextLabel(group, item)}</span>
+      <ExternalLinkIcon size={14} />
+    </a>
+  );
+}
+
+interface StoreGroupsProps {
+  items: CartItem[];
+  onRemove: (id: string) => void;
+}
+
+/**
+ * The bag as a list of stores (desktop): each store a card with its step
+ * number, name, piece count and subtotal, then its pieces. Each piece has its
+ * own "Open" link, so a store can also be done piece by piece, in any order.
+ */
+export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
+  const { formatPrice, convertToUsd } = useCurrency();
+  const { groups, isOpened, isDone } = useStoreRun(items);
 
   return (
-    <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-      <p className="flex items-center gap-2 text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mb-3">
-        <span className={`w-1.5 h-1.5 rounded-full inline-block ${linked.length > 0 ? "bg-emerald-500" : "bg-[var(--border-strong)]"}`} />
-        {status}
-      </p>
-      <button
-        onClick={openAll}
-        disabled={count === 0}
-        className="w-full h-11 md:h-10 rounded-xl flex items-center justify-center gap-2 text-[11px] tracking-[0.1em] uppercase font-semibold bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
-      >
-        <ExternalLinkIcon size={13} />
-        Open all
-        <span className="opacity-60">· {count} {count === 1 ? "item" : "items"}</span>
-      </button>
-      <p className="text-[11px] text-[var(--foreground-muted)] leading-relaxed text-center mt-2.5">{caption}</p>
+    <ol className="flex flex-col gap-3">
+      {/* Stores come first and the no-link group last, so a store's step is its index + 1. */}
+      {groups.map((group, i) => {
+        const store = Boolean(group.key);
+        const done = store && isDone(group);
+        return (
+          <li key={group.key || "none"} className="rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border)]">
+              {store ? <StepMark n={i + 1} done={done} /> : null}
+              <div className="flex-1 min-w-0">
+                <p className="text-[15px] font-semibold text-[var(--foreground)] truncate">{group.label}</p>
+                <p className="text-[12px] text-[var(--foreground-muted)]">
+                  {store
+                    ? `${group.items.length} ${group.items.length === 1 ? "piece" : "pieces"} · ${done ? "opened" : "not opened yet"}`
+                    : "Open the piece on GOO to pick a store"}
+                </p>
+              </div>
+              <p className="text-[14px] font-semibold text-[var(--foreground)] shrink-0">
+                {formatPrice(cartTotalUsd(group.items, convertToUsd))}
+              </p>
+            </div>
+            <ul className="flex flex-col p-1.5">
+              {group.items.map((item) => {
+                const opened = isOpened(item.id);
+                return (
+                  <li key={item.id} className="group flex items-center gap-3 p-1.5 rounded-lg hover:bg-[var(--fg-overlay-05)] transition-colors">
+                    <Link href={`/product/${item.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+                      {/* bg-white is the measured backdrop of a catalog cut-out, see docs/wiki/design-system.md §1 */}
+                      <div className="w-[56px] h-[56px] shrink-0 rounded-lg bg-white overflow-hidden">
+                        <Image src={item.imageUrl} alt={item.name} width={56} height={56} className="w-full h-full object-contain p-1" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
+                        <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{item.brand}</p>
+                        <p className="text-[13px] text-[var(--foreground)] mt-1">{formatPrice(item.price, item.currency)}</p>
+                      </div>
+                    </Link>
+                    <button
+                      onClick={() => onRemove(item.id)}
+                      aria-label={`Remove ${item.name} from bag`}
+                      className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-subtle)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-[color,background-color,opacity] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <CloseIcon size={11} />
+                    </button>
+                    {!store ? (
+                      <Link href={`/product/${item.id}`}
+                        className="h-9 px-3.5 shrink-0 rounded-xl border border-[var(--border)] flex items-center text-[12px] font-medium text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
+                        Find a store
+                      </Link>
+                    ) : <a
+                      href={openTarget(item)}
+                      target="_blank"
+                      rel={RETAILER_LINK_REL}
+                      onClick={() => markOpened(item.id)}
+                      aria-label={`${opened ? "Open again" : "Open"} ${item.name} on ${group.label}`}
+                      className={`h-9 px-3.5 shrink-0 rounded-xl border flex items-center gap-1.5 text-[12px] font-medium transition-colors ${
+                        opened
+                          ? "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                          : "border-[var(--border)] text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                      }`}
+                    >
+                      {opened ? <><CheckIcon size={12} /> Opened</> : <>Open <ExternalLinkIcon size={12} /></>}
+                    </a>}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
-      {hint && (
-        <p className="text-[11px] text-[var(--foreground)] leading-relaxed text-center mt-2 px-1">
-          To open all {count} at once, {hint} — then press Open all again.
+/**
+ * The bag as a list of stores on a phone: one plaque per store (§12.2), the
+ * store's step and name over its pieces, divided by hairlines (§12.1 rule 3).
+ */
+export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
+  const { formatPrice, convertToUsd } = useCurrency();
+  const { groups, isOpened, isDone } = useStoreRun(items);
+
+  return (
+    <ol className="flex flex-col gap-2.5">
+      {/* Stores come first and the no-link group last, so a store's step is its index + 1. */}
+      {groups.map((group, i) => {
+        const store = Boolean(group.key);
+        const done = store && isDone(group);
+        return (
+          <li key={group.key || "none"} className="rounded-2xl bg-[var(--surface)] px-4">
+            <div className="flex items-center gap-3 py-3">
+              {store ? <StepMark n={i + 1} done={done} /> : null}
+              <div className="flex-1 min-w-0">
+                <p className="text-[16px] font-semibold text-[var(--foreground)] truncate">{group.label}</p>
+                <p className="text-[13px] text-[var(--foreground-muted)]">
+                  {store
+                    ? `${group.items.length} ${group.items.length === 1 ? "piece" : "pieces"} · ${formatPrice(cartTotalUsd(group.items, convertToUsd))}`
+                    : "Open on GOO to pick a store"}
+                </p>
+              </div>
+            </div>
+            <ul>
+              {group.items.map((item) => {
+                const opened = isOpened(item.id);
+                return (
+                  <li key={item.id} className="flex gap-3 py-3 shadow-[inset_0_1px_0_var(--border)]">
+                    <Link href={`/product/${item.id}`} tabIndex={-1} aria-hidden="true"
+                      className="w-[64px] h-[80px] shrink-0 rounded-xl bg-white overflow-hidden">
+                      <Image src={item.imageUrl} alt="" width={64} height={80} className="w-full h-full object-contain p-1" />
+                    </Link>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start gap-1.5">
+                        <Link href={`/product/${item.id}`} className="flex-1 min-w-0">
+                          <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{item.brand}</span>
+                          <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate">{item.name}</span>
+                        </Link>
+                        <button
+                          onClick={() => onRemove(item.id)}
+                          aria-label={`Remove ${item.name} from bag`}
+                          className="-mt-2.5 -mr-2.5 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                            <path d="M7 7l10 10M17 7L7 17" />
+                          </svg>
+                        </button>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <span className="text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(item.price, item.currency)}</span>
+                        {!store ? (
+                          <Link href={`/product/${item.id}`} className={PILL}>Find a store</Link>
+                        ) : (
+                          <a
+                            href={openTarget(item)}
+                            target="_blank"
+                            rel={RETAILER_LINK_REL}
+                            onClick={() => markOpened(item.id)}
+                            aria-label={`${opened ? "Open again" : "Open"} ${item.name} on ${group.label}`}
+                            className={`${PILL} ${opened ? "bg-transparent text-[var(--foreground-muted)]" : ""}`}
+                          >
+                            {opened ? <><CheckIcon size={12} /> Opened</> : <>Open <ExternalLinkIcon size={12} /></>}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * The buy step on desktop — the bag page's sidebar and the header drawer: how
+ * many stores are opened and one button for the next. When every store is
+ * open it says so and offers to start over.
+ */
+export function OpenAllPanel({ items }: { items: CartItem[] }) {
+  const { stores, doneCount, nextGroup, nextItem } = useStoreRun(items);
+  const total = stores.length;
+
+  return (
+    <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+      <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">Buy step</p>
+      {total === 0 ? (
+        <p className="mt-2 text-[13px] text-[var(--foreground-muted)] leading-relaxed">
+          None of these pieces has a store link yet. Open each one on GOO to pick a store.
         </p>
-      )}
-
-      {blockedItems.length > 0 && (
-        <ul className="flex flex-col gap-1.5 mt-3">
-          {blockedItems.map((item) => (
-            <li key={item.id}>
-              <a
-                href={openAllTarget(item)}
-                target="_blank"
-                rel={RETAILER_LINK_REL}
-                onClick={() => openedBlocked(item.id)}
-                className="w-full h-10 px-3 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2 text-[12px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors"
-              >
-                <span className="truncate">{item.name}</span>
-                <ExternalLinkIcon size={12} />
-              </a>
-            </li>
-          ))}
-        </ul>
+      ) : (
+        <>
+          <p className="mt-2 mb-3 text-[15px] font-semibold text-[var(--foreground)]" aria-live="polite">
+            {progressText(doneCount, total)}
+          </p>
+          <ProgressSegments done={doneCount} total={total} />
+          {nextGroup && nextItem ? (
+            <NextStoreLink
+              group={nextGroup}
+              item={nextItem}
+              className="mt-4 w-full h-11 px-4 rounded-xl flex items-center justify-center gap-2 text-[13px] font-semibold bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 transition-opacity"
+            />
+          ) : (
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--foreground)]">
+                <CheckIcon size={14} /> Every store is open in its tab
+              </p>
+              <button onClick={resetOpened} className="text-[12px] text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
+                Start over
+              </button>
+            </div>
+          )}
+          <p className="mt-3 text-[12px] text-[var(--foreground-muted)] leading-relaxed">
+            Each store opens in a new tab. Buy there, come back here for the next one.
+          </p>
+        </>
       )}
     </div>
   );
 }
 
 /**
- * The buy step on a phone (mockup v2 «Б · Корзина»): the total, one primary
- * pill that opens every store, and how many links are verified. Same "open all"
- * as the desktop panel, including the list of pieces the browser refused.
+ * The buy step on a phone, in the header's bag sheet: the total, progress and
+ * one pill for the next store.
  */
 export function BagCheckout({ items, total }: { items: CartItem[]; total: string }) {
-  const { count, linked, status, caption, hint, blockedItems, openAll, openedBlocked } = useOpenAll(items);
-  // Pieces without a store open on GOO, so the button only says "stores" when all have one.
-  const noun = linked.length === count ? (count === 1 ? "store" : "stores") : (count === 1 ? "page" : "pages");
-  const label = count === 1 ? `Open the ${noun}` : `Open all ${count} ${noun}`;
+  const { stores, doneCount, nextGroup, nextItem } = useStoreRun(items);
 
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <span className="text-[14px] text-[var(--foreground-muted)]">Total</span>
+        <span className="text-[14px] text-[var(--foreground-muted)]" aria-live="polite">
+          {stores.length > 0 ? progressText(doneCount, stores.length) : "Total"}
+        </span>
         <span className="text-[18px] font-semibold text-[var(--foreground)]">{total}</span>
       </div>
-      <button
-        onClick={openAll}
-        disabled={count === 0}
-        className="mt-3 w-full h-12 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold disabled:opacity-30 disabled:cursor-not-allowed"
-      >
-        {label}
-      </button>
-      <p className="mt-2 text-center text-[12px] leading-relaxed text-[var(--foreground-muted)]">
-        {blockedItems.length > 0 ? caption : status}
-      </p>
-
-      {hint && (
-        <p className="mt-2 text-center text-[13px] leading-relaxed text-[var(--foreground)]">
-          To open all {count} at once, {hint} — then press the button again.
-        </p>
+      {stores.length > 0 && (
+        <div className="mt-2.5"><ProgressSegments done={doneCount} total={stores.length} /></div>
       )}
+      {nextGroup && nextItem ? (
+        <NextStoreLink
+          group={nextGroup}
+          item={nextItem}
+          className="mt-3 w-full h-12 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center justify-center gap-2 text-[15px] font-semibold"
+        />
+      ) : stores.length > 0 ? (
+        <button onClick={resetOpened}
+          className="mt-3 w-full h-12 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center gap-2 text-[15px] font-medium text-[var(--foreground)]">
+          <CheckIcon size={14} /> All stores opened · Start over
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
-      {blockedItems.length > 0 && (
-        <ul className="flex flex-col gap-2 mt-3">
-          {blockedItems.map((item) => (
-            <li key={item.id}>
-              <a
-                href={openAllTarget(item)}
-                target="_blank"
-                rel={RETAILER_LINK_REL}
-                onClick={() => openedBlocked(item.id)}
-                className="w-full h-11 px-4 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-between gap-2 text-[14px] font-medium text-[var(--foreground)]"
-              >
-                <span className="truncate">{item.name}</span>
-                <ExternalLinkIcon size={13} />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+/**
+ * The phone bag page's progress strip: sticks under the header while the stores
+ * scroll by, so "1 of 3 stores opened" and the next store are always one tap
+ * away (Давид 06.12). A floating panel, §12.2.
+ */
+export function StoreRunBar({ items }: { items: CartItem[] }) {
+  const { stores, doneCount, nextGroup, nextItem } = useStoreRun(items);
+  if (stores.length === 0) return null;
+
+  return (
+    <div className="sticky top-[62px] z-30 rounded-2xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-[14px] font-semibold text-[var(--foreground)] truncate" aria-live="polite">
+            {progressText(doneCount, stores.length)}
+          </p>
+          <div className="mt-1.5"><ProgressSegments done={doneCount} total={stores.length} /></div>
+        </div>
+        {nextGroup && nextItem ? (
+          <a
+            href={openTarget(nextItem)}
+            target="_blank"
+            rel={RETAILER_LINK_REL}
+            onClick={() => markOpened(nextItem.id)}
+            aria-label={nextLabel(nextGroup, nextItem)}
+            className="h-11 max-w-[55%] px-4 shrink-0 rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center gap-1.5 text-[14px] font-semibold"
+          >
+            <span className="truncate">Next: {nextGroup.label}</span>
+            <ExternalLinkIcon size={13} />
+          </a>
+        ) : (
+          <button onClick={resetOpened}
+            className="h-11 px-4 shrink-0 rounded-full bg-[var(--fg-overlay-08)] flex items-center gap-1.5 text-[14px] font-medium text-[var(--foreground)]">
+            <CheckIcon size={13} /> Start over
+          </button>
+        )}
+      </div>
     </div>
   );
 }
