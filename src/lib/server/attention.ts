@@ -1,5 +1,5 @@
 import type { ServiceCheck, ServiceKey } from "@/lib/server/system-health";
-import { CRON_FIX } from "@/lib/billing-cron";
+import { CRON_FIX, PRICE_SYNC_FIX } from "@/lib/billing-cron";
 
 /*
  * "Needs attention" on the dashboard: what is broken
@@ -27,7 +27,9 @@ export type AttentionKey =
   | "failedCharges"
   | "embeddings"
   | "notEnglish"
-  | "pendingLooks";
+  | "pendingLooks"
+  | "priceSync"
+  | "priceReview";
 
 export type AttentionItem = {
   key: AttentionKey;
@@ -36,7 +38,7 @@ export type AttentionItem = {
   /** For "service": which one is down and how (the probe's code: rejected, no_key, timeout, error). */
   service?: Exclude<ServiceKey, "cron">;
   code?: string;
-  /** When the cron last ran, for a stale heartbeat. */
+  /** When the cron (or the price check) last ran, for a stale heartbeat. */
   at?: string;
   /** Where it is fixed. */
   href: string;
@@ -55,7 +57,16 @@ export type AttentionInput = {
   pendingLooks: number | null;
   /** Products with a Russian or Ukrainian name, description or material (G2-04); null when the count failed. */
   notEnglish: number | null;
+  /**
+   * The daily price check (G2-74): when it last ran ("" never), and how many
+   * products hold a store price changed by more than half. null: migration
+   * 045 is not there yet (the migrations item says so).
+   */
+  priceSync: { lastRun: string; review: number | null } | null;
 };
+
+/** The price check runs hourly; a day without a run means the task is not set up or fails. */
+const PRICE_SYNC_STALE_MS = 26 * 3_600_000;
 
 /** Where an admin looks first when the service is down. */
 const SERVICE_HREF: Record<Exclude<ServiceKey, "cron">, string> = {
@@ -133,6 +144,22 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
   }
   if (input.notEnglish) {
     items.push({ key: "notEnglish", tone: "warn", count: input.notEnglish, href: "/goo-studio/products?missing=english" });
+  }
+  if (input.priceSync) {
+    const { lastRun, review } = input.priceSync;
+    const ran = lastRun ? Date.parse(lastRun) : NaN;
+    if (!Number.isFinite(ran) || Date.now() - ran > PRICE_SYNC_STALE_MS) {
+      items.push({
+        key: "priceSync",
+        tone: "warn",
+        ...(lastRun ? { at: lastRun } : {}),
+        href: "/goo-studio/products",
+        fix: PRICE_SYNC_FIX,
+      });
+    }
+    if (review) {
+      items.push({ key: "priceReview", tone: "warn", count: review, href: "/goo-studio/products?missing=price" });
+    }
   }
   if (input.pendingLooks) {
     items.push({ key: "pendingLooks", tone: "warn", count: input.pendingLooks, href: "/goo-studio/outfits" });

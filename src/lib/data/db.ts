@@ -182,6 +182,9 @@ export const OPTIONAL_COLUMNS = [
   "gtin",
   "mpn",
   "sku",
+  // The daily price check (G2-74, migration 045).
+  "price_review",
+  "price_checked_at",
 ];
 
 /**

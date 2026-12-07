@@ -53,7 +53,7 @@
 | Подписки банка: создание, сверка, отмена | `src/lib/server/mono-subscriptions.ts` |
 | Таблица `subscriptions`, журнал, тариф в Clerk (после смены тарифа сбрасывает запомненный список пользователей — счётчики дашборда, Users и Email, G2-59) | `src/lib/server/subscriptions.ts` |
 | Оплаченный счёт и зависшие счета | `src/lib/server/invoice-payments.ts` |
-| Подсказка «как запустить cron» | `src/lib/billing-cron.ts` |
+| Подсказка «как запустить cron» (там же — команда сверки цен, [price-sync.md](price-sync.md)) | `src/lib/billing-cron.ts` |
 | Тест продления по счёту на подставном monobank | `scripts/billing-check/` |
 | API клиента и вебхуки | `src/app/api/billing/` |
 | Тестовая подписка | `src/app/api/admin/billing-test/`, `src/app/goo-studio/subscriptions/TestSubscription.tsx` |

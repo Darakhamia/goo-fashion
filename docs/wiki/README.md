@@ -50,6 +50,7 @@
 | Каталог и товары | [catalog.md](catalog.md) |
 | Сбор товаров: парсер и расширение | [collect.md](collect.md) |
 | Сбор товаров: замер «скрипты или локальная модель» (G2-36) | [collect-compare.md](collect-compare.md) |
+| Сверка цен с магазинами | [price-sync.md](price-sync.md) |
 | Язык товаров: перевод на английский | [product-language.md](product-language.md) |
 | Образы и AI | [looks-ai.md](looks-ai.md) |
 | Подписки и оплата | [billing.md](billing.md) |

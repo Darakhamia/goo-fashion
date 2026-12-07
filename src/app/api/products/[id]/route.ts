@@ -53,6 +53,11 @@ export async function PUT(
     }
   }
 
+  // A store price the daily check held back (G2-74) is settled by the person
+  // who saves the prices: their save clears it. If the store still differs by
+  // more than half at the next check, it is held again.
+  if ("retailers" in row || "price_min" in row) (row as Record<string, unknown>).price_review = null;
+
   const { data, error, dropped } = await writeProductRow<DbProduct>(row, (payload) =>
     supabase!.from("products").update(payload).eq("id", id).select().single(),
   );
@@ -82,7 +87,10 @@ export async function PUT(
   revalidatePath(`/product/${id}`);
   return NextResponse.json({
     ...dbToProduct(saved),
-    ...(dropped.length && { warning: missingColumnWarning(dropped) }),
+    // price_review is cleared, not entered: its absence is nothing the admin lost.
+    ...(dropped.some((c) => c !== "price_review") && {
+      warning: missingColumnWarning(dropped.filter((c) => c !== "price_review")),
+    }),
   });
 }
 

@@ -21,7 +21,7 @@ import { useFormat, useT, type Key, type T } from "./_i18n";
 type ServiceKey = "supabase" | "clerk" | "openai" | "replicate" | "resend" | "monobank" | "cron";
 type Service = { key: ServiceKey; state: "ok" | "err" | "off"; code: string; ms?: number; at?: string; message?: string };
 
-type AttentionKey = "service" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "notEnglish" | "pendingLooks";
+type AttentionKey = "service" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "notEnglish" | "pendingLooks" | "priceSync" | "priceReview";
 type AttentionItem = {
   key: AttentionKey;
   tone: "err" | "warn";
@@ -76,6 +76,8 @@ const ATTENTION_ACTION: Record<Exclude<AttentionKey, "service">, Key> = {
   embeddings: "attn.open.settings",
   notEnglish: "attn.review",
   pendingLooks: "attn.review",
+  priceSync: "attn.open.products",
+  priceReview: "attn.review",
 };
 
 /** A service that does not work: "Resend: key rejected", what stops with it, and where to look. */
@@ -100,13 +102,13 @@ function serviceRow(item: AttentionItem, t: T): AttentionRow {
 function attentionRow(item: AttentionItem, t: T, f: Format): AttentionRow {
   if (item.key === "service") return serviceRow(item, t);
   const vars = { count: item.count ?? 0 };
-  const title = item.key === "cron" ? t("attn.cron.title") : t(`attn.${item.key}.title` as Key, vars);
-  const text =
-    item.key === "cron"
-      ? item.at
-        ? t("attn.cron.stale", { when: f.when(item.at) })
-        : t("attn.cron.never")
-      : t(`attn.${item.key}.text` as Key, vars);
+  const heartbeat = item.key === "cron" || item.key === "priceSync";
+  const title = heartbeat ? t(`attn.${item.key}.title` as Key) : t(`attn.${item.key}.title` as Key, vars);
+  const text = heartbeat
+    ? item.at
+      ? t(`attn.${item.key}.stale` as Key, { when: f.when(item.at) })
+      : t(`attn.${item.key}.never` as Key)
+    : t(`attn.${item.key}.text` as Key, vars);
   return { key: item.key, tone: item.tone, title, text, action: { label: t(ATTENTION_ACTION[item.key]), href: item.href }, fix: item.fix };
 }
 
