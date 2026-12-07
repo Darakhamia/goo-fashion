@@ -18,6 +18,20 @@ interface ConditionalSiteLayoutProps {
   children: React.ReactNode;
 }
 
+// The page, one component level down from <main> (G2-69). The page arrives as
+// React Server Components data, and while the code of its first client piece
+// is still downloading the page itself is a placeholder that "suspends". If it
+// sits straight inside a plain HTML element, React (the 19.3 build Next 16
+// ships) hydrates that element, stops at the placeholder, and on retry tries to
+// match the same element a second time — one step further into the server
+// HTML. It finds the page's
+// first child instead of <main>, throws #418 and redraws the whole page. Inside
+// a component the retry starts from the component, which matches nothing, so
+// hydration simply waits for the code. Visitors see no difference.
+function PageSlot({ children }: ConditionalSiteLayoutProps) {
+  return children;
+}
+
 function SiteLayout({ children }: ConditionalSiteLayoutProps) {
   const pathname = usePathname();
   const { isOpen, close } = useStylist();
@@ -60,7 +74,7 @@ function SiteLayout({ children }: ConditionalSiteLayoutProps) {
             навигация, открытые оверлеи) на это время считался от неё.
             Переход между страницами — действие из категории «десятки раз за
             сессию», и анимации, которая ничего не объясняет, оно не стоит. */}
-        {children}
+        <PageSlot>{children}</PageSlot>
       </main>
       {/* Footer: hidden entirely on builder */}
       {!isBuilder && (

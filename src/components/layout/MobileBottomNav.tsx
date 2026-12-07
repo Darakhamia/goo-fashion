@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useUser } from "@clerk/nextjs";
 import { useLikes } from "@/lib/context/likes-context";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 import { defineDict } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 
@@ -44,9 +45,11 @@ export default function MobileBottomNav() {
   // one — uploaded or brought from Google: Clerk's generated initials image
   // has `hasImage` false and keeps the outline icon, as do guests, the moment
   // before Clerk loads and a picture that fails to fetch.
+  // Not before hydration is over: the server always draws the icon (G2-69).
   const { user, isLoaded } = useUser();
+  const hydrated = useHydrated();
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
-  const avatar = isLoaded && user?.hasImage && user.imageUrl !== failedAvatar ? user.imageUrl : null;
+  const avatar = hydrated && isLoaded && user?.hasImage && user.imageUrl !== failedAvatar ? user.imageUrl : null;
 
   if (hasBuyBar(pathname)) return null;
 

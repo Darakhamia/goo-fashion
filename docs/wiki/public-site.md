@@ -1,12 +1,17 @@
-<!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx -->
+<!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
 # Публичный сайт
-Сверено с кодом: 2026-12-06, коммит 31ce9b3
+Сверено с кодом: 2026-12-07, коммит fb751bb
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
 ## Как работает
 
 **Общая рамка.** `src/app/layout.tsx` оборачивает каждую страницу: шрифты, Clerk (вход), тема, язык, лайки, корзина, валюта. Шапку, подвал и нижнее меню на телефоне ставит `ConditionalSiteLayout`. Там же общее окно AI-стилиста; каталог для него больше не скачивается (G2-56, [looks-ai.md](looks-ai.md)). В админке `goo-studio` и на страницах входа их нет. Там же подключены счётчики посещений ([analytics.md](analytics.md)), баннер cookie и кнопка «Bug».
+
+**Сверка HTML с браузером (гидратация, G2-69).** Сервер присылает готовый HTML, потом React в браузере «оживляет» его и ждёт, что первая отрисовка совпадёт с HTML один в один. Не совпало — ошибка React #418, страница рисуется заново целиком: медленнее, может мигнуть. До G2-69 так было примерно на каждом пятом открытии любой страницы. Причин было две, обе зависят от того, что успело скачаться:
+
+- *Страница внутри `<main>`.* Содержимое страницы приходит данными React Server Components. Пока код её первой клиентской части качается, на её месте заглушка. Если заглушка лежит прямо в HTML-элементе, React (сборка 19.3 внутри Next 16) при повторной попытке сверяет этот элемент второй раз, уже на шаг дальше, и сбивается. Поэтому в `ConditionalSiteLayout` страница стоит внутри пустого компонента `PageSlot`, а не прямо в `<main>`. В HTML он ничего не добавляет.
+- *Вход.* Сервер не знает, вошёл ли посетитель, и не рисует ни «Sign in», ни аватар. Скрипт Clerk грузится сам по себе и иногда успевает раньше React — тогда браузер сразу рисует «Sign in», и HTML не совпадает. Поэтому всё, что зависит от входа, ждёт конца сверки: `useHydrated()` (`src/lib/hooks/useHydrated.ts`) в шапке (`SignedIn`/`SignedOut`, аватар), в нижнем меню и в `AuthProvider` ([auth-users.md](auth-users.md)).
 
 **Карта страниц.**
 
@@ -55,6 +60,8 @@
 |---|---|
 | Общая рамка, метаданные, коды Google/Bing | `src/app/layout.tsx` |
 | Шапка/подвал или без них | `src/components/layout/ConditionalSiteLayout.tsx` |
+| «Ещё идёт сверка с HTML?» | `src/lib/hooks/useHydrated.ts` |
+| Проверка #418 на живом сайте | `scripts/hydration-check.mjs` |
 | Адреса посадочных | `src/lib/landing-paths.ts` |
 | Сбор посадочных | `src/lib/server/landing.ts`, `src/lib/server/outfit-landing.ts`, миграция `042` |
 | Товары для карт сайта | `src/lib/server/sitemap-products.ts` |
@@ -80,9 +87,12 @@
 - Посадочная с 5 товарами: в исходнике `noindex`, в `sitemap.xml` её нет.
 - `curl -I https://goo-fashion.com/api/health` — 200.
 - Корзина: три вещи, «Open all» с блокировкой окон — одна вкладка и подсказка; с разрешёнными окнами — три.
+- Нет #418: `NODE_PATH=$(npm root -g) node scripts/hydration-check.mjs` — по 20 открытий главной, каталога и конструктора в чистом браузере, код выхода 0. Для другого адреса — `--base=`, для других страниц — пути в конце. Ошибка зависит от скорости сети, поэтому одно открытие ничего не доказывает. Локально она почти не видна: всё качается мгновенно, а Clerk без настоящего ключа не грузится.
 
 ## Подводные камни
 
+- Что-то, чего сервер не знает (вход, `localStorage`, ширина окна, время), не рисовать в первой отрисовке: брать через `useHydrated()`, `useSyncExternalStore` с серверным значением или эффект. Иначе снова #418 — и не всегда, а только когда сеть «удачно» медленная.
+- Клиентский кусок страницы прямо внутри HTML-элемента общей рамки — тот же сбой, что был с `<main>`. Новый общий элемент вокруг `{children}` — через компонент-прослойку, как `PageSlot`.
 - Список имён в форме `/report` («David», «Damir»…) вписан в код.
 - Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `sitemap.ts`.
 - Включён ли healthcheck в Coolify на проде — не проверено.

@@ -6,14 +6,26 @@ import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { useLikes } from "@/lib/context/likes-context";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency, CURRENCIES } from "@/lib/context/currency-context";
-import { SignedIn, SignedOut, useClerk, useUser } from "@clerk/nextjs";
+import { SignedIn as ClerkSignedIn, SignedOut as ClerkSignedOut, useClerk, useUser } from "@clerk/nextjs";
 import { useStylist } from "@/lib/context/stylist-context";
 import { useTheme } from "@/lib/context/theme-context";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 import { BagCheckout, BagEmpty, BagRow, CartRow, CloseIcon, OpenAllPanel, useCartStores } from "@/components/cart/CartPanel";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
+
+// Clerk's own <SignedIn>/<SignedOut>, held back until hydration is over. The
+// server never knows who is signed in and renders neither; when Clerk's script
+// loads before React hydrates, Clerk's versions would answer on the first
+// client render and the header no longer matches the server HTML (#418, G2-69).
+function SignedIn({ children }: { children: React.ReactNode }) {
+  return useHydrated() ? <ClerkSignedIn>{children}</ClerkSignedIn> : null;
+}
+function SignedOut({ children }: { children: React.ReactNode }) {
+  return useHydrated() ? <ClerkSignedOut>{children}</ClerkSignedOut> : null;
+}
 
 /** The outline figure the profile button has always shown. */
 function PersonIcon({ size = 15 }: { size?: number }) {
@@ -39,8 +51,9 @@ function PersonIcon({ size = 15 }: { size?: number }) {
  */
 function AccountAvatar() {
   const { user, isLoaded } = useUser();
+  const hydrated = useHydrated();
   const [failed, setFailed] = useState(false);
-  const src = isLoaded && !failed ? user?.imageUrl : undefined;
+  const src = hydrated && isLoaded && !failed ? user?.imageUrl : undefined;
 
   if (!src) return <PersonIcon />;
 
