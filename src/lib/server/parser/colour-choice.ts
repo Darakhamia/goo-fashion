@@ -31,6 +31,8 @@ import { MULTICOLOUR_WORDS } from "@/lib/taxonomy/colours";
  *
  *   rule    an admin's recipe regex for this store
  *   data    the store's structured data: JSON-LD, Shopify's selected variant
+ *   name    the colourway the product's name ends with ("Vortex Jacket - Black");
+ *           the server reads it, the extension never sends it
  *   swatch  the selected swatch's own colour attribute (aria-label, title,
  *           data-color, data-value)
  *   label   the "selected colour" label beside the swatch row
@@ -42,7 +44,7 @@ import { MULTICOLOUR_WORDS } from "@/lib/taxonomy/colours";
  *   markup  attributes and inline JSON anywhere in the page
  */
 export type ColourOrigin =
-  | "rule" | "data" | "swatch" | "label" | "line" | "legacy"
+  | "rule" | "data" | "name" | "swatch" | "label" | "line" | "legacy"
   | "alt" | "text" | "variant" | "markup";
 
 export interface ColourCandidate {
@@ -51,8 +53,19 @@ export interface ColourCandidate {
 }
 
 /** Places whose job is to state a colour. */
-const STATING: ReadonlySet<ColourOrigin> = new Set(["rule", "data", "swatch", "label", "line", "legacy"]);
+const STATING: ReadonlySet<ColourOrigin> = new Set(["rule", "data", "name", "swatch", "label", "line", "legacy"]);
 
+/**
+ * True when a colour came from a place that does not state colours — markup
+ * scanned anywhere in the page, a thumbnail's alt, loose text. Such a colour is
+ * a guess: the store's colour option, the product's own name and its address
+ * say it better, and win over it later on (`mergeShopifyIntoRaw`, `normalize`).
+ */
+export function isWeakColourOrigin(origin: ColourOrigin | undefined): boolean {
+  return !!origin && !STATING.has(origin);
+}
+
+/** What the collect extension may send: everything but the server's own readings. */
 export const COLOUR_ORIGINS: readonly ColourOrigin[] = [
   "rule", "data", "swatch", "label", "line", "legacy", "alt", "text", "variant", "markup",
 ];

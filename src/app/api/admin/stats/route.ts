@@ -8,6 +8,7 @@ import { readAllSubscriptions, summarizeBilling } from "@/lib/server/billing-hea
 import { checkSchemaCached } from "@/lib/server/schema-check";
 import { buildAttention } from "@/lib/server/attention";
 import { PRICE_SYNC_KEY } from "@/lib/billing-cron";
+import { rateLimitsConfigured } from "@/lib/server/rate-limit";
 import { NON_ENGLISH_OR_FILTER } from "@/lib/product-language";
 import { resolveAdminEmails, type AdminAction } from "@/lib/server/audit";
 import { withTimeout } from "@/lib/server/with-timeout";
@@ -283,6 +284,7 @@ export async function GET(req: Request) {
     notEnglish: catalogue?.notEnglish ?? null,
     pendingLooks: catalogue?.pendingLooks ?? null,
     priceSync: catalogue?.priceSync ?? null,
+    rateLimitsOff: !rateLimitsConfigured,
   });
 
   return NextResponse.json({

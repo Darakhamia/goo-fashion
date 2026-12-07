@@ -47,10 +47,28 @@ export interface RateLimitResult {
   limit: number | null;
 }
 
-// Prefer x-forwarded-for for real client IP behind proxies (Coolify's reverse proxy)
-function clientIp(req: Request): string {
+/** Upstash keys are set, so the limits in this file count anything at all. */
+export const rateLimitsConfigured = redisClient !== null;
+
+/**
+ * The visitor's IP, as the proxy in front of the site saw it (G2-50).
+ *
+ * The site sits behind one reverse proxy (Coolify's Traefik). The proxy adds
+ * the address it got the connection from to the END of X-Forwarded-For. What
+ * comes before it is whatever the visitor sent, so the FIRST value is free to
+ * fake: a new value per request used to mean a fresh limit per request. The
+ * last value is the one the proxy wrote, whether it drops the visitor's own
+ * header (Traefik's default) or keeps it.
+ *
+ * Without a proxy (`next start` on a laptop) Next.js fills the header with the
+ * socket address only when the request has none — fine for development, not a
+ * setup to face the internet with. A second proxy in front (a CDN) would make
+ * the last value that CDN's address — then this has to take the one before it.
+ */
+export function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
-  return forwarded ? forwarded.split(",")[0].trim() : "127.0.0.1";
+  const last = forwarded?.split(",").map((v) => v.trim()).filter(Boolean).pop();
+  return last || req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
 }
 
 async function runLimit(

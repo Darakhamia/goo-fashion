@@ -502,6 +502,8 @@ export const en = {
   "attn.priceReview.title": { one: "{count} product has a store price to check", other: "{count} products have a store price to check" },
   "attn.priceReview.text": "The store's new price moved by more than half, or the old one was set by hand, so it was not applied. Open the product, check the store and enter the price.",
   "attn.open.products": "Open Products",
+  "attn.rateLimits.title": "Rate limits are off",
+  "attn.rateLimits.text": "No Upstash keys: guests chat with the stylist without a daily cap, and the analytics endpoints take any number of requests.",
   "attn.open.subscriptions": "Open Subscriptions",
   "attn.open.settings": "Open Settings",
   "attn.review": "Review",

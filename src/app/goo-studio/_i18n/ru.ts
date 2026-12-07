@@ -498,6 +498,8 @@ export const ru: Partial<Record<Key, Message>> = {
   "attn.priceReview.title": { one: "У {count} товара цена ждёт проверки", few: "У {count} товаров цены ждут проверки", many: "У {count} товаров цены ждут проверки", other: "У {count} товара цены ждут проверки" },
   "attn.priceReview.text": "Новая цена магазина ушла больше чем на половину или старую ставили руками, поэтому она не применена. Откройте товар, проверьте магазин и впишите цену.",
   "attn.open.products": "Открыть товары",
+  "attn.rateLimits.title": "Лимиты частоты выключены",
+  "attn.rateLimits.text": "Нет ключей Upstash: гости пишут стилисту без дневного лимита, а запись аналитики принимает сколько угодно запросов.",
   "attn.open.subscriptions": "Открыть подписки",
   "attn.open.settings": "Открыть настройки",
   "attn.review": "Посмотреть",

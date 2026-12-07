@@ -14,6 +14,7 @@ import { harvestGalleryImages, isPlaceholderPhoto } from "./gallery";
 import { chooseColour } from "./colour-choice";
 import {
   canonicalColor,
+  colourFromName,
   extractCurrencyFromDisplay,
   priceInDisplay,
   pickSizes,
@@ -936,13 +937,46 @@ const COLOR_MARKUP: RegExp[] = [
  * and "Colour: as pictured" is exactly the kind of answer these fields give.
  */
 function colorFromHtml(html: string): string | undefined {
+  // Styles are not the product talking: `color: white` in a stylesheet or a
+  // `style` attribute read as the colourway "white" on every page of a theme
+  // (Hoodrich, AMIRI, Cold Culture in the G2-36 sample).
+  const text = html.replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, " ");
   for (const re of COLOR_MARKUP) {
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     let checked = 0;
-    while ((m = re.exec(html)) && checked < 40) {
+    while ((m = re.exec(text)) && checked < 40) {
       checked++;
+      // A CSS declaration left in a script or an attribute ends in `;` or `}`;
+      // a "Colour: Black" line ends in markup.
+      if (/^\s*[;}!]/.test(text.slice(m.index + m[0].length, m.index + m[0].length + 3))) continue;
       const value = decodeEntities(m[1]).trim();
+      if (value && canonicalColor(value)) return value;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The colour row a page renders for the shopper, read from the markup: a
+ * spec list (`<dt>Color</dt><dd>BLACK/HEMP</dd>` on Sneakersnstuff) or the
+ * value element beside a "Color:" label (`<span class="color-value">Indigo</span>`
+ * on Purple, `js-variant-color` on Tom Ford). These say the colour as plainly
+ * as the extension's spec rows do, so they count as a line, not a guess.
+ */
+const COLOR_LINE_MARKUP: RegExp[] = [
+  /<(dt|th)\b[^>]*>\s*colou?r\s*:?\s*<\/\1>\s*<(?:dd|td)\b[^>]*>\s*([^<]{2,40}?)\s*</gi,
+  /class\s*=\s*"[^"]*\b(?:variant-colou?r|colou?r[-_](?:value|name))\b[^"]*"[^>]*>\s*([^<]{2,40}?)\s*</gi,
+];
+
+function colorLineFromHtml(html: string): string | undefined {
+  for (const re of COLOR_LINE_MARKUP) {
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    let checked = 0;
+    while ((m = re.exec(html)) && checked < 20) {
+      checked++;
+      const value = decodeEntities(m[m.length - 1]).trim();
       if (value && canonicalColor(value)) return value;
     }
   }
@@ -1066,6 +1100,25 @@ export function extractProduct(
     evidence?.brandText,
   );
 
+  // Colour, in order of how directly the page said it — see the `color` field
+  // below for why each source sits where it does.
+  const colour = chooseColour(
+    [
+      { value: ruleVal("color") ?? "", origin: "rule" },
+      { value: jsonld.color ?? "", origin: "data" },
+      { value: meta.color ?? "", origin: "data" },
+      { value: micro.color ?? "", origin: "data" },
+      { value: colourFromName(name ?? "") ?? "", origin: "name" },
+      ...(evidence?.colorCandidates?.length
+        ? evidence.colorCandidates
+        : [{ value: evidence?.colorText ?? "", origin: "legacy" as const }]),
+      { value: specValue(evidence?.specs, COLOR_KEYS) ?? "", origin: "line" },
+      { value: colorLineFromHtml(html) ?? "", origin: "line" },
+      { value: colorFromHtml(html) ?? "", origin: "markup" },
+    ],
+    { name, brand, sizes },
+  );
+
   // Structured data routinely advertises a single photo for a page that shows
   // a full gallery (an OpenGraph-only page always does — there is one og:image).
   // Harvest the rest from the markup, anchored to what we already trust so the
@@ -1148,20 +1201,13 @@ export function extractProduct(
     // stored as colours ahead of the "grey/white/leather" the page printed.
     // An extension from before 1.0.3 sends one guess with no origin; it is
     // used only when the new list is absent.
-    color: chooseColour(
-      [
-        { value: ruleVal("color") ?? "", origin: "rule" },
-        { value: jsonld.color ?? "", origin: "data" },
-        { value: meta.color ?? "", origin: "data" },
-        { value: micro.color ?? "", origin: "data" },
-        ...(evidence?.colorCandidates?.length
-          ? evidence.colorCandidates
-          : [{ value: evidence?.colorText ?? "", origin: "legacy" as const }]),
-        { value: specValue(evidence?.specs, COLOR_KEYS) ?? "", origin: "line" },
-        { value: colorFromHtml(html) ?? "", origin: "markup" },
-      ],
-      { name, brand, sizes },
-    )?.value,
+    //
+    // The colourway the name ends with ("Vortex Jacket - Black") is the store's
+    // own label and comes right after its structured data. Where the answer
+    // came from is kept: a guess from the markup scan gives way later to the
+    // store's colour option and to the name and address (`normalize`).
+    color: colour?.value,
+    colorOrigin: colour?.origin,
     // Material, which until now came from JSON-LD `material` and nowhere else —
     // a field few stores fill, while the page prints "80% wool, 20% polyamide"
     // two lines under the price. Now: the spec table the extension read, then
