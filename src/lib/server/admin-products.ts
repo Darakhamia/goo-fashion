@@ -37,7 +37,7 @@ export const ADMIN_PAGE_MAX = 500;
 export const ADMIN_IDS_MAX = 200;
 
 export const MISSING_KEYS = [
-  "subcategory", "colorGroups", "colors", "style", "gender", "description", "sizes", "image", "english",
+  "subcategory", "colorGroups", "colors", "style", "gender", "description", "sizes", "image", "english", "price",
 ] as const;
 export type MissingKey = (typeof MISSING_KEYS)[number];
 
@@ -137,6 +137,10 @@ function missingFilter(key: MissingKey): string {
     // Colours are an array, which PostgREST cannot run a regex over; the
     // `colors_text` field (038) is them as one string. Without it the colours
     // are left out, as in the dashboard's count.
+    // Not a gap either: a store price the daily check held back because it
+    // moved by more than half (G2-74, migration 045).
+    case "price":
+      return "price_review.not.is.null";
     case "english":
       return colorsTextField
         ? `${NON_ENGLISH_OR_FILTER},colors_text.match.[А-Яа-яЁёІіЇїЄєҐґ]`

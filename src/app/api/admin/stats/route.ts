@@ -7,6 +7,7 @@ import { paymentsOff, probeServices, type ServiceCheck } from "@/lib/server/syst
 import { readAllSubscriptions, summarizeBilling } from "@/lib/server/billing-health";
 import { checkSchemaCached } from "@/lib/server/schema-check";
 import { buildAttention } from "@/lib/server/attention";
+import { PRICE_SYNC_KEY } from "@/lib/billing-cron";
 import { rateLimitsConfigured } from "@/lib/server/rate-limit";
 import { NON_ENGLISH_OR_FILTER } from "@/lib/product-language";
 import { resolveAdminEmails, type AdminAction } from "@/lib/server/audit";
@@ -101,6 +102,16 @@ function growth(thisMonth: Count, prev: Count): { thisMonth: Count; pct: number 
   return { thisMonth, pct: Math.round(((thisMonth - prev) / prev) * 100) };
 }
 
+/** When the price check's stored summary says it ran; "" when never or unreadable. */
+function lastRunAt(value: unknown): string {
+  try {
+    const at = JSON.parse(String(value ?? "")).at;
+    return typeof at === "string" ? at : "";
+  } catch {
+    return "";
+  }
+}
+
 type Recent = { id: string; name: string; image_url?: string | null; created_at: string };
 
 async function readCatalogue(now: Date) {
@@ -118,6 +129,8 @@ async function readCatalogue(now: Date) {
     pendingLooks,
     withoutEmbedding,
     notEnglish,
+    priceReview,
+    priceSyncRun,
     recentOutfits,
   ] = await Promise.all([
     sb.from("products").select("id", head),
@@ -133,6 +146,10 @@ async function readCatalogue(now: Date) {
     // Texts with a Cyrillic letter (G2-04). A failed count reads null and the
     // row is not shown: Products → Missing → English text is the full check.
     sb.from("products").select("id", head).or(NON_ENGLISH_OR_FILTER),
+    // Store prices the price check held back (G2-74). Without migration 045
+    // the count errors and the price items are left out.
+    sb.from("products").select("id", head).not("price_review", "is", null),
+    sb.from("settings").select("value").eq("key", PRICE_SYNC_KEY).maybeSingle(),
     sb.from("outfits").select("id,name,image_url,created_at").order("created_at", { ascending: false }).limit(5),
   ]);
   const error = products.error?.message ?? outfits.error?.message ?? null;
@@ -148,6 +165,7 @@ async function readCatalogue(now: Date) {
     pendingLooks: countOf(pendingLooks),
     withoutEmbedding: countOf(withoutEmbedding),
     notEnglish: countOf(notEnglish),
+    priceSync: priceReview.error ? null : { lastRun: lastRunAt(priceSyncRun.data?.value), review: countOf(priceReview) },
     recentOutfits: ((recentOutfits.data as Recent[] | null) ?? []).map((o) => ({ ...o, image_url: o.image_url ?? null })),
   };
 }
@@ -265,6 +283,7 @@ export async function GET(req: Request) {
     withoutEmbedding: catalogue?.withoutEmbedding ?? null,
     notEnglish: catalogue?.notEnglish ?? null,
     pendingLooks: catalogue?.pendingLooks ?? null,
+    priceSync: catalogue?.priceSync ?? null,
     rateLimitsOff: !rateLimitsConfigured,
   });
 
