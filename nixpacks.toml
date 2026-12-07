@@ -1,3 +1,7 @@
+# Current production build, until Coolify is switched to the Dockerfile (G2-67:
+# Nixpacks is deprecated in Coolify). The Dockerfile carries the same settings;
+# delete this file once production builds from it. docs/wiki/database-deploy.md.
+#
 # Deterministic nixpacks build (Coolify) for this Next.js app.
 #
 # Without this file nixpacks auto-detects the build. On the hosted builder that
