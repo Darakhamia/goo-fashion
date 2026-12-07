@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { coercePlan, type PlanId } from "@/lib/plans";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 
 export interface AuthUser {
   id: string;
@@ -30,9 +31,13 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { user: clerkUser, isLoaded } = useUser();
   const { signOut, openSignIn } = useClerk();
+  // Signed out until hydration is over, as on the server: Clerk can load
+  // before React hydrates, and a first render that already knows the user
+  // would not match the server HTML (#418, G2-69).
+  const hydrated = useHydrated();
 
   const user: AuthUser | null =
-    isLoaded && clerkUser
+    hydrated && isLoaded && clerkUser
       ? {
           id: clerkUser.id,
           name:
