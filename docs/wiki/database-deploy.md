@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh -->
 # База, миграции, деплой
-Сверено с кодом: 2026-12-06, G2-52
+Сверено с кодом: 2026-12-07, G2-70
 
 ## Как работает
 
@@ -23,7 +23,7 @@
 | `outfit-images` | фото образов, загруженные в админке | `src/app/api/upload/route.ts` |
 | `site-assets` | логотипы брендов | `src/app/api/admin/brand-logo/route.ts` |
 
-Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`.
+Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`).
 
 **Миграции применяются сами при деплое.** `npm run start` сначала запускает `scripts/migrate.mjs`, потом `next start`. Скрипт:
 
@@ -93,6 +93,9 @@
 - `lint / typecheck / build` — eslint, `tsc`, словари админки (`npm run i18n:check`), история чата стилиста (`npm run stylist:check`, [looks-ai.md](looks-ai.md)), `next build`. Всё блокирует слияние.
 - `migrations apply cleanly` — чистый Postgres 15 с pgvector и PostgREST 14.6 (как на проде). Пустая база: только роли Supabase и `026`, потом вся цепочка от `000` тем же `migrate.mjs --strict`. Корневые файлы и заглушки не участвуют. Второй прогон должен сказать «up to date».
 - `docs: wiki` — `node scripts/wiki-check.mjs`. Ловит битые ссылки между страницами wiki и несуществующие пути в строке `wiki:code`, страницы без ссылки из `README.md` wiki, таблицы и переменные `.env.example` без упоминания в wiki. В PR (`--base`) ещё проверяет: изменился код из строки `wiki:code` страницы, а сама страница нет — ошибка. Исключение — строка «docs: не нужно — почему» в описании PR или в сообщении коммита. Описание PR читается через GitHub API, поэтому после правки описания достаточно перезапустить задачу.
+- `speed: pages within limits` — стенд скорости: сборка сайта на базе размером с прод, замер каждой страницы и сравнение с порогами `scripts/db-speed/budgets.json`. Лишние запросы, мегабайты или время — красный. Подробно — [db-speed.md](db-speed.md).
+
+**Скорость живого сайта** — `.github/workflows/speed-prod.yml`, раз в 6 часов и вручную: публичные страницы `goo-fashion.com` против порогов `prod` из того же файла ([db-speed.md](db-speed.md)).
 
 ## Где лежит
 
@@ -104,7 +107,7 @@
 | Применение миграций | `scripts/migrate.mjs`, функция в `supabase/migrations/026_migration_runner.sql` |
 | Settings → Database schema | `src/lib/server/schema-check.ts`, `src/app/api/admin/schema-check/`, «Apply now» — `src/app/api/admin/migrations/` |
 | Сборка и старт | `nixpacks.toml`, `.npmrc`, `package.json` (`start`, `migrate`) |
-| CI | `.github/workflows/ci.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
+| CI | `.github/workflows/ci.yml`, скорость живого сайта — `.github/workflows/speed-prod.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
 | Лимиты запросов | `src/lib/server/rate-limit.ts` |
 | Проверка живого сайта и Storage снаружи | `scripts/migration-smoke.sh` |
 

@@ -36,6 +36,12 @@ const nextConfig: NextConfig = {
       { source: "/goo-studio/brightdata", destination: "/goo-studio/import", permanent: true },
     ];
   },
+  // The sitemap index lives at /sitemap-index.xml: a route at /sitemap.xml
+  // clashes with the parts app/sitemap.ts serves under /sitemap/ (G2-70).
+  // robots.txt and Search Console keep the address they know.
+  async rewrites() {
+    return [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }];
+  },
   images: {
     // Only hosts we own reach the optimizer. Admins can still paste any product
     // image URL: partner CDNs are rendered `unoptimized` (see

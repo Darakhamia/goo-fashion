@@ -1,6 +1,6 @@
 <!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ src/app/saved/ src/app/profile/ src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
 # Вход и пользователи
-Сверено с кодом: 2026-12-06, коммит 333a21d
+Сверено с кодом: 2026-12-07, коммит 9a7e884
 
 ## Как работает
 
@@ -8,6 +8,7 @@
 
 **Что закрывает `src/proxy.ts`** (прослойка перед каждым запросом):
 - `www.` → адрес без `www` (308, чтобы POST не терял тело).
+- `/product/<id>` удалённого товара → 301 на похожее или 410, до Clerk (G2-72, [seo.md](seo.md#удалённые-товары-g2-72)).
 - `/admin` → на главную, молча.
 - `/goo-studio/*` — только вошедшим админам. Не вошёл — на `/login`, не админ — на главную.
 - `/profile` и `/saved` — только вошедшим, иначе Clerk ведёт на вход.

@@ -1,4 +1,4 @@
-<!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
+<!-- wiki:code src/app/page.tsx src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
 # Публичный сайт
 Сверено с кодом: 2026-12-07, коммит fb751bb
 
@@ -38,7 +38,7 @@
 
 **Метаданные.** Корень задаёт адрес сайта, шаблон заголовка «… | GOO Fashion», тип карточки для соцсетей и коды подтверждения для Google и Bing. Свой canonical, заголовок и описание каждая страница задаёт сама через `pageMetadata` из `src/lib/seo.ts`.
 
-- `sitemap.ts` — `/sitemap.xml`: главные страницы, посадочные с 6+ товарами, товары с фото, образы, статьи. Товары для обеих карт сайта читает `sitemap-products.ts` одним запросом: id, название, бренд, дата, до 5 фото (`goo_sitemap_products`). Дата `lastmod` — только настоящая дата правки. Даты юридических страниц вписаны руками в `LEGAL_UPDATED`. Обновляется раз в час. Каждое чтение базы ограничено по времени, чтобы сборка не зависла.
+- `/sitemap.xml` — оглавление из четырёх файлов (G2-70): `/sitemap/products.xml` — товары с фото, `/sitemap/brands.xml` — бренды и категории с 6+ товарами, `/sitemap/outfits.xml` — образы и подборки образов по стилю, `/sitemap/pages.xml` — главные страницы и статьи. Так Search Console показывает по каждому файлу, сколько его адресов в индексе. Что в каком файле — `sitemap-sections.ts`, файлы отдаёт `sitemap.ts`, оглавление — `sitemap-index.xml/route.ts`. Адрес `/sitemap.xml` ведёт на оглавление через rewrite (подмена адреса на сервере) в `next.config.ts`: маршрут с именем `sitemap.xml` Next не пускает рядом с частями sitemap. Все пять ответов собираются из одного чтения базы (держится минуту). Товары для обеих карт сайта читает `sitemap-products.ts` одним запросом: id, название, бренд, дата, до 5 фото (`goo_sitemap_products`). Дата `lastmod` — только настоящая дата правки. Даты юридических страниц вписаны руками в `LEGAL_UPDATED`. Обновляется раз в час. Каждое чтение базы ограничено по времени, чтобы сборка не зависла.
 - `manifest.ts` — `/manifest.webmanifest`: имя и иконка, когда сайт добавляют на экран телефона.
 - `opengraph-image.tsx` — общая картинка для ссылок в соцсетях. Товары и статьи ставят свои фото.
 
@@ -83,8 +83,8 @@
 
 ## Как проверить
 
-- `/sitemap.xml` и `/manifest.webmanifest` открываются и не пустые. Картинка из тега `og:image` главной открывается.
-- Посадочная с 5 товарами: в исходнике `noindex`, в `sitemap.xml` её нет.
+- `/sitemap.xml` — оглавление из четырёх файлов, каждый `/sitemap/<часть>.xml` открывается и не пустой. `/manifest.webmanifest` открывается. Картинка из тега `og:image` главной открывается.
+- Посадочная с 5 товарами: в исходнике `noindex`, в `/sitemap/brands.xml` её нет.
 - `curl -I https://goo-fashion.com/api/health` — 200.
 - Корзина: три вещи, «Open all» с блокировкой окон — одна вкладка и подсказка; с разрешёнными окнами — три.
 - Нет #418: `NODE_PATH=$(npm root -g) node scripts/hydration-check.mjs` — по 20 открытий главной, каталога и конструктора в чистом браузере, код выхода 0. Для другого адреса — `--base=`, для других страниц — пути в конце. Ошибка зависит от скорости сети, поэтому одно открытие ничего не доказывает. Локально она почти не видна: всё качается мгновенно, а Clerk без настоящего ключа не грузится.
@@ -94,5 +94,5 @@
 - Что-то, чего сервер не знает (вход, `localStorage`, ширина окна, время), не рисовать в первой отрисовке: брать через `useHydrated()`, `useSyncExternalStore` с серверным значением или эффект. Иначе снова #418 — и не всегда, а только когда сеть «удачно» медленная.
 - Клиентский кусок страницы прямо внутри HTML-элемента общей рамки — тот же сбой, что был с `<main>`. Новый общий элемент вокруг `{children}` — через компонент-прослойку, как `PageSlot`.
 - Список имён в форме `/report` («David», «Damir»…) вписан в код.
-- Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `sitemap.ts`.
+- Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `src/lib/server/sitemap-sections.ts`.
 - Включён ли healthcheck в Coolify на проде — не проверено.
