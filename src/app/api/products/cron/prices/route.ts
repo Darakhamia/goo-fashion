@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runPriceSync } from "@/lib/server/price-sync/run";
 
@@ -18,7 +19,10 @@ export const maxDuration = 600;
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  const given = Buffer.from(req.headers.get("authorization") ?? "");
+  const wanted = Buffer.from(`Bearer ${secret ?? ""}`);
+  // Compared in constant time: a byte-by-byte answer would leak the secret.
+  if (!secret || given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
   const budget = Number(new URL(req.url).searchParams.get("budget"));

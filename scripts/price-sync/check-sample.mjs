@@ -21,7 +21,7 @@ const SITE = arg("site", "https://goo-fashion.com");
 const OUT = arg("out", "/tmp/price-check");
 fs.mkdirSync(OUT, { recursive: true });
 
-const { readPagePrice, shopifyJsonUrl, decidePrice } = await import("../../src/lib/server/price-sync/read-price.ts");
+const { readShopifyPrice, readHtmlPrice, shopifyJsonUrl, decidePrice } = await import("../../src/lib/server/price-sync/read-price.ts");
 const { fetchStorePage } = await import("../../src/lib/server/price-sync/fetch-page.ts");
 
 // ── catalogue ──
@@ -63,31 +63,31 @@ const results = [];
 
 async function checkOne(x) {
   const url = x.r.url;
-  let shopify;
   const jsonUrl = shopifyJsonUrl(url);
   if (jsonUrl) {
     const h = host(url);
-    if (!metaCurrency.has(h)) {
-      const m = await fetchStorePage(`${new URL(url).origin}/meta.json`, "json");
-      let cur;
-      try { cur = m.ok ? JSON.parse(m.body).currency : undefined; } catch {}
-      metaCurrency.set(h, cur);
-      await sleep(1500);
-    }
     const j = await fetchStorePage(jsonUrl, "json");
-    if (j.ok) {
-      try { shopify = { product: JSON.parse(j.body).product, currency: metaCurrency.get(h) }; } catch {}
-    }
-    if (shopify?.product && shopify.currency) {
-      const found = readPagePrice("", url, shopify);
-      if (found) return { found };
-    }
     await sleep(1500);
+    let product;
+    try { product = j.ok ? JSON.parse(j.body).product : undefined; } catch {}
+    if (product) {
+      if (!metaCurrency.has(h)) {
+        const m = await fetchStorePage(`${new URL(url).origin}/meta.json`, "json");
+        let cur;
+        try { cur = m.ok ? JSON.parse(m.body).currency : undefined; } catch {}
+        metaCurrency.set(h, cur);
+        await sleep(1500);
+      }
+      const read = readShopifyPrice(product, metaCurrency.get(h));
+      if (read?.price) return { found: read.price };
+      if (read?.soldOut) return { fail: "sold_out", reason: "every variant sold out" };
+    }
   }
   const page = await fetchStorePage(url, "html");
   if (!page.ok) return { fail: page.kind, reason: page.reason };
-  const found = readPagePrice(page.body, url, shopify);
-  return found ? { found } : { fail: "no_price", reason: "page states no price" };
+  const read = readHtmlPrice(page.body);
+  if (read?.soldOut) return { fail: "sold_out", reason: "every offer sold out" };
+  return read?.price ? { found: read.price } : { fail: "no_price", reason: "page states no price" };
 }
 
 await Promise.all(
