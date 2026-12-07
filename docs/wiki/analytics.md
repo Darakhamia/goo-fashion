@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/analytics/ src/app/api/analytics/ src/components/analytics/ src/app/goo-studio/analytics/ src/app/api/admin/analytics/ src/lib/server/analytics-report.ts supabase/migrations/037_analytics_report.sql -->
 # Аналитика
-Сверено с кодом: 2026-12-06, задача G2-58
+Сверено с кодом: 2026-12-06, задача G2-64
 
 ## Как работает
 
@@ -21,7 +21,7 @@
 
 Если миграции `037` в базе нет, сервер считает по-старому: читает три таблицы по 1000 строк и считает сам. Экран работает, только медленно. Оба пути — в `src/lib/server/analytics-report.ts`, ответ у них один и тот же. Выгрузку и скорость простыми словами делает G2-13.
 
-**PostHog** (внешний сервис: записи сессий, воронки). Код есть: `PostHogTracker`. Работает, только если задан `NEXT_PUBLIC_POSTHOG_KEY` и посетитель принял cookie аналитики в баннере (согласие — [auth-users.md](auth-users.md)). Без ключа нет ни PostHog, ни баннера cookie. Просмотры страниц админки PostHog не шлёт, но автосбор кликов там не выключен — см. [known-issues.md](known-issues.md). Отказ от cookie выключает запись сразу.
+**PostHog** (внешний сервис: записи сессий, воронки). Код есть: `PostHogTracker`. Работает, только если задан `NEXT_PUBLIC_POSTHOG_KEY` и посетитель принял cookie аналитики в баннере (согласие — [auth-users.md](auth-users.md)). Без ключа нет ни PostHog, ни баннера cookie. В админке (`/goo-studio`) PostHog не шлёт ничего: открыл админку сразу — PostHog не запускается; перешёл в неё с сайта — запись выключается (`opt_out_capturing`: ни кликов, ни записи сессии, ни ухода со страницы) и включается снова при возврате на сайт. Отказ от cookie выключает запись сразу.
 
 ## Где лежит
 

@@ -180,3 +180,27 @@ export async function assertPublicUrl(raw: string): Promise<void> {
     throw new Error("Refusing to fetch a host that resolves to a private/internal address");
   }
 }
+
+/**
+ * fetch() for an address that came from outside: the URL passes
+ * `assertPublicUrl`, and redirects are followed by hand so every hop passes it
+ * too — otherwise a public page answering "302 → http://169.254.169.254/"
+ * walks straight past the check on the first address. Throws when a hop is
+ * refused or there are more than `maxRedirects` of them.
+ */
+export async function fetchPublicUrl(
+  raw: string,
+  init: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+  maxRedirects = 5
+): Promise<Response> {
+  let current = raw;
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    await assertPublicUrl(current);
+    const res = await fetch(current, { ...init, redirect: "manual" });
+    const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!location) return res;
+    res.body?.cancel().catch(() => undefined); // free the socket of the hop left behind
+    current = new URL(location, current).toString();
+  }
+  throw new Error("Too many redirects");
+}

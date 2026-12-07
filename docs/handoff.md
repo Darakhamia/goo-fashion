@@ -6,20 +6,29 @@
 
 ## Давид
 
-Обновлено: 2026-12-06, 19:45 UTC.
+Обновлено: 2026-12-06, 21:45 UTC. Менеджер `session_014ZNhZDYYRkMyvPrnitKvEH` передаёт дела новому чату (было второе сжатие контекста).
 
-- Чат менеджера: `session_014ZNhZDYYRkMyvPrnitKvEH`.
-- Пачка 06.12 (G2-05, G2-10, G2-29, G2-44, G2-53) слита, чаты в архиве. G2-29 доделан вторым шагом (#1006): первый черновик лежит в Blog, 673 слова, $0.0054.
-- G2-68 (лента товаров в конце разделов, обложка меньше) слит PR #1009, исполнитель `session_014ZNhZB44MYUG3FfMuQZEhP` в архиве. Статус Auto Check: проверить ленты на первой опубликованной статье. Макет: https://claude.ai/artifact/NQ4JvqDP1dJXjbwSfGLENC.
-- Ждём от Давида: публикация первой статьи и ещё четырёх (G2-29 закрывается на пяти); тестовый отчёт кнопкой Bug со входом (G2-53); ссылки на соцсети (G2-44); «да» или «нет» по таблице `import_jobs` (G2-66); по желанию — Docker Cleanup в Coolify (Servers → порог 80 %) и доступ по ссылке к страницам ниже.
+- Слито 06.12 вечером: G2-68 (#1009, Auto Check — ленты проверить на первой опубликованной статье), G2-29 третий шаг (#1014), G2-62 (#1015), G2-63 (#1013), G2-43 разбор (#1017), G2-64 (#1016). Чаты исполнителей в архиве.
+- Открыт один исполнитель: G2-17 макеты `session_014ZNhZ9XyaYMHTjxZBhbyCi`. Волна 1 готова, PR #1018 (ссылки на холсты в роадмапе; чистый, слить пачкой со следующим PR). Ждёт выбора Давида, потом в выбранном стиле делает корзину, профиль, планы, онбординг, журнал, страницы функций и шлёт вторую точку.
+- Холсты G2-17 (сделаны исполнителем, комментарии будят его чат, а не менеджера — читать `read_comments` по slug):
+  - Товары и образы: https://claude.ai/artifact/4zBfibRSM9wsGScKPfRpqs — slug `2047628d-97ba-458b-b2e7-2a6476aecb8e`. А — как Foot District (фото без рамок, 4 или 7 в ряд), Б — образы среди вещей, В — фильтр слева всегда открыт.
+  - Главная и шапка: https://claude.ai/artifact/XD4KfJSn2MF1e42eCdMvwN — slug `f4a121d3-2ff4-42a5-9963-2d0b7aaf7ac5`. А — фраза, цифры каталога и 4 вещи, Б — образ дня на полэкрана, В — поиск в центре.
+  - Давиду отправлено 06.12 ~21:00: включить доступ по ссылке, отправить команде, голос — комментарий А/Б/В, решает он. Итог и «да» Давида записать в G2-17, потом точка исполнителю.
+- G2-43: разбор в `docs/wiki/seo.md` «Индекс Google» (≈8 500 из 14 318 товаров в индексе). Новые задачи G2-70, G2-71, G2-72. Ждём от Давида выгрузки Search Console по причинам (Crawled – currently not indexed, Not found 404, Soft 404, 401, Indexed without content) и отчёт «Файлы Sitemap» — тогда данные в блок G2-43 и новый чат.
+- Ждём от Давида ещё: публикация черновиков статей (G2-29 закрывается на пяти; расписание `17 10 * * 1,3,5` он поставил ~20:45); тестовый отчёт кнопкой Bug со входом (G2-53); ссылки на соцсети (G2-44); «да» или «нет» по таблице `import_jobs` (G2-66); по желанию — Docker Cleanup в Coolify (Servers → порог 80 %).
 - Обещано: 3 января 2027 — замер «первые по goo fashion» по выгрузке Search Console (G2-44).
+- Напоминаний менеджера по расписанию нет.
 - G2-67 (Nixpacks → Railpack): не спешить, сначала тестовое приложение. `nixpacks.toml` держит настройки памяти и devDependencies, Railpack его не читает.
-- Уроки 06.12: шесть слияний за 20 минут положили сервер — каждое запускает сборку в Coolify, сливать пачками. Старые сборки забили диск 75 ГБ до 100 %, Coolify отдавал 500; `docker builder prune -af` освободил до 47 %.
+- Как сливать: каждое слияние в master — сборка в Coolify, между слияниями ≥10 минут, лучше пачкой. Старые сборки забили диск 75 ГБ до 100 % (Coolify отдавал 500); `docker builder prune -af` освободил до 47 %.
+- Конфликты в `graphify-out/*` у почти каждого PR. Менеджер сам вливает свежий master в ветку PR (скилл, «Acceptance»): `git checkout origin/master -- graphify-out/GRAPH_REPORT.md graphify-out/graph.json graphify-out/manifest.json && graphify update .`, коммит, пуш в ветку PR, ждать CI.
+- Слияние: `gh api -X POST repos/Darakhamia/goo-fashion/pulls/N/ccr/ready_for_review`, затем `gh api -X PUT repos/Darakhamia/goo-fashion/pulls/N/merge -f merge_method=merge`.
 - Давид 06.12: правило «прямо в master» снято, у задач свои ветки и PR, сливает менеджер.
-- Страницы (менять только republish по slug; версию брать из get_artifact):
-  - Роадмап для команды: https://claude.ai/artifact/A8x3zNh2eSMujUmzg7QLcK — slug `49fe618c-354e-42d2-a5a0-13f1838be644`. Собирается `node scripts/goo2-roadmap/build.mjs`.
-  - Задачи Давида: https://claude.ai/artifact/G4VZqT2ZQKW7b4Ge8Md2Rt — slug `79f5ea6c-0349-4050-86b8-795997f738c7`. Собирается `node scripts/goo2-roadmap/build.mjs --lead=Давид --out=docs/managers/david.html`.
+- Страницы (менять только republish по slug; версию брать из `list_files`/`get_artifact`; собирать из свежего master):
+  - Роадмап для команды: https://claude.ai/artifact/A8x3zNh2eSMujUmzg7QLcK — slug `49fe618c-354e-42d2-a5a0-13f1838be644`. `node scripts/goo2-roadmap/build.mjs`.
+  - Задачи Давида: https://claude.ai/artifact/G4VZqT2ZQKW7b4Ge8Md2Rt — slug `79f5ea6c-0349-4050-86b8-795997f738c7`. `node scripts/goo2-roadmap/build.mjs --lead=Давид --out=docs/managers/david.html`.
   - Отчёт по поиску: https://claude.ai/artifact/WumFCkRaCtVfCXfpERuq2k — slug `f236f6cc-073f-4d7d-9d5c-ce7c86bdb2a5`. Файл `docs/search-report-2026-12.html`.
+  - Макет G2-68: https://claude.ai/artifact/NQ4JvqDP1dJXjbwSfGLENC — slug `ad480ed1-2113-4808-943d-91c0c3171389`.
+
 ## Дамир
 
 Обновлено: 2026-12-06, 16:45 UTC. Дела принял новый чат.
