@@ -186,6 +186,11 @@ export interface RawExtract {
   images: string[];
   sizes: string[];
   color?: string;
+  /**
+   * Where `color` came from. A guess (`isWeakColourOrigin`) gives way to the
+   * store's colour option and to the colour in the name or address.
+   */
+  colorOrigin?: ColourOrigin;
   material?: string;
   description?: string;
   /** Per-product URL (set when extracting from a listing/ItemList). */
