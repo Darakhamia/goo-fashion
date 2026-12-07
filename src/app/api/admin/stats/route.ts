@@ -7,6 +7,7 @@ import { paymentsOff, probeServices, type ServiceCheck } from "@/lib/server/syst
 import { readAllSubscriptions, summarizeBilling } from "@/lib/server/billing-health";
 import { checkSchemaCached } from "@/lib/server/schema-check";
 import { buildAttention } from "@/lib/server/attention";
+import { rateLimitsConfigured } from "@/lib/server/rate-limit";
 import { NON_ENGLISH_OR_FILTER } from "@/lib/product-language";
 import { resolveAdminEmails, type AdminAction } from "@/lib/server/audit";
 import { withTimeout } from "@/lib/server/with-timeout";
@@ -264,6 +265,7 @@ export async function GET(req: Request) {
     withoutEmbedding: catalogue?.withoutEmbedding ?? null,
     notEnglish: catalogue?.notEnglish ?? null,
     pendingLooks: catalogue?.pendingLooks ?? null,
+    rateLimitsOff: !rateLimitsConfigured,
   });
 
   return NextResponse.json({

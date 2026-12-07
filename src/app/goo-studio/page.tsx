@@ -21,7 +21,7 @@ import { useFormat, useT, type Key, type T } from "./_i18n";
 type ServiceKey = "supabase" | "clerk" | "openai" | "replicate" | "resend" | "monobank" | "cron";
 type Service = { key: ServiceKey; state: "ok" | "err" | "off"; code: string; ms?: number; at?: string; message?: string };
 
-type AttentionKey = "service" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "notEnglish" | "pendingLooks";
+type AttentionKey = "service" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "notEnglish" | "pendingLooks" | "rateLimits";
 type AttentionItem = {
   key: AttentionKey;
   tone: "err" | "warn";
@@ -76,6 +76,7 @@ const ATTENTION_ACTION: Record<Exclude<AttentionKey, "service">, Key> = {
   embeddings: "attn.open.settings",
   notEnglish: "attn.review",
   pendingLooks: "attn.review",
+  rateLimits: "attn.open.settings",
 };
 
 /** A service that does not work: "Resend: key rejected", what stops with it, and where to look. */
