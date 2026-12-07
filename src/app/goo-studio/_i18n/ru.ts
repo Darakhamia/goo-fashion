@@ -491,6 +491,8 @@ export const ru: Partial<Record<Key, Message>> = {
   "attn.notEnglish.text": "Название, описание или материал на русском или украинском. Исправляет «Товары → ⋯ → Перевести на английский».",
   "attn.pendingLooks.title": { one: "{count} образ ждёт модерации", few: "{count} образа ждут модерации", many: "{count} образов ждут модерации", other: "{count} образа ждут модерации" },
   "attn.pendingLooks.text": "Присланы клиентами в общую ленту.",
+  "attn.rateLimits.title": "Лимиты частоты выключены",
+  "attn.rateLimits.text": "Нет ключей Upstash: гости пишут стилисту без дневного лимита, а запись аналитики принимает сколько угодно запросов.",
   "attn.open.subscriptions": "Открыть подписки",
   "attn.open.settings": "Открыть настройки",
   "attn.review": "Посмотреть",

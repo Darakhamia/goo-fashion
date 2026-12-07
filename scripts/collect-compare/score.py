@@ -11,7 +11,10 @@ def cols(lst):
         for w in n(c).split():
             if w in BASE: out.add(ALIAS.get(w,w))
     return out
-DEAD={28,30,75,79}
+# Pages gone from the store or leading to another item. The G2-36 run had
+# 28,30,75,79; a later sample lists its own in <dir>/dead.json.
+import os
+DEAD=set(json.load(open(f'{D}/dead.json'))) if os.path.exists(f'{D}/dead.json') else {28,30,75,79}
 GEO={'coldcultureworldwide.com','hoodrichuk.com'}
 geo_n=[0]; sizes_found=[0]; photo1=[0]
 REFSRC=collections.Counter()
