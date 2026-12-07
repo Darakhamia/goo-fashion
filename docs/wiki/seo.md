@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/lib/server/sitemap-products.ts src/lib/server/landing.ts -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/lib/server/landing.ts -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-06, коммит 6142c26
+Сверено с кодом: 2026-12-07, коммит fb751bb
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -42,7 +42,7 @@
 
 Разбор от 06.12.2026. Данные: выгрузка Search Console «Индексирование → Страницы» на 30.11 (прислал Давид) и проверка живого сайта 06.12 — sitemap и выборка адресов, только GET.
 
-**Что в sitemap.** `sitemap.xml` — один файл, 14 917 адресов, 11,9 МБ (предел Google — 50 000 адресов и 50 МБ). Из них:
+**Что в sitemap.** `sitemap.xml` — один файл, 14 917 адресов, 11,9 МБ (предел Google — 50 000 адресов и 50 МБ). С G2-70 (07.12) это оглавление из четырёх файлов: товары, бренды и категории, образы, прочее — адреса те же. Из них:
 
 | Тип | Адресов |
 |---|---|
@@ -99,7 +99,7 @@
 - `src/app/product/[id]/page.tsx`: метаданные товара.
 - `src/app/browse/page.tsx`: правила индексации каталога.
 - `src/app/robots.ts`: что роботу нельзя даже открывать.
-- `src/app/sitemap.ts`, `src/lib/server/sitemap-products.ts`: что входит в sitemap. Товары — один на группу цветов.
+- `src/lib/server/sitemap-sections.ts`, `src/lib/server/sitemap-products.ts`: что входит в sitemap и в какой его файл. Товары — один на группу цветов. `src/app/sitemap.ts` отдаёт файлы, `src/app/sitemap-index.xml/route.ts` — оглавление `/sitemap.xml` (G2-70).
 - `src/lib/server/landing.ts`: `LANDING_MIN_PRODUCTS` — с какого числа вещей бренд или категория идёт в индекс.
 
 ## Как проверить
