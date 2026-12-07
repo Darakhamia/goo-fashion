@@ -495,6 +495,8 @@ export const en = {
   "attn.notEnglish.text": "The name, description or material is in Russian or Ukrainian. Products → ⋯ → Translate to English fixes them.",
   "attn.pendingLooks.title": { one: "{count} look waits for review", other: "{count} looks wait for review" },
   "attn.pendingLooks.text": "Submitted by customers for the community feed.",
+  "attn.rateLimits.title": "Rate limits are off",
+  "attn.rateLimits.text": "No Upstash keys: guests chat with the stylist without a daily cap, and the analytics endpoints take any number of requests.",
   "attn.open.subscriptions": "Open Subscriptions",
   "attn.open.settings": "Open Settings",
   "attn.review": "Review",

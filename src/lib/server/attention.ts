@@ -27,7 +27,8 @@ export type AttentionKey =
   | "failedCharges"
   | "embeddings"
   | "notEnglish"
-  | "pendingLooks";
+  | "pendingLooks"
+  | "rateLimits";
 
 export type AttentionItem = {
   key: AttentionKey;
@@ -55,7 +56,15 @@ export type AttentionInput = {
   pendingLooks: number | null;
   /** Products with a Russian or Ukrainian name, description or material (G2-04); null when the count failed. */
   notEnglish: number | null;
+  /** Upstash keys are missing: no rate limit counts anything (G2-50). */
+  rateLimitsOff: boolean;
 };
+
+/** What turns the rate limits on, for "How to fix". */
+export const RATE_LIMITS_FIX = [
+  "Coolify → the app → Environment Variables: UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN",
+  "A free database at upstash.com → Redis → REST API gives both. Save them, then redeploy",
+];
 
 /** Where an admin looks first when the service is down. */
 const SERVICE_HREF: Record<Exclude<ServiceKey, "cron">, string> = {
@@ -119,6 +128,10 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
       href: "/goo-studio/settings#schema",
       fix: input.missingMigrations.map((m) => `supabase/migrations/${m}`),
     });
+  }
+
+  if (input.rateLimitsOff) {
+    items.push({ key: "rateLimits", tone: "warn", href: "/goo-studio/settings", fix: RATE_LIMITS_FIX });
   }
 
   if (input.billing) {
