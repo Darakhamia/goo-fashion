@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const R=new URL("../../src/", import.meta.url).pathname;
+const D=process.argv[2], MAX=Number(process.argv[3]||16000);
+const { condenseHtml } = await import(R+"lib/server/parser/ai-extract.ts");
+const src=fs.readFileSync(R+"lib/server/parser/ai-extract.ts","utf8");
+const sys=src.match(/const SYSTEM_PROMPT = `([\s\S]*?)`;/)[1];
+const sample=JSON.parse(fs.readFileSync(D+"/sample.json"));
+const out=sample.map((s,i)=>({i,url:s.url,system:sys,user:`Page URL: ${s.url}\n\nHTML:\n${condenseHtml(fs.readFileSync(`${D}/html/${i}.html`,"utf8"),MAX)}`}));
+fs.writeFileSync(D+"/promptsB.json",JSON.stringify(out));
+console.log(out.length, Math.round(out.reduce((a,o)=>a+o.user.length,0)/out.length));
