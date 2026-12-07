@@ -511,9 +511,12 @@ export function breadcrumbJsonLd(items: { name: string; url?: string }[]): Recor
 /**
  * The brand's profiles elsewhere: Instagram, TikTok and the like (G2-44). One
  * full URL per line; the company markup lists them as `sameAs`, which is how
- * Google ties those profiles to the site. Empty until the links are given.
+ * Google ties those profiles to the site.
  */
-export const SOCIAL_PROFILES: readonly string[] = [];
+export const SOCIAL_PROFILES: readonly string[] = [
+  "https://www.instagram.com/goo_fashi0n/",
+  "https://www.tiktok.com/@goofashi0n",
+];
 
 /**
  * The other names people search the brand by (G2-44). The markup's own name
