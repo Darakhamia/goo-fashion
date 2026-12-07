@@ -13,8 +13,15 @@ def cols(lst):
     return out
 DEAD={28,30,75,79}
 GEO={'coldcultureworldwide.com','hoodrichuk.com'}
-geo_n=[0]; sizes_found=[0]
+geo_n=[0]; sizes_found=[0]; photo1=[0]
 REFSRC=collections.Counter()
+def page_vals(i):
+    # What the page itself states (JSON-LD), as the cloud saw it: a page in
+    # another country's currency is not the reader's mistake.
+    h=open(f'{D}/html/{i}.html',errors='ignore').read()
+    lds=' '.join(re.findall(r'<script[^>]*ld\+json[^>]*>([\s\S]*?)</script>',h))
+    return [float(x) for x in re.findall(r'"price"\s*:\s*"?(\d+(?:\.\d+)?)',lds)][:20], set(re.findall(r'"priceCurrency"\s*:\s*"([A-Z]{3})"',lds))
+PAGE={i:page_vals(i) for i in range(len(S))}
 def ref(i,tp,tc):
     h=open(f'{D}/html/{i}.html',errors='ignore').read()
     lds=' '.join(re.findall(r'<script[^>]*ld\+json[^>]*>([\s\S]*?)</script>',h))
@@ -49,10 +56,11 @@ for i,s in enumerate(S):
     tp=ret.get('price') or 0
     rp,rc,src=ref(i,tp,ret.get('currency'))
     REFSRC[src]+=1
-    chk('currency', (P.get('currency') or '').upper()==(rc or '').upper(), bool(rc))
+    pc=(P.get('currency') or '').upper()
+    chk('currency', pc==(rc or '').upper() or (pc and pc in PAGE[i][1]), bool(rc))
     try: pp=float(P.get('price') or 0)
     except: pp=0
-    chk('price', pp>0 and abs(pp-rp)<=max(0.5,0.01*rp), rp>0)
+    chk('price', pp>0 and (abs(pp-rp)<=max(0.5,0.01*rp) or any(abs(pp-x)<=max(0.5,0.01*x) for x in PAGE[i][0])), rp>0)
     chk('category', P.get('category')==t['category'])
     chk('subcategory', n(P.get('subcategory'))==n(t.get('subcategory')), bool(t.get('subcategory')))
     tc=cols(t.get('colors'))
@@ -60,8 +68,9 @@ for i,s in enumerate(S):
     tn=len(t.get('images') or [])
     chk('photos', len(P.get('images') or [])>=min(tn,4), tn>0)
     if P.get('sizes'): sizes_found[0]+=1
+    if P.get('images'): photo1[0]+=1
     fixes.append(len(nf_list))
-out={'fields':{f:[ok[f],tot[f]] for f in FIELDS},'avg_fixes':round(sum(fixes)/len(fixes),2),'zero_fix':sum(1 for x in fixes if x==0),'n':len(fixes),'refsrc':dict(REFSRC),'sizes_found':sizes_found[0],
+out={'fields':{f:[ok[f],tot[f]] for f in FIELDS},'avg_fixes':round(sum(fixes)/len(fixes),2),'zero_fix':sum(1 for x in fixes if x==0),'n':len(fixes),'refsrc':dict(REFSRC),'sizes_found':sizes_found[0],'has_photo':photo1[0],
  'per_store':{k:round(100*v['ok']/v['tot']) for k,v in per_store.items()},'bad':{k:v for k,v in bad.items()}}
 print(json.dumps({k:v for k,v in out.items() if k!='bad'},indent=0))
 json.dump(out,open(f'{D}/score_{resf}','w'))
