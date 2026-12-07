@@ -17,6 +17,8 @@ import {
   looksLikeColourLabel,
 } from "@/lib/server/product-fields";
 import type { RawExtract, ParserSiteConfig, ParsedProduct } from "./types";
+import { isWeakColourOrigin } from "./colour-choice";
+import { storeBrand } from "./store-brand";
 import { garmentLabel, garmentLabelIn, matchGarment } from "@/lib/taxonomy/garments";
 import { inferStyleKeywords } from "@/lib/taxonomy/styles";
 import { genderFromPage } from "@/lib/taxonomy/gender";
@@ -89,7 +91,10 @@ export function normalizeExtract(
 ): ParsedProduct {
   const issues: string[] = [];
 
-  const brand = (config?.brandOverride || raw.brand || "").trim();
+  // An admin's override wins as written. Otherwise the page's brand without a
+  // department or line after it, or the brand of a brand's own store whose
+  // pages leave it out (`store-brand.ts`).
+  const brand = (config?.brandOverride || storeBrand(raw.brand ?? "", sourceUrl)).trim();
 
   // The size suffix goes first (it is about the garment), then the store's
   // furniture (it is about the shop). Both are conservative: anything that
@@ -241,7 +246,7 @@ export function normalizeExtract(
   // first (kept verbatim — the catalogue shows the store's word for it), then
   // the product title, then the URL slug. The last two are only trusted when
   // they name a colour the catalogue knows, so "Air Force" stays a shoe.
-  const colors = [colorFrom(raw.color, name, sourceUrl)].filter(Boolean) as string[];
+  const colors = [colorFrom(raw.color, name, sourceUrl, isWeakColourOrigin(raw.colorOrigin))].filter(Boolean) as string[];
   const sizes = raw.sizes ?? [];
 
   // Same piece, other colours. Resolved and de-duplicated here so the importer
@@ -317,13 +322,17 @@ export function normalizeExtract(
  * Black. Only the last path segment is read: a `/collections/black-friday/`
  * ancestor is a sale, not a colourway.
  */
-function colorFrom(stated: string | undefined, name: string, sourceUrl: string): string | undefined {
+function colorFrom(stated: string | undefined, name: string, sourceUrl: string, guessed = false): string | undefined {
   // Even a stated colour we cannot classify ("as pictured", "multi") is the
   // store's answer, and a better label than one we made up — so long as it is a
   // name at all. The storefront readers (Shopify, Woo, Squarespace) reach this
   // without passing through the extractor's own check.
+  //
+  // A colour the extractor only guessed from the page's markup is not the
+  // store's answer: the name and the address say it better, and it is used
+  // only when they say nothing.
   const said = (stated ?? "").trim();
-  if (said && looksLikeColourLabel(said)) return said;
+  if (said && looksLikeColourLabel(said) && !guessed) return said;
 
   // A colourway the name ends with is the store's own label for it, kept
   // whole: "Mia Jacket - Beige/White" is "Beige/White", not its last colour.
@@ -340,7 +349,8 @@ function colorFrom(stated: string | undefined, name: string, sourceUrl: string):
   })();
 
   const base = canonicalColor(name) ?? canonicalColor(slug);
-  return base ? base.charAt(0).toUpperCase() + base.slice(1) : undefined;
+  if (base) return base.charAt(0).toUpperCase() + base.slice(1);
+  return said && looksLikeColourLabel(said) ? said : undefined;
 }
 
 function safePath(url: string): string {

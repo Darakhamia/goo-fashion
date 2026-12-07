@@ -13,6 +13,7 @@
  * with the page; this module checks its shape and folds it into what the page
  * said.
  */
+import { isWeakColourOrigin } from "./colour-choice";
 import { stripTags } from "./extract";
 import { compositionFromText } from "@/lib/server/product-fields";
 import type { RawExtract } from "./types";
@@ -168,7 +169,11 @@ export function mergeShopifyIntoRaw(raw: RawExtract, product: unknown, pageUrl: 
     image: shop.image || raw.image,
     images,
     sizes: shop.sizes?.length ? shop.sizes : raw.sizes,
-    color: raw.color || shop.color,
+    // The colour option is the store's own word; a colour the extractor only
+    // guessed from the markup gives way to it.
+    ...(shop.color && (!raw.color || isWeakColourOrigin(raw.colorOrigin))
+      ? { color: shop.color, colorOrigin: "data" as const }
+      : {}),
     description: raw.description || shop.description,
     // The page's own spec rows and prose were read first; the JSON's
     // description is the store's copy, and its composition line is the
