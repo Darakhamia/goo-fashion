@@ -16,6 +16,14 @@ FROM node:${NODE_VERSION}-bookworm-slim AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# ca-certificates: the slim image has no root certificates, and next.config.ts
+# sets turbopackUseSystemTlsCerts, so without them `next build` cannot fetch
+# the Google fonts. curl: Coolify runs the healthcheck (GET /api/health)
+# inside the container with curl or wget, and the slim image has neither.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/*
+
 # ---- build ---------------------------------------------------------------
 FROM base AS build
 
@@ -45,12 +53,6 @@ RUN npm run build && rm -rf .next/cache
 
 # ---- run -----------------------------------------------------------------
 FROM base AS run
-
-# curl: Coolify runs the healthcheck (GET /api/health) inside the container
-# with curl or wget, and the slim image has neither.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends curl ca-certificates \
- && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production \
     PORT=3000
