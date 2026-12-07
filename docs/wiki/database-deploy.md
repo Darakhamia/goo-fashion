@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh -->
+<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh Dockerfile .dockerignore -->
 # База, миграции, деплой
 Сверено с кодом: 2026-12-07, G2-70
 
@@ -67,7 +67,16 @@
 
 **Как добавить изменение базы.** Правила — в `CLAUDE.md`, раздел «Миграции базы». Коротко: новый файл со следующим номером, имя строго `[0-9]{3}_[a-z0-9_]+.sql`; файл можно запускать повторно и он целиком проходит в одной транзакции; уже применённый файл не правим, исправление — новым файлом; миграцию, которая меняет или удаляет данные, сначала одобряет CEO.
 
-**Деплой.** Прод живёт на Coolify. Сборка — nixpacks по `nixpacks.toml`: `npm ci`, `npm run build`, `npm run start`. Там же потолок памяти сборки 3 ГБ. `.npmrc` ставит devDependencies (без них `next build` не соберётся) и повторяет скачивание пакетов при обрывах сети. Node 22 (`.node-version`).
+**Деплой.** Прод живёт на Coolify. Сейчас сборка — nixpacks по `nixpacks.toml`: `npm ci`, `npm run build`, `npm run start`, потолок памяти сборки 3 ГБ. Coolify пометил Nixpacks устаревшим (G2-67), поэтому есть замена — свой `Dockerfile` (Coolify: Build Pack → Dockerfile). Railpack не выбран: он не читает `nixpacks.toml`, а `Dockerfile` CI собирает тем же `docker build`, что и Coolify. `.npmrc` ставит devDependencies (без них `next build` не соберётся) и повторяет скачивание пакетов при обрывах сети. Node 22 (`.node-version`).
+
+**Образ из `Dockerfile`.** Две стадии на `node:22-bookworm-slim`. Сборка: `npm ci` (с devDependencies), `npm run build` с потолком памяти 3 ГБ, как было в `nixpacks.toml`. Запуск: весь собранный проект без `.next/cache`, пользователь `node`, порт 3000, команда `npm run start` — миграции, потом сайт. В образе есть `curl` для healthcheck Coolify, свой `HEALTHCHECK` на `/api/health`, и `ca-certificates`: в slim-образе нет корневых сертификатов, а `next.config.ts` велит Turbopack брать системные (`turbopackUseSystemTlsCerts`), и без них `next build` не скачает шрифты Google. Переменные сборки (`NEXT_PUBLIC_*`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) объявлены `ARG` только в стадии сборки и в готовый образ не попадают; при запуске Coolify передаёт переменные заново. `.dockerignore` не пускает в образ `.env*`, `docs/`, `.git` и `node_modules`. `nixpacks.toml` остаётся, пока прод не переключён: Coolify с Build Pack «Dockerfile» его не читает. После переключения его удалить.
+
+**Как переключить Coolify на `Dockerfile`.** Сначала тестовое приложение, прод — только когда оно работает (G2-67):
+1. В Coolify создать новое приложение из этого же репозитория и ветки, Build Pack — Dockerfile, порт 3000.
+2. Переменные скопировать из прода. Галочку «Build Variable» поставить у `NEXT_PUBLIC_*`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — как сейчас.
+3. Healthcheck: путь `/api/health`, порт 3000, код 200.
+4. Deploy. В логе сборки — `next build` без ошибок, в логе запуска — строки `[migrate]` («up to date» на рабочей базе) и `Ready`. Сайт по временному адресу отвечает на `/api/health`. Вход Clerk на временном домене не работает — это нормально.
+5. Прод: Build Pack → Dockerfile, Redeploy. Если сборка упала — вернуть Build Pack «Nixpacks» и Redeploy.
 
 **Запуск в контейнере.** `npm run start` = `node scripts/migrate.mjs; next start -H 0.0.0.0 -p ${PORT:-3000}`. Порт 3000, если Coolify не задал `PORT`. Сайту не нужен свой диск: всё состояние лежит в Supabase. Единственная запись на диск — временный кеш шрифтов для экспорта карточек (`src/lib/server/card-image.ts`, папка `tmpdir()`), его можно терять.
 
@@ -93,6 +102,7 @@
 - `lint / typecheck / build` — eslint, `tsc`, словари админки (`npm run i18n:check`), история чата стилиста (`npm run stylist:check`, [looks-ai.md](looks-ai.md)), `next build`. Всё блокирует слияние.
 - `migrations apply cleanly` — чистый Postgres 15 с pgvector и PostgREST 14.6 (как на проде). Пустая база: только роли Supabase и `026`, потом вся цепочка от `000` тем же `migrate.mjs --strict`. Корневые файлы и заглушки не участвуют. Второй прогон должен сказать «up to date».
 - `docs: wiki` — `node scripts/wiki-check.mjs`. Ловит битые ссылки между страницами wiki и несуществующие пути в строке `wiki:code`, страницы без ссылки из `README.md` wiki, таблицы и переменные `.env.example` без упоминания в wiki. В PR (`--base`) ещё проверяет: изменился код из строки `wiki:code` страницы, а сама страница нет — ошибка. Исключение — строка «docs: не нужно — почему» в описании PR или в сообщении коммита. Описание PR читается через GitHub API, поэтому после правки описания достаточно перезапустить задачу.
+- `docker image: build and start` — собирает `Dockerfile` и запускает образ, как Coolify, против той же пустой базы, что `migrations apply cleanly` (`scripts/ci/docker-smoke.sh`). Красный, если образ не собрался, при старте миграции не прошли или не запускались, `/api/health` не ответил, в образе нет `curl` или сайт работает от root. Clerk отвечает на каждый запрос и без ключей падает, поэтому сборка получает пустышку `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` через `--build-arg` — заодно видно, что переменные сборки доходят до `next build`.
 - `speed: pages within limits` — стенд скорости: сборка сайта на базе размером с прод, замер каждой страницы и сравнение с порогами `scripts/db-speed/budgets.json`. Лишние запросы, мегабайты или время — красный. Подробно — [db-speed.md](db-speed.md).
 
 **Скорость живого сайта** — `.github/workflows/speed-prod.yml`, раз в 6 часов и вручную: публичные страницы `goo-fashion.com` против порогов `prod` из того же файла ([db-speed.md](db-speed.md)).
@@ -106,7 +116,7 @@
 | Таймаут чтений при сборке | `src/lib/server/with-timeout.ts` |
 | Применение миграций | `scripts/migrate.mjs`, функция в `supabase/migrations/026_migration_runner.sql` |
 | Settings → Database schema | `src/lib/server/schema-check.ts`, `src/app/api/admin/schema-check/`, «Apply now» — `src/app/api/admin/migrations/` |
-| Сборка и старт | `nixpacks.toml`, `.npmrc`, `package.json` (`start`, `migrate`) |
+| Сборка и старт | `Dockerfile`, `.dockerignore`, `nixpacks.toml` (до переключения), `.npmrc`, `package.json` (`start`, `migrate`) |
 | CI | `.github/workflows/ci.yml`, скорость живого сайта — `.github/workflows/speed-prod.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
 | Лимиты запросов | `src/lib/server/rate-limit.ts` |
 | Проверка живого сайта и Storage снаружи | `scripts/migration-smoke.sh` |
@@ -127,6 +137,7 @@
 ## Как проверить
 
 - Локально как в CI: повторить шаги задачи `migrations` из `ci.yml`, затем `npm run migrate` (тот же скрипт со строгим кодом выхода).
+- Образ: `docker build -t goo:ci .`, затем база как в задаче `docker` из `ci.yml` и `IMAGE=goo:ci SUPABASE_REST_URL=… SUPABASE_SERVICE_ROLE_KEY=… bash scripts/ci/docker-smoke.sh`.
 - Wiki: `node scripts/wiki-check.mjs`, для PR — `node scripts/wiki-check.mjs --base=origin/master`.
 - После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`: «up to date (N applied)», «applied …» или «FAILED and was rolled back».
 - Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше».
