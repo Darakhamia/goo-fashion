@@ -344,27 +344,28 @@ function LimitsSkeleton() {
   );
 }
 
-/** Signed in: fetch what is left. Signed out: nothing (the page is for choosing). */
+/**
+ * Signed in: fetch what is left. Signed out: nothing (the page is for choosing).
+ * The answer is kept with the user it belongs to, so after a sign-out or a
+ * switch to another account in this tab the old numbers are never shown.
+ */
 function useUsage(): { usage: Usage | null; loading: boolean } {
   const { isLoggedIn, user } = useAuth();
-  const [usage, setUsage] = useState<Usage | null>(null);
-  const [loading, setLoading] = useState(false);
-  const userId = user?.id ?? null;
+  const userId = isLoggedIn ? user?.id ?? null : null;
+  const [answer, setAnswer] = useState<{ userId: string; usage: Usage | null } | null>(null);
 
   useEffect(() => {
-    if (!isLoggedIn || !userId) return;
+    if (!userId) return;
     let alive = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- start of a fetch keyed on the user
-    setLoading(true);
     fetch("/api/user/usage", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: Usage | null) => { if (alive) setUsage(j && j.plan ? j : null); })
-      .catch(() => { if (alive) setUsage(null); })
-      .finally(() => { if (alive) setLoading(false); });
+      .then((j: Usage | null) => { if (alive) setAnswer({ userId, usage: j && j.plan ? j : null }); })
+      .catch(() => { if (alive) setAnswer({ userId, usage: null }); });
     return () => { alive = false; };
-  }, [isLoggedIn, userId]);
+  }, [userId]);
 
-  return { usage: isLoggedIn ? usage : null, loading: isLoggedIn && loading };
+  const mine = answer && answer.userId === userId ? answer : null;
+  return { usage: mine?.usage ?? null, loading: userId !== null && mine === null };
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────

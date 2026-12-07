@@ -51,6 +51,7 @@ export async function POST(req: Request) {
           `You have used all ${take.limit} outfit images for this month. They come back on ${resets}.` +
           (next ? ` ${PLANS[next].name} has more.` : ""),
         feature: "imageGeneration",
+        reason: "monthly_limit",
         currentPlan: gate.plan,
         requiredPlan: next,
         upgradeUrl: next ? `/plans?highlight=${next}` : "/plans",
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
   // lib/server/outfit-image, shared with the studio's AI outfit generator.
   const result = await generateOutfitImage({ apiToken, pieces, style, owner: gate.userId, userPhotoDataUri });
   if (!result.ok) {
-    if (take.counted) await returnOutfitImage(gate.userId);
+    if (take.counted) await returnOutfitImage(gate.userId, take.month);
     return NextResponse.json(
       { error: result.error, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
       { status: 500 }

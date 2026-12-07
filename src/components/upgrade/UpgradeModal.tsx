@@ -15,6 +15,12 @@ export interface UpgradePrompt {
   requiredPlan?: PlanId | null;
   /** Server-provided upgrade URL, e.g. "/plans?highlight=basic". */
   upgradeUrl?: string;
+  /**
+   * Set when the plan has the feature but this month's outfit images are used
+   * up (G2-25): the window says so instead of "This feature is on …", and with
+   * no higher plan (Premium) it offers no upgrade at all.
+   */
+  monthlyLimit?: { limit: number; resetsAt: string };
 }
 
 interface Props {
@@ -64,6 +70,18 @@ export function UpgradeModal({ prompt, onClose }: Props) {
       ? planPriceLabel(shown.requiredPlan)
       : null;
 
+  const limit = shown.monthlyLimit;
+  const resetDate = limit
+    ? new Date(limit.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })
+    : null;
+  const title = limit
+    ? "This month's images are used up"
+    : planName
+      ? `This feature is on ${planName}`
+      : "Upgrade to continue";
+  // Over the month's limit on the top plan: nothing to upgrade to.
+  const offerUpgrade = !limit || planName !== null;
+
   const handleUpgrade = () => {
     const url =
       shown.upgradeUrl ||
@@ -75,7 +93,7 @@ export function UpgradeModal({ prompt, onClose }: Props) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Upgrade required"
+      aria-label={limit ? "Monthly limit reached" : "Upgrade required"}
       // Phones: a sheet from the bottom (docs/wiki/design-system.md §12.7, mockup v2 «Б · Окно „нужен тариф“»).
       className={ov.cls(
         "ov-scrim fixed inset-0 z-[80] flex items-end md:items-center justify-center md:px-4 bg-black/60 backdrop-blur-sm"
@@ -112,16 +130,19 @@ export function UpgradeModal({ prompt, onClose }: Props) {
             </svg>
           </span>
           <p className="hidden md:block font-mono text-[10px] tracking-[0.22em] uppercase text-[var(--foreground-subtle)] mb-3">
-            Upgrade required
+            {limit ? "Monthly limit" : "Upgrade required"}
           </p>
           <h2 className="mt-4 text-[20px] font-semibold mb-2 md:mt-0 md:text-2xl md:font-bold md:mb-3 text-[var(--foreground)] leading-tight">
-            {planName
-              ? `This feature is on ${planName}`
-              : "Upgrade to continue"}
+            {title}
           </h2>
           <p className="max-md:mx-auto max-md:max-w-[300px] text-[15px] leading-normal md:text-sm md:leading-relaxed text-[var(--foreground-muted)]">
             {shown.message}
           </p>
+          {limit && resetDate && (
+            <p className="mt-2 max-md:mx-auto max-md:max-w-[300px] text-[13px] md:text-xs text-[var(--foreground-muted)]">
+              {`${limit.limit} images a month · back on ${resetDate}`}
+            </p>
+          )}
         </div>
 
         {planName && usdLabel !== null && (
@@ -140,17 +161,17 @@ export function UpgradeModal({ prompt, onClose }: Props) {
         )}
 
         <div className="mt-[22px] flex flex-col gap-1.5 md:mt-0 md:flex-row md:gap-3 md:px-6 md:pb-6">
-          <button
+          {offerUpgrade && <button
             onClick={handleUpgrade}
             className="h-[50px] rounded-full text-[16px] font-semibold md:h-auto md:flex-1 md:rounded-none md:font-mono md:text-[10px] md:tracking-[0.14em] md:uppercase md:font-normal md:py-3.5 bg-[var(--foreground)] text-[var(--background)] hover:opacity-80 transition-opacity"
           >
             {planName ? `Upgrade to ${planName}` : "See plans"}
-          </button>
+          </button>}
           <button
             onClick={onClose}
             className="h-11 text-[15px] text-[var(--foreground-muted)] md:h-auto md:border md:border-[var(--border)] md:px-5 md:py-3.5 md:font-mono md:text-[10px] md:tracking-[0.12em] md:uppercase md:text-[var(--foreground)] md:hover:bg-[var(--surface)] transition-colors"
           >
-            Not now
+            {offerUpgrade ? "Not now" : "OK"}
           </button>
         </div>
       </div>
@@ -177,6 +198,10 @@ export async function parseUpgradePrompt(res: Response): Promise<UpgradePrompt |
           ? (json.requiredPlan as PlanId)
           : null,
       upgradeUrl: typeof json.upgradeUrl === "string" ? json.upgradeUrl : undefined,
+      monthlyLimit:
+        json.reason === "monthly_limit" && typeof json.limit === "number" && typeof json.resetsAt === "string"
+          ? { limit: json.limit, resetsAt: json.resetsAt }
+          : undefined,
     };
   } catch {
     return { message: "Upgrade to continue." };

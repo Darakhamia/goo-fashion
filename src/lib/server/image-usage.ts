@@ -8,15 +8,20 @@
  * when the generation failed. Both are in migration 046.
  *
  * If the database cannot count (no Supabase, migration not applied, an
- * error), the image goes through uncounted and a warning is logged: a paying
- * user is not blocked by our fault.
+ * error, no answer in TAKE_TIMEOUT_MS), the image goes through uncounted and a
+ * warning is logged: a paying user is not blocked by our fault.
  */
+
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { withTimeout } from "@/lib/server/with-timeout";
 import { IMAGE_MONTHLY_LIMITS, PLAN_ORDER, type PlanId } from "@/lib/plans";
 
+/** How long a generation waits for the count before going on uncounted. */
+const TAKE_TIMEOUT_MS = 2500;
+
 export type ImageTake =
-  /** Counted; `used` includes this image. */
-  | { ok: true; counted: true; used: number; limit: number }
+  /** Counted in `month` (YYYY-MM-01, UTC); `used` includes this image. */
+  | { ok: true; counted: true; used: number; limit: number; month: string }
   /** Not counted (the database could not), let through. */
   | { ok: true; counted: false; limit: number }
   /** The month's limit is reached. */
@@ -33,25 +38,32 @@ export async function takeOutfitImage(userId: string, plan: PlanId): Promise<Ima
   const limit = IMAGE_MONTHLY_LIMITS[plan];
   if (limit <= 0) return { ok: false, limit };
   if (!isSupabaseConfigured || !supabase) return { ok: true, counted: false, limit };
-  try {
-    const { data, error } = await supabase.rpc("goo_take_outfit_image", { p_user_id: userId, p_limit: limit });
+  const db = supabase;
+  const uncounted: ImageTake = { ok: true, counted: false, limit };
+  const call = (async (): Promise<ImageTake> => {
+    const { data, error } = await db.rpc("goo_take_outfit_image", { p_user_id: userId, p_limit: limit });
     if (error) {
       warnOnce(error.message);
-      return { ok: true, counted: false, limit };
+      return uncounted;
     }
-    if (data === null || data === undefined) return { ok: false, limit };
-    return { ok: true, counted: true, used: Number(data), limit };
-  } catch (e) {
-    warnOnce(e instanceof Error ? e.message : String(e));
-    return { ok: true, counted: false, limit };
-  }
+    const row = (Array.isArray(data) ? data[0] : data) as { images_used: number | null; counted_month: string } | undefined;
+    if (!row?.counted_month) {
+      warnOnce("goo_take_outfit_image returned no row");
+      return uncounted;
+    }
+    if (row.images_used === null || row.images_used === undefined) return { ok: false, limit };
+    return { ok: true, counted: true, used: Number(row.images_used), limit, month: row.counted_month };
+  })();
+  // A slow database must not hold the generation: on timeout it goes on
+  // uncounted, like on an error. A late count is then left as it lands.
+  return withTimeout(call, uncounted, "image-usage", TAKE_TIMEOUT_MS);
 }
 
-/** Give back an image counted for a generation that failed. */
-export async function returnOutfitImage(userId: string): Promise<void> {
+/** Give back an image counted for a generation that failed, to the month it was counted in. */
+export async function returnOutfitImage(userId: string, month: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
   try {
-    const { error } = await supabase.rpc("goo_return_outfit_image", { p_user_id: userId });
+    const { error } = await supabase.rpc("goo_return_outfit_image", { p_user_id: userId, p_month: month });
     if (error) console.warn(`[image-usage] could not give an image back to ${userId}: ${error.message}`);
   } catch (e) {
     console.warn(`[image-usage] could not give an image back to ${userId}:`, e);
