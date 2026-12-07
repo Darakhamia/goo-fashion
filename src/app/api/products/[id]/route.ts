@@ -19,6 +19,29 @@ const noDb = () =>
     { status: 501 }
   );
 
+/**
+ * One `price_changes` row (reason "manual") per store whose price this save
+ * changed. Best-effort: without migration 045 there is no journal, and the
+ * save stands.
+ */
+async function journalManualPrices(id: string, before: { url?: string; price?: number; currency?: string }[], after: unknown) {
+  if (!Array.isArray(after)) return;
+  const rows = (after as { url?: string; price?: number; currency?: string; name?: string }[])
+    .filter((r) => r?.url)
+    .flatMap((r) => {
+      const was = before.find((b) => b?.url === r.url);
+      const price = Number(r.price) || 0;
+      if (!was || (Number(was.price) || 0) === price) return [];
+      return [{
+        product_id: id, url: r.url, store: r.name ?? null, old_price: Number(was.price) || 0,
+        new_price: price, currency: r.currency ?? was.currency ?? null, applied: true, reason: "manual",
+      }];
+    });
+  if (!rows.length) return;
+  const { error } = await supabase!.from("price_changes").insert(rows);
+  if (error) console.warn("[products] price journal not written:", error.message);
+}
+
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -53,6 +76,19 @@ export async function PUT(
     }
   }
 
+  // The store prices as they were, to journal the ones this save changes by
+  // hand (G2-74): the daily price check never overwrites those.
+  let pricesBefore: { url?: string; price?: number; currency?: string }[] | null = null;
+  if (Array.isArray((row as Record<string, unknown>).retailers)) {
+    const { data: before } = await supabase.from("products").select("retailers").eq("id", id).maybeSingle();
+    pricesBefore = Array.isArray(before?.retailers) ? before.retailers : null;
+  }
+
+  // A store price the daily check held back (G2-74) is settled by the person
+  // who saves the prices: their save clears it. If the store still differs by
+  // more than half at the next check, it is held again.
+  if ("retailers" in row || "price_min" in row) (row as Record<string, unknown>).price_review = null;
+
   const { data, error, dropped } = await writeProductRow<DbProduct>(row, (payload) =>
     supabase!.from("products").update(payload).eq("id", id).select().single(),
   );
@@ -70,6 +106,7 @@ export async function PUT(
       }
     });
   }
+  if (pricesBefore) await journalManualPrices(id, pricesBefore, (row as Record<string, unknown>).retailers);
   await logAdminAction({
     admin_id: admin.userId,
     action: "products.updated",
@@ -82,7 +119,10 @@ export async function PUT(
   revalidatePath(`/product/${id}`);
   return NextResponse.json({
     ...dbToProduct(saved),
-    ...(dropped.length && { warning: missingColumnWarning(dropped) }),
+    // price_review is cleared, not entered: its absence is nothing the admin lost.
+    ...(dropped.some((c) => c !== "price_review") && {
+      warning: missingColumnWarning(dropped.filter((c) => c !== "price_review")),
+    }),
   });
 }
 

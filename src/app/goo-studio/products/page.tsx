@@ -71,6 +71,9 @@ const MISSING_FILTERS: { value: string; label: Key }[] = [
   // description, material or colour in Russian or Ukrainian (G2-04). The
   // dashboard's "not in English" row opens the list with this filter on.
   { value: "english", label: "products.missing.english" },
+  // A store price the daily check found but held: it moved by more than half
+  // (G2-74). The dashboard's "price changed" row opens the list with it on.
+  { value: "price", label: "products.missing.price" },
 ];
 
 /** Rows a page of the list holds, and what "Load more" adds (G2-54). */
