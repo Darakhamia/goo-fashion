@@ -159,6 +159,12 @@ const OTHER_CHECKS: readonly Check[] = [
     migration: "029_subscription_billing_interval.sql",
     breaks: "The test subscription (Subscriptions → Test subscription) cannot start when the bank refuses a subscription.",
   },
+  {
+    table: "outfit_image_monthly_usage",
+    column: "count",
+    migration: "046_outfit_image_usage.sql",
+    breaks: "Outfit images are not counted: paid plans make images without a monthly limit, and /plans cannot show how many are left.",
+  },
 ];
 
 /**

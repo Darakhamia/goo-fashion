@@ -74,6 +74,18 @@ export const STYLIST_DAILY_LIMITS: Record<PlanId, number | null> = {
 };
 
 /**
+ * Outfit images (the builder's "Generate image") per calendar month, UTC.
+ * Counted in the database by goo_take_outfit_image (migration 046) and shown
+ * on /plans. Free has no image generation at all (the imageGeneration gate).
+ */
+export const IMAGE_MONTHLY_LIMITS: Record<PlanId, number> = {
+  free: 0,
+  basic: 50,
+  pro: 180,
+  premium: 450,
+};
+
+/**
  * ── Billing currency ────────────────────────────────────────────────────────
  *
  * monobank acquiring (Plata by mono) settles in Ukrainian hryvnia only — its

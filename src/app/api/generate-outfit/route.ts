@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requirePlan } from "@/lib/server/require-plan";
 import { generateOutfitImage, type ImageStyle, type SlotProduct } from "@/lib/server/outfit-image";
+import { imagesResetAt, nextImagePlan, returnOutfitImage, takeOutfitImage } from "@/lib/server/image-usage";
+import { PLANS } from "@/lib/plans";
 
 export async function POST(req: Request) {
   const gate = await requirePlan("imageGeneration");
@@ -37,10 +39,33 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A photo is required for the try-on style." }, { status: 400 });
   }
 
+  // The month's images (G2-25): counted before the model runs, given back if
+  // it fails. Over the limit — the same 402 upgrade prompt as a missing plan.
+  const take = await takeOutfitImage(gate.userId, gate.plan);
+  if (!take.ok) {
+    const next = nextImagePlan(gate.plan);
+    const resets = new Date(imagesResetAt()).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    return NextResponse.json(
+      {
+        error:
+          `You have used all ${take.limit} outfit images for this month. They come back on ${resets}.` +
+          (next ? ` ${PLANS[next].name} has more.` : ""),
+        feature: "imageGeneration",
+        currentPlan: gate.plan,
+        requiredPlan: next,
+        upgradeUrl: next ? `/plans?highlight=${next}` : "/plans",
+        limit: take.limit,
+        resetsAt: imagesResetAt(),
+      },
+      { status: 402 }
+    );
+  }
+
   // The picture itself — references, prompt, model, Storage — is made in
   // lib/server/outfit-image, shared with the studio's AI outfit generator.
   const result = await generateOutfitImage({ apiToken, pieces, style, owner: gate.userId, userPhotoDataUri });
   if (!result.ok) {
+    if (take.counted) await returnOutfitImage(gate.userId);
     return NextResponse.json(
       { error: result.error, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
       { status: 500 }
@@ -55,5 +80,6 @@ export async function POST(req: Request) {
     style,
     referencesUsed: result.referencesUsed,
     referencesFailed: result.referencesFailed,
+    ...(take.counted && { imagesUsed: take.used, imagesLimit: take.limit }),
   });
 }
