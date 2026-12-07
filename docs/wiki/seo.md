@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/lib/server/sitemap-products.ts src/lib/server/landing.ts -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/lib/server/sitemap-products.ts src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-06, коммит 6142c26
+Сверено с кодом: 2026-12-07, коммит fb751bb
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -92,6 +92,24 @@
 
 Разметка товара (`buildOffers` в `src/lib/seo.ts`) от этого не зависит: она нужна для обычной выдачи и остаётся как есть.
 
+## Удалённые товары (G2-72)
+
+Раньше удалённый товар стирался, и его адрес навсегда отвечал 404. В Search Console таких адресов было 1 162 (G2-43). Теперь адрес ведёт на похожее:
+
+| Что было с товаром | Ответ `/product/<id>` |
+|---|---|
+| слит с другим (старый экран Duplicates), и тот на месте | 301 на оставшийся товар |
+| у бренда ещё есть вещи | 301 на страницу бренда `/brands/<бренд>` |
+| в его категории ещё есть вещи | 301 на страницу группы `/c/<группа>` |
+| вести некуда | 410 «удалено навсегда», страница та же, что у 404 |
+
+- Таблица `removed_products` (миграция `044`) помнит id, название, бренд, категорию и, для слитых, куда слит. Удаление в Products пишет строку сразу. Старые удаления миграция взяла из журнала действий (`products.deleted`, `products.duplicates_merged`): там есть бренд, но нет категории, поэтому старые адреса ведут на бренд или отвечают 410.
+- Куда вести, решает функция `goo_removed_product_redirects()` при каждом чтении: если бренд или категория опустели, адрес сам переходит к следующему варианту.
+- Ответ даёт `src/proxy.ts`. Список держится в памяти сервера и перечитывается одним запросом раз в 5 минут, поэтому живой товар ничего не теряет в скорости. Только что удалённый товар до 5 минут отвечает 404.
+- Если товар с тем же id вернётся (импорт), он снова открывается как обычно: функция пропускает id, которые есть в каталоге.
+- 410 отдаёт ту же страницу «не найдено», что и 404, с `X-Robots-Tag: noindex`. Посетитель разницы не видит.
+- Решение «301 или 410» — за Давидом. Если он решит иначе, это одна функция `answerFor` в `src/lib/server/removed-products.ts`.
+
 ## Где лежит
 
 - `src/lib/seo.ts`: все помощники для заголовков, описаний и разметки.
@@ -101,6 +119,7 @@
 - `src/app/robots.ts`: что роботу нельзя даже открывать.
 - `src/app/sitemap.ts`, `src/lib/server/sitemap-products.ts`: что входит в sitemap. Товары — один на группу цветов.
 - `src/lib/server/landing.ts`: `LANDING_MIN_PRODUCTS` — с какого числа вещей бренд или категория идёт в индекс.
+- `src/lib/server/removed-products.ts`, `src/proxy.ts`: куда ведёт адрес удалённого товара.
 
 ## Как проверить
 
@@ -109,6 +128,7 @@
 - товар: в заголовке и описании есть цена и число магазинов;
 - `/browse?subcat=Hoodies`: есть `noindex, follow`, нет canonical;
 - `/browse`: canonical на себя, `noindex` нет;
+- удалённый товар: `curl -sI https://goo-fashion.com/product/<id>` — `301` с `location` или `410`;
 - главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и `sameAs` со ссылками на Instagram и TikTok. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни

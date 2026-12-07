@@ -6,6 +6,10 @@ import type { DbProduct } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
 import { isMissingTableLoose } from "@/lib/server/db-errors";
+import { rememberRemovedProduct } from "@/lib/server/removed-products";
+import { loadCategoryTree } from "@/lib/server/category-tree";
+import { groupForProduct } from "@/lib/categories";
+import { categoryPath } from "@/lib/landing-paths";
 import { storeBackgroundColor, urlToSample } from "@/lib/server/bg-color";
 import { toEnglish } from "@/lib/server/product-language";
 
@@ -153,10 +157,25 @@ export async function DELETE(
     .from("products")
     .delete()
     .eq("id", id)
-    .select("name, brand");
+    .select("name, brand, category, subcategory");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  const gone = ((deleted ?? []) as { name: string | null; brand: string | null }[])[0];
+  const gone = ((deleted ?? []) as {
+    name: string | null;
+    brand: string | null;
+    category: string | null;
+    subcategory: string | null;
+  }[])[0];
   if (gone) {
+    // Its address now leads to the brand or category page instead of 404
+    // (G2-72, src/lib/server/removed-products.ts).
+    await rememberRemovedProduct({
+      id,
+      name: gone.name,
+      brand: gone.brand,
+      category: gone.category,
+      subcategory: gone.subcategory,
+      categoryPath: await categoryPathFor(gone.category, gone.subcategory),
+    });
     await logAdminAction({
       admin_id: admin.userId,
       action: "products.deleted",
@@ -169,4 +188,20 @@ export async function DELETE(
   revalidatePath("/");
   revalidatePath(`/product/${id}`);
   return NextResponse.json({ success: true });
+}
+
+/**
+ * The category page a deleted product was listed on — its group's, which has
+ * products far longer than one subcategory's. `null` when the tree does not
+ * place it.
+ */
+async function categoryPathFor(category: string | null, subcategory: string | null): Promise<string | null> {
+  if (!category) return null;
+  try {
+    const { groups } = await loadCategoryTree();
+    const group = groupForProduct(category, subcategory ?? undefined, groups);
+    return group ? categoryPath(group.id) : null;
+  } catch {
+    return null;
+  }
 }

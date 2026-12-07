@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { NextRequest, NextFetchEvent } from "next/server";
+import { removedProductAnswer } from "@/lib/server/removed-products";
 
 const ADMIN_PATH = "/goo-studio";
 
@@ -55,7 +56,7 @@ const clerk = clerkMiddleware(async (auth, req: NextRequest) => {
  * Canonical tags, robots Host, and sitemap loc all use the non-www origin.
  * Kept outside clerkMiddleware so it doesn't depend on Clerk being configured.
  */
-export default function proxy(req: NextRequest, event: NextFetchEvent) {
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   const host = req.headers.get("host") ?? "";
   if (host.startsWith("www.")) {
     // Build the URL from scratch: behind the reverse proxy req.nextUrl carries the
@@ -66,7 +67,74 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
     // look) submitted from the www host.
     return NextResponse.redirect(url, 308);
   }
+  const removed = await removedProductResponse(req);
+  if (removed) return removed;
   return clerk(req, event);
+}
+
+/** /product/<id>, one segment, optional trailing slash. */
+const PRODUCT_PATH = /^\/product\/([^/]+)\/?$/;
+
+/**
+ * A removed product's address (G2-72): 301 to the product it was merged into,
+ * its brand or its category page, or 410 when nothing is left. Any other
+ * address — a live product included — gets `null` and goes on as before.
+ */
+async function removedProductResponse(req: NextRequest): Promise<NextResponse | null> {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  const match = PRODUCT_PATH.exec(req.nextUrl.pathname);
+  if (!match) return null;
+  let id: string;
+  try {
+    id = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+  const answer = await removedProductAnswer(id);
+  if (answer === undefined) return null;
+  if (answer) {
+    // The address the visitor asked on: behind the reverse proxy req.nextUrl
+    // carries the internal host and port (see above).
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+    const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || req.nextUrl.protocol.replace(/:$/, "");
+    return NextResponse.redirect(new URL(answer.location, `${proto}://${host}`), 301);
+  }
+  // 410 with the site's own "not found" page, so the visitor sees what a 404
+  // showed them before; only the status tells crawlers it is for good.
+  // (A rewrite cannot carry the status: the page's own 404 wins.)
+  return new NextResponse(req.method === "HEAD" ? null : await notFoundHtml(req), {
+    status: 410,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
+/** The site's "not found" page as HTML, read from this server and kept a while. */
+let notFoundPage: { html: string; at: number } | null = null;
+const NOT_FOUND_FRESH_MS = 10 * 60_000;
+
+async function notFoundHtml(req: NextRequest): Promise<string> {
+  if (notFoundPage && Date.now() - notFoundPage.at < NOT_FOUND_FRESH_MS) return notFoundPage.html;
+  try {
+    // An address no route answers renders app/not-found.tsx. Asked of this
+    // server itself (package.json's start binds 0.0.0.0:$PORT), so the
+    // request never leaves the machine.
+    const self = `http://127.0.0.1:${process.env.PORT || req.nextUrl.port || 3000}`;
+    const res = await fetch(new URL("/product/__removed__/__", self), {
+      signal: AbortSignal.timeout(3_000),
+    });
+    const html = await res.text();
+    if (res.status === 404 && html.includes("</html>")) {
+      notFoundPage = { html, at: Date.now() };
+      return html;
+    }
+  } catch {
+    // Fall through to the plain page.
+  }
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Not found — GOO</title><meta name="robots" content="noindex"></head><body><p>This piece is no longer available.</p><p><a href="/browse">Browse the catalogue</a></p></body></html>';
 }
 
 export const config = {
