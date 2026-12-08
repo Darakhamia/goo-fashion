@@ -11,6 +11,7 @@ import { readStylistIntent, type StylistIntent } from "@/lib/server/stylist/inte
 import { augmentQuery, candidateParams, requestText, wantsFullLook } from "@/lib/server/stylist/request";
 import { STYLIST_SURFACES, appendTurn, trustedHistory, type StylistSurface } from "@/lib/stylist-history";
 import { loadSavedChats } from "@/lib/server/stylist/saved-chats";
+import { EMPTY_STYLE_PREFERENCES, sanitizeStylePreferences, styleProfileLines, type StylePreferences } from "@/lib/style-profile";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -712,9 +713,11 @@ interface StylistPersonalization {
   lifestyle?: string;
 }
 
-function buildPersonalizationBlock(p: StylistPersonalization | null): string {
-  if (!p) return "";
+function buildPersonalizationBlock(p: StylistPersonalization | null, style: StylePreferences): string {
+  const styleLines = styleProfileLines(style);
+  if (!p && styleLines.length === 0) return "";
   const lines: string[] = ["USER PROFILE:"];
+  if (!p) return [...lines, ...styleLines].join("\n") + "\n";
   if (p.nickname)
     lines.push(
       `- Address the user as: ${p.nickname}${p.pronouns && p.pronouns !== "Skip" ? ` (${p.pronouns})` : ""}`
@@ -722,6 +725,8 @@ function buildPersonalizationBlock(p: StylistPersonalization | null): string {
   if (p.styleGoals?.length) lines.push(`- Style goals: ${p.styleGoals.join(", ")}`);
   if (p.lifestyle) lines.push(`- Lifestyle: ${p.lifestyle}`);
   if (p.hardLimits) lines.push(`- NEVER suggest: ${p.hardLimits}`);
+  // The style profile from /profile «My style» (G2-23): colours, styles, sizes, body type, budget.
+  lines.push(...styleLines);
   return lines.join("\n") + "\n";
 }
 
@@ -731,11 +736,12 @@ function buildSystemPrompt(
   catalogBlock: string,
   outfitContext: string,
   personalization: StylistPersonalization | null,
+  stylePreferences: StylePreferences,
   languageName: string,
   hasHistory: boolean,
   shopperBlock = ""
 ): string {
-  const personalizationBlock = buildPersonalizationBlock(personalization);
+  const personalizationBlock = buildPersonalizationBlock(personalization, stylePreferences);
   return `You are the AI Stylist for GOO, a curated fashion platform.
 
 #1 RULE — LANGUAGE: You MUST write your ENTIRE reply in ${languageName}. Every single word, including product descriptions, must be in ${languageName}. Do not switch to English. This overrides everything else.
@@ -938,6 +944,7 @@ export async function POST(req: Request) {
   const { userId } = await auth();
   let userPlan: ReturnType<typeof coercePlan> = "free";
   let userPersonalization: StylistPersonalization | null = null;
+  let userStyle: StylePreferences = EMPTY_STYLE_PREFERENCES;
 
   if (userId) {
     try {
@@ -947,8 +954,10 @@ export async function POST(req: Request) {
       // reach the system prompt (prompt-injection surface).
       const unsafe = clerkUser?.unsafeMetadata as {
         stylistPersonalization?: unknown;
+        stylePreferences?: unknown;
       } | null;
       userPersonalization = sanitizePersonalization(unsafe?.stylistPersonalization);
+      userStyle = sanitizeStylePreferences(unsafe?.stylePreferences);
     } catch {
       /* use defaults */
     }
@@ -1102,6 +1111,7 @@ export async function POST(req: Request) {
     catalogBlock,
     outfitContext,
     userPersonalization,
+    userStyle,
     language,
     conversationHistory.length > 0,
     buildShopperBlock(intent, gender)
