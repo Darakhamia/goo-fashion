@@ -1,0 +1,13 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/lib/supabase": ["./scripts/price-sync/check-fixes/fakes/supabase.ts"],
+      "@/lib/server/fx": ["./scripts/price-sync/check-fixes/fakes/fx.ts"],
+      "@/lib/server/refresh-catalogue": ["./scripts/price-sync/check-fixes/fakes/catalogue.ts"],
+      "@/lib/server/parser/fetch": ["./scripts/price-sync/check-fixes/fakes/fetch.ts"],
+      "@/*": ["./src/*"]
+    },
+    "baseUrl": "../../.."
+  }
+}
