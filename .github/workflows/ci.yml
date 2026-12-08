@@ -51,6 +51,11 @@ jobs:
       - name: Stylist chat history
         run: npm run stylist:check
 
+      # Онбординг новичка (G2-24): `next` мастера уводит только на свой сайт
+      # (открытый редирект), правила отправки свежего аккаунта в мастер.
+      - name: Onboarding rules
+        run: npm run onboarding:check
+
       - name: Build
         run: npm run build
 

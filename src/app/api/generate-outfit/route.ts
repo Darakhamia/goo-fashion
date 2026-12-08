@@ -4,6 +4,7 @@ import { generateOutfitImage, type ImageStyle, type SlotProduct } from "@/lib/se
 import {
   imagesResetAt,
   nextImagePlan,
+  finishFreeOutfitImage,
   returnFreeOutfitImage,
   returnOutfitImage,
   takeFreeOutfitImage,
@@ -50,8 +51,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A photo is required for the try-on style." }, { status: 400 });
   }
 
-  // The free first image: taken before the model runs, given back if it
-  // fails. Already taken — the plan's own 402 upgrade prompt, as before.
+  // The free first image: held before the model runs, marked used once the
+  // picture is made, given back if it fails (a hold left behind lapses in ten
+  // minutes). Already used or held — the plan's own 402 upgrade prompt.
   if (!gate.ok) {
     const userId = freeUserId!;
     if (!(await takeFreeOutfitImage(userId))) return gate.response;
@@ -63,6 +65,7 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+    await finishFreeOutfitImage(userId);
     return NextResponse.json({
       imageUrl: result.imageUrl,
       persisted: result.persisted,

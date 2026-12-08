@@ -13,7 +13,6 @@
  * stylist with the wizard's question.
  */
 import type { Gender, StyleKeyword } from "@/lib/types";
-import { styleLabel } from "@/lib/style-keywords";
 
 export type OnboardingStatus = "done" | "skipped";
 
@@ -53,22 +52,72 @@ export function gateApplies(pathname: string): boolean {
   return !NO_GATE.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** Should a signed-in account be sent to the wizard now? */
-export function needsOnboarding(createdAt: Date | number | null | undefined, unsafeMetadata: unknown, now = Date.now()): boolean {
-  if (!createdAt) return false;
+/**
+ * Should a signed-in account be sent to the wizard now? `remembered` is the
+ * answer this browser kept (`readLocalOnboarding`) for when Clerk could not
+ * save it.
+ */
+export function needsOnboarding(
+  createdAt: Date | number | null | undefined,
+  unsafeMetadata: unknown,
+  now = Date.now(),
+  remembered = false,
+): boolean {
+  if (!createdAt || remembered) return false;
   const made = new Date(createdAt).getTime();
   if (!Number.isFinite(made) || now - made > NEW_ACCOUNT_MS) return false;
   return readOnboarding(unsafeMetadata) === null;
 }
 
+// The answer in this browser too: if Clerk could not save "skipped" or "done"
+// (network), the gate must not bring the shopper back during the account's
+// first half hour. Browser storage can be missing or throw — then nothing is
+// kept, and the account's own flag is all there is.
+const localKey = (userId: string) => `goo-onboarding:${userId}`;
+
+export function rememberOnboardingLocally(userId: string, status: OnboardingStatus): void {
+  try {
+    localStorage.setItem(localKey(userId), status);
+  } catch {
+    /* no storage — the account's flag only */
+  }
+}
+
+export function readLocalOnboarding(userId: string): boolean {
+  try {
+    const v = localStorage.getItem(localKey(userId));
+    return v === "done" || v === "skipped";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Where "Skip" and "Done" lead: back to the page the shopper came from when the
- * gate brought them here (`next`), else home. Only a path on this site — a
- * `next` of "//evil.example" or "https://…" is ignored.
+ * gate brought them here (`next`), else home. Only a path on this site.
+ *
+ * The value is read as a URL against a stand-in origin and kept only when it
+ * stays on that origin: "//evil.example", "https://…", "/\\evil.example" and
+ * the like go home. Control characters and whitespace are refused before that —
+ * browsers drop a tab or a newline from an address, so "/%09/evil.example"
+ * (decoded by URLSearchParams to "/\t/evil.example") would turn into
+ * "//evil.example" on the way to the address bar.
  */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  return next;
+  if (!next || !next.startsWith("/")) return "/";
+  if (/[\u0000-\u001F\u007F\s\\]/.test(next)) return "/";
+  const origin = "https://goo.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, origin);
+  } catch {
+    return "/";
+  }
+  if (url.origin !== origin) return "/";
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  // "/.//evil.example" normalises to the path "//evil.example", which a
+  // browser reads as another site.
+  return path.startsWith("//") ? "/" : path;
 }
 
 /**
@@ -82,7 +131,7 @@ export function stylistQuestion(
   gender: Gender | null,
 ): string {
   const items = pieces.map((p) => `${p.brand} ${p.name}`.trim()).join(", ");
-  const style = styles.length ? ` I like ${styles.map((s) => styleLabel(s).toLowerCase()).join(" and ")} style.` : "";
+  const style = styles.length ? ` I like ${styles.map((s) => s.toLowerCase()).join(" and ")} style.` : "";
   const who = gender === "men" ? " for men" : gender === "women" ? " for women" : "";
   return `This is my first look${who}: ${items}.${style} What would you add or change to make it work better?`;
 }

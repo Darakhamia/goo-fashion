@@ -109,16 +109,22 @@ export function nextImagePlan(plan: PlanId): PlanId | null {
 // ── The free first image (G2-24) ──────────────────────────────────────────────
 //
 // David, 2026-12-07: a newcomer's first outfit image is free, without a paid
-// plan — one per account. The database marks it as taken
-// (goo_take_free_outfit_image, migration 048) in one insert, so two images
-// started together cannot both be free.
+// plan — one per account. Migration 048 keeps it in three moves: take holds it
+// for one generation (one statement, so two images started together cannot
+// both be free), finish marks it used once the picture is made, give back
+// drops the hold when the generation failed. A hold neither finished nor given
+// back — the site restarted, or the database answered after we stopped
+// waiting — lapses after FREE_HOLD_MS, so the free image is not lost.
 //
 // Unlike the monthly count, this one fails closed: when the database cannot
 // say, no free image is given. A paying user must not be blocked by our fault;
 // a free one can wait, and an image that costs us money must not slip out
 // uncounted.
 
-/** Take the account's free image. True when this call took it. */
+/** How long a hold keeps the free image, as in goo_take_free_outfit_image. */
+export const FREE_HOLD_MS = 10 * 60_000;
+
+/** Hold the account's free image for one generation. True when this call holds it. */
 export async function takeFreeOutfitImage(userId: string): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return false;
   const db = supabase;
@@ -130,10 +136,22 @@ export async function takeFreeOutfitImage(userId: string): Promise<boolean> {
     }
     return data === true;
   })();
+  // A hold that lands after the timeout is left to lapse (FREE_HOLD_MS).
   return withTimeout(call, false, "image-usage free", TAKE_TIMEOUT_MS);
 }
 
-/** Give the free image back when the generation failed after taking it. */
+/** The picture was made: the free image is used for good. */
+export async function finishFreeOutfitImage(userId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    const { error } = await supabase.rpc("goo_finish_free_outfit_image", { p_user_id: userId });
+    if (error) console.warn(`[image-usage] could not mark the free image used for ${userId}: ${error.message}`);
+  } catch (e) {
+    console.warn(`[image-usage] could not mark the free image used for ${userId}:`, e);
+  }
+}
+
+/** The generation failed: drop the hold, the free image is there again. */
 export async function returnFreeOutfitImage(userId: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
   try {
@@ -144,17 +162,22 @@ export async function returnFreeOutfitImage(userId: string): Promise<void> {
   }
 }
 
-/** Is the account's free image still there? null when the database cannot say. */
-export async function readFreeImageAvailable(userId: string): Promise<boolean | null> {
+/**
+ * Is the account's free image there? Yes with no row, or with a hold that was
+ * never finished and has lapsed. null when the database cannot say.
+ */
+export async function readFreeImageAvailable(userId: string, now = Date.now()): Promise<boolean | null> {
   if (!isSupabaseConfigured || !supabase) return null;
   try {
     const { data, error } = await supabase
       .from("outfit_image_free_trial")
-      .select("user_id")
+      .select("taken_at, used_at")
       .eq("user_id", userId)
       .maybeSingle();
     if (error) return null;
-    return !data;
+    if (!data) return true;
+    if (data.used_at) return false;
+    return now - Date.parse(data.taken_at as string) > FREE_HOLD_MS;
   } catch {
     return null;
   }

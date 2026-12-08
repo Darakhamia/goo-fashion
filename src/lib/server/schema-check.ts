@@ -167,7 +167,7 @@ const OTHER_CHECKS: readonly Check[] = [
   },
   {
     table: "outfit_image_free_trial",
-    column: "taken_at",
+    column: "used_at",
     migration: "048_free_first_outfit_image.sql",
     breaks: "Newcomers on Free get no free first outfit image: the onboarding ends with the upgrade prompt instead of a picture.",
   },

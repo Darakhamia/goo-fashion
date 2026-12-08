@@ -15,7 +15,7 @@ import { LookDrawing } from "@/components/look/LookDrawing";
 import { generationStyleLabel, type GenerationStyle } from "@/lib/look-generation";
 import { loadLocalLooks, newLookId, pushLook, saveLocalLooks, type SavedLook } from "@/lib/looks-storage";
 import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/components/upgrade/UpgradeModal";
-import { safeNext, stylistQuestion, type OnboardingStatus } from "@/lib/onboarding";
+import { rememberOnboardingLocally, safeNext, stylistQuestion, type OnboardingStatus } from "@/lib/onboarding";
 import { track } from "@/lib/analytics/track";
 import ProductImage from "@/components/product/ProductImage";
 
@@ -330,23 +330,38 @@ export function WelcomeWizard() {
   const leaveTo = () => safeNext(new URLSearchParams(window.location.search).get("next"));
 
   /** Keep the wizard's answer on the account: it is not shown again. */
+  /**
+   * Keep the wizard's answer on the account, and in this browser first: if
+   * Clerk cannot save it, the gate still does not bring the shopper back here.
+   * False when the account did not take it.
+   */
   const markOnboarding = useCallback(
-    async (status: OnboardingStatus) => {
-      if (!user) return;
+    async (status: OnboardingStatus): Promise<boolean> => {
+      if (!user) return false;
+      rememberOnboardingLocally(user.id, status);
       try {
         await user.update({
           unsafeMetadata: { ...user.unsafeMetadata, onboarding: { status, at: new Date().toISOString() } },
         });
+        return true;
       } catch {
-        /* the gate may ask again on this account's first half hour; nothing else breaks */
+        return false;
       }
     },
     [user],
   );
 
+  // "Skip" whose answer did not reach the account: said, not hidden, and the
+  // shopper goes on with "Continue".
+  const [skipFailed, setSkipFailed] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const skip = async () => {
-    await markOnboarding("skipped");
-    router.push(leaveTo());
+    if (skipping) return;
+    setSkipping(true);
+    const ok = await markOnboarding("skipped");
+    setSkipping(false);
+    if (ok) router.push(leaveTo());
+    else setSkipFailed(true);
   };
 
   /** Step 1's choice into the profile, where the stylist reads it (G2-23). */
@@ -715,6 +730,19 @@ export function WelcomeWizard() {
           ))}
         </div>
       </header>
+
+      {skipFailed && (
+        <div role="alert" className="mx-auto max-w-[1200px] px-4 md:px-8 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+            <p className="text-[13px] text-[var(--foreground-muted)]">
+              Couldn&apos;t save this to your account. We won&apos;t show these steps again on this device.
+            </p>
+            <Link href={leaveTo()} className="text-[13px] font-medium text-[var(--foreground)] underline underline-offset-4">
+              Continue
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto max-w-[1200px] px-4 md:px-8 pt-6 md:pt-10 pb-32 lg:pb-16 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
         <main className="min-w-0">

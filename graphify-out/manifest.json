@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796739603.3123393,
-    "seen": 1796740378.586533,
-    "ast_hash": "fce908e1e6956bd1913acd88759d6222",
+    "mtime": 1796741508.0230958,
+    "seen": 1796741579.2990122,
+    "ast_hash": "7f19bf5fdfded5f6f4c0e14c316cf015",
     "semantic_hash": ""
   },
   "postcss.config.mjs": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "src/app/api/generate-outfit/route.ts": {
-    "mtime": 1796739812.7298245,
-    "seen": 1796740378.5881932,
-    "ast_hash": "f5a20b5a00c19987f60202b7f3346213",
+    "mtime": 1796741492.961802,
+    "seen": 1796741579.301712,
+    "ast_hash": "065b7b04ee2d52411260e91290ee0f7d",
     "semantic_hash": ""
   },
   "src/app/api/health/route.ts": {
@@ -1778,9 +1778,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1796739603.0694187,
-    "seen": 1796740378.5863261,
-    "ast_hash": "40ad4fc203c93f5e1747ca72469fc88a",
+    "mtime": 1796741513.8013313,
+    "seen": 1796741579.2987082,
+    "ast_hash": "e90031ba629512e017f6cf182f8a1feb",
     "semantic_hash": ""
   },
   "extension/README.md": {
@@ -2198,9 +2198,9 @@
     "semantic_hash": ""
   },
   "src/lib/server/schema-check.ts": {
-    "mtime": 1796739786.6723502,
-    "seen": 1796740378.5927708,
-    "ast_hash": "ecb92e2e05b76a14f93c1f19483e845a",
+    "mtime": 1796741543.7936554,
+    "seen": 1796741579.3095522,
+    "ast_hash": "cd0fc36575b4dd1d795b7978aecbf8ef",
     "semantic_hash": ""
   },
   "src/lib/server/system-health.ts": {
@@ -2942,9 +2942,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796740264.3951118,
-    "seen": 1796740378.5933387,
-    "ast_hash": "97299df6225d7a1eef18c36be9c295d8",
+    "mtime": 1796741543.7947176,
+    "seen": 1796741579.310434,
+    "ast_hash": "fc642d94902b2040c855bc3820b36c28",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3224,21 +3224,21 @@
     "semantic_hash": ""
   },
   "docs/wiki/billing.md": {
-    "mtime": 1796740208.0471964,
-    "seen": 1796740378.5933864,
-    "ast_hash": "2f9a4940bd68eadb86ffc71faacf8a5f",
+    "mtime": 1796741533.99325,
+    "seen": 1796741579.3108728,
+    "ast_hash": "dd3fd108d278e3a672739e88ef3f4a85",
     "semantic_hash": ""
   },
   "docs/wiki/catalog.md": {
-    "mtime": 1796739603.0775237,
-    "seen": 1796740378.593388,
-    "ast_hash": "26300701e719bc3f0eb77a76c7409a87",
+    "mtime": 1796740476.223343,
+    "seen": 1796741579.310875,
+    "ast_hash": "68375bedea895905d33fde369c909db1",
     "semantic_hash": ""
   },
   "docs/wiki/database-deploy.md": {
-    "mtime": 1796739603.0775237,
-    "seen": 1796740378.5933926,
-    "ast_hash": "f10f270a93257d6b6297c656b54c7b82",
+    "mtime": 1796741533.9919431,
+    "seen": 1796741579.3109148,
+    "ast_hash": "55b7fc8f5d0708b0ff7fba0aecfc3b42",
     "semantic_hash": ""
   },
   "docs/wiki/design-system.md": {
@@ -3260,15 +3260,15 @@
     "semantic_hash": ""
   },
   "docs/wiki/looks-ai.md": {
-    "mtime": 1796739603.0775237,
-    "seen": 1796740378.5934062,
-    "ast_hash": "f0314b6e53144cfda851093037ac79e6",
+    "mtime": 1796740476.2261193,
+    "seen": 1796741579.311046,
+    "ast_hash": "8da886698d8d2e5d33a45d1a6fd6e60a",
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1796739603.0775237,
-    "seen": 1796740378.5934134,
-    "ast_hash": "938571835fd7f4b2286f9c81371f82f9",
+    "mtime": 1796740476.226732,
+    "seen": 1796741579.3110883,
+    "ast_hash": "419d7e436a5637b7e47a5f747315e96a",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
@@ -3818,9 +3818,9 @@
     "semantic_hash": ""
   },
   "src/lib/server/image-usage.ts": {
-    "mtime": 1796739797.060351,
-    "seen": 1796740378.5922782,
-    "ast_hash": "735fdd1651c4f5db42df5efc64029432",
+    "mtime": 1796741492.9587157,
+    "seen": 1796741579.3085601,
+    "ast_hash": "5c0e959c5745b9b1f27017ba1ca934dd",
     "semantic_hash": ""
   },
   "docs/wiki/shots/g2-22/cart--dark-laptop.png": {
@@ -4586,9 +4586,9 @@
     "semantic_hash": ""
   },
   "src/app/welcome/WelcomeWizard.tsx": {
-    "mtime": 1796740233.1399343,
-    "seen": 1796740378.5898597,
-    "ast_hash": "d0958becd56b8a2024a421a8c3d5c197",
+    "mtime": 1796741463.5052147,
+    "seen": 1796741579.30518,
+    "ast_hash": "167af6b3c4fc169fb7cb19b109a19a32",
     "semantic_hash": ""
   },
   "src/app/welcome/page.tsx": {
@@ -4610,21 +4610,21 @@
     "semantic_hash": ""
   },
   "src/components/onboarding/OnboardingGate.tsx": {
-    "mtime": 1796739860.781328,
-    "seen": 1796740378.5902693,
-    "ast_hash": "1e8d5d26a8956d25a89657fa7250242b",
+    "mtime": 1796741452.7913902,
+    "seen": 1796741579.3062696,
+    "ast_hash": "47472091f0214afb3022b78bca81eda9",
     "semantic_hash": ""
   },
   "src/lib/onboarding.ts": {
-    "mtime": 1796740258.2621562,
-    "seen": 1796740378.5914545,
-    "ast_hash": "c615a4bde364ac047d7c07afd07d6774",
+    "mtime": 1796741570.0572286,
+    "seen": 1796741579.3075838,
+    "ast_hash": "5981f22e316ed9ffa9330f841592c8db",
     "semantic_hash": ""
   },
   "docs/wiki/onboarding.md": {
-    "mtime": 1796740366.513778,
-    "seen": 1796740378.5934086,
-    "ast_hash": "3b029f10f00ea16ba46831d6a6a4679b",
+    "mtime": 1796741533.9928885,
+    "seen": 1796741579.3110492,
+    "ast_hash": "e76fac4a0a811627d156abb593b5c546",
     "semantic_hash": ""
   },
   "docs/wiki/shots/g2-18/after-dark-laptop.png": {
@@ -5003,6 +5003,12 @@
     "mtime": 1796740366.4962356,
     "seen": 1796740378.5937407,
     "ast_hash": "53ac5841bb8bb4f15aee21f2f6e9bb08",
+    "semantic_hash": ""
+  },
+  "scripts/onboarding-check.mjs": {
+    "mtime": 1796741508.006529,
+    "seen": 1796741579.2999437,
+    "ast_hash": "5d0fbd86115c28937aee12b3692b83e7",
     "semantic_hash": ""
   },
   "package-lock.json": {

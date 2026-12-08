@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { WELCOME_PATH, gateApplies, needsOnboarding } from "@/lib/onboarding";
+import { WELCOME_PATH, gateApplies, needsOnboarding, readLocalOnboarding } from "@/lib/onboarding";
 
 /**
  * Sends a freshly made account to the onboarding wizard (G2-24).
@@ -26,7 +26,7 @@ export function OnboardingGate() {
   useEffect(() => {
     if (sent.current || !isLoaded || !user) return;
     if (!gateApplies(pathname)) return;
-    if (!needsOnboarding(user.createdAt, user.unsafeMetadata)) return;
+    if (!needsOnboarding(user.createdAt, user.unsafeMetadata, Date.now(), readLocalOnboarding(user.id))) return;
     sent.current = true;
     const here = `${pathname}${window.location.search}`;
     router.replace(`${WELCOME_PATH}?next=${encodeURIComponent(here)}`);
