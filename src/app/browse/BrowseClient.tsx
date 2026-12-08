@@ -17,6 +17,7 @@ import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
 import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, piecesQuery, type SortOption, type View } from "./query";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
+import { useCardSize, type CardSize } from "./card-size";
 import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
 
 export type { View, SortOption } from "./query";
@@ -217,12 +218,18 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
-  const [searchExpandedWidth, setSearchExpandedWidth] = useState(220);
+  const [cardSize, setCardSize] = useCardSize();
+  // The bar over the grid sticks right under the site header. The header is
+  // measured, not assumed, so a taller or shorter header keeps the bar flush.
+  const [stickyTop, setStickyTop] = useState(0);
   useEffect(() => {
-    const update = () => setSearchExpandedWidth(window.innerWidth < 480 ? 140 : 220);
+    const header = document.querySelector("header");
+    if (!header) return;
+    const update = () => setStickyTop(header.getBoundingClientRect().height);
     update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    const ro = new ResizeObserver(update);
+    ro.observe(header);
+    return () => ro.disconnect();
   }, []);
   const [stylistOpen, setStylistOpen] = useState(false);
 
@@ -236,8 +243,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   }, [searchQuery]);
 
   const [sort, setSort] = useState<SortOption>(restore?.sort ?? "featured");
-  const [sortOpen, setSortOpen] = useState(false);
-  const sortRef = useRef<HTMLDivElement>(null);
+  const [sortOpen, setSortOpen] = useState(true);
   const [page, setPage] = useState(restore?.page ?? 1);
   // Pages appended below the current one via "Show more". Reset whenever the
   // page or the filters change, so it never silently carries over.
@@ -248,17 +254,6 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const sheetCloseRef = useRef<HTMLButtonElement>(null);
   const [likedOnly, setLikedOnly] = useState(restore?.likedOnly ?? false);
   const { likedProducts } = useLikes();
-
-  useEffect(() => {
-    if (!sortOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
-        setSortOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [sortOpen]);
 
   useEffect(() => {
     if (filtersOpen) sheetCloseRef.current?.focus({ preventScroll: true });
@@ -723,6 +718,41 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   /* Sidebar filter content — matches builder style exactly */
   const renderFilters = () => (
     <div>
+      {/* SORT — first, so "Filter & sort" holds both in one panel */}
+      <div className="border-b border-[var(--border)] px-5 py-4">
+        <button
+          onClick={() => setSortOpen(v => !v)}
+          aria-expanded={sortOpen}
+          className="w-full flex items-center justify-between group"
+        >
+          <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity">
+            Sort by{sort !== "featured" && <span className="ml-2 text-[10px] font-semibold opacity-60 normal-case tracking-normal">— {SORT_CHOICES.find((o) => o.value === sort)?.label}</span>}
+          </p>
+          <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`}>
+            <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        {sortOpen && (
+          <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
+            {SORT_CHOICES.map((o, i) => {
+              const isActive = sort === o.value;
+              return (
+                <button key={o.value}
+                  onClick={() => setSort(o.value)}
+                  aria-pressed={isActive}
+                  className={`w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[var(--surface)] ${i > 0 ? "border-t border-[var(--border)]" : ""}`}
+                >
+                  <span className={`text-[14px] font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground-muted)]"}`}>{o.label}</span>
+                  {isActive && (
+                    <svg width="12" height="9" viewBox="0 0 10 8" fill="none" aria-hidden="true"><path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* MY LIKED ITEMS */}
       <div className="border-b border-[var(--border)] px-5 py-4">
         <button
@@ -1275,24 +1305,16 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   return (
     <div className="min-h-screen">
       <div className="max-w-[1440px] mx-auto">
-        {/* ── Page header — shown from md: on a phone the catalogue starts right
-            under the header capsule (docs/wiki/design-system.md §12.1), and the header
-            stays only for screen readers. One element at every width, so the
-            page has a single <h1>. ── */}
-        <div className="max-md:sr-only px-6 md:px-12 pt-12 md:pt-16">
-          <div className="mb-8">
-            <h1 className="text-6xl md:text-8xl font-black uppercase text-[var(--foreground)] leading-none tracking-tight">
-              Browse
-            </h1>
-            <p className="mt-3 text-sm font-medium text-[var(--foreground-muted)] max-w-xs leading-relaxed">
-              Curated pieces from the world&apos;s most forward-thinking brands.
-            </p>
-            <div className="mt-6 border-t border-[var(--border)]" />
-          </div>
-
-          {/* View tabs — moved to toolbar */}
+        {/* ── Page header (G2-20, variant A): the big title at every width, the
+            catalogue in one line under it. ── */}
+        <div className="px-4 md:px-12 pt-4 md:pt-14 pb-1 md:pb-2">
+          <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] md:text-7xl md:leading-none md:font-black md:uppercase md:tracking-[-0.022em] text-[var(--foreground)]">
+            Browse
+          </h1>
+          <p className="mt-1.5 md:mt-3 text-[14px] md:text-[15px] text-[var(--foreground-muted)] max-w-md leading-relaxed">
+            Clothes, shoes and bags from the stores we follow, in one place.
+          </p>
         </div>
-
 
         {/* ── FILTER SIDEBAR OVERLAY ── */}
         <AnimatePresence>
@@ -1321,7 +1343,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] shrink-0">
-                <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.3)" }}>Filters</p>
+                <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]">Filter &amp; sort</p>
                 <motion.button
                   onClick={() => setFiltersOpen(false)}
                   whileHover={{ scale: 1.1 }}
@@ -1346,14 +1368,19 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         {/* Main content */}
         <div>
           <main className="px-3 md:px-8 lg:px-10">
-            {/* Phone toolbar: one row — view toggle, search, filters (docs/wiki/design-system.md
-                §12.5, mockup v2 «Б · Каталог»). Search swaps the row for a field. */}
-            <div className="md:hidden pt-3">
+            {/* The bar over the grid (G2-20): sticks under the site header while
+                the grid scrolls. Phones: one row — pieces/outfits, card size,
+                search, filter & sort; search swaps the row for a field. */}
+            <div
+              className="sticky z-30 -mx-3 px-3 md:-mx-8 md:px-8 lg:-mx-10 lg:px-10 bg-[var(--background)]"
+              style={{ top: stickyTop }}
+            >
+            <div className="md:hidden py-2">
               {!searchOpen ? (
                 <div className="flex items-center gap-2">
                   {/* Each half is a full 44px target; the frame is an inset shadow and the
                       active pill sits 3px inside, so no edge of the control is dead. */}
-                  <div role="group" aria-label="Show" className="flex-1 h-11 grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
+                  <div role="group" aria-label="Show" className="flex-1 min-w-0 h-11 grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
                     {(["pieces", "outfits"] as View[]).map((v) => (
                       <button
                         key={v}
@@ -1368,6 +1395,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       </button>
                     ))}
                   </div>
+                  {view === "pieces" && <CardSizeToggle size={cardSize} onChange={setCardSize} />}
                   <button
                     onClick={() => { setSearchOpen(true); setTimeout(() => mobileSearchRef.current?.focus(), 50); }}
                     aria-label="Search"
@@ -1380,14 +1408,12 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   </button>
                   <button
                     onClick={() => { setStylistOpen(false); setFiltersOpen(true); }}
-                    aria-label={activeFiltersCount > 0 ? `Sort and filter, ${activeFiltersCount} on` : "Sort and filter"}
-                    className="relative shrink-0 w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] flex items-center justify-center"
+                    aria-label={activeFiltersCount > 0 ? `Filter and sort, ${activeFiltersCount} on` : "Filter and sort"}
+                    className="relative shrink-0 w-11 h-11 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] flex items-center justify-center"
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                      <path d="M4 7h16M7 12h10M10 17h4" />
-                    </svg>
+                    <FilterIcon />
                     {activeFiltersCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[9px] font-bold leading-4 text-center">
+                      <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[10px] font-bold leading-4 text-center">
                         {activeFiltersCount}
                       </span>
                     )}
@@ -1441,171 +1467,118 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               )}
             </div>
 
-            {/* Toolbar: flex row, items-end so chips align with bottom pill */}
-            <div className="hidden md:block pt-4 pb-4 border-b border-[var(--border)]">
-              <div className="flex flex-wrap items-end gap-x-3 gap-y-3 sm:flex-nowrap">
-
-                {/* Left column: Filter+Search on top, Pieces/Outfits below.
-                    Full width on mobile so the segmented toggle never clips. */}
-                <div className="flex flex-col gap-3 shrink-0 w-full sm:w-auto">
-                  <div className="flex gap-2 items-center">
-                    {/* Filter */}
-                    <button
-                      onClick={() => { setStylistOpen(false); setFiltersOpen(v => !v); }}
-                      className={`shrink-0 flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase font-bold border rounded-full px-3 sm:px-5 py-2.5 transition-colors duration-200 ${
-                        filtersOpen
-                          ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
-                          : "border-[var(--foreground-muted)] text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)]"
-                      }`}
-                    >
-                      <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
-                        <path d="M1 1.5H12M3 5H10M5 8.5H8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                      </svg>
-                      <span className="hidden sm:inline">Filter</span>
-                      {activeFiltersCount > 0 && (
-                        <span className="w-4 h-4 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[8px] font-bold flex items-center justify-center">
-                          {activeFiltersCount}
-                        </span>
-                      )}
-                    </button>
-
-                    {/* Search */}
-                    <div className="shrink-0 relative">
-                      <AnimatePresence mode="wait" initial={false}>
-                        {!searchOpen ? (
-                          <motion.button
-                            key="search-btn"
-                            onClick={() => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 50); }}
-                            initial={{ opacity: 0, scale: 0.92 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.92 }}
-                            transition={{ duration: 0.18, ease: [0.25, 0.46, 0.45, 0.94] }}
-                            className="flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase font-bold border border-[var(--foreground-muted)] rounded-full px-3 sm:px-5 py-2.5 text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200"
-                          >
-                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                              <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
-                              <path d="M11 11L14 14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                            </svg>
-                            <span className="hidden sm:inline">Search</span>
-                          </motion.button>
-                        ) : (
-                          <motion.div
-                            key="search-input"
-                            initial={{ opacity: 0, width: 80, scale: 0.96 }}
-                            animate={{ opacity: 1, width: searchExpandedWidth, scale: 1 }}
-                            exit={{ opacity: 0, width: 80, scale: 0.96 }}
-                            transition={{ duration: 0.25, ease: [0.25, 0.46, 0.45, 0.94] }}
-                            className="flex items-center border border-[var(--foreground)] rounded-full pl-3.5 pr-1.5 py-1.5 overflow-hidden"
-                          >
-                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--foreground-muted)]">
-                              <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
-                              <path d="M11 11L14 14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                            </svg>
-                            <input
-                              ref={searchInputRef}
-                              type="text"
-                              placeholder="Search…"
-                              value={searchQuery}
-                              onChange={(e) => setSearchQuery(e.target.value)}
-                              className="bg-transparent outline-none text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] text-base md:text-[11px] mx-2 min-w-0 flex-1"
-                            />
-                            <button
-                              onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
-                              className="w-6 h-6 rounded-full bg-[var(--border)] hover:bg-[var(--border-strong)] flex items-center justify-center shrink-0 transition-colors"
-                            >
-                              <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                                <path d="M1.5 1.5L6.5 6.5M6.5 1.5L1.5 6.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className="text-[var(--foreground)]" />
-                              </svg>
-                            </button>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-
-                  {/* Pieces/Outfits pill — w-full fills column = Filter+Search width */}
-                  <div className="w-full relative flex border border-[var(--foreground-muted)] rounded-full overflow-hidden">
-                    <motion.div
-                      className="absolute inset-y-0 w-1/2 bg-[var(--foreground)] rounded-full"
-                      animate={{ x: view === "pieces" ? "0%" : "100%" }}
-                      transition={{ type: "spring", stiffness: 500, damping: 42, mass: 0.8 }}
-                    />
-                    {(["pieces", "outfits"] as View[]).map((v) => (
-                      <button
-                        key={v}
-                        onClick={() => switchView(v)}
-                        className="relative z-10 flex-1 py-2.5 text-[11px] tracking-[0.14em] uppercase font-bold whitespace-nowrap transition-colors duration-200 text-center"
-                        style={{ color: view === v ? "var(--background)" : "var(--foreground-muted)" }}
-                      >
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Sort — ml-auto holds the right edge now that nothing fills the
-                    middle; self-end keeps it on the Pieces/Outfits line */}
-                <div className="relative shrink-0 ml-auto self-end" ref={sortRef}>
+            {/* Desktop: pieces/outfits and the count on the left; search, card
+                size and «Filter & sort» on the right. */}
+            <div className="hidden md:flex items-center gap-4 py-3 border-b border-[var(--border)]">
+              <div role="group" aria-label="Show" className="shrink-0 w-[232px] h-11 relative grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
+                <motion.span
+                  aria-hidden="true"
+                  className="absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-[var(--foreground)]"
+                  animate={{ x: view === "pieces" ? "0%" : "100%" }}
+                  transition={{ type: "spring", stiffness: 500, damping: 42, mass: 0.8 }}
+                />
+                {(["pieces", "outfits"] as View[]).map((v) => (
                   <button
-                    onClick={() => setSortOpen((o) => !o)}
-                    className={`flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase font-bold border rounded-full px-3 sm:px-5 py-2.5 transition-colors duration-200 ${
-                      sortOpen
-                        ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
-                        : "border-[var(--foreground-muted)] text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)]"
+                    key={v}
+                    onClick={() => switchView(v)}
+                    aria-pressed={view === v}
+                    className={`relative z-10 h-11 rounded-full text-[14px] capitalize transition-colors duration-200 ${
+                      view === v ? "text-[var(--background)] font-semibold" : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] font-medium"
                     }`}
                   >
-                    <svg width="11" height="10" viewBox="0 0 11 10" fill="none">
-                      <path d="M1 1.5H10M2.5 5H8.5M4 8.5H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                    </svg>
-                    <span className="hidden sm:inline">
-                      {sort === "featured" && "Featured"}
-                      {sort === "price-asc" && "Price ↑"}
-                      {sort === "price-desc" && "Price ↓"}
-                      {sort === "newest" && "Newest"}
-                    </span>
-                    {sort !== "featured" && (
-                      <span className="sm:hidden text-[9px]">
-                        {sort === "price-asc" && "↑"}
-                        {sort === "price-desc" && "↓"}
-                        {sort === "newest" && "New"}
-                      </span>
-                    )}
-                    <svg width="8" height="8" viewBox="0 0 8 8" fill="none" className={`transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`}>
-                      <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    {v}
                   </button>
-                  {sortOpen && (
-                    <div className="absolute right-0 top-full mt-2 z-50 min-w-[140px] bg-[var(--background)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden">
-                      {([
-                        { value: "featured", label: "Featured" },
-                        { value: "price-asc", label: "Price ↑" },
-                        { value: "price-desc", label: "Price ↓" },
-                        { value: "newest", label: "Newest" },
-                      ] as { value: SortOption; label: string }[]).map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() => { setSort(opt.value); setSortOpen(false); }}
-                          className={`w-full text-left px-5 py-3 text-[10px] tracking-[0.14em] uppercase font-bold transition-colors duration-150 flex items-center justify-between gap-3 ${
-                            sort === opt.value
-                              ? "text-[var(--foreground)] bg-[var(--fg-overlay-05)]"
-                              : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)]"
-                          }`}
-                        >
-                          {opt.label}
-                          {sort === opt.value && (
-                            <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                              <path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                ))}
+              </div>
 
+              <p className="min-w-0 truncate text-[14px] text-[var(--foreground-muted)]" aria-live="polite">
+                {count.toLocaleString("en-US")} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")}
+                {searchQuery.trim() && <> for “{searchQuery.trim()}”</>}
+              </p>
+
+              <div className="ml-auto flex items-center gap-2 shrink-0">
+                <AnimatePresence mode="wait" initial={false}>
+                  {!searchOpen ? (
+                    <motion.button
+                      key="search-btn"
+                      onClick={() => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 50); }}
+                      aria-label="Search"
+                      initial={{ opacity: 0, scale: 0.92 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.92 }}
+                      transition={{ duration: 0.15, ease: [0.25, 0.46, 0.45, 0.94] }}
+                      className="w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors duration-200"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="6.5" />
+                        <path d="M16 16l4 4" />
+                      </svg>
+                    </motion.button>
+                  ) : (
+                    <motion.label
+                      key="search-input"
+                      initial={{ opacity: 0, width: 120 }}
+                      animate={{ opacity: 1, width: 260 }}
+                      exit={{ opacity: 0, width: 120 }}
+                      transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                      className="h-11 flex items-center gap-2 pl-3.5 pr-1 rounded-full border border-[var(--foreground)] bg-[var(--surface)] overflow-hidden text-[var(--foreground-muted)]"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                        <circle cx="11" cy="11" r="6.5" />
+                        <path d="M16 16l4 4" />
+                      </svg>
+                      <input
+                        ref={searchInputRef}
+                        type="search"
+                        aria-label={`Search ${view}`}
+                        placeholder={`Search ${view}`}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
+                        className="flex-1 min-w-0 bg-transparent outline-none! text-[14px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] [&::-webkit-search-cancel-button]:hidden"
+                      />
+                      <button
+                        onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
+                        aria-label="Close search"
+                        className="shrink-0 w-9 h-9 rounded-full hover:bg-[var(--fg-overlay-05)] text-[var(--foreground)] flex items-center justify-center transition-colors"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                          <path d="M7 7l10 10M17 7L7 17" />
+                        </svg>
+                      </button>
+                    </motion.label>
+                  )}
+                </AnimatePresence>
+
+                {view === "pieces" && <CardSizeToggle size={cardSize} onChange={setCardSize} />}
+
+                <button
+                  onClick={() => { setStylistOpen(false); setFiltersOpen(v => !v); }}
+                  aria-expanded={filtersOpen}
+                  className={`h-11 px-4 flex items-center gap-2 rounded-[10px] border text-[14px] font-medium transition-colors duration-200 ${
+                    filtersOpen
+                      ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                  }`}
+                >
+                  <FilterIcon />
+                  Filter &amp; sort
+                  {activeFiltersCount > 0 && (
+                    <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] font-semibold leading-5 text-center ${filtersOpen ? "bg-[var(--background)] text-[var(--foreground)]" : "bg-[var(--foreground)] text-[var(--background)]"}`}>
+                      {activeFiltersCount}
+                    </span>
+                  )}
+                </button>
               </div>
             </div>
+            </div>
 
+            {/* Phones: the count under the bar; a search shows it in its own line. */}
+            {!searchQuery.trim() && (
+              <p className="md:hidden px-1 pb-1 text-[13px] text-[var(--foreground-muted)]">
+                {count.toLocaleString("en-US")} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")}
+              </p>
+            )}
 
             {/* Active filter chips */}
             {activeFiltersCount > 0 && (
@@ -1759,7 +1732,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
-              className="mt-3 md:mt-10 md:pb-16"
+              className="mt-2 md:mt-6 md:pb-16"
             >
               {view === "outfits" && loadingOutfits ? (
                 <>
@@ -1777,20 +1750,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 </div>
                 </>
               ) : view === "pieces" && loadingProducts ? (
-                <>
-                <PhoneSkeleton noun="pieces" />
-                <div className="hidden md:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-4">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)]">
-                      <div className="animate-pulse p-2">
-                        <div className="bg-[var(--surface)] aspect-[3/4] w-full mb-3" />
-                        <div className="bg-[var(--surface)] h-3 w-3/4 mb-2" />
-                        <div className="bg-[var(--surface)] h-3 w-1/2" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                </>
+                <PiecesSkeleton size={cardSize} />
               ) : view === "outfits" ? (
                 filteredOutfits.length > 0 ? (
                   <motion.div
@@ -1820,7 +1780,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 )
               ) : pagedItems.length > 0 ? (
                 <motion.div
-                  className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-2.5 md:gap-4 stagger-children"
+                  className={`${PIECES_GRID[cardSize]} stagger-children`}
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
                   initial={instantGrid ? false : "hidden"}
                   animate="show"
@@ -1828,10 +1788,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   {pagedItems.map(({ product, forcedVariant, key }) => (
                     <motion.div
                       key={key}
-                      className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200"
                       variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                     >
-                      <ProductCard product={product} initialVariant={forcedVariant} />
+                      <ProductCard product={product} initialVariant={forcedVariant} size={cardSize} />
                     </motion.div>
                   ))}
                 </motion.div>
@@ -1965,6 +1924,92 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       />
 
     </div>
+  );
+}
+
+/** The pieces grid per card size (G2-20): large is 2 a row on a phone, 3 on a
+ *  tablet, 4 from a laptop up; small is 3, 5 and 7, photo only. */
+const PIECES_GRID: Record<CardSize, string> = {
+  large: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-2.5 gap-y-5 md:gap-x-4 md:gap-y-9",
+  small: "grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-1.5 md:gap-2",
+};
+
+function PiecesSkeleton({ size }: { size: CardSize }) {
+  return (
+    <div role="status" aria-label="Loading pieces" className={PIECES_GRID[size]}>
+      {Array.from({ length: size === "small" ? 14 : 8 }).map((_, i) => (
+        <div key={i} className="animate-pulse">
+          <div className={`bg-[var(--surface)] aspect-[4/5] w-full ${size === "small" ? "rounded-lg md:rounded-xl" : "rounded-xl md:rounded-2xl"}`} />
+          {size === "large" && (
+            <>
+              <div className="bg-[var(--surface)] h-3 w-1/2 mt-3 rounded-full" />
+              <div className="bg-[var(--surface)] h-3 w-3/4 mt-2 rounded-full" />
+              <div className="bg-[var(--surface)] h-3 w-1/3 mt-2 rounded-full" />
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** «Large / small» — two round 44px buttons in one capsule. */
+function CardSizeToggle({ size, onChange }: { size: CardSize; onChange: (size: CardSize) => void }) {
+  const choices: { value: CardSize; label: string; icon: React.ReactNode }[] = [
+    {
+      value: "large",
+      label: "Large cards",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" />
+          <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" />
+          <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" />
+          <rect x="9" y="9" width="5.5" height="5.5" rx="1.2" />
+        </svg>
+      ),
+    },
+    {
+      value: "small",
+      label: "Small cards",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          {[1.5, 6.25, 11].flatMap((y) => [1.5, 6.25, 11].map((x) => (
+            <rect key={`${x}-${y}`} x={x} y={y} width="3.5" height="3.5" rx="0.8" />
+          )))}
+        </svg>
+      ),
+    },
+  ];
+  return (
+    <div role="group" aria-label="Card size" className="shrink-0 flex h-11 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
+      {choices.map((c) => {
+        const on = size === c.value;
+        return (
+          <button
+            key={c.value}
+            type="button"
+            onClick={() => onChange(c.value)}
+            aria-pressed={on}
+            aria-label={c.label}
+            title={c.label}
+            className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-200 ${
+              on ? "text-[var(--background)]" : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            {on && <span aria-hidden="true" className="absolute inset-[3px] rounded-full bg-[var(--foreground)]" />}
+            <span className="relative">{c.icon}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M7 12h10M10 17h4" />
+    </svg>
   );
 }
 

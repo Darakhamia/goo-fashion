@@ -18,9 +18,13 @@ interface ProductCardProps {
   product: Product;
   showBrand?: boolean;
   initialVariant?: ProductSwatch | null;
+  /** The Browse shop window (G2-20): "large" is a frameless card with the
+   *  name and price under the photo, "small" is the photo and heart alone.
+   *  Left out, the card keeps the look every other page uses. */
+  size?: "large" | "small";
 }
 
-export default function ProductCard({ product, showBrand = true, initialVariant = null }: ProductCardProps) {
+export default function ProductCard({ product, showBrand = true, initialVariant = null, size }: ProductCardProps) {
   const { isProductLiked, toggleProductLike } = useLikes();
   const { isLoggedIn, login } = useAuth();
   const { formatPrice } = useCurrency();
@@ -85,6 +89,117 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
     phoneColorCount > 1 && `${phoneColorCount} colors`,
     product.retailers.length > 1 && `${product.retailers.length} stores`,
   ].filter(Boolean).join(" · ");
+
+  const priceText = displayPriceMin === displayPriceMax
+    ? formatPrice(displayPriceMin, product.currency)
+    : `${formatPrice(displayPriceMin, product.currency)}–${formatPrice(displayPriceMax, product.currency)}`;
+
+  if (size) {
+    const small = size === "small";
+    return (
+      <motion.div
+        className="group relative flex flex-col"
+        initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
+        whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        viewport={{ once: true, margin: "-40px" }}
+        transition={{ type: 'spring', bounce: 0.2, duration: 0.8 }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {/* Photo first and big: no frame, no shadow, the photo's own backdrop
+            (white when unmeasured), corners on the site's scale. The small view
+            names the piece for screen readers only. */}
+        <Link
+          href={linkHref}
+          aria-label={small ? `${product.brand}, ${displayName}, ${priceText}` : undefined}
+          className="block"
+        >
+          <div
+            className={`relative bg-white overflow-hidden aspect-[4/5] ${small ? "rounded-lg md:rounded-xl" : "rounded-xl md:rounded-2xl"}`}
+            style={photoBackdrop(shown.bgColor)}
+          >
+            <div
+              className="absolute inset-0 flex"
+              style={{
+                width: `${allImages.length * 100}%`,
+                transform: `translateX(-${(activeIdx * 100) / allImages.length}%)`,
+                transition: `transform ${CYCLE_SLIDE_MS}ms cubic-bezier(0.4,0,0.2,1)`,
+              }}
+            >
+              {allImages.map((src, i) => (
+                <div
+                  key={i}
+                  className="card-zoom-layer relative overflow-hidden"
+                  style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
+                >
+                  <CroppedImage
+                    src={src}
+                    alt={`${product.name} by ${product.brand}`}
+                    cropData={activeVariant ? undefined : product.cropData}
+                    sizes={small
+                      ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
+                      : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px"}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {!small && (
+              <div className="hidden md:contents">
+                <ImageCycleDots count={allImages.length} activeIdx={activeIdx} />
+              </div>
+            )}
+
+            {product.isNew && !small && (
+              <span className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10 rounded-full bg-white/80 text-black text-[10px] md:text-[11px] font-semibold px-2 py-[3px] md:px-2.5">
+                New
+              </span>
+            )}
+          </div>
+        </Link>
+
+        {/* Heart: always on show, a light circle on the photo inside a 44px
+            target (docs/wiki/design-system.md §12.6). */}
+        <button
+          onClick={handleLike}
+          aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+          aria-pressed={isLoggedIn ? liked : undefined}
+          className={`absolute z-20 w-11 h-11 flex items-center justify-center active:scale-[0.97] transition-transform duration-200 ${small ? "top-0 right-0" : "top-0.5 right-0.5 md:top-1.5 md:right-1.5"}`}
+        >
+          <span className={`rounded-full bg-white/85 text-black flex items-center justify-center transition-colors duration-200 hover:bg-white ${small ? "w-7 h-7 md:w-8 md:h-8" : "w-8 h-8 md:w-9 md:h-9"}`}>
+            <svg width={small ? 13 : 15} height={small ? 13 : 15} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+                fill={liked ? "currentColor" : "none"}
+              />
+            </svg>
+          </span>
+        </button>
+
+        {!small && (
+          <Link href={linkHref} className="block px-0.5 pt-2.5 md:pt-3">
+            {showBrand && (
+              <h3 className="text-[13px] md:text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">
+                {product.brand}
+              </h3>
+            )}
+            <p className="text-[13px] md:text-[14px] text-[var(--foreground-muted)] line-clamp-2 leading-snug">
+              {displayName}
+            </p>
+            <p className="mt-1 md:mt-1.5 text-[13px] md:text-[14px] font-medium text-[var(--foreground)] truncate">
+              {priceText}
+            </p>
+            {phoneMeta && (
+              <p className="mt-0.5 text-[12px] text-[var(--foreground-muted)] truncate">{phoneMeta}</p>
+            )}
+          </Link>
+        )}
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
