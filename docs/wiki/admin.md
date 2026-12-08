@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/goo-studio/layout.tsx src/app/goo-studio/page.tsx src/app/goo-studio/_ui/ src/app/goo-studio/_i18n/ src/app/goo-studio/activity/ src/app/goo-studio/settings/ src/app/goo-studio/users/ src/app/goo-studio/waitlist/ src/app/goo-studio/prompts/ src/components/admin/ src/lib/server/admin-auth.ts src/lib/server/audit.ts src/app/api/admin/audit/ src/app/api/admin/me/ src/app/api/admin/settings/ src/app/api/admin/prompts/ src/app/api/admin/homepage-showcase/ src/app/api/admin/homepage-stylist/ scripts/admin-screens/ scripts/i18n-check.mjs -->
 # Админка goo-studio
-Сверено с кодом: 2026-12-06, коммит 6f7e36d
+Сверено с кодом: 2026-12-08, G2-75
 
 ## Как работает
 
