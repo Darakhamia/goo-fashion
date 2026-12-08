@@ -55,6 +55,7 @@
 | Образы и AI | [looks-ai.md](looks-ai.md) |
 | Подписки и оплата | [billing.md](billing.md) |
 | Вход и пользователи | [auth-users.md](auth-users.md) |
+| Онбординг новичка: мастер первого образа | [onboarding.md](onboarding.md) |
 | Почта | [email.md](email.md) |
 | Админка `goo-studio` | [admin.md](admin.md) |
 | Здоровье сервисов и «Needs attention» | [admin-health.md](admin-health.md) |

@@ -1,12 +1,24 @@
 import { NextResponse } from "next/server";
 import { requirePlan } from "@/lib/server/require-plan";
 import { generateOutfitImage, type ImageStyle, type SlotProduct } from "@/lib/server/outfit-image";
-import { imagesResetAt, nextImagePlan, returnOutfitImage, takeOutfitImage } from "@/lib/server/image-usage";
+import {
+  imagesResetAt,
+  nextImagePlan,
+  finishFreeOutfitImage,
+  returnFreeOutfitImage,
+  returnOutfitImage,
+  takeFreeOutfitImage,
+  takeOutfitImage,
+} from "@/lib/server/image-usage";
 import { PLANS } from "@/lib/plans";
 
 export async function POST(req: Request) {
   const gate = await requirePlan("imageGeneration");
-  if (!gate.ok) return gate.response;
+  // A signed-in user without the plan may still have the free first image
+  // (G2-24, David 2026-12-07). It is taken only once the request is known to
+  // be good, below; until then `freeUserId` just marks the request.
+  const freeUserId = !gate.ok && gate.userId ? gate.userId : null;
+  if (!gate.ok && !freeUserId) return gate.response;
 
   const apiToken = process.env.REPLICATE_API_TOKEN?.trim();
   if (!apiToken) {
@@ -37,6 +49,33 @@ export async function POST(req: Request) {
 
   if (style === "tryon" && !userPhotoDataUri) {
     return NextResponse.json({ error: "A photo is required for the try-on style." }, { status: 400 });
+  }
+
+  // The free first image: held before the model runs, marked used once the
+  // picture is made, given back if it fails (a hold left behind lapses in ten
+  // minutes). Already used or held — the plan's own 402 upgrade prompt.
+  if (!gate.ok) {
+    const userId = freeUserId!;
+    if (!(await takeFreeOutfitImage(userId))) return gate.response;
+    const result = await generateOutfitImage({ apiToken, pieces, style, owner: userId, userPhotoDataUri });
+    if (!result.ok) {
+      await returnFreeOutfitImage(userId);
+      return NextResponse.json(
+        { error: result.error, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
+        { status: 500 }
+      );
+    }
+    await finishFreeOutfitImage(userId);
+    return NextResponse.json({
+      imageUrl: result.imageUrl,
+      persisted: result.persisted,
+      prompt: result.prompt,
+      model: "nano-banana-2",
+      style,
+      referencesUsed: result.referencesUsed,
+      referencesFailed: result.referencesFailed,
+      freeImage: true,
+    });
   }
 
   // The month's images (G2-25): counted before the model runs, given back if

@@ -361,7 +361,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 fallbackRedirectUrl="/"
               />
             ) : (
-              <SignUp appearance={appearance} signInUrl="/login" fallbackRedirectUrl="/" />
+              // A new account goes on to the onboarding wizard (G2-24). Fallback
+              // again: a sign-up from the payment funnel carries its own
+              // `redirect_url` and lands on the checkout, not the wizard.
+              <SignUp appearance={appearance} signInUrl="/login" fallbackRedirectUrl="/welcome" />
             )}
           </motion.div>
 

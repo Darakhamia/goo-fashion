@@ -248,6 +248,12 @@ export interface StylistDrawerProps {
   onSelectProduct?: (product: Product) => void;
   focusProduct?: Product;
   browseContext?: BrowseContext;
+  /**
+   * A message put in the input, not sent: the shopper sends it as it is or
+   * edits it first. The onboarding wizard's question about the first look
+   * (G2-24). Put in once per distinct value.
+   */
+  draft?: string;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -261,6 +267,7 @@ export function StylistDrawer({
   onSelectProduct,
   focusProduct,
   browseContext,
+  draft,
 }: StylistDrawerProps) {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
     if (typeof window === "undefined") return [makeWelcome(focusProduct)];
@@ -273,7 +280,14 @@ export function StylistDrawer({
     } catch {}
     return [makeWelcome(focusProduct)];
   });
-  const [chatInput, setChatInput] = useState("");
+  const [chatInput, setChatInput] = useState(draft ?? "");
+  // A new draft replaces the input once (adjusting state on a prop change, in
+  // render — no effect, no extra render).
+  const [draftShown, setDraftShown] = useState(draft);
+  if (draft !== draftShown) {
+    setDraftShown(draft);
+    if (draft) setChatInput(draft);
+  }
   const [chatLoading, setChatLoading] = useState(false);
   const [view, setView] = useState<"chat" | "history">("chat");
   const { formatPrice } = useCurrency();
