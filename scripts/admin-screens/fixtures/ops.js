@@ -162,6 +162,12 @@ const stats = {
       fix: ["Coolify → the app → Environment Variables: RESEND_API_KEY", "Save a working key, then redeploy"],
     },
     {
+      // G2-75: the 07.12 case — the site stayed on an old commit while merges piled up.
+      key: "deploy", tone: "err", code: "stale", commit: "1362071", count: 3, at: new Date(Date.now() - 15 * 3_600_000).toISOString(),
+      href: "/goo-studio/settings#schema",
+      fix: ["Coolify → the app → Deployments: the last one failed or hangs — open its log", "Redeploy; /api/health shows the commit the site runs"],
+    },
+    {
       key: "cron", tone: "err", href: "/goo-studio/subscriptions",
       fix: [
         "Coolify → the app → Scheduled Tasks: billing-renew, 0 9 * * *",
