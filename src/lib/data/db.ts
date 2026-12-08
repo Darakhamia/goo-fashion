@@ -1958,7 +1958,12 @@ export async function getCatalogueCounts(): Promise<{ pieces: number; brands: nu
     return { pieces: staticProducts.length, brands: new Set(staticProducts.map((p) => p.brand)).size };
   }
   const [pieces, brands] = await Promise.all([
-    supabase.from("products").select("id", { count: "exact", head: true }),
+    // One per colour group, as the catalogue shows them: a group's other
+    // colours are not counted again.
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .or("variant_group_id.is.null,is_group_primary.eq.true"),
     supabase.from("brands").select("name", { count: "exact", head: true }),
   ]);
   if (pieces.error) console.error("[db] getCatalogueCounts products:", pieces.error.message);

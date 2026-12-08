@@ -34,6 +34,8 @@
 
 **Заголовок главной:** `GOO Fashion — AI Stylist & Outfit Builder`, 41 знак. Название идёт первым, хвост `| GOO Fashion` не добавляется. **Описание:** «One catalog of pieces from many stores, an outfit builder and an AI stylist. Compare prices and buy each piece from the original store.» Оба в `src/app/page.tsx`.
 
+**H1 главной** с G2-18 — видимый текст первого экрана «Clothes from many stores, put together into looks.» (`src/components/home/HomeHero.tsx`), а не скрытая строка для читалок, как было при движущемся слове. Под ним в HTML — абзац о том, что делает GOO, ссылки на `/builder` и `/browse`, новинки и образы со ссылками на их страницы.
+
 **Разметка компании и сайта** (`organizationJsonLd`, `websiteJsonLd`) стоит только на главной. Название — `GOO Fashion` (`SITE_NAME`), как в заголовке главной. Другие названия (`alternateName`) — `GOO` и `goo-fashion.com`. По ним Google понимает, что запросы «goo», «goo fashion» и адрес — один сайт. Одно слово `GOO` названием не ставим: это слово занято другими сайтами, а Google доверяет названию, которое совпадает с заголовком.
 
 **Соцсети** — список `SOCIAL_PROFILES` в `src/lib/seo.ts`, одна ссылка на строку. Разметка компании отдаёт их как `sameAs`: так Google связывает профили с сайтом. Сейчас там Instagram `goo_fashi0n` и TikTok `@goofashi0n` (прислал Давид 07.12).
