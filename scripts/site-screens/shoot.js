@@ -62,6 +62,10 @@ const STATES = [
     (q) => q.locator('button:has(circle[r="5.5"])'),
   ]) },
   { name: "outfits", url: "/browse", after: (p) => clickFirst(p, [(q) => q.getByRole("button", { name: /^outfits$/i })]) },
+  { name: "outfits-small", url: "/browse", after: async (p) => {
+    await clickFirst(p, [(q) => q.getByRole("button", { name: /^outfits$/i }).locator("visible=true")]);
+    await clickFirst(p, [(q) => q.getByRole("button", { name: /^small cards$/i }).locator("visible=true")]);
+  } },
   // The header makes the stand's /browse skip its server-side lists (setup.sh),
   // so the client's own fetch — faked here — is what fills the page.
   { name: "catalog-empty", url: "/browse", clientFetch: true, routes: { "/api/products": { json: [] } } },

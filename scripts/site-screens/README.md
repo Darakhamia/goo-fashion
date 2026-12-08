@@ -61,6 +61,7 @@ NODE_PATH=/tmp/goo-site-screens/pw/node_modules \
   - `filters` — фильтры каталога;
   - `search` — поиск каталога;
   - `outfits` — вкладка образов;
+  - `outfits-small` — вкладка образов в мелком виде (G2-21);
   - `catalog-empty` — `/api/products` отвечает пустым списком;
   - `catalog-error` — `/api/products` отвечает 500;
 

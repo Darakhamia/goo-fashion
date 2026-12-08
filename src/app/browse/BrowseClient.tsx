@@ -1395,7 +1395,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       </button>
                     ))}
                   </div>
-                  {view === "pieces" && <CardSizeToggle size={cardSize} onChange={setCardSize} />}
+                  <CardSizeToggle size={cardSize} onChange={setCardSize} />
                   <button
                     onClick={() => { setSearchOpen(true); setTimeout(() => mobileSearchRef.current?.focus(), 50); }}
                     aria-label="Search"
@@ -1550,7 +1550,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   )}
                 </AnimatePresence>
 
-                {view === "pieces" && <CardSizeToggle size={cardSize} onChange={setCardSize} />}
+                <CardSizeToggle size={cardSize} onChange={setCardSize} />
 
                 <button
                   onClick={() => { setStylistOpen(false); setFiltersOpen(v => !v); }}
@@ -1735,26 +1735,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               className="mt-2 md:mt-6 md:pb-16"
             >
               {view === "outfits" && loadingOutfits ? (
-                <>
-                <PhoneSkeleton noun="outfits" />
-                <div className="hidden md:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-4">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)]">
-                      <div className="animate-pulse p-2">
-                        <div className="bg-[var(--surface)] aspect-[3/4] w-full mb-3" />
-                        <div className="bg-[var(--surface)] h-3 w-3/4 mb-2" />
-                        <div className="bg-[var(--surface)] h-3 w-1/2" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                </>
+                <PiecesSkeleton size={cardSize} noun="outfits" />
               ) : view === "pieces" && loadingProducts ? (
                 <PiecesSkeleton size={cardSize} />
               ) : view === "outfits" ? (
                 filteredOutfits.length > 0 ? (
                   <motion.div
-                    className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-2.5 md:gap-4 stagger-children"
+                    className={`${PIECES_GRID[cardSize]} stagger-children`}
                     variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
                     initial={instantGrid ? false : "hidden"}
                     animate="show"
@@ -1762,10 +1749,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     {pagedOutfits.map((outfit) => (
                       <motion.div
                         key={outfit.id}
-                        className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200"
                         variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                       >
-                        <OutfitCard outfit={outfit} />
+                        <OutfitCard outfit={outfit} size={cardSize} />
                       </motion.div>
                     ))}
                   </motion.div>
@@ -1927,16 +1913,17 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   );
 }
 
-/** The pieces grid per card size (G2-20): large is 2 a row on a phone, 3 on a
- *  tablet, 4 from a laptop up; small is 3, 5 and 7, photo only. */
+/** The grid per card size (G2-20), pieces and outfits alike (G2-21): large is
+ *  2 a row on a phone, 3 on a tablet, 4 from a laptop up; small is 3, 5 and 7,
+ *  photo only. */
 const PIECES_GRID: Record<CardSize, string> = {
   large: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-2.5 gap-y-5 md:gap-x-4 md:gap-y-9",
   small: "grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-1.5 md:gap-2",
 };
 
-function PiecesSkeleton({ size }: { size: CardSize }) {
+function PiecesSkeleton({ size, noun = "pieces" }: { size: CardSize; noun?: string }) {
   return (
-    <div role="status" aria-label="Loading pieces" className={PIECES_GRID[size]}>
+    <div role="status" aria-label={`Loading ${noun}`} className={PIECES_GRID[size]}>
       {Array.from({ length: size === "small" ? 14 : 8 }).map((_, i) => (
         <div key={i} className="animate-pulse">
           <div className={`bg-[var(--surface)] aspect-[4/5] w-full ${size === "small" ? "rounded-lg md:rounded-xl" : "rounded-xl md:rounded-2xl"}`} />
@@ -2019,24 +2006,6 @@ function phonePageSlots(page: number, total: number): number[] {
   if (page <= 3) return [1, 2, 3, -1, total];
   if (page >= total - 2) return [1, -1, total - 2, total - 1, total];
   return [1, -1, page, -1, total];
-}
-
-/** Phone skeleton: the card plaque with soft blocks (mockup v2 «Б · Каталог — загрузка»). */
-function PhoneSkeleton({ noun }: { noun: string }) {
-  return (
-    <div role="status" aria-label={`Loading ${noun}`} className="md:hidden grid grid-cols-2 gap-2.5">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-[var(--surface)] overflow-hidden animate-pulse">
-          <div className="aspect-[3/4] bg-[var(--fg-overlay-08)]" />
-          <div className="p-3">
-            <div className="h-[11px] w-3/5 rounded-md bg-[var(--fg-overlay-08)]" />
-            <div className="mt-2 h-[11px] w-[85%] rounded-md bg-[var(--fg-overlay-08)]" />
-            <div className="mt-3 h-[11px] w-2/5 rounded-md bg-[var(--fg-overlay-08)]" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /**
