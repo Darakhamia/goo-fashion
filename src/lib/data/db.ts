@@ -1884,3 +1884,89 @@ export async function getHomepageStylist(): Promise<HomepageStylist> {
 
   return { chatLooks, featuredProduct, retailerLogos, showcaseStores };
 }
+
+// ── HOMEPAGE (G2-18) ─────────────────────────────────────────────────────────
+// The homepage reads only what it shows: a few looks, the newest pieces and
+// two counts. It never loads the whole catalogue (the speed budget for `/` is
+// 1 MB from the database, docs/wiki/db-speed.md).
+
+/**
+ * Looks for the homepage: the ones an admin starred ("Feature on homepage" in
+ * the studio) first, then the newest. `total` is how many outfits there are.
+ */
+export async function getHomepageLooks(limit: number): Promise<{ outfits: Outfit[]; total: number }> {
+  if (!isSupabaseConfigured || !supabase) {
+    const sorted = [...staticOutfits].sort((a, b) => Number(!!b.isHomepageFeatured) - Number(!!a.isHomepageFeatured));
+    return { outfits: sorted.slice(0, limit), total: staticOutfits.length };
+  }
+  const { data, error, count } = await supabase
+    .from("outfits")
+    .select("*", { count: "exact" })
+    .order("is_homepage_featured", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("[db] getHomepageLooks:", error.message);
+    return { outfits: [], total: 0 };
+  }
+  const rows = (data ?? []) as DbOutfit[];
+  if (rows.length === 0) return { outfits: [], total: count ?? 0 };
+  const productMap = await loadProductMap(outfitProductIds(rows));
+  return { outfits: rows.map((r) => dbToOutfit(r, productMap)), total: count ?? rows.length };
+}
+
+/**
+ * The newest pieces for the homepage's "New in" rail: one card per colour
+ * group (as in the catalogue), nothing sold out everywhere.
+ */
+export async function getNewInProducts(limit: number): Promise<Product[]> {
+  const pick = (list: Product[]) => {
+    const seenGroups = new Set<string>();
+    const out: Product[] = [];
+    for (const p of list) {
+      if (p.variantGroupId) {
+        if (seenGroups.has(p.variantGroupId)) continue;
+        seenGroups.add(p.variantGroupId);
+      }
+      if (p.retailers.length > 0 && p.retailers.every((r) => r.availability === "sold out")) continue;
+      out.push(p);
+      if (out.length >= limit) break;
+    }
+    return out;
+  };
+  if (!isSupabaseConfigured || !supabase) {
+    return pick([...staticProducts].sort((a, b) => Number(b.isNew) - Number(a.isNew)));
+  }
+  const { data, error } = await selectProducts((columns) =>
+    supabase!
+      .from("products")
+      .select(columns)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .limit(limit * 3),
+  );
+  if (error) {
+    console.error("[db] getNewInProducts:", error.message);
+    return [];
+  }
+  return pick(((data ?? []) as DbProduct[]).map(dbToProduct));
+}
+
+/** How many pieces and brands the catalogue has — the homepage's one-line summary. */
+export async function getCatalogueCounts(): Promise<{ pieces: number; brands: number }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { pieces: staticProducts.length, brands: new Set(staticProducts.map((p) => p.brand)).size };
+  }
+  const [pieces, brands] = await Promise.all([
+    // One per colour group, as the catalogue shows them: a group's other
+    // colours are not counted again.
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .or("variant_group_id.is.null,is_group_primary.eq.true"),
+    supabase.from("brands").select("name", { count: "exact", head: true }),
+  ]);
+  if (pieces.error) console.error("[db] getCatalogueCounts products:", pieces.error.message);
+  if (brands.error) console.error("[db] getCatalogueCounts brands:", brands.error.message);
+  return { pieces: pieces.count ?? 0, brands: brands.count ?? 0 };
+}

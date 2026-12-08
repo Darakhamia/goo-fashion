@@ -64,8 +64,6 @@ Tailwind v4 подключён через `postcss.config.mjs` и строку `
 | `--fg-overlay-05` | `rgba(10,10,10,.05)` | `rgba(240,238,232,.05)` | Лёгкая hover-заливка |
 | `--fg-overlay-08` | `rgba(10,10,10,.08)` | `rgba(240,238,232,.08)` | Активная заливка, hover-скрим на изображении |
 | `--fg-on-dark-60` / `-70` / `-80` | `rgba(244,242,238,.6/.7/.8)` | `rgba(10,10,10,.6/.7/.8)` | Текст на инвертированной поверхности (карточка тарифа, залитая `--foreground`) |
-| `--home-nav-h` | `66px` | — | Высота плавающего хедера; синхронизируется из `HomeFullPageScroll` (`globals.css:194-201`) |
-| `--home-bottom-nav-h` | `calc(4.5rem + env(safe-area-inset-bottom))` | — | Полоса под мобильную нижнюю навигацию |
 
 Токены движения (`--ease-*`, `--dur-*`) лежат в отдельном блоке `:root` выше, вместе со шрифтами (`globals.css:13-35`, движение — `:19-34`), и описаны в разделе 7. В админке они не переобъявляются.
 
@@ -239,32 +237,9 @@ body {
 
 Две формулы, различие исторические. Для нового каталожного грида бери второй вариант — `xl:grid-cols-4` в первом дублирует `lg` и ничего не даёт.
 
-#### `.home-section` — экран главной
+#### Главная (G2-18)
 
-```css
-/* src/app/globals.css:151-170 */
-.home-section {
-  min-height: 100svh;
-  padding-top: var(--home-nav-h);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow-x: clip;
-}
-@media (max-width: 767px) { .home-section { padding-bottom: var(--home-bottom-nav-h); } }
-```
-
-Новый блок главной оборачивается в `<HomeSection>` (`src/components/home/HomeSection.tsx:113`), который выдаёт `data-home-section` для `HomeFullPageScroll` и масштабирует не помещающееся содержимое вместо обрезки. Фон секции вешается на `HomeSection`, а не на внутренний `<section>`:
-
-```tsx
-<HomeSection className="bg-[var(--background)]">
-  <section className="py-4 md:py-12">
-    <div className="max-w-[1280px] mx-auto px-4 md:px-12">{/* ... */}</div>
-  </section>
-</HomeSection>
-```
-
-Источник: `src/app/page.tsx:123-125`.
+Главная с 2026-12-08 — обычная страница, без «один экран на секцию»: `.home-section`, `HomeSection`, `HomeFullPageScroll` и токены `--home-nav-h` / `--home-bottom-nav-h` удалены. Секции — `max-w-[1440px] mx-auto px-4 md:px-12 py-8 md:py-14`, заголовок секции 22 px на телефоне и 36 px от `md`. Код: `src/app/page.tsx`, `src/components/home/HomeHero.tsx`, `src/components/home/HomeSections.tsx`, описание — [public-site.md](public-site.md).
 
 #### Safe area
 
@@ -1197,10 +1172,10 @@ transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
 | `src/components/layout/Footer.tsx:60` | Ссылки мобильного дерева реагируют только на `active:`, десктопного — на `hover:` | Добавить `hover:` | актуально |
 | `src/components/layout/Footer.tsx:112` | Именованная шкала размеров (`text-xs/sm/2xl/3xl`, `:38,89,93,112`) вперемешку с bracket-px в том же файле (`:52,73,104`) | Одна форма записи на файл | актуально |
 | `src/components/home/AIStylistShowcase.tsx:20` | Канонический easing продублирован как локальный `const EASE` в нескольких файлах и инлайном | Один экспорт `EASE_STANDARD` | ◐ частично (UX-правка 2026-09-12): в CSS кривые стали токенами `--ease-*`; в JS `const EASE` остался (`AIStylistShowcase.tsx:20`, `OutfitExamplesCarousel.tsx:8`) плюс инлайн ещё в ~13 местах (раздел 7); `const EASE` в `AIStylistShowcase.tsx` ушёл вместе с `FadeCard`, в JS остался `OutfitExamplesCarousel.tsx:8` |
-| `src/components/home/AIStylistShowcase.tsx:97` (и `:495,507`) | Два tracking для eyebrow в одном компоненте: `0.22em` здесь против `0.18em` | Одно значение | актуально |
-| `src/components/home/AIStylistShowcase.tsx:590` | Контейнер `px-6` без шага `md:px-12`, в отличие от всех соседних секций | `px-6 md:px-12` | актуально |
-| `src/components/home/HowItWorksSection.tsx:224` | Рецепт H2 скопирован вместо `SectionH2`, базовый шаг 26px вместо 30px (цвет `text-white` здесь корректен — секция на `#050505`) | Экспортировать `SectionH2` с вариантом `onDark` | актуально |
-| `src/components/home/HowItWorksSection.tsx:36` (и `:40`) | Комментарий утверждает идентичность с кнопкой лайка карточки, но размер `w-8 h-8 bg-black/85` против `w-9 h-9 md:w-7 md:h-7 bg-black/80` (`ProductCard.tsx:161`) | Совместить размер или убрать утверждение из комментария | актуально |
+| `src/components/home/AIStylistShowcase.tsx:97` (и `:495,507`) | Два tracking для eyebrow в одном компоненте: `0.22em` здесь против `0.18em` | Одно значение | ✓ файл удалён (G2-18, 2026-12-08) |
+| `src/components/home/AIStylistShowcase.tsx:590` | Контейнер `px-6` без шага `md:px-12`, в отличие от всех соседних секций | `px-6 md:px-12` | ✓ файл удалён (G2-18, 2026-12-08) |
+| `src/components/home/HowItWorksSection.tsx:224` | Рецепт H2 скопирован вместо `SectionH2`, базовый шаг 26px вместо 30px (цвет `text-white` здесь корректен — секция на `#050505`) | Экспортировать `SectionH2` с вариантом `onDark` | ✓ файл удалён (G2-18, 2026-12-08) |
+| `src/components/home/HowItWorksSection.tsx:36` (и `:40`) | Комментарий утверждает идентичность с кнопкой лайка карточки, но размер `w-8 h-8 bg-black/85` против `w-9 h-9 md:w-7 md:h-7 bg-black/80` (`ProductCard.tsx:161`) | Совместить размер или убрать утверждение из комментария | ✓ файл удалён (G2-18, 2026-12-08) |
 | `src/components/home/FeaturesBento.tsx:236` (и `:354`) | Единый CTA «в билдер» в трёх радиусах и двух весах | Один радиус кнопки | ✓ файл удалён (ревью 2026-09) |
 | `src/components/home/FeaturesBento.tsx:203` | Четыре геометрии точек-пейджера | Один `<Dots>` с `tone` | ✓ файл удалён (ревью 2026-09) |
 | `src/components/home/FeaturesBento.tsx:57` / `:249` | `FeaturesBento`, `HowItWorksGrid`, `AIStylistChat`, `HeroProductCycle` — мёртвый код с конкурирующим языком | Удалить | ✓ файл удалён (ревью 2026-09) (все четыре файла) |
@@ -1536,13 +1511,10 @@ transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
   - Окно «нужен тариф» (`UpgradeModal`) — лист тем же деревом: замок в мягком круге, заголовок 20 px, primary «Upgrade to …» и текстовая «Not now». Блок цены на телефоне не показан: он есть на `/plans`.
 
   Код: `src/app/plans/page.tsx`, `src/app/subscribe/page.tsx`, `src/components/upgrade/UpgradeModal.tsx`.
-- **Главная на телефоне** (макеты v2 «Б · Главная», «Б · Главная, продолжение»).
-  - Компоненты главной переключают раскладку на `lg`, а не на `md`. Поэтому правки для телефона сделаны дописанными `max-md:`-классами поверх прежних: от 768 px всё как было, и на планшете (768–1023) тоже.
-  - Секции «How it works» и «AI stylist» ниже `md` — на токенах темы, без тёмной подложки `#050505`/`#0A0A0A`. Шаги — плашки 92 px, 8 px между ними, без стрелок.
-  - Чат стилиста — плашка с аватаром «G», пузыри 14 px, карточки образов строками.
-  - Заголовки секций 26 px, надзаголовок 13 px.
-  - Карусель примеров — лента с точками, стрелки только от `md`.
-  - Секции по-прежнему занимают по экрану (`.home-section`): это поведение не менялось.
+- **Главная** (G2-18, вариант Б).
+  - Первый экран: заголовок «что такое GOO» (30 px на телефоне, 52–64 px от `md`), одна главная кнопка-пилюля «Build a look» и текстовая «Browse the catalogue», строка цифр каталога. Рядом (на телефоне — под текстом) «образ дня» на плашке, от `sm` справа колонка из до четырёх вещей образа.
+  - «New in» — лента вбок на телефоне (карточка 44 % ширины), от `md` сетка 4, от `lg` ряд из 6.
+  - «Looks people build» — `OutfitCard` 2 / 4 в ряд. «How GOO works» — три плашки-шага.
 
   Код: `src/app/page.tsx`, `src/components/home/`.
 - **Журнал на телефоне** (макеты v2 «Б · Журнал», «Б · Статья»).
