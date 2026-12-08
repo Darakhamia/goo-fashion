@@ -184,55 +184,11 @@ html {
   /* A single stray element must never make the whole page wider than the
      screen and hand a phone a horizontal scrollbar. `clip` rather than
      `hidden`: `hidden` would turn the document into a scroll container, which
-     breaks the sticky header and the homepage's frame-by-frame scrolling.
+     breaks the sticky header.
      `clip` also leaves overflow-y `visible`, so vertical scrolling stays
      native. Deliberate horizontal rails set their own overflow and are
      unaffected. */
   overflow-x: clip;
-}
-
-/* ── Homepage: one screen per section ─────────────────────────────────────────
-   HomeFullPageScroll keeps --home-nav-h in sync with the real header height. */
-:root {
-  --home-nav-h: 66px;
-  /* The floating mobile bottom nav's strip — matches the padding <main> keeps
-     for it, so a section centres its content in the room that's actually free. */
-  --home-bottom-nav-h: calc(4.5rem + env(safe-area-inset-bottom));
-}
-
-/* Every homepage block owns exactly one screen, phone and desktop alike. The
-   top strip is reserved for the pinned nav to sit over, so the section's own
-   background runs behind it instead of the previous one's. */
-.home-section {
-  min-height: 100svh;
-  padding-top: var(--home-nav-h);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  /* Rails inside bleed to the screen edge with a negative margin, and during
-     their auto-advance they momentarily reach past it. Contain that here so a
-     transient overflow never reaches the document and flashes a scrollbar.
-     `clip` keeps this from becoming a scroll container. */
-  overflow-x: clip;
-}
-
-/* Phones also have the bottom nav floating over the last strip of the screen.
-   It hides at the same width <main>'s own padding for it does. */
-@media (max-width: 767px) {
-  .home-section {
-    padding-bottom: var(--home-bottom-nav-h);
-  }
-}
-
-/* Below lg there is deliberately no snapping of any kind: touch scrolling stays
-   entirely the reader's, so a swipe travels as far as it was thrown and stops
-   where it was let go, instead of being carried on to the next section. The
-   sections are still one screen each — they just scroll past like any page. */
-
-/* The section-to-section move is animated frame by frame; the global smooth
-   behaviour would fight it. */
-html.home-fullpage {
-  scroll-behavior: auto;
 }
 
 /* Swipeable rails carry their own affordance (the peeking next card), so the
@@ -660,15 +616,6 @@ summary:not(.no-press):not([class*="active:scale"]):active {
 }
 .swatch-img-enter {
   animation: swatch-fade-in 0.18s ease-out both;
-}
-
-@keyframes scroll-hint {
-  0%, 100% { transform: translateY(0); opacity: 0.5; }
-  50% { transform: translateY(6px); opacity: 1; }
-}
-
-.animate-scroll-hint {
-  animation: scroll-hint 2s ease-in-out infinite;
 }
 
 /* Honour reduced-motion: kill continuous/looping animations and heavy
