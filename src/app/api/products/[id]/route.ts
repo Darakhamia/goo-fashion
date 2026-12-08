@@ -12,6 +12,7 @@ import { groupForProduct } from "@/lib/categories";
 import { categoryPath } from "@/lib/landing-paths";
 import { storeBackgroundColor, urlToSample } from "@/lib/server/bg-color";
 import { toEnglish } from "@/lib/server/product-language";
+import { manualPriceRows, type PriceSnapshot } from "@/lib/server/price-sync/journal";
 
 const noDb = () =>
   NextResponse.json(
@@ -20,26 +21,19 @@ const noDb = () =>
   );
 
 /**
- * One `price_changes` row (reason "manual") per store whose price this save
- * changed. Best-effort: without migration 045 there is no journal, and the
- * save stands.
+ * The `price_changes` rows (reason "manual") for what this save changed by
+ * hand: each store price, or the product's own price when no store's moved
+ * (G2-76). The daily price check never overwrites those. Without migration
+ * 045 there is no journal, and the save stands quietly; any other failure is
+ * said in the answer, because the check would then treat the price as its own.
  */
-async function journalManualPrices(id: string, before: { url?: string; price?: number; currency?: string }[], after: unknown) {
-  if (!Array.isArray(after)) return;
-  const rows = (after as { url?: string; price?: number; currency?: string; name?: string }[])
-    .filter((r) => r?.url)
-    .flatMap((r) => {
-      const was = before.find((b) => b?.url === r.url);
-      const price = Number(r.price) || 0;
-      if (!was || (Number(was.price) || 0) === price) return [];
-      return [{
-        product_id: id, url: r.url, store: r.name ?? null, old_price: Number(was.price) || 0,
-        new_price: price, currency: r.currency ?? was.currency ?? null, applied: true, reason: "manual",
-      }];
-    });
-  if (!rows.length) return;
+async function journalManualPrices(id: string, before: PriceSnapshot, after: PriceSnapshot): Promise<string | null> {
+  const rows = manualPriceRows(id, before, after);
+  if (!rows.length) return null;
   const { error } = await supabase!.from("price_changes").insert(rows);
-  if (error) console.warn("[products] price journal not written:", error.message);
+  if (!error || isMissingTableLoose(error)) return null;
+  console.warn("[products] price journal not written:", error.message);
+  return `The price is saved, but the price journal was not written (${error.message}): the daily price check may change it.`;
 }
 
 export async function PUT(
@@ -78,10 +72,12 @@ export async function PUT(
 
   // The store prices as they were, to journal the ones this save changes by
   // hand (G2-74): the daily price check never overwrites those.
-  let pricesBefore: { url?: string; price?: number; currency?: string }[] | null = null;
-  if (Array.isArray((row as Record<string, unknown>).retailers)) {
-    const { data: before } = await supabase.from("products").select("retailers").eq("id", id).maybeSingle();
-    pricesBefore = Array.isArray(before?.retailers) ? before.retailers : null;
+  // The product's own price too: set by hand with no store's changed, it is
+  // journalled as well (G2-76).
+  let pricesBefore: PriceSnapshot | null = null;
+  if (Array.isArray((row as Record<string, unknown>).retailers) || "price_min" in row) {
+    const { data: before } = await supabase.from("products").select("retailers, price_min, currency").eq("id", id).maybeSingle();
+    pricesBefore = before ? (before as PriceSnapshot) : null;
   }
 
   // A store price the daily check held back (G2-74) is settled by the person
@@ -106,7 +102,7 @@ export async function PUT(
       }
     });
   }
-  if (pricesBefore) await journalManualPrices(id, pricesBefore, (row as Record<string, unknown>).retailers);
+  const journalWarning = pricesBefore ? await journalManualPrices(id, pricesBefore, row as PriceSnapshot) : null;
   await logAdminAction({
     admin_id: admin.userId,
     action: "products.updated",
@@ -117,12 +113,12 @@ export async function PUT(
   invalidateCatalogue();
   revalidatePath("/");
   revalidatePath(`/product/${id}`);
+  // price_review is cleared, not entered: its absence is nothing the admin lost.
+  const lost = dropped.filter((c) => c !== "price_review");
+  const warning = [lost.length ? missingColumnWarning(lost) : "", journalWarning ?? ""].filter(Boolean).join(" ");
   return NextResponse.json({
     ...dbToProduct(saved),
-    // price_review is cleared, not entered: its absence is nothing the admin lost.
-    ...(dropped.some((c) => c !== "price_review") && {
-      warning: missingColumnWarning(dropped.filter((c) => c !== "price_review")),
-    }),
+    ...(warning && { warning }),
   });
 }
 
