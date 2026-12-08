@@ -75,7 +75,7 @@
 - `NEXT_PUBLIC_SITE_URL` — адрес сайта без `/` в конце и без `www`. По нему строятся canonical, `sitemap.xml`, `robots.txt`, Open Graph и адреса возврата и вебхука monobank. Не задан — `https://goo-fashion.com`. Значение вшивается при сборке: после смены нужен новый деплой.
 - `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` — коды подтверждения владельца для Search Console и Bing Webmaster. Не нужны, если домен подтверждён записью DNS: это лучше, покрывает и `www`.
 - Отчётам о багах своих переменных не нужно: `RESEND_API_KEY` и получатели оповещений (`BILLING_ALERT_EMAIL` или `ADMIN_USER_IDS`) — [email.md](email.md).
-- `VERCEL_GIT_COMMIT_SHA` — коммит сборки. Читает только выгрузка карточек в админке (`src/app/api/admin/export-images/route.ts`), в отчёт архива. Баг-репорт его не использует. Coolify его не задаёт, поэтому в отчёте «local (not a deployed build)».
+- `SOURCE_COMMIT` — коммит выкладки, его задаёт Coolify. Выгрузка карточек в админке (`src/app/api/admin/export-images/route.ts`) пишет его в отчёт архива через `siteCommit()` (`src/lib/server/build-info.ts`, G2-75); раньше она читала `VERCEL_GIT_COMMIT_SHA`, которого Coolify не задаёт. Подробнее — [database-deploy.md](database-deploy.md).
 
 ## Таблицы
 
