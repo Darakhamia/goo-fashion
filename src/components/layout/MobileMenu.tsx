@@ -9,8 +9,10 @@ import { defineDict } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 
 const DICT = defineDict({
-  en: { menu: "Menu", categories: "Shop by category", allBrands: "All brands A–Z", signIn: "Sign in", signUp: "Sign up" },
-  uk: { menu: "Меню", categories: "Категорії", allBrands: "Усі бренди A–Z", signIn: "Увійти", signUp: "Реєстрація" },
+  en: { menu: "Menu", categories: "Shop by category", allBrands: "All brands A–Z", signIn: "Sign in", signUp: "Sign up",
+    canDo: "What GOO can do", aiStylist: "AI stylist", lookBuilder: "Outfit builder", lookImages: "Outfit images" },
+  uk: { menu: "Меню", categories: "Категорії", allBrands: "Усі бренди A–Z", signIn: "Увійти", signUp: "Реєстрація",
+    canDo: "Що вміє GOO", aiStylist: "AI-стиліст", lookBuilder: "Конструктор образів", lookImages: "Картинки образів" },
 });
 
 /** How many category tiles the menu shows (Давид 06.12: 12 tiles, 4 to a row). */
@@ -117,6 +119,31 @@ export default function MobileMenu({ id, links, className, onTransitionEnd, onCl
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </Link>
+
+        {/* The feature pages (G2-27), named as in the footer's "What GOO can do". */}
+        <p className="mt-7 mb-1 text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">
+          {t.canDo}
+        </p>
+        <ul className="flex flex-col">
+          {[
+            { href: "/ai-stylist", label: t.aiStylist },
+            { href: "/look-builder", label: t.lookBuilder },
+            { href: "/look-images", label: t.lookImages },
+          ].map((f) => (
+            <li key={f.href}>
+              <Link
+                href={f.href}
+                onClick={onClose}
+                className="h-12 -mx-1 px-4 rounded-2xl flex items-center justify-between text-[16px] font-medium text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors"
+              >
+                {f.label}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-[var(--foreground-subtle)]">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </Link>
+            </li>
+          ))}
+        </ul>
 
         {isLoaded && !isSignedIn && (
           <div className="mt-7 grid grid-cols-2 gap-2">

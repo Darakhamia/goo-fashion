@@ -14,6 +14,11 @@ import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
 
 interface OutfitCardProps {
   outfit: Outfit;
+  /** The Browse look (G2-21), the same as the piece card's (G2-20): photo 4:5
+   *  with no frame, a "Look · N pieces" pill, the heart always on show; "small"
+   *  keeps the photo, the kind mark and the heart. Without it — the older card
+   *  other pages still use. */
+  size?: "large" | "small";
 }
 
 function PeopleIcon() {
@@ -36,7 +41,7 @@ function SparkIcon() {
   );
 }
 
-export default function OutfitCard({ outfit }: OutfitCardProps) {
+export default function OutfitCard({ outfit, size }: OutfitCardProps) {
   const kind = outfitKind(outfit);
   const { isOutfitLiked, toggleOutfitLike } = useLikes();
   const { isLoggedIn, login } = useAuth();
@@ -52,6 +57,87 @@ export default function OutfitCard({ outfit }: OutfitCardProps) {
     if (!isLoggedIn) { login(); return; }
     toggleOutfitLike(outfit.id);
   };
+
+  if (size) {
+    const small = size === "small";
+    const pieces = `${pieceCount} ${pieceCount === 1 ? "piece" : "pieces"}`;
+    const priceText = `${formatPrice(outfit.totalPriceMin, outfit.currency)}–${formatPrice(outfit.totalPriceMax, outfit.currency)}`;
+    const sizes = small
+      ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
+      : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px";
+    return (
+      <motion.div
+        className="group relative flex flex-col"
+        initial={{ opacity: 0, y: 16, filter: "blur(8px)" }}
+        whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        viewport={{ once: true, margin: "-40px" }}
+        transition={{ type: "spring", bounce: 0.2, duration: 0.8 }}
+      >
+        <Link
+          href={`/outfit/${outfit.id}`}
+          aria-label={small ? `${displayName}, ${pieces}, ${priceText}` : undefined}
+          className="block"
+        >
+          <div className={`img-zoom relative bg-white overflow-hidden aspect-[4/5] ${small ? "rounded-lg md:rounded-xl" : "rounded-xl md:rounded-2xl"}`}>
+            {outfit.imageUrl ? (
+              <Image src={outfit.imageUrl} alt={displayName} fill className="object-cover" sizes={sizes} />
+            ) : (
+              <OutfitCollage outfit={outfit} sizes={sizes} />
+            )}
+
+            {/* Who put it together (lib/outfit-kind), on every card. Large: the
+                pill «Look · N pieces» with the kind's icon (Давид 06.12); small:
+                the icon alone. Light, like every control on the photo. */}
+            <span
+              data-outfit-kind={kind}
+              title={outfitKindLabel(kind)}
+              className={`absolute z-10 inline-flex items-center rounded-full bg-white/85 text-black ${
+                small
+                  ? "top-1.5 left-1.5 w-7 h-7 justify-center"
+                  : "top-2.5 left-2.5 md:top-3 md:left-3 h-7 gap-1.5 pl-2 pr-2.5 text-[11px] md:text-[12px] font-semibold whitespace-nowrap"
+              }`}
+            >
+              {kind === "ai" ? <SparkIcon /> : <PeopleIcon />}
+              <span className={small ? "sr-only" : ""}>
+                {small ? outfitKindLabel(kind) : <>Look · {pieces}<span className="sr-only">, {outfitKindLabel(kind)}</span></>}
+              </span>
+            </span>
+          </div>
+        </Link>
+
+        {/* Heart: always on show, a light circle inside a 44px target, as on the piece card. */}
+        <button
+          onClick={handleLike}
+          aria-label={!isLoggedIn ? "Sign in to save outfit" : liked ? "Unlike outfit" : "Like outfit"}
+          aria-pressed={isLoggedIn ? liked : undefined}
+          className={`absolute z-20 w-11 h-11 flex items-center justify-center active:scale-[0.97] transition-transform duration-200 ${small ? "top-0 right-0" : "top-0.5 right-0.5 md:top-1.5 md:right-1.5"}`}
+        >
+          <span className={`rounded-full bg-white/85 text-black flex items-center justify-center transition-colors duration-200 hover:bg-white ${small ? "w-7 h-7 md:w-8 md:h-8" : "w-8 h-8 md:w-9 md:h-9"}`}>
+            <svg width={small ? 13 : 15} height={small ? 13 : 15} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+                fill={liked ? "currentColor" : "none"}
+              />
+            </svg>
+          </span>
+        </button>
+
+        {!small && (
+          <Link href={`/outfit/${outfit.id}`} className="block px-0.5 pt-2.5 md:pt-3">
+            <h3 className="text-[13px] md:text-[14px] text-[var(--foreground)] line-clamp-2 leading-snug">
+              {displayName}
+            </h3>
+            <p className="mt-1 md:mt-1.5 text-[13px] md:text-[14px] font-medium text-[var(--foreground)] truncate">
+              {priceText}
+            </p>
+          </Link>
+        )}
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
