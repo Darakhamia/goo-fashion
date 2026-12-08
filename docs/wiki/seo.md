@@ -38,6 +38,10 @@
 
 **Соцсети** — список `SOCIAL_PROFILES` в `src/lib/seo.ts`, одна ссылка на строку. Разметка компании отдаёт их как `sameAs`: так Google связывает профили с сайтом. Сейчас там Instagram `goo_fashi0n` и TikTok `@goofashi0n` (прислал Давид 07.12).
 
+## Страницы функций (G2-27)
+
+`/ai-stylist`, `/look-builder`, `/look-images` — по странице на функцию, под запросы вроде «AI stylist» и «outfit builder». Они стоят в файле `pages` sitemap (`sitemap-sections.ts`) с датой самого нового образа: живой пример на странице — новейший образ. Разметка — BreadcrumbList, WebPage и FAQPage. Подробно — [feature-pages.md](feature-pages.md).
+
 ## Индекс Google (G2-43)
 
 Разбор от 06.12.2026. Данные: выгрузка Search Console «Индексирование → Страницы» на 30.11 (прислал Давид) и проверка живого сайта 06.12 — sitemap и выборка адресов, только GET.
