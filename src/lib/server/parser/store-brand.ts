@@ -22,7 +22,7 @@
  */
 const LINE_WORDS = new Set([
   "women", "womens", "woman", "mens", "men", "man", "kids", "junior", "unisex",
-  "accessories", "footwear", "apparel", "clothing",
+  "accessories", "footwear", "apparel", "clothing", "eyewear",
   "originals", "performance", "sportswear", "consortium",
 ]);
 

@@ -14,6 +14,7 @@
  * brand stays unknown rather than becoming "Oversized".
  */
 import { escapeRegExp } from "@/lib/text";
+import { mergedBrand } from "@/lib/brand-merges";
 
 /** Values a catalogue row can carry in `brand` that are not a brand. */
 const NOT_A_BRAND = new Set([
@@ -187,6 +188,36 @@ export function brandInName(name: string, brands: string[]): string {
   return best;
 }
 
+/** Case, dots, dashes, "&" and spaces folded away: "C. P. Company" is "C.P. Company". */
+function spellingKey(value: string): string {
+  return brandWords(value).replace(/ /g, "");
+}
+
+/**
+ * The stated brand, cleaned of what an import used to file as a brand of its
+ * own (G2-77): a name said twice ("TOM FORD TOM FORD" — unless the catalogue
+ * knows it so, like "Yume Yume"), and a name merged into another brand
+ * (`lib/brand-merges.ts`: "Hoodrich Womens", "J. W. Anderson").
+ */
+function statedBrand(raw: string, known: string[]): string {
+  const given = (raw ?? "").replace(/\s+/g, " ").trim();
+  const merged = mergedBrand(given);
+  if (merged !== given) return merged;
+  let stated = given;
+  const words = stated.split(" ");
+  const half = words.length / 2;
+  if (words.length >= 2 && Number.isInteger(half)) {
+    const first = words.slice(0, half).join(" ");
+    const sameTwice = foldBrand(first) === foldBrand(words.slice(half).join(" "));
+    const knownWhole = known.some((b) => foldBrand(b) === foldBrand(stated));
+    // One word twice is often the name itself ("Yume Yume", "Duran Duran"):
+    // cut only a longer half, or one the catalogue knows as a brand.
+    const halfIsBrand = half >= 2 || known.some((b) => foldBrand(b) === foldBrand(first));
+    if (sameTwice && !knownWhole && halfIsBrand) stated = mergedBrand(first);
+  }
+  return stated;
+}
+
 export interface BrandDecision {
   brand: string;
   /** Set when the name decided it, for the import to say so. */
@@ -209,15 +240,20 @@ export function decideBrand(input: {
   host: string;
   known: string[];
 }): BrandDecision {
-  const stated = (input.stated ?? "").replace(/\s+/g, " ").trim();
+  const stated = statedBrand(input.stated, input.known);
   const statedFold = foldBrand(stated);
   // The catalogue's spelling of the stated brand, so "NIKE" files under "Nike"
-  // rather than starting a second entry in the brand filter.
+  // and "C. P. Company" under "C.P. Company" rather than starting a second
+  // entry in the brand filter (G2-77).
+  const statedKey = spellingKey(stated);
   const canonical =
-    (statedFold && input.known.find((b) => foldBrand(b) === statedFold)) || stated;
+    (statedFold &&
+      (input.known.find((b) => foldBrand(b) === statedFold) ??
+        input.known.find((b) => spellingKey(b) === statedKey))) ||
+    stated;
 
   const fromName = brandInName(input.name, input.known);
-  if (!fromName || foldBrand(fromName) === statedFold) {
+  if (!fromName || spellingKey(fromName) === statedKey) {
     return { brand: NOT_A_BRAND.has(statedFold) ? "" : canonical };
   }
 
@@ -230,6 +266,6 @@ export function decideBrand(input: {
   const labels = (input.host ?? "").toLowerCase().split(".").map(compact).filter(Boolean);
   if (labels.includes(compact(stated))) return { brand: fromName, fromName: true };
 
-  const statedIsKnown = input.known.some((b) => foldBrand(b) === statedFold);
+  const statedIsKnown = input.known.some((b) => spellingKey(b) === statedKey);
   return statedIsKnown ? { brand: canonical } : { brand: fromName, fromName: true };
 }

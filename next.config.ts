@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { brandRedirects } from "./src/lib/brand-merges";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -34,6 +35,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/goo-studio/brightdata", destination: "/goo-studio/import", permanent: true },
+      // A brand merged into another (G2-77): its old page sends visitors and
+      // search engines to the brand's with a 301.
+      ...brandRedirects(),
     ];
   },
   // The sitemap index lives at /sitemap-index.xml: a route at /sitemap.xml
