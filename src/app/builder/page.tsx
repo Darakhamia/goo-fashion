@@ -292,7 +292,7 @@ export default function BuilderPage() {
 
   const { likedProducts, toggleProductLike } = useLikes();
   const { addManyToCart } = useCart();
-  const { isLoggedIn, login } = useAuth();
+  const { isLoggedIn, signUp } = useAuth();
   const { formatPrice, convertToUsd } = useCurrency();
   const { isOpen: stylistOpen, toggle: toggleStylist, close: closeStylist, open: openStylist } = useStylist();
   // The onboarding wizard's question for the stylist (G2-24): `?ask=` opens the
@@ -790,7 +790,8 @@ export default function BuilderPage() {
   };
 
   const saveOutfit = () => {
-    if (!isLoggedIn) { login(); return; }
+    // A guest is asked to sign up — the look stays in the address (G2-24).
+    if (!isLoggedIn) { signUp(); return; }
     try {
       const urlEditId = new URLSearchParams(window.location.search).get("editId");
       const existing = loadLocalLooks();

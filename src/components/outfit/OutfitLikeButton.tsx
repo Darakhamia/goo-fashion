@@ -10,11 +10,11 @@ import { useAuth } from "@/lib/context/auth-context";
  */
 export default function OutfitLikeButton({ outfitId }: { outfitId: string }) {
   const { isOutfitLiked, toggleOutfitLike } = useLikes();
-  const { isLoggedIn, login } = useAuth();
+  const { isLoggedIn, signUp } = useAuth();
   const liked = isOutfitLiked(outfitId);
 
   const handleLike = () => {
-    if (!isLoggedIn) { login(); return; }
+    if (!isLoggedIn) { signUp(); return; }
     toggleOutfitLike(outfitId);
   };
 

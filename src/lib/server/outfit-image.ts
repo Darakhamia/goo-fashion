@@ -241,6 +241,15 @@ export type OutfitImageResult =
   | { ok: false; error: string; failedUrls: string[]; debug?: Record<string, unknown> };
 
 /**
+ * Longest wait for the model's picture. Past it the generation is stopped and
+ * fails like any other, so a counted image is given back. It stays well under
+ * the ten minutes a free first image is held (FREE_HOLD_MS in image-usage,
+ * migration 048): a held free image is given back or finished before its hold
+ * lapses, and cannot be used twice (G2-24).
+ */
+export const IMAGE_TIMEOUT_MS = 5 * 60_000;
+
+/**
  * Draws one outfit. `owner` names the Storage folder the picture is kept in
  * (the shopper's id, or the admin's for a generated outfit). Never throws: a
  * failure comes back as `{ ok: false }` with the reason.
@@ -293,6 +302,7 @@ export async function generateOutfitImage(opts: {
         resolution: "1K",
         output_format: "jpg",
       },
+      signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
     });
 
     const imageUrl = Array.isArray(output) ? extractUrl(output[0]) : extractUrl(output);
@@ -361,7 +371,10 @@ export async function generateOutfitImage(opts: {
       referencesFailed: failedUrls.length,
     };
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Generation failed.";
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    const msg = timedOut
+      ? "The picture took too long to draw. Try again."
+      : err instanceof Error ? err.message : "Generation failed.";
     // Logged here; the reply used to carry the first characters of the
     // Replicate token, which no client should see.
     console.error("[outfit-image] generation failed:", msg);

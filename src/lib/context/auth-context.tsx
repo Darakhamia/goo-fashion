@@ -17,6 +17,13 @@ interface AuthContextValue {
   user: AuthUser | null;
   // Opens Clerk's sign-in modal; Clerk's own UI collects the credentials.
   login: () => void;
+  /**
+   * Opens Clerk's sign-up modal (it links to sign-in for a returning shopper).
+   * The key actions — a like, "Save look" — ask a guest for this, not for
+   * sign-in: most guests have no account yet (G2-24). The new account is then
+   * sent on to the onboarding wizard by OnboardingGate.
+   */
+  signUp: () => void;
   logout: () => void;
   isLoggedIn: boolean;
 }
@@ -24,13 +31,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   login: () => {},
+  signUp: () => {},
   logout: () => {},
   isLoggedIn: false,
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { user: clerkUser, isLoaded } = useUser();
-  const { signOut, openSignIn } = useClerk();
+  const { signOut, openSignIn, openSignUp } = useClerk();
   // Signed out until hydration is over, as on the server: Clerk can load
   // before React hydrates, and a first render that already knows the user
   // would not match the server HTML (#418, G2-69).
@@ -60,6 +68,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     openSignIn();
   };
 
+  const signUp = () => {
+    openSignUp();
+  };
+
   const logout = () => {
     signOut();
   };
@@ -69,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         login,
+        signUp,
         logout,
         isLoggedIn: !!user,
       }}

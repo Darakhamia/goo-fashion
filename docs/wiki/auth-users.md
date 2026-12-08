@@ -1,6 +1,6 @@
-<!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ src/app/saved/ src/app/profile/ src/lib/style-profile.ts src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
+<!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ src/app/saved/ src/app/profile/ src/lib/style-profile.ts src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/likes-storage.ts src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
 # Вход и пользователи
-Сверено с кодом: 2026-12-08, коммит ec1bbb1
+Сверено с кодом: 2026-12-08, коммит 373cd50
 
 ## Как работает
 
@@ -28,7 +28,9 @@
 | Согласие на cookie | только `localStorage` (`goo-cookie-consent`) | нет |
 | Тема, язык, валюта | только `localStorage` | нет |
 
-**Лайки.** `likes-context.tsx` при входе читает `GET /api/user/likes`, при каждом сердечке шлёт `POST` и параллельно пишет копию в `localStorage`. Гость ставит лайки только в браузер. Значок «новое» на вкладках Saved считается по списку «уже видел» в `localStorage` (`goo-wishlist-seen:<id>`), отдельно для каждого аккаунта.
+**Лайки.** `likes-context.tsx` при входе читает `GET /api/user/likes`, при каждом сердечке шлёт `POST` и параллельно пишет копию в браузер. Гость ставит лайки только в браузер (в билдере; карточки товара и образа просят регистрацию). С G2-24 у гостя и аккаунта разные места в `localStorage` (`src/lib/likes-storage.ts`): гость — `goo-guest-likes`, аккаунт — `goo-likes:<id>`, только на случай, когда сервер недоступен. Сразу после входа или регистрации лайки гостя уходят в аккаунт одним запросом (`POST /api/user/likes` с `{ merge: { outfits, products } }`, до 500 каждого вида, ничего не удаляет) и стираются из браузера. После выхода на экране только лайки гостя, не аккаунта. Старые общие ключи `goo-liked-outfits` и `goo-liked-products` удаляются непрочитанными: в них мог лежать чужой список. Значок «новое» на вкладках Saved считается по списку «уже видел» в `localStorage` (`goo-wishlist-seen:<id>`), отдельно для каждого аккаунта.
+
+**Просьба зарегистрироваться** (G2-24). Лайк на карточке товара и образа, лайк на странице товара и «Save look» в билдере у гостя открывают окно регистрации Clerk (`signUp` в `auth-context.tsx`), а не входа: у большинства гостей аккаунта ещё нет. В окне есть ссылка на вход. Новый аккаунт после этого ведёт в мастер `/welcome` ([onboarding.md](onboarding.md)). Остальные места, где нужен вход (профиль), открывают вход, как раньше.
 
 **Профиль** `/profile` — «My GOO», одна страница (G2-23, макет «Мой GOO» А, Давид 06.12). Сверху «Hi, имя» и три плитки: тариф, картинки образа на месяц, сообщения стилисту на сегодня — из `GET /api/user/usage`, как на `/plans`; не ответил — плитки показывают лимит тарифа без остатка. Дальше:
 - «My looks» и «My pieces» — квадраты 6 в ряд (на телефоне 3, видно 6), без подписей. Образ — его картинка или до четырёх вещей; нажатие открывает его в билдере (`/builder?editId=…`). Образы — тот же `syncLooks()`, что на `/saved`, вещи — лайки. «See all» ведёт на `/saved`.
@@ -95,8 +97,8 @@
 - `useAuth()` из `src/lib/context/auth-context.tsx` до конца сверки HTML с браузером всегда отвечает «не вошёл», даже если Clerk уже загрузился: так первая отрисовка совпадает с HTML сервера (G2-69, [public-site.md](public-site.md)). Сразу после сверки приходит настоящий ответ.
 - **Флаг `isAdmin` работает, только если в Clerk настроен свой session token** с `publicMetadata`. Иначе флаг пишется, но в админку не пускает. Надёжный путь — `ADMIN_USER_IDS`. Выданные права подхватываются после нового входа.
 - **Тариф в Users меняется только в Clerk.** Продление по счёту после этого не списывает и закрывается, тариф админа остаётся. Подписка банка продолжает списывать и при списании вернёт оплаченный тариф. См. [billing.md](billing.md).
-- **Лайки гостя не переезжают в аккаунт.** После входа список берётся из базы, гостевой остаётся лежать в браузере. И `/saved` гостю закрыт, так что свои гостевые лайки он нигде не увидит.
-- **На общем компьютере** после выхода гость видит лайки из `localStorage` — это последний список, который правили в этом браузере, возможно под чужим аккаунтом.
+- **Лайки гостя, поставленные до G2-24**, лежали в старых общих ключах и при первом заходе после обновления пропадают: отличить их от списка чужого аккаунта нельзя.
+- **На общем компьютере** копия списка аккаунта (`goo-likes:<id>`) остаётся в браузере после выхода. На экран гостя она не попадает, её читает только тот же аккаунт без сети.
 - **Удаление пользователя не чистит базу:** его строки в `user_likes` и `user_looks` остаются.
 - `unsafeMetadata` может переписать сам пользователь из браузера. Сервер не должен верить этим полям как правам.
 - `src/lib/storage.ts` — не про данные пользователя: он кладёт сгенерированные картинки в Supabase Storage (бакет `generated-outfits`).
