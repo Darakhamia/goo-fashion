@@ -12,6 +12,7 @@ import { rateLimitsConfigured } from "@/lib/server/rate-limit";
 import { NON_ENGLISH_OR_FILTER } from "@/lib/product-language";
 import { resolveAdminEmails, type AdminAction } from "@/lib/server/audit";
 import { withTimeout } from "@/lib/server/with-timeout";
+import { deployLagCached } from "@/lib/server/build-info";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,8 @@ export const dynamic = "force-dynamic";
  *   stretch had enough to compare with.
  * - services: Supabase and Clerk by this request's own reads, the rest probed
  *   (lib/server/system-health).
- * - attention: what is broken or waits for a person (lib/server/attention).
+ * - attention: what is broken or waits for a person (lib/server/attention),
+ *   including a site built from an old commit (lib/server/build-info, G2-75).
  * - recent: new customers; the catalogue's latest changes from the admin log,
  *   for the super admin only (the log is theirs: /goo-studio/activity), and the
  *   newest outfits for everyone else.
@@ -259,13 +261,14 @@ export async function GET(req: Request) {
   const db = isSupabaseConfigured && !!supabase;
   const superAdmin = isSuperAdminId(admin.userId);
 
-  const [catalogue, customers, probes, subs, schema, activity] = await Promise.all([
+  const [catalogue, customers, probes, subs, schema, activity, deploy] = await Promise.all([
     db ? withTimeout<CatalogueRead | null>(readCatalogue(now), null, "dashboard catalogue", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
     withTimeout<CustomersRead | null>(readCustomers(now, fresh), null, "dashboard customers", SOURCE_TIMEOUT_MS),
     probeServices(fresh),
     db ? withTimeout(readAllSubscriptions(), null, "dashboard subscriptions", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
     db ? withTimeout(checkSchemaCached(fresh), null, "dashboard schema", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
     db && superAdmin ? withTimeout(readActivity(), null, "dashboard activity", SOURCE_TIMEOUT_MS) : Promise.resolve(null),
+    withTimeout(deployLagCached(fresh), null, "dashboard deploy", SOURCE_TIMEOUT_MS),
   ]);
 
   const billing = subs && !subs.error ? summarizeBilling(subs.data, now.getTime()) : null;
@@ -285,6 +288,7 @@ export async function GET(req: Request) {
     pendingLooks: catalogue?.pendingLooks ?? null,
     priceSync: catalogue?.priceSync ?? null,
     rateLimitsOff: !rateLimitsConfigured,
+    deploy,
   });
 
   return NextResponse.json({

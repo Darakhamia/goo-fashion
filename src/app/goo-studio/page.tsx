@@ -21,7 +21,7 @@ import { useFormat, useT, type Key, type T } from "./_i18n";
 type ServiceKey = "supabase" | "clerk" | "openai" | "replicate" | "resend" | "monobank" | "cron";
 type Service = { key: ServiceKey; state: "ok" | "err" | "off"; code: string; ms?: number; at?: string; message?: string };
 
-type AttentionKey = "service" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "notEnglish" | "pendingLooks" | "priceSync" | "priceReview" | "rateLimits";
+type AttentionKey = "service" | "deploy" | "cron" | "migrations" | "overdue" | "noCard" | "failedCharges" | "embeddings" | "notEnglish" | "pendingLooks" | "priceSync" | "priceReview" | "rateLimits";
 type AttentionItem = {
   key: AttentionKey;
   tone: "err" | "warn";
@@ -30,6 +30,8 @@ type AttentionItem = {
   service?: Exclude<ServiceKey, "cron">;
   code?: string;
   at?: string;
+  /** For "deploy": the short commit the site runs. */
+  commit?: string;
   href: string;
   fix?: string[];
 };
@@ -68,6 +70,7 @@ type Format = ReturnType<typeof useFormat>;
 
 /** The way to the section that fixes it, by item. */
 const ATTENTION_ACTION: Record<Exclude<AttentionKey, "service">, Key> = {
+  deploy: "attn.open.settings",
   cron: "attn.open.subscriptions",
   migrations: "attn.open.settings",
   overdue: "attn.open.subscriptions",
@@ -100,8 +103,23 @@ function serviceRow(item: AttentionItem, t: T): AttentionRow {
   };
 }
 
+/** The site runs an old commit (G2-75): which one, and since when master has moved on. */
+function deployRow(item: AttentionItem, t: T, f: Format): AttentionRow {
+  const code = item.code === "unknown_commit" || item.code === "not_master" || item.code === "no_commit" ? item.code : "stale";
+  const vars = { commit: item.commit ?? "—", count: item.count ?? 0, when: item.at ? f.when(item.at) : "—" };
+  return {
+    key: "deploy",
+    tone: item.tone,
+    title: t(`attn.deploy.${code}.title` as Key, vars),
+    text: t(`attn.deploy.${code}.text` as Key, vars),
+    action: { label: t(ATTENTION_ACTION.deploy), href: item.href },
+    fix: item.fix,
+  };
+}
+
 function attentionRow(item: AttentionItem, t: T, f: Format): AttentionRow {
   if (item.key === "service") return serviceRow(item, t);
+  if (item.key === "deploy") return deployRow(item, t, f);
   const vars = { count: item.count ?? 0 };
   const heartbeat = item.key === "cron" || item.key === "priceSync";
   const title = heartbeat ? t(`attn.${item.key}.title` as Key) : t(`attn.${item.key}.title` as Key, vars);
