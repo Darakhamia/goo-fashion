@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency } from "@/lib/context/currency-context";
-import { BagCheckout, BagEmpty, BagRow, CartRow, OpenAllPanel, cartTotalUsd, useCartStores } from "@/components/cart/CartPanel";
+import { BagEmpty, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBar, cartTotalUsd, resetOpened, useCartStores } from "@/components/cart/CartPanel";
 
 /**
- * The drawer's contents at full width: same rows, same "open all" step, room
- * for the whole list without scrolling a 400px panel. Below md the page uses
- * the phone bag's rows and buy step on plaques (docs/wiki/design-system.md §12).
+ * The bag by store (G2-22, Давид 06.12 — вариант А): each store is a numbered
+ * step, opened by its own link and checked off, so the buyer reaches every
+ * store of a look without a pop-up blocker in the way. The sidebar (desktop)
+ * and the sticky strip (phone) say how many stores are opened and open the
+ * next one. Phone recipes: docs/wiki/design-system.md §12.
  */
 export default function CartPage() {
   const { cartItems, hydrated, removeFromCart, clearCart } = useCart();
@@ -17,6 +19,7 @@ export default function CartPage() {
   const rows = useCartStores(cartItems, hydrated);
   const count = cartItems.length;
   const total = cartTotalUsd(cartItems, convertToUsd);
+  const clearAll = () => { clearCart(); resetOpened(); };
 
   return (
     <div className="min-h-screen">
@@ -59,16 +62,16 @@ export default function CartPage() {
           </>
         ) : (
           <>
-          {/* Phone: rows on one plaque, then the buy step on its own (§12.11) */}
+          {/* Phone: the progress strip sticks under the header, one plaque per store below it */}
           <div className="md:hidden flex flex-col gap-2.5 pb-8">
-            <ul className="rounded-2xl bg-[var(--surface)] px-4">
-              {rows.map(item => (
-                <BagRow key={item.id} item={item} onRemove={removeFromCart} />
-              ))}
-            </ul>
+            <StoreRunBar items={rows} />
+            <StoreGroupsPhone items={rows} onRemove={removeFromCart} />
             <div className="rounded-2xl bg-[var(--surface)] px-4 py-4">
-              <BagCheckout items={rows} total={formatPrice(total)} />
-              <p className="mt-3 text-[13px] leading-relaxed text-[var(--foreground-muted)]">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[14px] text-[var(--foreground-muted)]">Total · {count} {count === 1 ? "piece" : "pieces"}</span>
+                <span className="text-[18px] font-semibold text-[var(--foreground)]">{formatPrice(total)}</span>
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed text-[var(--foreground-muted)]">
                 Each piece is bought on the brand&rsquo;s own store — prices and shipping are theirs.
               </p>
             </div>
@@ -77,18 +80,14 @@ export default function CartPage() {
                 className="flex-1 h-12 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[15px] font-medium text-[var(--foreground)]">
                 Keep shopping
               </Link>
-              <button onClick={clearCart}
+              <button onClick={clearAll}
                 className="flex-1 h-12 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[15px] font-medium text-[var(--foreground)]">
                 Clear bag
               </button>
             </div>
           </div>
           <div className="hidden md:grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 pb-24 max-w-[1120px]">
-            <ul className="flex flex-col gap-2">
-              {rows.map(item => (
-                <CartRow key={item.id} item={item} onRemove={removeFromCart} />
-              ))}
-            </ul>
+            <StoreGroups items={rows} onRemove={removeFromCart} />
 
             <aside className="flex flex-col gap-4 h-fit lg:sticky lg:top-24">
               <OpenAllPanel items={rows} />
@@ -108,7 +107,7 @@ export default function CartPage() {
                     className="flex-1 h-10 rounded-xl border border-[var(--border)] flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
                     Keep shopping
                   </Link>
-                  <button onClick={clearCart}
+                  <button onClick={clearAll}
                     className="flex-1 h-10 rounded-xl border border-[var(--border)] flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
                     Clear bag
                   </button>
