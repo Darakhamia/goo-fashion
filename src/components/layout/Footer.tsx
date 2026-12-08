@@ -23,10 +23,22 @@ function shopLinks(t: FooterStrings): FooterLink[] {
   ];
 }
 
+// One page per feature (G2-27): "What GOO can do", named as on the pages.
+// Own strings, not the pages' copy: that would put every page's text in each
+// page's bundle.
+function featureLinks(t: FooterStrings): FooterLink[] {
+  return [
+    { label: t.aiStylist, href: "/ai-stylist" },
+    { label: t.lookBuilder, href: "/look-builder" },
+    { label: t.lookImages, href: "/look-images" },
+  ];
+}
+
 // Phones get shorter labels so each group fits on a line or two (docs/wiki/design-system.md §12.13).
 function mobileLinks(t: FooterStrings): { group: string; links: FooterLink[] }[] {
   return [
     { group: t.shop, links: shopLinks(t) },
+    { group: t.canDo, links: featureLinks(t) },
     { group: t.platform, links: [
       { label: t.browse, href: "/browse" }, { label: t.builder, href: "/builder" }, { label: t.saved, href: "/saved" },
       { label: t.plans, href: "/plans" }, { label: t.profile, href: "/profile" },
@@ -42,6 +54,7 @@ function mobileLinks(t: FooterStrings): { group: string; links: FooterLink[] }[]
 function footerLinks(t: FooterStrings): { group: string; links: FooterLink[] }[] {
   return [
     { group: t.shop, links: shopLinks(t) },
+    { group: t.canDo, links: featureLinks(t) },
     { group: t.platform, links: [
       { label: t.browse,  href: "/browse" },
       { label: t.builder, href: "/builder" },
@@ -72,7 +85,7 @@ const DICT = defineDict({
     aggregating: "Aggregating fashion from 50+ brands worldwide.",
     taxes: "Prices shown include all applicable taxes.",
     language: "Language",
-    shop: "Shop", platform: "Platform", company: "Company", legal: "Legal",
+    shop: "Shop", canDo: "What GOO can do", aiStylist: "AI stylist", lookBuilder: "Outfit builder", lookImages: "Outfit images", platform: "Platform", company: "Company", legal: "Legal",
     outerwear: "Outerwear", tops: "Tops", bottoms: "Bottoms", footwear: "Footwear", accessories: "Accessories", allBrands: "All brands",
     browse: "Browse", builder: "Builder", saved: "Saved", plans: "Plans", profile: "Profile",
     blog: "Blog", journal: "Journal", about: "About", contacts: "Contacts",
@@ -86,7 +99,7 @@ const DICT = defineDict({
     aggregating: "Мода від 50+ брендів світу в одному місці.",
     taxes: "Ціни вказано з урахуванням усіх податків.",
     language: "Мова",
-    shop: "Одяг", platform: "Платформа", company: "Компанія", legal: "Правова інформація",
+    shop: "Одяг", canDo: "Що вміє GOO", aiStylist: "AI-стиліст", lookBuilder: "Конструктор образів", lookImages: "Картинки образів", platform: "Платформа", company: "Компанія", legal: "Правова інформація",
     outerwear: "Верхній одяг", tops: "Верх", bottoms: "Низ", footwear: "Взуття", accessories: "Аксесуари", allBrands: "Усі бренди",
     browse: "Каталог", builder: "Конструктор", saved: "Збережене", plans: "Тарифи", profile: "Профіль",
     blog: "Журнал", journal: "Журнал", about: "Про нас", contacts: "Контакти",
@@ -143,7 +156,7 @@ export default function Footer() {
 
         {/* Desktop layout */}
         <div className="hidden md:block">
-          <div className="grid grid-cols-6 gap-8">
+          <div className="grid grid-cols-7 gap-8">
             {/* Brand */}
             <div className="col-span-2">
               <Link

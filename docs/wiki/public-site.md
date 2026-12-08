@@ -24,6 +24,7 @@
 | `/brands`, `/brands/[slug]`, `/brands/[slug]/[subcategory]` | Список брендов, страница бренда, бренд + подкатегория | раз в 5 минут |
 | `/c/[category]`, `/c/[category]/[subcategory]` | Группа категорий и подкатегория | раз в 5 минут |
 | `/cart` | Корзина | только в браузере, не индексируется |
+| `/ai-stylist`, `/look-builder`, `/look-images` | Страницы функций | раз в час, см. [feature-pages.md](feature-pages.md) |
 | `/about`, `/contacts` | О нас, контакты | статичные |
 | `/privacy`, `/terms`, `/refund`, `/cookie` | Юридические страницы | статичные |
 | `/sitemap-page` | Карта сайта для людей | раз в час |

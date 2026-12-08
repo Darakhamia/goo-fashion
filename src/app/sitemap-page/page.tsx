@@ -6,6 +6,7 @@ import { withTimeout } from "@/lib/server/with-timeout";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
 import { outfitDisplayName, pageMetadata } from "@/lib/seo";
 import MoneyText from "@/components/ui/MoneyText";
+import { FEATURE_IDS, FEATURE_SEO, featurePath } from "@/lib/feature-pages";
 
 export const revalidate = 3600;
 
@@ -22,6 +23,7 @@ const SITE_SECTIONS = [
       { href: "/", label: "Home" },
       { href: "/browse", label: "Browse Outfits" },
       { href: "/brands", label: "All Brands" },
+      ...FEATURE_IDS.map((id) => ({ href: featurePath(id), label: FEATURE_SEO[id].name })),
       { href: "/plans", label: "Plans & Pricing" },
       { href: "/about", label: "About" },
       { href: "/contacts", label: "Contacts" },

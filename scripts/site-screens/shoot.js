@@ -1,7 +1,7 @@
 // Screenshots and checks of the public site at phone and desktop widths, for phone
 // work. Run setup.sh first (it starts the site on :3200), then:
 //   NODE_PATH=<work>/pw/node_modules node shoot.js [--only=browse,product] [--theme=dark|light|both]
-//     [--vp=phone|small|desktop|mobile|all] [--full] [--out=DIR] [--metrics] [--overflow] [--lang=en|uk]
+//     [--vp=phone|small|desktop|laptop|wide|mobile|all|mockup] [--full] [--out=DIR] [--metrics] [--overflow] [--lang=en|uk]
 // --full scrolls the page through (so in-view animations play) and shoots it whole.
 // --metrics prints first-screen numbers (see measure()); --overflow what scrolls sideways.
 // --lang=uk shoots the Ukrainian version (the visitor's saved choice, src/lib/i18n/locale.ts).
@@ -21,8 +21,11 @@ const VIEWPORT = {
   phone: { width: 390, height: 844, mobile: true },
   small: { width: 360, height: 800, mobile: true },
   desktop: { width: 1440, height: 900, mobile: false },
+  laptop: { width: 1280, height: 800, mobile: false },
+  wide: { width: 1920, height: 1080, mobile: false },
 };
-const VP_SETS = { mobile: ["phone", "small"], all: ["phone", "small", "desktop"] };
+// mockup: the three widths a redesign is shown at (CLAUDE.md, «Макеты»).
+const VP_SETS = { mobile: ["phone", "small"], all: ["phone", "small", "desktop"], mockup: ["phone", "laptop", "wide"] };
 
 // Finds the first button that matches any of the given locators; the names change as the
 // mobile track renames things ("Open cart" → "Open bag"), so states try old and new.
@@ -43,6 +46,8 @@ const PAGES = [
   // Landing pages, on the demo catalogue.
   ["brands", "/brands"], ["brand", "/brands/zara"], ["category", "/c/outerwear"], ["subcategory", "/c/tops/knitwear"],
   ["brand-subcategory", "/brands/zara/jackets"], ["outfit-style", "/outfits/minimal"],
+  // Feature pages (G2-27).
+  ["ai-stylist", "/ai-stylist"], ["look-builder", "/look-builder"], ["look-images", "/look-images"],
 ].map(([name, url]) => ({ name, url }));
 
 const STATES = [
