@@ -19,6 +19,9 @@ export interface PlanCheckSuccess {
 export interface PlanCheckFailure {
   ok: false;
   response: NextResponse;
+  /** Set when the user is signed in but the plan lacks the feature (402). */
+  userId?: string;
+  plan?: PlanId;
 }
 
 /**
@@ -66,6 +69,8 @@ export async function requirePlan(
 
   return {
     ok: false,
+    userId,
+    plan,
     response: NextResponse.json(
       {
         error: requiredName

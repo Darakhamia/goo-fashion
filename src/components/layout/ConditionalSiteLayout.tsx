@@ -6,6 +6,7 @@ import Navigation from "@/components/layout/Navigation";
 import Footer from "@/components/layout/Footer";
 import MobileBottomNav, { hasBuyBar } from "@/components/layout/MobileBottomNav";
 import { StylistProvider, useStylist } from "@/lib/context/stylist-context";
+import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 
 // The drawer is ~800 lines and only needed once the user opens the stylist —
 // keep it out of the initial bundle of every page.
@@ -50,7 +51,9 @@ function SiteLayout({ children }: ConditionalSiteLayoutProps) {
   const isBarePage =
     pathname.startsWith("/goo-studio") ||
     isAuthPage ||
-    pathname === "/report";
+    pathname === "/report" ||
+    // The onboarding wizard (G2-24) is a full screen of its own, like sign-up.
+    pathname === "/welcome";
 
   const isBuilder = pathname === "/builder";
 
@@ -60,6 +63,7 @@ function SiteLayout({ children }: ConditionalSiteLayoutProps) {
 
   return (
     <>
+      <OnboardingGate />
       <Navigation />
       {/* The room for the phone tab bar is added once, under the footer — the
           last thing in the flow. The builder has no footer and lays itself out.

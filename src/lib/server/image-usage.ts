@@ -105,3 +105,57 @@ export function nextImagePlan(plan: PlanId): PlanId | null {
   }
   return null;
 }
+
+// ── The free first image (G2-24) ──────────────────────────────────────────────
+//
+// David, 2026-12-07: a newcomer's first outfit image is free, without a paid
+// plan — one per account. The database marks it as taken
+// (goo_take_free_outfit_image, migration 048) in one insert, so two images
+// started together cannot both be free.
+//
+// Unlike the monthly count, this one fails closed: when the database cannot
+// say, no free image is given. A paying user must not be blocked by our fault;
+// a free one can wait, and an image that costs us money must not slip out
+// uncounted.
+
+/** Take the account's free image. True when this call took it. */
+export async function takeFreeOutfitImage(userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+  const db = supabase;
+  const call = (async (): Promise<boolean> => {
+    const { data, error } = await db.rpc("goo_take_free_outfit_image", { p_user_id: userId });
+    if (error) {
+      console.warn(`[image-usage] free first image not given: ${error.message}. Check migration 048_free_first_outfit_image.sql.`);
+      return false;
+    }
+    return data === true;
+  })();
+  return withTimeout(call, false, "image-usage free", TAKE_TIMEOUT_MS);
+}
+
+/** Give the free image back when the generation failed after taking it. */
+export async function returnFreeOutfitImage(userId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    const { error } = await supabase.rpc("goo_return_free_outfit_image", { p_user_id: userId });
+    if (error) console.warn(`[image-usage] could not give the free image back to ${userId}: ${error.message}`);
+  } catch (e) {
+    console.warn(`[image-usage] could not give the free image back to ${userId}:`, e);
+  }
+}
+
+/** Is the account's free image still there? null when the database cannot say. */
+export async function readFreeImageAvailable(userId: string): Promise<boolean | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("outfit_image_free_trial")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return null;
+    return !data;
+  } catch {
+    return null;
+  }
+}

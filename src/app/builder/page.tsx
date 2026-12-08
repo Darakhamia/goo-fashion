@@ -294,7 +294,10 @@ export default function BuilderPage() {
   const { addManyToCart } = useCart();
   const { isLoggedIn, login } = useAuth();
   const { formatPrice, convertToUsd } = useCurrency();
-  const { isOpen: stylistOpen, toggle: toggleStylist, close: closeStylist } = useStylist();
+  const { isOpen: stylistOpen, toggle: toggleStylist, close: closeStylist, open: openStylist } = useStylist();
+  // The onboarding wizard's question for the stylist (G2-24): `?ask=` opens the
+  // stylist with it in the input, ready to send.
+  const [stylistDraft, setStylistDraft] = useState<string | undefined>(undefined);
   const router = useRouter();
   const mobileScrollRef = useRef<HTMLDivElement>(null);
   const catalogScrollRef = useRef<HTMLDivElement>(null);
@@ -401,10 +404,20 @@ export default function BuilderPage() {
     if (hasRestoredFromURL.current) return;
     hasRestoredFromURL.current = true;
     const params = new URLSearchParams(window.location.search);
+    const ask = params.get("ask")?.trim().slice(0, 1000);
+    if (ask) {
+      setStylistDraft(ask);
+      openStylist();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("ask");
+      window.history.replaceState({}, "", url.toString());
+    }
     const pids = SLOTS.map(({ id }) => params.get(id)).filter((pid): pid is string => Boolean(pid));
     const restore = (cards: Map<string, Product>) => restoreFromURL(params, cards);
     if (pids.length === 0) restore(new Map());
     else cardsByIds(pids).then(restore, () => restore(new Map()));
+    // Once, on entry: re-running would overwrite the shopper's edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function restoreFromURL(params: URLSearchParams, cards: Map<string, Product>) {
@@ -3092,6 +3105,7 @@ export default function BuilderPage() {
         surface="builder"
         position="fixed"
         selection={selection}
+        draft={stylistDraft}
       />
 
       {/* ── Upgrade modal (402 from /api/generate-outfit) ─────────────────────── */}

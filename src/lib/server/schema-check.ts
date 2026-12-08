@@ -165,6 +165,12 @@ const OTHER_CHECKS: readonly Check[] = [
     migration: "046_outfit_image_usage.sql",
     breaks: "Outfit images are not counted: paid plans make images without a monthly limit, and /plans cannot show how many are left.",
   },
+  {
+    table: "outfit_image_free_trial",
+    column: "taken_at",
+    migration: "048_free_first_outfit_image.sql",
+    breaks: "Newcomers on Free get no free first outfit image: the onboarding ends with the upgrade prompt instead of a picture.",
+  },
 ];
 
 /**
