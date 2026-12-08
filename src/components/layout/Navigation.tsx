@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLikes } from "@/lib/context/likes-context";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency, CURRENCIES } from "@/lib/context/currency-context";
@@ -15,6 +15,7 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { BagCheckout, BagEmpty, BagRow, CartRow, CloseIcon, OpenAllPanel, useCartStores } from "@/components/cart/CartPanel";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
+import MobileMenu from "@/components/layout/MobileMenu";
 
 // Clerk's own <SignedIn>/<SignedOut>, held back until hydration is over. The
 // server never knows who is signed in and renders neither; when Clerk's script
@@ -69,6 +70,31 @@ function AccountAvatar() {
   );
 }
 
+/** A 44px round icon button in the desktop bar: no ring, a soft fill on hover. */
+const ICON_BTN =
+  "relative w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200";
+/** The count on the bag and likes buttons (docs/wiki/design-system.md §5.11). */
+const COUNT_BADGE =
+  "absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[9px] font-bold leading-4 text-center";
+
+function BagIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 8h12l-1 12H7L6 8Z" />
+      <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+    </svg>
+  );
+}
+
+function SparkIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z" />
+      <path d="M19 15.5c.2 1.8 1.2 2.8 3 3-1.8.2-2.8 1.2-3 3-.2-1.8-1.2-2.8-3-3 1.8-.2 2.8-1.2 3-3Z" />
+    </svg>
+  );
+}
+
 /**
  * Inner pages get a back button in the phone header (docs/wiki/design-system.md §12.3):
  * the page it falls back to when there is no history to go back to.
@@ -86,6 +112,9 @@ const DICT = defineDict({
   en: {
     browse: "Browse", builder: "Builder", journal: "Journal", plans: "Plans",
     back: "Back",
+    mainNav: "Main",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
     openStylist: "Open AI Stylist",
     dismiss: "Dismiss",
     stylistTitle: "AI Stylist",
@@ -118,6 +147,9 @@ const DICT = defineDict({
   uk: {
     browse: "Каталог", builder: "Конструктор", journal: "Журнал", plans: "Тарифи",
     back: "Назад",
+    mainNav: "Головне меню",
+    openMenu: "Відкрити меню",
+    closeMenu: "Закрити меню",
     openStylist: "Відкрити AI-стиліста",
     dismiss: "Закрити",
     stylistTitle: "AI-стиліст",
@@ -151,13 +183,13 @@ const DICT = defineDict({
 
 export default function Navigation() {
   const t = useDict(DICT);
+  const pathname = usePathname();
   const navLinks = [
     { href: "/browse", label: t.browse },
     { href: "/builder", label: t.builder },
     { href: "/blog", label: t.journal },
     { href: "/plans", label: t.plans },
-  ];
-  const pathname = usePathname();
+  ].map((link) => ({ ...link, active: pathname === link.href || pathname.startsWith(link.href + "/") }));
   const router = useRouter();
   const backHref = backFallback(pathname);
   const goBack = () => {
@@ -181,11 +213,12 @@ export default function Navigation() {
   const { cartItems, removeFromCart } = useCart();
   const { currency, setCurrency, formatPrice, convertToUsd } = useCurrency();
   const [aiTooltipVisible, setAiTooltipVisible] = useState(false);
-  const [aiHover, setAiHover] = useState(false);
-  const [cartHover, setCartHover] = useState(false);
-  const [likesHover, setLikesHover] = useState(false);
-  const [profileHover, setProfileHover] = useState(false);
-  const aiButtonRef = useRef<HTMLDivElement>(null);
+  // The phone menu remembers the page it was opened on, so going to another
+  // page closes it without an effect: it is open only while that page is.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
+  const menuOv = useOverlayPresence(menuOpen);
+  const closeMenu = () => setMenuPath(null);
 
   useEffect(() => {
     if (typeof window !== "undefined" && !localStorage.getItem("ai-tooltip-dismissed")) {
@@ -202,19 +235,6 @@ export default function Navigation() {
   const isBuilder = pathname === "/builder";
   const isLikes = pathname === "/saved";
 
-  const isDark = theme === "dark";
-  const navBg = isDark ? "#0a0a0a" : "#ffffff";
-  const navBorder = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
-  const navShadow = isDark ? "0 2px 20px rgba(0,0,0,0.4)" : "0 2px 20px rgba(0,0,0,0.08)";
-  const navIconColor = isDark ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.6)";
-  const navIconColorHover = isDark ? "rgba(255,255,255,1)" : "rgba(0,0,0,0.9)";
-  const navIconBorder = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)";
-  const navIconBorderHover = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.3)";
-  const navDivider = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)";
-  const logoClass = isDark ? "text-white" : "text-black";
-  const linkActiveClass = isDark ? "text-white" : "text-black";
-  const linkMutedClass = isDark ? "text-white/40 hover:text-white/70" : "text-black/40 hover:text-black/70";
-  const dotColor = isDark ? "white" : "black";
   const cartCount = cartItems.length;
   const cartTotalUsd = cartItems.reduce(
     (sum, item) => sum + convertToUsd(item.price, item.currency || "USD"),
@@ -225,7 +245,17 @@ export default function Navigation() {
   const cartRows = useCartStores(cartItems, cartOpen);
 
   // Lock background scroll while the cart drawer or logout modal is open
-  useScrollLock(cartOpen || logoutConfirmOpen);
+  useScrollLock(cartOpen || logoutConfirmOpen || menuOpen);
+
+  // The phone menu closes on Escape, like the sheets.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setMenuPath(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   // Close the bag on click/tap outside (pointerdown fires reliably on touch).
   // Only one of the two roots is on screen; a tap inside either one stays.
@@ -267,21 +297,17 @@ export default function Navigation() {
 
   return (
     <>
-    <header className={`sticky top-0 left-0 right-0 z-50 pt-1.5 md:pt-[10px] transition-colors duration-300 ${isBuilder ? "hidden md:block" : ""}`}>
-      <div className="max-w-[1440px] mx-auto px-3 md:px-12">
-      {/* Three tracks, not space-between: the side tracks share the leftover
-          width equally (1fr each), so the links in the middle track sit on the
-          bar's true centre no matter how wide the right-hand cluster grows.
-          Below md there are only two children, so it falls back to flex. */}
-      {/* Phones: a thin token-coloured capsule with no shadow (docs/wiki/design-system.md
-          §12.3). Desktop keeps the palette it has always had, passed in as
-          variables so the md: classes can pick it up. */}
+    {/* One flat bar across the full width on every page (G2-19): no floating
+        capsule. The background is the page's own, a touch see-through, and a
+        hairline marks where the page scrolls under it. Phones 56px (the bag
+        sheet and the cart's sticky strip sit under it), desktop 64px. */}
+    <header className={`sticky top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--bg-overlay-95)] backdrop-blur-md ${isBuilder ? "hidden md:block" : ""}`}>
+      {/* Three tracks from md, not space-between: the side tracks share the
+          leftover width equally (1fr each), so the links in the middle sit on
+          the bar's true centre however wide the right-hand cluster grows. */}
       <nav
-        className={`h-[50px] md:h-14 flex items-center justify-between ${backHref ? "px-1" : "pl-[18px] pr-1"} md:px-6 md:grid md:grid-cols-[1fr_auto_1fr]
-          rounded-full border border-[var(--border)] bg-[var(--surface)]
-          md:border-[var(--nav-border)] md:bg-[var(--nav-bg)] md:shadow-[var(--nav-shadow)]
-          transition-[background-color,border-color,box-shadow] duration-300`}
-        style={{ "--nav-bg": navBg, "--nav-border": navBorder, "--nav-shadow": navShadow } as CSSProperties}
+        aria-label={t.mainNav}
+        className={`max-w-[1440px] mx-auto h-14 md:h-16 flex items-center ${backHref ? "pl-1" : "pl-4"} pr-1 md:px-12 md:grid md:grid-cols-[1fr_auto_1fr]`}
       >
         {/* Back — phones only, on inner pages */}
         {backHref && (
@@ -298,193 +324,97 @@ export default function Navigation() {
         )}
 
         {/* Logo. From md it is a grid item in the 1fr track, which a grid
-            stretches to the track's full width by default — the whole empty
-            left of the bar used to lead home. justify-self-start keeps the
-            link as wide as the word. */}
+            stretches to the track's full width by default — justify-self-start
+            keeps the link as wide as the word. The ::after makes it a 44px
+            target without growing the word. */}
         <Link
           href="/"
+          onClick={closeMenu}
           style={{ fontFamily: "var(--font-poppins), sans-serif", fontWeight: 800 }}
-          className={`max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[9px] text-[17px] tracking-[0.16em] md:text-[22px] md:tracking-[0.18em] md:justify-self-start hover:opacity-70 transition-opacity duration-200 shrink-0 ${backHref ? "flex-1 text-center md:flex-none md:text-left" : ""} ${logoClass}`}
+          className="relative after:absolute after:-inset-x-2 after:-inset-y-3 shrink-0 text-[18px] tracking-[0.16em] md:text-[22px] md:tracking-[0.18em] md:justify-self-start text-[var(--foreground)] hover:opacity-70 transition-opacity duration-200"
         >
           GOO
         </Link>
 
-        {/* Desktop Nav — centered links */}
-        <div className="hidden md:flex items-center justify-center gap-6 lg:gap-8">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="relative flex flex-col items-center gap-1.5 pb-0.5"
-              >
-                <span className={`text-[11px] tracking-[0.14em] uppercase font-semibold transition-colors duration-200 ${
-                  isActive ? linkActiveClass : linkMutedClass
-                }`}>
-                  {link.label}
-                </span>
-                {isActive && (
-                  <span style={{
-                    width: 4, height: 4, borderRadius: "50%",
-                    background: dotColor, display: "block",
-                    position: "absolute", bottom: -6,
-                  }} />
-                )}
-              </Link>
-            );
-          })}
+        {/* Desktop sections. The current one is in full colour with a 2px line
+            on the bar's bottom edge; the others are muted. */}
+        <div className="hidden md:flex items-stretch self-stretch justify-center gap-1 lg:gap-2">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={link.active ? "page" : undefined}
+              className={`relative px-3 flex items-center text-[14px] transition-colors duration-200 ${
+                link.active
+                  ? "text-[var(--foreground)] font-semibold after:absolute after:inset-x-3 after:-bottom-px after:h-[2px] after:rounded-full after:bg-[var(--foreground)]"
+                  : "text-[var(--foreground-muted)] font-medium hover:text-[var(--foreground)]"
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Right Actions */}
-        <div className="hidden md:flex items-center justify-end shrink-0" style={{ gap: 4 }}>
-          {/* AI Stylist — icon circle */}
-          <div ref={aiButtonRef} className="relative">
+        {/* Right actions, desktop */}
+        <div className="hidden md:flex items-center justify-end gap-1 shrink-0">
+          {/* AI Stylist — the one labelled button, so a new visitor sees what it is */}
+          <div className="relative mr-1">
             <button
               onClick={() => { toggleStylist(); dismissAiTooltip(); }}
-              onMouseEnter={() => setAiHover(true)}
-              onMouseLeave={() => setAiHover(false)}
               aria-label={t.openStylist}
-              className={`flex items-center justify-center transition-colors duration-200${aiTooltipVisible ? " ai-pulse" : ""}`}
-              style={{
-                width: 38, height: 38, borderRadius: "50%",
-                border: `1px solid ${stylistOpen ? (isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)") : aiHover ? navIconBorderHover : navIconBorder}`,
-                background: stylistOpen ? (isDark ? "white" : "black") : "transparent",
-                color: stylistOpen ? (isDark ? "black" : "white") : aiHover ? navIconColorHover : navIconColor,
-              }}
+              aria-pressed={stylistOpen}
+              className={`h-11 px-4 rounded-full flex items-center gap-2 text-[13px] font-semibold transition-colors duration-200${aiTooltipVisible ? " ai-pulse" : ""} ${
+                stylistOpen
+                  ? "bg-[var(--foreground)] text-[var(--background)]"
+                  : "bg-[var(--fg-overlay-05)] text-[var(--foreground)] hover:bg-[var(--fg-overlay-08)]"
+              }`}
             >
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.04em" }}>AI</span>
+              <SparkIcon />
+              {t.stylistTitle}
             </button>
 
-            {/* AI tooltip onboarding popup */}
+            {/* First-visit hint under the button */}
             {aiTooltipVisible && (
               <div
-                className="absolute top-full right-0 mt-2 z-50"
-                style={{
-                  width: 200,
-                  background: isDark ? "#1a1a1a" : "#0A0A0A",
-                  border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.08)"}`,
-                  borderRadius: 14,
-                  padding: "12px 14px",
-                  boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-                  animation: "fadeInDown 0.25s ease",
-                }}
+                className="absolute top-full right-0 mt-2 z-50 w-[220px] rounded-2xl bg-[var(--foreground)] text-[var(--background)] pl-4 pr-9 py-3"
+                style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.25)", animation: "fadeInDown 0.25s ease" }}
               >
                 <button
                   onClick={dismissAiTooltip}
                   aria-label={t.dismiss}
-                  style={{
-                    position: "absolute", top: 8, right: 8,
-                    width: 18, height: 18,
-                    background: "rgba(255,255,255,0.1)",
-                    border: "none", borderRadius: "50%",
-                    cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-                    color: "rgba(255,255,255,0.6)",
-                    fontSize: 10, lineHeight: 1,
-                  }}
+                  className="absolute top-0.5 right-0.5 w-9 h-9 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 transition-opacity"
                 >
-                  ✕
+                  <CloseIcon size={10} />
                 </button>
-                <p style={{ fontSize: 12, fontWeight: 700, color: "#fff", marginBottom: 4, paddingRight: 18 }}>
-                  {t.stylistTitle}
-                </p>
-                <p style={{ fontSize: 11, color: "rgba(255,255,255,0.55)", lineHeight: 1.45, margin: 0 }}>
-                  {t.stylistHint}
-                </p>
+                <p className="text-[12px] font-semibold">{t.stylistTitle}</p>
+                <p className="mt-1 text-[11.5px] leading-[1.45] opacity-70">{t.stylistHint}</p>
               </div>
             )}
           </div>
 
-          {/* divider */}
-          <div style={{ width: 1, height: 20, background: navDivider, margin: "0 8px" }} />
-
           {/* Bag */}
-          <div className="relative">
-            <button
-              onClick={() => setCartOpen(true)}
-              onMouseEnter={() => setCartHover(true)}
-              onMouseLeave={() => setCartHover(false)}
-              aria-label={t.openBag}
-              className="flex items-center justify-center transition-colors duration-200"
-              style={{
-                width: 38, height: 38, borderRadius: "50%",
-                border: `1px solid ${cartOpen ? (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.35)") : cartHover ? navIconBorderHover : navIconBorder}`,
-                background: cartOpen ? (isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)") : "transparent",
-                color: cartHover ? navIconColorHover : navIconColor,
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M1 1h2l1.5 7.5h8l1.5-5.5H4" />
-                <circle cx="6.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
-                <circle cx="11.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
-              </svg>
-              {cartCount > 0 && (
-                <span style={{
-                  position: "absolute", top: 1, right: 1,
-                  width: 15, height: 15,
-                  background: isDark ? "white" : "black",
-                  color: isDark ? "black" : "white",
-                  borderRadius: "50%",
-                  fontSize: 8, fontWeight: 700,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  lineHeight: 1,
-                }}>
-                  {cartCount > 9 ? "9+" : cartCount}
-                </span>
-              )}
-            </button>
-          </div>
+          <button
+            onClick={() => setCartOpen(true)}
+            aria-label={t.openBag}
+            className={`${ICON_BTN} ${cartOpen ? "bg-[var(--fg-overlay-08)]" : ""}`}
+          >
+            <BagIcon />
+            {cartCount > 0 && <span className={COUNT_BADGE}>{cartCount > 9 ? "9+" : cartCount}</span>}
+          </button>
 
-          {/* divider */}
-          <div style={{ width: 1, height: 20, background: navDivider, margin: "0 8px" }} />
-
-          {/* Likes — the one place every hearted piece and outfit lives.
-              It sits between the cart and the profile because those three are
-              what a shopper comes back to; the wishlist entry that used to be
-              buried in the profile menu is gone in favour of this. */}
+          {/* Likes — the one place every hearted piece and outfit lives. */}
           <SignedIn>
-            <div className="relative">
-              <Link
-                href="/saved"
-                onMouseEnter={() => setLikesHover(true)}
-                onMouseLeave={() => setLikesHover(false)}
-                aria-label={t.openLikes}
-                aria-current={isLikes ? "page" : undefined}
-                className="flex items-center justify-center transition-colors duration-200"
-                style={{
-                  width: 38, height: 38, borderRadius: "50%",
-                  border: `1px solid ${isLikes ? (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.35)") : likesHover ? navIconBorderHover : navIconBorder}`,
-                  background: isLikes ? (isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)") : "transparent",
-                  color: isLikes || likesHover ? navIconColorHover : navIconColor,
-                }}
-              >
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M8 13.5C8 13.5 2 9.5 2 5.5C2 3.567 3.567 2 5.5 2C6.695 2 7.739 2.6 8.368 3.531C8.997 2.6 10.041 2 11.236 2C13.169 2 14.736 3.567 14.736 5.5C14.736 9.5 8 13.5 8 13.5Z"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    fill={isLikes ? "currentColor" : "none"}
-                  />
-                </svg>
-                {unseenCount > 0 && (
-                  <span style={{
-                    position: "absolute", top: 1, right: 1,
-                    width: 15, height: 15,
-                    background: isDark ? "white" : "black",
-                    color: isDark ? "black" : "white",
-                    borderRadius: "50%",
-                    fontSize: 8, fontWeight: 700,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    lineHeight: 1,
-                  }}>
-                    {unseenCount > 9 ? "9+" : unseenCount}
-                  </span>
-                )}
-              </Link>
-            </div>
-
-            {/* divider */}
-            <div style={{ width: 1, height: 20, background: navDivider, margin: "0 8px" }} />
+            <Link
+              href="/saved"
+              aria-label={t.openLikes}
+              aria-current={isLikes ? "page" : undefined}
+              className={`${ICON_BTN} ${isLikes ? "bg-[var(--fg-overlay-08)]" : ""}`}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill={isLikes ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z" />
+              </svg>
+              {unseenCount > 0 && <span className={COUNT_BADGE}>{unseenCount > 9 ? "9+" : unseenCount}</span>}
+            </Link>
           </SignedIn>
 
           {/* Profile */}
@@ -492,20 +422,14 @@ export default function Navigation() {
             <div ref={profileRef} className="relative">
               <button
                 onClick={() => { setProfileOpen(v => !v); setCurrencySubmenu(false); }}
-                onMouseEnter={() => setProfileHover(true)}
-                onMouseLeave={() => setProfileHover(false)}
                 aria-label={t.profileMenu}
-                className="flex items-center justify-center transition-colors duration-200"
-                style={{
-                  width: 38, height: 38, borderRadius: "50%",
-                  border: `1px solid ${profileOpen ? (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.35)") : profileHover ? navIconBorderHover : navIconBorder}`,
-                  background: profileOpen ? (isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)") : "transparent",
-                  color: profileHover ? navIconColorHover : navIconColor,
-                }}
+                aria-expanded={profileOpen}
+                className={`${ICON_BTN} ${profileOpen || pathname === "/profile" ? "bg-[var(--fg-overlay-08)]" : ""}`}
               >
-                <AccountAvatar />
+                <span className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center shadow-[0_0_0_1px_var(--border)]">
+                  <AccountAvatar />
+                </span>
               </button>
-
               {profileOpen && (
                 <div className="absolute top-full right-0 mt-2 w-52 rounded-2xl border border-[var(--border)] bg-[var(--background)] z-50 overflow-hidden"
                   style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.28)" }}>
@@ -621,57 +545,70 @@ export default function Navigation() {
           </SignedIn>
           <SignedOut>
             <Link href="/login"
-              className={`text-[11px] tracking-[0.12em] uppercase font-medium transition-colors ${isDark ? "text-white/50 hover:text-white" : "text-black/50 hover:text-black"}`}>
+              className="h-11 px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
               {t.signIn}
             </Link>
-            {/* Registering is its own door, not a link buried inside the sign-in
-                card — /register is where ads and bookmarks land. */}
-            {/* Pill, 38px tall — same shape language as the nav bar itself and
-                the icon circles it sits next to. */}
+            {/* Registering is its own door — /register is where ads and bookmarks land. */}
             <Link href="/register"
-              className={`ml-3 inline-flex items-center justify-center h-[38px] px-5 rounded-full text-[11px] tracking-[0.12em] uppercase font-medium leading-none transition-opacity hover:opacity-80 ${isDark ? "bg-white text-black" : "bg-black text-white"}`}>
+              className="ml-1 h-11 px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80">
               {t.signUp}
             </Link>
           </SignedOut>
         </div>
 
-        {/* Mobile: AI and bag, 44px targets with no rings or dividers (docs/wiki/design-system.md §12.3) */}
-        <div className="md:hidden flex items-center">
-          <button onClick={toggleStylist} aria-label={t.openStylist} aria-pressed={stylistOpen}
+        {/* Phones: AI, bag and the menu, 44px targets with no rings. Profile and
+            likes live in the bottom tab bar; a guest finds Sign in in the menu. */}
+        <div className="md:hidden ml-auto flex items-center">
+          <SignedOut>
+            <Link href="/login" onClick={closeMenu}
+              className="h-11 px-2.5 flex items-center text-[14px] whitespace-nowrap text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
+              {t.signIn}
+            </Link>
+          </SignedOut>
+          <button onClick={() => { closeMenu(); toggleStylist(); }} aria-label={t.openStylist} aria-pressed={stylistOpen}
             className={`w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold text-[var(--foreground)] transition-colors duration-200 ${
               stylistOpen ? "bg-[var(--fg-overlay-08)]" : "hover:bg-[var(--fg-overlay-05)]"
             }`}>
             AI
           </button>
-          {/* Bag — mobile (the desktop button lives in the md:flex block above) */}
-          <button onClick={() => setCartOpen(true)} aria-label={t.openBag}
+          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={t.openBag}
             className="relative w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1 12H7L6 8Z" />
               <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
             </svg>
             {cartCount > 0 && (
-              <span className="absolute top-2 right-[7px] min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--foreground)] text-[var(--surface)] text-[9px] font-bold leading-[15px] text-center">
+              <span className="absolute top-2 right-[7px] min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[9px] font-bold leading-[15px] text-center">
                 {cartCount > 9 ? "9+" : cartCount}
               </span>
             )}
           </button>
-          {/* Profile lives in the mobile bottom nav — keep the header lean.
-              Signed-out users still get a Sign in entry point here. */}
-          <SignedOut>
-            <Link href="/login"
-              className="h-11 px-2 flex items-center text-[13px] whitespace-nowrap text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
-              {t.signIn}
-            </Link>
-            <Link href="/register"
-              className="ml-0.5 inline-flex items-center justify-center h-9 px-4 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[13px] font-semibold leading-none whitespace-nowrap transition-opacity hover:opacity-80">
-              {t.signUp}
-            </Link>
-          </SignedOut>
+          <button
+            onClick={() => setMenuPath(menuOpen ? null : pathname)}
+            aria-label={menuOpen ? t.closeMenu : t.openMenu}
+            aria-expanded={menuOpen}
+            aria-controls="site-menu"
+            className={`w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] transition-colors duration-200 ${
+              menuOpen ? "bg-[var(--fg-overlay-08)]" : "hover:bg-[var(--fg-overlay-05)]"
+            }`}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 8h16M4 16h16" />}
+            </svg>
+          </button>
         </div>
       </nav>
-      </div>
     </header>
+
+      {menuOv.rendered && (
+        <MobileMenu
+          id="site-menu"
+          links={navLinks}
+          className={menuOv.cls("ov-scrim")}
+          onTransitionEnd={menuOv.onTransitionEnd}
+          onClose={closeMenu}
+        />
+      )}
 
       {/* Bag drawer — desktop. Phones get the sheet below. */}
       {cartOpen && (
