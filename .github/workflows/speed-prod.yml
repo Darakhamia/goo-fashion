@@ -4,10 +4,21 @@ name: Live site speed
 # against the "prod" limits in scripts/db-speed/budgets.json. Slow or not 200:
 # the run fails and GitHub sends the usual failed-run email. No secrets: only
 # pages anyone can open. docs/wiki/db-speed.md.
+#
+# Second job (G2-75): the commit /api/health reports against master. Master has
+# had a merge the site lacks for an hour or more — a stuck or failed deploy —
+# and the run fails the same way. Run it by hand with "commit" to check that
+# commit instead of the site's (a made-up one must come out red).
+# docs/wiki/database-deploy.md.
 on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Check this commit instead of the one the site reports (empty: the site's)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -26,3 +37,20 @@ jobs:
 
       - name: Public pages within limits
         run: node scripts/db-speed/prod-check.mjs
+
+  deploy:
+    name: "deploy: live site on master"
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      - name: Site built from master, at most an hour behind
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: node scripts/deploy-check/check.mjs ${COMMIT:+--commit="$COMMIT"}

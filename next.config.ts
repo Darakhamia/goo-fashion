@@ -1,7 +1,23 @@
 import type { NextConfig } from "next";
 import { brandRedirects } from "./src/lib/brand-merges";
+import { execSync } from "node:child_process";
+
+// The commit this build is made from, for /api/health and the dashboard's
+// "stuck deploy" row (G2-75, lib/server/build-info.ts). Coolify's own
+// SOURCE_COMMIT in the running container wins over it; this one is for builds
+// that have git or GITHUB_SHA and no Coolify (CI, a local build).
+function buildCommit(): string {
+  const given = process.env.SOURCE_COMMIT || process.env.GITHUB_SHA;
+  if (given && given !== "unknown") return given;
+  try {
+    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return ""; // the Docker build has no .git (.dockerignore)
+  }
+}
 
 const nextConfig: NextConfig = {
+  env: { GOO_BUILD_COMMIT: buildCommit() },
   experimental: {
     turbopackUseSystemTlsCerts: true,
   },

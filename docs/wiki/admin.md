@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/goo-studio/layout.tsx src/app/goo-studio/page.tsx src/app/goo-studio/_ui/ src/app/goo-studio/_i18n/ src/app/goo-studio/activity/ src/app/goo-studio/settings/ src/app/goo-studio/users/ src/app/goo-studio/waitlist/ src/app/goo-studio/prompts/ src/components/admin/ src/lib/server/admin-auth.ts src/lib/server/audit.ts src/app/api/admin/audit/ src/app/api/admin/me/ src/app/api/admin/settings/ src/app/api/admin/prompts/ src/app/api/admin/homepage-showcase/ src/app/api/admin/homepage-stylist/ scripts/admin-screens/ scripts/i18n-check.mjs -->
 # Админка goo-studio
-Сверено с кодом: 2026-12-06, коммит 6f7e36d
+Сверено с кодом: 2026-12-08, G2-75
 
 ## Как работает
 
@@ -49,7 +49,7 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 - Итог действия — тост справа внизу: успех висит 5 секунд, ошибка 8. Пока на тосте курсор или фокус, он не исчезает.
 - Пояснение «как это работает» спрятано за «?» у заголовка. Открытое пояснение браузер помнит.
 - Экран с полосой сохранения (`SaveBar`: Settings, Parser, товар) не даст закрыть или перезагрузить вкладку с несохранёнными правками без вопроса.
-- Что сломано и как чинить — строкой «Needs attention» с кнопкой «How to fix», см. [admin-health.md](admin-health.md). Пока не заданы ключи Upstash, там висит жёлтая строка «Rate limits are off» (G2-50). Цветов статуса три: красный, янтарный, зелёный.
+- Что сломано и как чинить — строкой «Needs attention» с кнопкой «How to fix», см. [admin-health.md](admin-health.md). Пока не заданы ключи Upstash, там висит жёлтая строка «Rate limits are off» (G2-50). Если сайт больше часа отстаёт от master, вторая строка — красная «The site is built from an old commit» (G2-75); в фикстуре стенда (`fixtures/ops.js`) она есть, чтобы её было видно на снимке дашборда. Цветов статуса три: красный, янтарный, зелёный.
 - Долгие операции, которые идут пачками из браузера (векторы в Settings → Embeddings, замер фона фото в Products), работают, пока открыта вкладка. Закрыли — работа встаёт после текущей пачки. Генерация образов AI идёт на сервере, вкладку можно закрыть.
 
 **Телефон** (экран уже 768 px). Меню прячется в выезжающую панель шириной 280 px: открывает её гамбургер, закрывает пункт, крестик, фон, Esc или смена страницы. Таблицы, которым задан вид карточки, становятся списком карточек: фото, название, строка под ним и «…». Строку для массовых действий выбирают касанием фото. Главное действие раздела — широкая кнопка внизу экрана, остальные кнопки шапки уходят в «…». Фильтры открываются листом снизу кнопкой «Filters». В Customize menu пункты двигают стрелками: перетаскивание работает только мышью.

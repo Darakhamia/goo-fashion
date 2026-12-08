@@ -1,5 +1,6 @@
 import type { ServiceCheck, ServiceKey } from "@/lib/server/system-health";
 import { CRON_FIX, PRICE_SYNC_FIX } from "@/lib/billing-cron";
+import type { DeployLag } from "@/lib/server/build-info";
 
 /*
  * "Needs attention" on the dashboard: what is broken
@@ -20,6 +21,7 @@ import { CRON_FIX, PRICE_SYNC_FIX } from "@/lib/billing-cron";
 
 export type AttentionKey =
   | "service"
+  | "deploy"
   | "cron"
   | "migrations"
   | "overdue"
@@ -36,11 +38,16 @@ export type AttentionItem = {
   key: AttentionKey;
   tone: "err" | "warn";
   count?: number;
-  /** For "service": which one is down and how (the probe's code: rejected, no_key, timeout, error). */
+  /**
+   * For "service": which one is down and how (the probe's code: rejected, no_key, timeout, error).
+   * For "deploy": the state from lib/deploy-lag (stale, unknown_commit, not_master, no_commit).
+   */
   service?: Exclude<ServiceKey, "cron">;
   code?: string;
-  /** When the cron (or the price check) last ran, for a stale heartbeat. */
+  /** When the cron (or the price check) last ran, for a stale heartbeat; for "deploy", when master moved on. */
   at?: string;
+  /** For "deploy": the short commit the site is built from. */
+  commit?: string;
   /** Where it is fixed. */
   href: string;
   /** For whoever fixes it, under "How to fix": migration files, a cron line. Code, not prose. */
@@ -66,7 +73,21 @@ export type AttentionInput = {
   priceSync: { lastRun: string; review: number | null } | null;
   /** Upstash keys are missing: no rate limit counts anything (G2-50). */
   rateLimitsOff: boolean;
+  /** The site against master on GitHub (G2-75); null when it was not asked. */
+  deploy: DeployLag | null;
 };
+
+/** Where a stuck deploy is looked at and restarted. */
+export const DEPLOY_FIX = [
+  "Coolify → the app → Deployments: the last one failed or hangs — open its log",
+  "Redeploy; /api/health shows the commit the site runs",
+];
+
+/** The site does not report its commit: Coolify normally sets SOURCE_COMMIT in the container. */
+export const DEPLOY_NO_COMMIT_FIX = [
+  "Coolify → the app → Environment Variables: SOURCE_COMMIT must not be set to empty by hand",
+  "/api/health → \"commit\" shows what the site reads",
+];
 
 /** The price check runs hourly; a day without a run means the task is not set up or fails. */
 const PRICE_SYNC_STALE_MS = 26 * 3_600_000;
@@ -117,6 +138,22 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
       code: s.code,
       href: SERVICE_HREF[s.key],
       fix: serviceFix(s),
+    });
+  }
+
+  // The site is built from an old commit: merges do not reach visitors (G2-75).
+  // A GitHub hiccup ("error") says nothing about the site and is left out.
+  const deploy = input.deploy;
+  if (deploy && deploy.state !== "current" && deploy.state !== "error") {
+    items.push({
+      key: "deploy",
+      tone: deploy.state === "no_commit" ? "warn" : "err",
+      code: deploy.state,
+      ...(deploy.commit ? { commit: deploy.commit.slice(0, 7) } : {}),
+      ...(deploy.behindBy ? { count: deploy.behindBy } : {}),
+      ...(deploy.since ? { at: deploy.since } : {}),
+      href: "/goo-studio/settings#schema",
+      fix: deploy.state === "no_commit" ? DEPLOY_NO_COMMIT_FIX : DEPLOY_FIX,
     });
   }
 

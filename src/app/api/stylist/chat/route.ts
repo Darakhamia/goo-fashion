@@ -11,6 +11,15 @@ import { readStylistIntent, type StylistIntent } from "@/lib/server/stylist/inte
 import { augmentQuery, candidateParams, requestText, wantsFullLook } from "@/lib/server/stylist/request";
 import { STYLIST_SURFACES, appendTurn, trustedHistory, type StylistSurface } from "@/lib/stylist-history";
 import { loadSavedChats } from "@/lib/server/stylist/saved-chats";
+import {
+  facetText,
+  productFacets,
+  readRequestFacets,
+  type ProductFacets,
+  type RequestFacets,
+} from "@/lib/server/stylist/facets";
+import { finishCandidates, poolParams } from "@/lib/server/stylist/candidates";
+import { EMPTY_STYLE_PREFERENCES, sanitizeStylePreferences, styleProfileLines, type StylePreferences } from "@/lib/style-profile";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -99,6 +108,10 @@ interface MatchedProduct {
   subcategory?: string | null;
   gender?: string | null;
   price_usd?: number | null;
+  colors?: string[] | null;
+  material?: string | null;
+  /** Type, colour, season, occasion, style (G2-39), read in stylist/facets. */
+  facets?: ProductFacets;
 }
 
 // ── Input helpers ─────────────────────────────────────────────────────────────
@@ -389,9 +402,32 @@ async function semanticMatches(
 }
 
 /**
+ * The colour field and material of the candidates, which stylist_candidates
+ * does not return, in one request by id. Best effort: without them the facets
+ * are read from the names.
+ */
+async function candidateExtras(
+  ids: string[]
+): Promise<Map<string, { colors: string[]; material: string }>> {
+  const out = new Map<string, { colors: string[]; material: string }>();
+  if (!supabase || ids.length === 0) return out;
+  const { data, error } = await supabase.from("products").select("id, colors, material").in("id", ids);
+  if (error) {
+    console.warn("[stylist/chat] colours of the candidates not read:", error.message);
+    return out;
+  }
+  for (const row of (data ?? []) as Array<{ id: string; colors: string[] | null; material: string | null }>) {
+    out.set(row.id, { colors: row.colors ?? [], material: row.material ?? "" });
+  }
+  return out;
+}
+
+/**
  * The candidates for one turn from stylist_candidates (migration 033): the
  * request's words OR-ed and ranked, at most three pieces of one brand per
- * category, the categories taking turns, filtered by gender and budget.
+ * category, the categories taking turns, filtered by gender and budget. When
+ * the request names a colour, season, occasion or style, a pool three times
+ * wider is re-ordered by those facets and cut back (G2-39, stylist/candidates).
  *
  * Returns null when the function is not there (the migration has not run), so
  * the caller can fall back to the older search — never an empty list for that.
@@ -400,23 +436,28 @@ async function findCandidates(
   searchQuery: string,
   intent: StylistIntent,
   fullLook: boolean,
-  gender: string | null
+  gender: string | null,
+  wanted: RequestFacets
 ): Promise<{ products: MatchedProduct[]; debug: Record<string, unknown> } | null> {
   if (!isSupabaseConfigured || !supabase) return null;
 
   const params = candidateParams(searchQuery, intent, fullLook, gender);
-  const debug: Record<string, unknown> = { path: "stylist_candidates", params, intent };
+  const pool = poolParams(params, wanted);
+  const debug: Record<string, unknown> = { path: "stylist_candidates", params: pool, intent, wanted };
 
-  const { data, error } = await supabase.rpc("stylist_candidates", params);
+  const { data, error } = await supabase.rpc("stylist_candidates", pool);
   if (error) {
     console.warn("[stylist/chat] stylist_candidates failed, using the older search:", error.message);
     return null;
   }
-  const products = ((data ?? []) as MatchedProduct[]).map((p) => ({
+  const rows = ((data ?? []) as MatchedProduct[]).map((p) => ({
     ...p,
     description: p.description ?? "",
     style_keywords: p.style_keywords ?? [],
   }));
+  debug.poolCount = rows.length;
+  const extras = await candidateExtras(rows.map((p) => p.id));
+  const products: MatchedProduct[] = finishCandidates(rows, extras, wanted, params);
 
   // Semantic matches, when enabled, join the list after the keyword ones.
   if (SEMANTIC_SEARCH_ENABLED && products.length < params.match_count) {
@@ -438,7 +479,7 @@ async function findCandidates(
 // ── Catalog search ─────────────────────────────────────────────────────────────
 
 const PRODUCT_COLUMNS =
-  "id, name, brand, category, price_min, style_keywords, description, image_url, currency";
+  "id, name, brand, category, price_min, style_keywords, description, image_url, currency, colors, material";
 
 /** Genders the catalog stores. Anything else is treated as "no preference". */
 const GENDERS = new Set(["women", "men", "unisex"]);
@@ -614,6 +655,7 @@ function buildCatalogBlock(products: MatchedProduct[]): string {
   const lines = [
     `RELEVANT PRODUCTS (${products.length} items — use ONLY the IDs listed here, NEVER write IDs in your reply text).`,
     `CATEGORIES CURRENTLY AVAILABLE: ${availableCats.join(", ")}.`,
+    `Each line: name, brand, category/type, whose, price, then colour, season ("any" = all year), what it suits (everyday, office, evening, formal, sport, vacation) and style. "colour: ?" means the colour is not stated — do not promise one.`,
     `CRITICAL: every product below IS in stock and available. NEVER tell the user a category or item listed here is unavailable or out of stock. "footwear" means sneakers/shoes/boots — if the user asks for кроссовки/sneakers and footwear is listed, recommend those items.`,
     ``,
   ];
@@ -621,12 +663,13 @@ function buildCatalogBlock(products: MatchedProduct[]): string {
     for (const p of items) {
       // Subcategory and gender when the search gave them: a New Rock name is a
       // code ("M-233-C6") that tells the model neither what nor whose it is.
-      const kind = p.subcategory ? `${cat}/${p.subcategory}` : cat;
+      // The facets (G2-39) tell apart pieces whose names do not: colour,
+      // season, occasion and style, read in stylist/facets.
+      const f = p.facets ?? productFacets(p);
+      const kind = `${cat}/${f.type || p.subcategory || cat}`;
       const who = p.gender ? ` | ${p.gender}` : "";
       const price = Math.round(p.price_usd ?? p.price_min);
-      lines.push(
-        `  "${p.name}" by ${p.brand} | ${kind}${who} | $${price} | [${normalizeStyleKeywords(p.style_keywords).join(", ")}] | ID:${p.id}`
-      );
+      lines.push(`  "${p.name}" by ${p.brand} | ${kind}${who} | $${price} | ${facetText(f)} | ID:${p.id}`);
     }
   }
   lines.push(
@@ -685,7 +728,7 @@ function buildFocusContext(piece: OutfitPiece): string {
  * messages. The candidate list is already filtered by both; this tells the
  * model, which otherwise ignored a budget in hryvnia and mixed genders.
  */
-function buildShopperBlock(intent: StylistIntent, gender: string | null): string {
+function buildShopperBlock(intent: StylistIntent, gender: string | null, wanted?: RequestFacets): string {
   const lines: string[] = [];
   if (gender === "women" || gender === "men") {
     lines.push(
@@ -698,6 +741,19 @@ function buildShopperBlock(intent: StylistIntent, gender: string | null): string
     lines.push(
       `- Budget: about $${usd} in total (${stated}). The SUM of all the items you suggest must stay within it. Product prices below are in USD.`
     );
+  }
+  if (wanted) {
+    const asked: string[] = [];
+    if (wanted.colours.length) asked.push(`colour ${wanted.colours.join(" or ")}`);
+    if (wanted.avoidColours.length) asked.push(`NOT ${wanted.avoidColours.join(" or ")}`);
+    if (wanted.seasons.length) asked.push(`for ${wanted.seasons.join("/")}`);
+    if (wanted.occasions.length) asked.push(`for ${wanted.occasions.join("/")}`);
+    if (wanted.styles.length) asked.push(`${wanted.styles.join("/")} style`);
+    if (asked.length) {
+      lines.push(
+        `- Asked for: ${asked.join(", ")}. Prefer pieces whose colour, season, "for" and style say so; the list is already sorted that way within each category.`
+      );
+    }
   }
   return lines.length ? `SHOPPER:\n${lines.join("\n")}\n` : "";
 }
@@ -712,9 +768,11 @@ interface StylistPersonalization {
   lifestyle?: string;
 }
 
-function buildPersonalizationBlock(p: StylistPersonalization | null): string {
-  if (!p) return "";
+function buildPersonalizationBlock(p: StylistPersonalization | null, style: StylePreferences): string {
+  const styleLines = styleProfileLines(style);
+  if (!p && styleLines.length === 0) return "";
   const lines: string[] = ["USER PROFILE:"];
+  if (!p) return [...lines, ...styleLines].join("\n") + "\n";
   if (p.nickname)
     lines.push(
       `- Address the user as: ${p.nickname}${p.pronouns && p.pronouns !== "Skip" ? ` (${p.pronouns})` : ""}`
@@ -722,6 +780,8 @@ function buildPersonalizationBlock(p: StylistPersonalization | null): string {
   if (p.styleGoals?.length) lines.push(`- Style goals: ${p.styleGoals.join(", ")}`);
   if (p.lifestyle) lines.push(`- Lifestyle: ${p.lifestyle}`);
   if (p.hardLimits) lines.push(`- NEVER suggest: ${p.hardLimits}`);
+  // The style profile from /profile «My style» (G2-23): colours, styles, sizes, body type, budget.
+  lines.push(...styleLines);
   return lines.join("\n") + "\n";
 }
 
@@ -731,11 +791,12 @@ function buildSystemPrompt(
   catalogBlock: string,
   outfitContext: string,
   personalization: StylistPersonalization | null,
+  stylePreferences: StylePreferences,
   languageName: string,
   hasHistory: boolean,
   shopperBlock = ""
 ): string {
-  const personalizationBlock = buildPersonalizationBlock(personalization);
+  const personalizationBlock = buildPersonalizationBlock(personalization, stylePreferences);
   return `You are the AI Stylist for GOO, a curated fashion platform.
 
 #1 RULE — LANGUAGE: You MUST write your ENTIRE reply in ${languageName}. Every single word, including product descriptions, must be in ${languageName}. Do not switch to English. This overrides everything else.
@@ -938,6 +999,7 @@ export async function POST(req: Request) {
   const { userId } = await auth();
   let userPlan: ReturnType<typeof coercePlan> = "free";
   let userPersonalization: StylistPersonalization | null = null;
+  let userStyle: StylePreferences = EMPTY_STYLE_PREFERENCES;
 
   if (userId) {
     try {
@@ -947,8 +1009,10 @@ export async function POST(req: Request) {
       // reach the system prompt (prompt-injection surface).
       const unsafe = clerkUser?.unsafeMetadata as {
         stylistPersonalization?: unknown;
+        stylePreferences?: unknown;
       } | null;
       userPersonalization = sanitizePersonalization(unsafe?.stylistPersonalization);
+      userStyle = sanitizeStylePreferences(unsafe?.stylePreferences);
     } catch {
       /* use defaults */
     }
@@ -1075,8 +1139,10 @@ export async function POST(req: Request) {
   // filtered the catalogue by. Without it the stylist offered a women's vest
   // to a man who had just said he was a 47-year-old man.
   const gender = intent.gender ?? normalizeGender(browseContext?.gender);
+  // Colour, season, occasion and style the request names (G2-39).
+  const wanted = readRequestFacets(intentText, intent.garments);
   const { products: relevantProducts, debug: searchDebug } =
-    (await findCandidates(searchQuery, intent, fullLook, gender)) ??
+    (await findCandidates(searchQuery, intent, fullLook, gender, wanted)) ??
     (await findRelevantProducts(searchQuery, fullLook, gender ?? undefined));
   const catalogIds = new Set(relevantProducts.map((p) => p.id));
 
@@ -1102,9 +1168,10 @@ export async function POST(req: Request) {
     catalogBlock,
     outfitContext,
     userPersonalization,
+    userStyle,
     language,
     conversationHistory.length > 0,
-    buildShopperBlock(intent, gender)
+    buildShopperBlock(intent, gender, wanted)
   );
 
   // ── Call Replicate LLM ────────────────────────────────────────────────────

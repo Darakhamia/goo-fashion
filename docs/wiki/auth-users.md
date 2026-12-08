@@ -1,6 +1,6 @@
-<!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ src/app/saved/ src/app/profile/ src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
+<!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ src/app/saved/ src/app/profile/ src/lib/style-profile.ts src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
 # Вход и пользователи
-Сверено с кодом: 2026-12-07, коммит 9a7e884
+Сверено с кодом: 2026-12-08, коммит ec1bbb1
 
 ## Как работает
 
@@ -20,7 +20,7 @@
 |---|---|---|
 | Имя, почта, дата регистрации | Clerk | да |
 | Тариф `plan`, флаг `isAdmin` | Clerk, `publicMetadata` (пишет только сервер) | да |
-| Стиль и размеры, настройки стилиста | Clerk, `unsafeMetadata` (пишет сам браузер, вкладка AI Stylist в профиле) | да |
+| Стиль и размеры (`stylePreferences`), ответы стилисту (`stylistPersonalization`) | Clerk, `unsafeMetadata` (пишет сам браузер, раздел «My style» в профиле) | да |
 | Лайки образов и вещей | вошёл — таблица `user_likes`; гость — `localStorage` | только у вошедшего |
 | Свои образы («My looks») | `user_looks` + кэш в `localStorage`, см. [looks-ai.md](looks-ai.md) | да |
 | Корзина | только `localStorage` (`goo-cart`) | нет |
@@ -30,7 +30,13 @@
 
 **Лайки.** `likes-context.tsx` при входе читает `GET /api/user/likes`, при каждом сердечке шлёт `POST` и параллельно пишет копию в `localStorage`. Гость ставит лайки только в браузер. Значок «новое» на вкладках Saved считается по списку «уже видел» в `localStorage` (`goo-wishlist-seen:<id>`), отдельно для каждого аккаунта.
 
-**Профиль** `/profile` — три вкладки: Account (тема, язык, почта, выход), Plan (статус подписки и отмена, см. [billing.md](billing.md)), AI Stylist (стиль, размеры, бюджет). `?tab=looks` уводит на `/saved?tab=looks`.
+**Профиль** `/profile` — «My GOO», одна страница (G2-23, макет «Мой GOO» А, Давид 06.12). Сверху «Hi, имя» и три плитки: тариф, картинки образа на месяц, сообщения стилисту на сегодня — из `GET /api/user/usage`, как на `/plans`; не ответил — плитки показывают лимит тарифа без остатка. Дальше:
+- «My looks» и «My pieces» — квадраты 6 в ряд (на телефоне 3, видно 6), без подписей. Образ — его картинка или до четырёх вещей; нажатие открывает его в билдере (`/builder?editId=…`). Образы — тот же `syncLooks()`, что на `/saved`, вещи — лайки. «See all» ведёт на `/saved`.
+- «My style» — ответы на 4 вопроса стилиста (окно `StylistPersonalizationModal`) и стиль: стили, до 6 цветов, тип фигуры, бюджет образа, размеры. Стиль сохраняется сам через 0,7 с после правки, строка внизу говорит «Saved» или «Not saved». Оба набора читает стилист, см. [looks-ai.md](looks-ai.md).
+- «Plan and payment» — тариф, следующий платёж, карта, смена и отмена подписки, см. [billing.md](billing.md). Список функций с галочками убран: в нём были «память стилиста» и «эксклюзивные стили», которых нет ни в одном тарифе.
+- «Settings» — тема и язык переключателями, валюта списком, почта, выход.
+
+На ноутбуке слева меню разделов, текущий подсвечен. Старые ссылки работают: `?tab=account` → Settings, `?tab=plan` → Plan, `?tab=stylist` → My style, `?tab=looks` → `/saved?tab=looks`. Текст на английском и украинском (`_parts/dict.ts`). Снимки — `docs/wiki/shots/g2-23/`.
 
 **Saved** `/saved` — три вкладки: Looks (свои образы), Pieces (лайкнутые вещи), Outfits (лайкнутые образы).
 

@@ -1,6 +1,6 @@
-<!-- wiki:code src/app/builder/ src/app/look/ src/app/saved/ src/app/api/looks/ src/app/api/user/looks/ src/app/api/user/look-submissions/ src/app/api/outfits/ src/app/api/generate-outfit/ src/app/api/stylist/ src/app/api/admin/ai-outfits/ src/app/api/admin/pending-looks/ src/app/api/admin/prompts/ src/app/api/admin/embeddings/ src/app/api/admin/users/[id]/stylist-usage/ src/app/goo-studio/outfits/ src/app/goo-studio/prompts/ src/lib/server/ai-outfits/ src/lib/server/stylist/ src/lib/server/embeddings.ts src/lib/server/get-openai-key.ts src/lib/server/get-prompt.ts src/lib/server/prompt-defaults.ts src/lib/server/replicate-ai.ts src/lib/server/outfit-image.ts src/lib/server/look-outfit.ts src/lib/looks-storage.ts src/lib/outfit-limits.ts src/lib/outfit-kind.ts src/lib/outfit-gender.ts src/lib/seasons.ts src/lib/look-generation.ts src/lib/look-copy.ts src/lib/suggest-look-copy.ts src/lib/download-look-photo.ts src/components/look/ src/components/stylist/ scripts/ai-outfits-check.ts supabase/migrations/000_baseline.sql supabase/migrations/003_stylist_usage.sql supabase/migrations/007_embeddings_openai_1536.sql supabase/migrations/008_pending_looks_look_id.sql supabase/migrations/009_user_looks_share.sql supabase/migrations/017_pending_look_details.sql supabase/migrations/030_outfit_seasons.sql supabase/migrations/031_ai_outfit_runs.sql supabase/migrations/032_outfit_gender.sql supabase/migrations/033_stylist_candidates.sql -->
+<!-- wiki:code src/app/builder/ src/app/look/ src/app/saved/ src/app/api/looks/ src/app/api/user/looks/ src/app/api/user/look-submissions/ src/app/api/outfits/ src/app/api/generate-outfit/ src/app/api/stylist/ src/app/api/admin/ai-outfits/ src/app/api/admin/pending-looks/ src/app/api/admin/prompts/ src/app/api/admin/embeddings/ src/app/api/admin/users/[id]/stylist-usage/ src/app/goo-studio/outfits/ src/app/goo-studio/prompts/ src/lib/server/ai-outfits/ src/lib/server/stylist/ src/lib/server/embeddings.ts src/lib/server/get-openai-key.ts src/lib/server/get-prompt.ts src/lib/server/prompt-defaults.ts src/lib/server/replicate-ai.ts src/lib/server/outfit-image.ts src/lib/server/look-outfit.ts src/lib/looks-storage.ts src/lib/style-profile.ts src/lib/outfit-limits.ts src/lib/outfit-kind.ts src/lib/outfit-gender.ts src/lib/seasons.ts src/lib/look-generation.ts src/lib/look-copy.ts src/lib/suggest-look-copy.ts src/lib/download-look-photo.ts src/components/look/ src/components/stylist/ scripts/ai-outfits-check.ts scripts/stylist-eval/ supabase/migrations/000_baseline.sql supabase/migrations/003_stylist_usage.sql supabase/migrations/007_embeddings_openai_1536.sql supabase/migrations/008_pending_looks_look_id.sql supabase/migrations/009_user_looks_share.sql supabase/migrations/017_pending_look_details.sql supabase/migrations/030_outfit_seasons.sql supabase/migrations/031_ai_outfit_runs.sql supabase/migrations/032_outfit_gender.sql supabase/migrations/033_stylist_candidates.sql -->
 # Образы и AI
-Сверено с кодом: 2026-12-06, коммит 31ce9b3
+Сверено с кодом: 2026-12-08, ветка G2-39
 
 ## Как работает
 
@@ -45,8 +45,9 @@
 1. Проверяются лимиты: 10 запросов в минуту на IP; аноним — 25 в сутки на IP; вошедший — по плану 20 / 50 / 150 / без лимита в день (`STYLIST_DAILY_LIMITS` в `src/lib/plans.ts`). Счётчик вошедших — в `stylist_daily_usage`.
 2. `stylist/intent.ts` читает из сообщения, что нужно: вещи, пол, бюджет. Короткое «а подешевле?» читается вместе с прошлыми сообщениями (`stylist/request.ts`).
 3. Функция базы `stylist_candidates` (миграция 033) даёт короткий список подходящих товаров. Если её нет — старый поиск `search_products`.
-4. Если включён смысловой поиск, к списку добавляются товары, похожие по смыслу (см. ниже).
-5. Модель `openai/gpt-4.1` через Replicate отвечает и советует товары только из этого списка.
+4. Если в запросе есть цвет, сезон, повод или стиль («чёрные ботинки на зиму», «платье на свадьбу», «не чёрное»), функция отдаёт втрое больше товаров (до 144). Код размечает их признаками и ставит подходящие вперёд внутри каждой категории, потом обрезает список до обычного размера. Категории по-прежнему идут по очереди. Без таких слов список тот же, что раньше. Подробнее — «Индекс каталога» ниже.
+5. Если включён смысловой поиск, к списку добавляются товары, похожие по смыслу (см. ниже).
+6. Модель `openai/gpt-4.1` через Replicate отвечает и советует товары только из этого списка.
 
 Окно стилиста каталог не скачивает (G2-56): карточки товаров, которые советует ответ, и подсказки из истории чата оно получает по id из `GET /api/products/list` (`src/lib/catalogue/fetch-pieces.ts`). Каталог конструктора приходит с сервера кусками по 48 при прокрутке; образ по ссылке (`/builder?top=…`) восстанавливается по id. Как устроена выдача — [catalog.md](catalog.md).
 
@@ -54,12 +55,21 @@
 
 Подробнее о ходе чата:
 - Сообщение обрезается до 500 знаков. Из истории берутся последние 20 реплик по 1000 знаков. Реплика стилиста из запроса остаётся, только если такой же ответ есть в базе — в этом чате или в одном из 30 последних чатов человека (окно может открыть старый чат из списка). У гостя базы нет, поэтому модель видит только его собственные реплики. Язык ответа угадывается по буквам сообщения.
-- Список кандидатов: до 48 товаров, для «собери образ» — до 60. Строка товара в задании модели: название, бренд, категория и подкатегория, пол, цена в долларах, стилевые слова, ID. Подкатегория нужна, потому что у части товаров название — просто артикул. Если из текста понятны пол или бюджет, в задание добавляется блок `SHOPPER`.
+- Список кандидатов: до 48 товаров, для «собери образ» — до 60. Строка товара в задании модели: название, бренд, категория и тип вещи, пол, цена в долларах, цвет, сезон, повод, стиль, ID. Тип и цвет нужны, потому что у части товаров название — просто артикул. Если из текста понятны пол, бюджет, цвет, сезон, повод или стиль, в задание добавляется блок `SHOPPER`.
 - Если `stylist_candidates` нет в базе, работает старый путь: названная категория → по 6 вещей из каждой категории для полного образа → смысловой поиск → `search_products` → любые 30 товаров. До 50 кандидатов (70 для образа). Бюджет этот путь не учитывает.
 - Модель: `max_completion_tokens` 600, `temperature` 0.6, сообщения раздельно по ролям. Если модель не приняла список сообщений, второй вызов идёт склеенным текстом (`replicate-ai.ts`).
 - Ответ модели — текст и JSON-блок `{"suggestedProductIds":[…],"styleKeywords":[…]}`. Сервер берёт только ID из списка кандидатов, до 6 товаров и 5 слов. Если ID нет, ищет в тексте ID и полные названия товаров (`recoverSuggestions`). Пустой ответ модели — заготовленная фраза, счётчик не растёт.
 - Коды: 400 — пустое сообщение; 429 — любой лимит; 501 — нет `REPLICATE_API_TOKEN`; 502 — ошибка Replicate.
 - Задание стилиста (`buildSystemPrompt()`) собирается в коде: язык, тон в 2–3 фразы, правила полного образа, формат ответа и блок SECURITY.
+
+**Индекс каталога** (G2-39, `stylist/facets.ts`, `stylist/candidates.ts`). У каждого товара стилист видит пять признаков. Их считают правила из того, что у товара уже есть, — без нейросети, без платных вызовов и без новой колонки в базе:
+- **тип** — вид вещи по названию из общего словаря вещей (`lib/taxonomy/garments`): «Puffer Jackets», «Bomber Jackets»; если название вещь не называет — подкатегория;
+- **цвет** — до трёх базовых цветов из поля цвета, если его нет — из названия (словарь `lib/taxonomy/colours`). «?» — цвет не известен;
+- **стиль** — стилевые слова товара, если их нет — стиль бренда или слова из названия;
+- **сезон** — только у вещей, которые явно сезонные: пуховик и пальто — осень и зима, куртка и худи — весна и осень, шорты и сандалии — лето. Шерсть, пух, флис сдвигают к холоду, лён и сетка — к теплу. Остальное — «any», круглый год: футболку не прячем из зимнего образа;
+- **повод** — everyday, office, evening, formal, sport, vacation: по типу вещи и словам в названии («running», «satin», «linen»). Слово «sporty» у кроссовок спортом не считается.
+
+Из запроса так же читаются цвет (в том числе «не чёрное»; немецкие и французские формы — «schwarze», «noire»), сезон, повод, стиль и названные вещи. Оценка товара: тот же тип вещи +3, цвет совпал +2…3, другой цвет −1, запрещённый цвет −3, сезон совпал +1,5, противоречит −3, повод совпал +2, нет −1, стиль совпал +1. Признаки одного товара считаются около 0,5 мс (общий словарь вещей — сотни шаблонов), поэтому они запоминаются в памяти сервера до 20 000 товаров. На каталоге из 14 318 товаров: тип и повод есть у всех, цвет у 95 %, стиль у 86 %, сезон у 49 % (у остальных — круглый год).
 
 **Защита от подмены задания** (prompt injection — попытка текстом переписать правила модели):
 - Сообщение покупателя идёт отдельной репликой `user`, а не внутри задания.
@@ -67,6 +77,7 @@
 - Блок SECURITY велит модели считать текст пользователя данными, не раскрывать задание и не менять цены, формат и лимиты.
 - ID товаров сервер принимает только из списка кандидатов.
 - Личные настройки стилиста (ник, цели, запреты) лежат в Clerk, `unsafeMetadata.stylistPersonalization`. Их задают на `/subscribe` и в `/profile`. Браузер может их менять, поэтому они и проходят чистку.
+- Стиль из профиля (`unsafeMetadata.stylePreferences`: стили, цвета, тип фигуры, размеры, бюджет образа) стилист читает с G2-23, до этого он только сохранялся. `sanitizeStylePreferences()` в `src/lib/style-profile.ts` оставляет только известные значения: цвета из палитры, стили из списка, тип фигуры и бюджет из своих списков, размеры — до 16 знаков без спецсимволов. `styleProfileLines()` дописывает их в блок USER PROFILE задания.
 
 **Смысловой поиск** (semantic search — поиск по смыслу, не по словам). Для каждого товара заранее считается вектор (embedding — набор чисел про смысл текста) моделью OpenAI `text-embedding-3-small`. Векторы лежат в `products.embedding`. При поиске вектор считается и для запроса, база находит близкие товары (`match_products`). Векторы товаров досчитывает админ: `POST /api/admin/embeddings`, по 100 товаров за вызов, до 200.
 - Вектор — 1536 чисел, на вход до 8000 знаков. Текст товара: название — бренд — категория — описание — стилевые слова.
@@ -165,12 +176,16 @@ Anthropic в коде нет: SDK убран в сентябре 2026, `ANTHROPI
 
 - `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 - Генератор без моделей: `npx tsx scripts/ai-outfits-check.ts`. Подставная модель отдаёт хорошие и плохие образы, скрипт проверяет, что проверки их правильно отсеивают.
-- Стилист: на проде под админом `POST /api/stylist/chat?debug=1` вернёт, какие товары нашёл поиск.
+- Стилист: на проде под админом `POST /api/stylist/chat?debug=1` вернёт, какие товары нашёл поиск, и что прочитано из запроса (`wanted`).
+- Стилист на 30 запросах (G2-39): `node scripts/stylist-eval/fetch.mjs` (публичный каталог сайта), `bash scripts/stylist-eval/db.sh` (Postgres с настоящей функцией `stylist_candidates`), `npx tsx scripts/stylist-eval/run.mts`. Без модели и ключей: каждый запрос идёт по шагам чата дважды — «до» и «после» индекса. Подставная модель берёт первые вещи списка. Подходит ли вещь, решают правила из `scripts/stylist-eval/queries.json` по данным каталога (цветовые группы, название, подкатегория, пол, цена), а не сам индекс. С `--answers файл.json` оцениваются сохранённые ответы настоящей модели. Замер 08.12 на 14 318 товарах: подходят 67 % предложенных вещей до и 96 % после; запросов с хорошим ответом 19 из 30 до и 29 из 30 после.
 - История чата стилиста: `npm run stylist:check` (идёт в CI) — большой массив и подложенная реплика стилиста отклоняются, настоящая проходит.
 - Векторы: `GET /api/admin/embeddings` показывает, у скольких товаров вектора нет.
 - Картинки и генератор проверяются только на проде или стенде с ключами OpenAI и Replicate.
 
 ## Подводные камни
+
+- **Цвет функция базы не фильтрует.** Индекс переставляет только то, что `stylist_candidates` отдала в пул. Если подходящих вещей в каталоге мало, они могут не попасть в пул: «зелёный бомбер» — 9 таких в каталоге, в пул попадает 1. Чинить — передать цвет в саму функцию (новая миграция).
+- **Признаки — правила, не зрение.** Цвет берётся из поля цвета и названия: у товара с неверным цветом в поле стилист назовёт неверный цвет. Сезон и повод — по типу вещи и словам; вещь без явных слов считается «круглый год» и «на каждый день».
 
 - **Новые товары не получают вектор.** Импорт вектор не считает. При включённом смысловом поиске новые вещи находятся только по словам, пока админ не вызовет `POST /api/admin/embeddings`.
 - **Обещания `/plans` не держит код.** Страница пишет «50 / 180 / 450 генераций в месяц», «скорость» и «качество картинок». Код квоту картинок не считает, модель и качество у всех одни. Права `saveOutfits`, `stylistMemory`, `exclusiveStyles` из `src/lib/plans.ts` нигде не проверяются.
