@@ -23,9 +23,11 @@
  *   `products.price_review` for a person, not applied; a hold a person
  *   cleared is not brought back for the same price;
  * - another currency (the store answers by the server's country) → skipped.
- * Every change and every hold goes into `price_changes`; so do a person's
- * own price edits in the editor (reason `manual`), which the check then never
- * overwrites.
+ * Every change and every hold goes into `price_changes` first, and nothing is
+ * applied when that write fails (the drift cap and the manual-price rule read
+ * it back); so do a person's own price edits in the editor (reason `manual`),
+ * which the check then never overwrites — a store's price, or the product's
+ * own price set by hand, which holds every store's change for review.
  *
  * Writes never overwrite a newer edit: the product is read again just before
  * the write, the change is applied only to entries still at the price that
@@ -41,6 +43,7 @@ import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import { storeNameFromUrl } from "@/lib/server/product-fields";
 import { PRICE_SYNC_KEY } from "@/lib/billing-cron";
 import { fetchStorePage } from "./fetch-page";
+import { PRODUCT_PRICE_URL } from "./journal";
 import {
   decidePrice,
   readHtmlPrice,
@@ -126,6 +129,7 @@ type FreshRow = {
   retailers: RetailerEntry[] | null;
   price_review: ReviewEntry[] | null;
   price_max: number | null;
+  currency: string | null;
   updated_at: string | null;
 };
 
@@ -373,11 +377,18 @@ async function run(opts: PriceSyncOptions): Promise<PriceSyncResult> {
       history = (data ?? []) as HistoryRow[];
     }
 
+    // A person set the product's own price by hand, after any store price
+    // they set (G2-76): the stores' prices no longer decide it, so every
+    // change is held for them.
+    const lastManual = [...history].reverse().find((r) => r.reason === "manual");
+    const productPinned = lastManual?.url === PRODUCT_PRICE_URL;
+
     const changes: Change[] = [];
     const holds: Hold[] = [];
     for (const x of moved) {
       const stored = { price: Number(x.entry.price) || 0, currency: String(x.entry.currency || "") };
       const h = historyOf(history, x.url);
+      if (productPinned) h.manual = true;
       const d = decidePrice(stored, x.found, h);
       if (d.kind === "update") {
         changes.push({ url: x.url, host: x.host, stored: stored.price, found: x.found });
@@ -415,7 +426,7 @@ async function run(opts: PriceSyncOptions): Promise<PriceSyncResult> {
   async function writeProduct(id: string, same: Set<string>, changes: Change[], holds: Hold[]) {
     const { data, error } = await supabase!
       .from("products")
-      .select("id, source_url, retailers, price_review, price_max, updated_at")
+      .select("id, source_url, retailers, price_review, price_max, currency, updated_at")
       .eq("id", id)
       .maybeSingle();
     if (error || !data) {
@@ -454,24 +465,9 @@ async function run(opts: PriceSyncOptions): Promise<PriceSyncResult> {
       Object.assign(update, await productPrice(fresh, retailers, applied));
     }
 
-    let q = supabase!.from("products").update(update).eq("id", id);
-    q = fresh.updated_at ? q.eq("updated_at", fresh.updated_at) : q.is("updated_at", null);
-    const { data: wrote, error: writeError } = await q.select("id");
-    if (writeError) {
-      note(`${id}: ${writeError.message}`);
-      return;
-    }
-    if (!wrote?.length) {
-      // Edited between the read and the write: nothing is written, and the
-      // product stays due, so the next run checks it against the new row.
-      for (const c of applied) tally(c.host, "conflict");
-      for (const h of holds) tally(h.host, "conflict");
-      return;
-    }
-    for (const c of applied) tally(c.host, "updated");
-    for (const h of holds) tally(h.host, "held");
-    if (applied.length) wroteProducts = true;
-
+    // The journal first: the drift cap, the manual-price rule and "a person
+    // cleared this hold" read it back, so a change it does not record is not
+    // applied. The product stays due and the next run tries again.
     const journal = [
       ...applied.map((c) => ({
         product_id: id, url: c.url, store: storeNameFromUrl(c.url) || c.host, old_price: c.stored,
@@ -482,10 +478,42 @@ async function run(opts: PriceSyncOptions): Promise<PriceSyncResult> {
         new_price: h.entry.new, currency: h.entry.currency, applied: false, reason: h.entry.reason,
       })),
     ];
+    let journalIds: unknown[] = [];
     if (journal.length) {
-      const { error: jError } = await supabase!.from("price_changes").insert(journal);
-      if (jError) note(`price_changes: ${jError.message}`);
+      const { data: jRows, error: jError } = await supabase!.from("price_changes").insert(journal).select("id");
+      if (jError) {
+        note(`${id}: price journal not written, nothing applied: ${jError.message}`);
+        for (const c of applied) tally(c.host, "error");
+        for (const h of holds) tally(h.host, "error");
+        return;
+      }
+      journalIds = ((jRows ?? []) as { id: unknown }[]).map((r) => r.id);
     }
+
+    let q = supabase!.from("products").update(update).eq("id", id);
+    q = fresh.updated_at ? q.eq("updated_at", fresh.updated_at) : q.is("updated_at", null);
+    const { data: wrote, error: writeError } = await q.select("id");
+    if (writeError || !wrote?.length) {
+      // Not written — an error, or an edit between the read and the write: the
+      // journal must not say otherwise, and the product stays due, so the next
+      // run checks it against the row as it is then.
+      if (journalIds.length) {
+        const { error: undoError } = await supabase!.from("price_changes").delete().in("id", journalIds);
+        if (undoError) note(`${id}: price journal rows ${journalIds.join(",")} left for a write that failed: ${undoError.message}`);
+      }
+      if (writeError) {
+        note(`${id}: ${writeError.message}`);
+        for (const c of applied) tally(c.host, "error");
+        for (const h of holds) tally(h.host, "error");
+        return;
+      }
+      for (const c of applied) tally(c.host, "conflict");
+      for (const h of holds) tally(h.host, "conflict");
+      return;
+    }
+    for (const c of applied) tally(c.host, "updated");
+    for (const h of holds) tally(h.host, "held");
+    if (applied.length) wroteProducts = true;
   }
 
   /**
@@ -496,16 +524,38 @@ async function run(opts: PriceSyncOptions): Promise<PriceSyncResult> {
    * product's price as it was.
    */
   async function productPrice(fresh: FreshRow, retailers: RetailerEntry[], applied: Change[]) {
-    const priced = retailers.filter((r) => (Number(r.price) || 0) > 0);
-    const usd = await Promise.all(priced.map((r) => toUsd(Number(r.price), String(r.currency || "USD"))));
+    const dollars = (list: RetailerEntry[]) =>
+      Promise.all(
+        list.filter((r) => (Number(r.price) || 0) > 0).map((r) => toUsd(Number(r.price), String(r.currency || "USD"))),
+      );
+    const usd = await dollars(retailers);
     const cols: Record<string, unknown> = {};
     if (usd.length && usd.every((c) => c)) {
       const amounts = usd.map((c) => c!.usd);
       const own = applied.find((c) => fresh.source_url && c.url === fresh.source_url);
       let ownWas = 0;
-      if (own && own.found.priceOriginal > 0) {
-        const c = await toUsd(own.found.priceOriginal, own.found.currency);
-        ownWas = c ? round2(c.usd) : 0;
+      if (own && own.found.source === "shopify-json") {
+        // The own page was read with its sale stated (Shopify's compare-at):
+        // the struck-through price is what it says now, or none.
+        if (own.found.priceOriginal > 0) {
+          const c = await toUsd(own.found.priceOriginal, own.found.currency);
+          ownWas = c ? round2(c.usd) : 0;
+        }
+      } else {
+        // Another store moved, or the own page states no sale either way: the
+        // struck-through price stays (G2-76). It is the part of price_max above
+        // every store's price as they were before this run.
+        const before = await dollars(Array.isArray(fresh.retailers) ? fresh.retailers : []);
+        const kept = Number(fresh.price_max) || 0;
+        if (
+          kept > 0 &&
+          (fresh.currency ?? "USD") === "USD" &&
+          before.length &&
+          before.every((c) => c) &&
+          kept > Math.max(...before.map((c) => c!.usd)) + 0.01
+        ) {
+          ownWas = kept;
+        }
       }
       const min = Math.min(...amounts);
       const max = Math.max(...amounts, ownWas);

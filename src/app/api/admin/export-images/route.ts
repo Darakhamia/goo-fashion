@@ -27,6 +27,7 @@
  *   POST /api/admin/export-images {kind:"outfits", ids:[…]}    → those looks and their pieces, zipped
  */
 import { NextResponse } from "next/server";
+import { siteCommit } from "@/lib/server/build-info";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { getAllOutfits, getAllProducts, getProductsByIds } from "@/lib/data/db";
 import type { Product } from "@/lib/types";
@@ -65,12 +66,12 @@ function parseIds(raw: unknown): Set<string> | null {
 /**
  * The commit this deploy was built from, for the archive's report.
  *
- * The host sets it; a machine running `next dev` does not, and says so. It is
+ * Coolify sets it (lib/server/build-info); a machine running `next dev` does not, and says so. It is
  * how an archive that arrived looking wrong can be pinned on the code or on a
  * deploy that never happened, without anyone having to guess.
  */
 function buildStamp(): string {
-  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  const sha = siteCommit();
   return sha ? sha.slice(0, 7) : "local (not a deployed build)";
 }
 

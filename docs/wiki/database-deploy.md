@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh Dockerfile .dockerignore -->
+<!-- wiki:code src/lib/deploy-lag.mjs src/lib/server/build-info.ts scripts/deploy-check/ src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh Dockerfile .dockerignore -->
 # База, миграции, деплой
-Сверено с кодом: 2026-12-07, G2-70
+Сверено с кодом: 2026-12-08, G2-75
 
 ## Как работает
 
@@ -84,6 +84,10 @@
 
 **Проверка живости.** `GET /api/health` (и `HEAD`) отвечает 200 и `{"status":"ok"}` без базы и внешних сервисов. Так медленная база не роняет healthcheck контейнера. Значит это только «процесс жив». Что сайт работает, проверяет `scripts/migration-smoke.sh`. Healthcheck в Coolify настраивается так: путь `/api/health`, порт сайта, код 200. Coolify вызывает его через `curl` или `wget` внутри контейнера. Если деплой откатывается на healthcheck, первым делом проверить, что они есть в образе.
 
+**Зависшая выкладка (G2-75).** 07.12 сборка в Coolify остановилась, три слияния не дошли до сайта, а заметили это только по `uptime`. Теперь `/api/health` отдаёт ещё `commit` — из какого коммита собран сайт (`src/lib/server/build-info.ts`). Источник — `SOURCE_COMMIT`: Coolify задаёт его в каждом контейнере, который запускает, и у застрявшей выкладки там остаётся старый коммит. Если его нет — `GOO_BUILD_COMMIT`, который `next.config.ts` вшивает при сборке (`SOURCE_COMMIT` или `GITHUB_SHA` сборки, иначе `git rev-parse HEAD`; в Docker-сборке `.git` нет, поэтому там только переменная). Сверку с master делает `src/lib/deploy-lag.mjs` через открытый API GitHub, без ключа: `compare` даёт, отстаёт ли сайт и на сколько коммитов, а список коммитов master — когда master ушёл вперёд. Время берётся у первого шага master после коммита сайта (цепочка первых родителей, дата слияния), а не у самого старого коммита ветки: ветка может быть трёхдневной, а слита минуту назад. Отставание меньше часа — идёт выкладка, зелёное. Его видят двое:
+- задача `deploy: live site on master` в `speed-prod.yml` раз в 6 часов (`scripts/deploy-check/check.mjs`). Красная, если сайт отстаёт от master час и больше, его коммита нет в репозитории, он не из master или сайт не назвал коммит. GitHub шлёт письмо о красном запуске, как у проверки скорости. Ручной запуск с полем `commit` проверяет этот коммит вместо сайта;
+- дашборд: строка «Сайт собран из старого коммита» в Needs attention ([admin-health.md](admin-health.md)).
+
 **Что сайт берёт у Supabase.** Только PostgREST (все `.from(...)` и `.rpc(...)`) и Storage. Вход — Clerk, не Supabase Auth. Realtime, Edge Functions и пулер подключений не используются. Функции базы, которые зовёт код: `match_products` (поиск по смыслу, расширение `vector`), `search_products` (полнотекстовый поиск), `stylist_candidates`, `admin_product_brands`, `goo_analytics_report`, `goo_record_mono_charge` и `goo_apply_migration`.
 
 **Ссылки на файлы хранятся полными.** При загрузке код берёт `getPublicUrl` и пишет в базу адрес целиком: `https://supabase.goo-fashion.com/storage/v1/object/public/…`. Поэтому домен `supabase.goo-fashion.com` менять нельзя: другой адрес потребует переписать все ссылки в товарах, образах, статьях и логотипах.
@@ -127,6 +131,8 @@
 - `SUPABASE_REQUEST_TIMEOUT_MS` — потолок одного запроса, мс. По умолчанию 60000.
 - `NEXT_PUBLIC_SUPABASE_URL` — обычно не нужна. Её читает только `/api/looks/image` как ещё один разрешённый адрес фото.
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — Redis для лимитов. Без них лимиты выключены.
+- `SOURCE_COMMIT` — коммит выкладки. Задаёт Coolify сам, руками не ставить. При сборке Docker-образу он приходит, только если в Coolify включено «Include Source Commit in Build» (по умолчанию выключено, чтобы работал кэш слоёв), — это не нужно: сайт читает его при запуске.
+- `GOO_BUILD_COMMIT` — не задаётся руками: его вшивает `next.config.ts` при сборке, запасной путь для `/api/health` вне Coolify.
 - `SUPABASE_REST_URL` — только для CI: прямой адрес PostgREST для `migrate.mjs`. В `.env.example` её нет, на проде не задаётся.
 
 ## Таблицы
@@ -140,6 +146,7 @@
 - Образ: `docker build -t goo:ci .`, затем база как в задаче `docker` из `ci.yml` и `IMAGE=goo:ci SUPABASE_REST_URL=… SUPABASE_SERVICE_ROLE_KEY=… bash scripts/ci/docker-smoke.sh`.
 - Wiki: `node scripts/wiki-check.mjs`, для PR — `node scripts/wiki-check.mjs --base=origin/master`.
 - После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`: «up to date (N applied)», «applied …» или «FAILED and was rolled back».
+- Дошла ли выкладка: `curl https://goo-fashion.com/api/health` → `commit`, или `node scripts/deploy-check/check.mjs` (`--commit=<sha>` — проверить любой коммит; выдуманный даёт красное).
 - Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше».
 
 ## Подводные камни

@@ -46,6 +46,10 @@ ARG NEXT_PUBLIC_POSTHOG_KEY
 ARG NEXT_PUBLIC_POSTHOG_HOST
 ARG SUPABASE_URL
 ARG SUPABASE_SERVICE_ROLE_KEY
+# The commit, when Coolify passes it to the build ("Include Source Commit in
+# Build"; off by default to keep the layer cache). Without it the running
+# container still gets SOURCE_COMMIT from Coolify, which /api/health reads.
+ARG SOURCE_COMMIT
 
 # Heap cap below the builder container's RAM (measured peak ~1.9 GB).
 ENV NODE_OPTIONS=--max-old-space-size=3072
