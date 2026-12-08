@@ -26,13 +26,13 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, showBrand = true, initialVariant = null, size }: ProductCardProps) {
   const { isProductLiked, toggleProductLike } = useLikes();
-  const { isLoggedIn, login } = useAuth();
+  const { isLoggedIn, signUp } = useAuth();
   const { formatPrice } = useCurrency();
   const { addToCart, isInCart, removeFromCart } = useCart();
   const liked = isProductLiked(product.id);
 
   const handleLike = () => {
-    if (!isLoggedIn) { login(); return; }
+    if (!isLoggedIn) { signUp(); return; }
     toggleProductLike(product.id);
   };
 

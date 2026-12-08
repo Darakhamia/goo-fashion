@@ -46,11 +46,11 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const { formatPrice } = useCurrency();
   const { isProductLiked, toggleProductLike } = useLikes();
   const categoryGroups = useCategoryTree();
-  const { isLoggedIn, login } = useAuth();
+  const { isLoggedIn, signUp } = useAuth();
   const liked = isProductLiked(product.id);
 
   const handleLike = () => {
-    if (!isLoggedIn) { login(); return; }
+    if (!isLoggedIn) { signUp(); return; }
     toggleProductLike(product.id);
   };
 

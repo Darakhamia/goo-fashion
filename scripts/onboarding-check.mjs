@@ -1,13 +1,15 @@
-// Checks the onboarding rules (G2-24), in plain Node:
+// Checks the onboarding rules (G2-24) and where likes are kept in the
+// browser (lib/likes-storage), in plain Node:
 //
 //   npm run onboarding:check
 //
-// src/lib/onboarding.ts is loaded as is (Node strips the types). Exits 1 if
+// src/lib/onboarding.ts and src/lib/likes-storage.ts are loaded as is (Node strips the types). Exits 1 if
 // any check failed, after printing every result.
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const o = await import(path.join(ROOT, "src/lib/onboarding.ts"));
+const likes = await import(path.join(ROOT, "src/lib/likes-storage.ts"));
 
 let failed = 0;
 const check = (name, ok) => {
@@ -63,6 +65,18 @@ for (const p of ["/welcome", "/login/factor-one", "/register", "/subscribe", "/p
   check(`gate leaves ${p} alone`, o.gateApplies(p) === false);
 }
 for (const p of ["/", "/browse", "/builder", "/product/x"]) check(`gate applies on ${p}`, o.gateApplies(p) === true);
+
+// ── 4. Likes kept in the browser (step 2) ──────────────────────────────────
+{
+  const p = likes.parseLikes;
+  check("likes: nothing stored is empty", !likes.hasLikes(p(null)));
+  check("likes: broken JSON is empty", !likes.hasLikes(p("{oops")));
+  check("likes: a bare array is empty", !likes.hasLikes(p("[1,2]")));
+  const l = p(JSON.stringify({ outfits: ["o1", 7, ""], products: ["p1", null] }));
+  check("likes: only non-empty strings are kept", l.outfits.join() === "o1" && l.products.join() === "p1");
+  check("likes: guest and account keys differ", likes.GUEST_LIKES_KEY !== likes.accountLikesKey("u1"));
+  check("likes: two accounts' keys differ", likes.accountLikesKey("u1") !== likes.accountLikesKey("u2"));
+}
 
 if (failed) {
   console.error(`\n${failed} check(s) failed.`);

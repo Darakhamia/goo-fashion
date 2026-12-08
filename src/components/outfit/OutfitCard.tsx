@@ -44,7 +44,7 @@ function SparkIcon() {
 export default function OutfitCard({ outfit, size }: OutfitCardProps) {
   const kind = outfitKind(outfit);
   const { isOutfitLiked, toggleOutfitLike } = useLikes();
-  const { isLoggedIn, login } = useAuth();
+  const { isLoggedIn, signUp } = useAuth();
   const { formatPrice } = useCurrency();
   const liked = isOutfitLiked(outfit.id);
   const pieceCount = outfit.items.length;
@@ -54,7 +54,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
   const displayName = toReader(outfitDisplayName(outfit));
 
   const handleLike = () => {
-    if (!isLoggedIn) { login(); return; }
+    if (!isLoggedIn) { signUp(); return; }
     toggleOutfitLike(outfit.id);
   };
 

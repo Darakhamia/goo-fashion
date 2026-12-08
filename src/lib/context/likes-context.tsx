@@ -2,6 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/nextjs";
+import {
+  GUEST_LIKES_KEY,
+  accountLikesKey,
+  clearLikes,
+  dropLegacyLikes,
+  hasLikes,
+  readLikes,
+  writeLikes,
+  type StoredLikes,
+} from "@/lib/likes-storage";
 
 type WishlistCategory = "outfits" | "products";
 
@@ -75,51 +85,67 @@ export function LikesProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Load likes — from API when logged in, else from localStorage
+  // Load likes. Signed in — from the account, after adding this browser's
+  // guest likes to it (G2-24); offline, the account's own copy in this browser.
+  // Signed out — only the guest's likes, never an account's (lib/likes-storage).
   useEffect(() => {
     if (!isLoaded) return;
+    dropLegacyLikes();
+
+    const show = (uid: string | null, l: StoredLikes) => {
+      setLikedOutfits(l.outfits);
+      setLikedProducts(l.products);
+      initSeen(uid, l.outfits, l.products);
+    };
 
     if (userId) {
       if (prevUserIdRef.current === userId) return;
       prevUserIdRef.current = userId;
 
-      fetch("/api/user/likes")
-        .then((r) => r.json())
+      const guest = readLikes(GUEST_LIKES_KEY);
+      const request = hasLikes(guest)
+        ? fetch("/api/user/likes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ merge: guest }),
+          })
+        : fetch("/api/user/likes");
+      request
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json();
+        })
         .then((d) => {
-          const outfits = Array.isArray(d.outfits) ? d.outfits : [];
-          const products = Array.isArray(d.products) ? d.products : [];
-          setLikedOutfits(outfits);
-          setLikedProducts(products);
-          initSeen(userId, outfits, products);
+          const l: StoredLikes = {
+            outfits: Array.isArray(d.outfits) ? d.outfits : [],
+            products: Array.isArray(d.products) ? d.products : [],
+          };
+          // The guest's likes are on the account now.
+          if (hasLikes(guest)) clearLikes(GUEST_LIKES_KEY);
+          writeLikes(accountLikesKey(userId), l);
+          show(userId, l);
         })
         .catch(() => {
-          // fallback to localStorage on network error
-          try {
-            const o = localStorage.getItem("goo-liked-outfits");
-            const p = localStorage.getItem("goo-liked-products");
-            const outfits = o ? JSON.parse(o) : [];
-            const products = p ? JSON.parse(p) : [];
-            setLikedOutfits(outfits);
-            setLikedProducts(products);
-            initSeen(userId, outfits, products);
-          } catch {}
+          // Offline: the account's copy, plus the guest's likes, which stay
+          // in the browser to be merged next time.
+          const own = readLikes(accountLikesKey(userId));
+          show(userId, {
+            outfits: [...new Set([...own.outfits, ...guest.outfits])],
+            products: [...new Set([...own.products, ...guest.products])],
+          });
         });
     } else {
+      // Signed out (or never signed in): the account's list leaves the screen.
       prevUserIdRef.current = null;
-      try {
-        const o = localStorage.getItem("goo-liked-outfits");
-        const p = localStorage.getItem("goo-liked-products");
-        const outfits = o ? JSON.parse(o) : [];
-        const products = p ? JSON.parse(p) : [];
-        setLikedOutfits(outfits);
-        setLikedProducts(products);
-        initSeen(null, outfits, products);
-      } catch {}
+      show(null, readLikes(GUEST_LIKES_KEY));
     }
     // initSeen is recreated each render but only reads stable refs/localStorage;
     // re-running this effect on every render is neither wanted nor needed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, userId]);
+
+  /** Keep the list in this browser: the account's copy, or the guest's likes. */
+  const store = (next: StoredLikes) => writeLikes(userId ? accountLikesKey(userId) : GUEST_LIKES_KEY, next);
 
   // When an item leaves the wishlist we forget that we'd seen it, so re-adding
   // it later counts as new again.
@@ -137,7 +163,7 @@ export function LikesProvider({ children }: { children: React.ReactNode }) {
     setLikedOutfits((prev) => {
       const liked = !prev.includes(id);
       const next = liked ? [...prev, id] : prev.filter((x) => x !== id);
-      try { localStorage.setItem("goo-liked-outfits", JSON.stringify(next)); } catch {}
+      store({ outfits: next, products: likedProducts });
       if (userId) {
         fetch("/api/user/likes", {
           method: "POST",
@@ -154,7 +180,7 @@ export function LikesProvider({ children }: { children: React.ReactNode }) {
     setLikedProducts((prev) => {
       const liked = !prev.includes(id);
       const next = liked ? [...prev, id] : prev.filter((x) => x !== id);
-      try { localStorage.setItem("goo-liked-products", JSON.stringify(next)); } catch {}
+      store({ outfits: likedOutfits, products: next });
       if (userId) {
         fetch("/api/user/likes", {
           method: "POST",
