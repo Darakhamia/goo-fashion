@@ -31,8 +31,10 @@ NODE_PATH=/tmp/goo-site-screens/pw/node_modules \
   - `phone` (390×844, по умолчанию);
   - `small` (360×800);
   - `desktop` (1440×900);
+  - `laptop` (1280×800) и `wide` (1920×1080);
   - `mobile` (phone и small);
-  - `all` (все три).
+  - `all` (phone, small и desktop);
+  - `mockup` (phone, laptop и wide — ширины макетов из `CLAUDE.md`).
 - `--full` — пролистать страницу до конца, чтобы сыграли появления при прокрутке, и снять её целиком.
 - `--out` — папка для снимков; по умолчанию `$TMPDIR/goo-site-screens/shots`.
 - `--metrics` — вместо снимков таблица замеров первого экрана; она же пишется в `metrics.json` рядом со снимками. Колонки:
@@ -51,7 +53,7 @@ NODE_PATH=/tmp/goo-site-screens/pw/node_modules \
 
 ## Имена
 
-- **Страницы:** `home`, `browse`, `product`, `outfit`, `builder`, `blog`, `article`, `saved`, `profile`, `plans`, `subscribe`, `cart`, `about`, `privacy`, `terms`, `cookie-policy`, `contacts`, `refund`, `sitemap`, `not-found`, `login`.
+- **Страницы:** `home`, `browse`, `product`, `outfit`, `builder`, `blog`, `article`, `saved`, `profile`, `plans`, `subscribe`, `cart`, `about`, `privacy`, `terms`, `cookie-policy`, `contacts`, `refund`, `sitemap`, `not-found`, `login`, страницы функций `ai-stylist`, `look-builder`, `look-images`.
 - **Посадочные страницы**, на демо-каталоге: `brands` — указатель `/brands`, `brand` — `/brands/zara`, `category` — `/c/outerwear`, `subcategory` — `/c/tops/knitwear` (меньше 6 товаров, поэтому `noindex`).
 - **Состояния:**
   - `ai` — открыт AI-стилист;

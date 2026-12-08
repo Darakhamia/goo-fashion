@@ -20,6 +20,7 @@ import { withTimeout } from "@/lib/server/with-timeout";
 import { allLandings } from "@/lib/server/landing";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
 import { SITE_URL } from "@/lib/seo";
+import { FEATURE_IDS, featurePath } from "@/lib/feature-pages";
 
 /** The parts, in the order the index lists them. Each id is a file: /sitemap/<id>.xml. */
 export const SITEMAP_PARTS = ["products", "brands", "outfits", "pages"] as const;
@@ -127,6 +128,13 @@ async function buildSections(): Promise<SitemapSections> {
     { url: `${SITE_URL}/blog`, lastModified: newestPost, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/brands`, lastModified: newestProduct, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/plans`, changeFrequency: "monthly", priority: 0.6 },
+    // One page per feature (G2-27). The example look on each is the newest one.
+    ...FEATURE_IDS.map((id) => ({
+      url: `${SITE_URL}${featurePath(id)}`,
+      lastModified: newestOutfit,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/contacts`, changeFrequency: "yearly", priority: 0.4 },
     { url: `${SITE_URL}/sitemap-page`, lastModified: latest([newestProduct, newestOutfit, newestPost]), changeFrequency: "weekly", priority: 0.3 },

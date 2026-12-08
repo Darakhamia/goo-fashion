@@ -59,6 +59,7 @@
 | Админка `goo-studio` | [admin.md](admin.md) |
 | Здоровье сервисов и «Needs attention» | [admin-health.md](admin-health.md) |
 | Публичный сайт | [public-site.md](public-site.md) |
+| Страницы функций: стилист, конструктор, картинки | [feature-pages.md](feature-pages.md) |
 | Товар и каталог в выдаче Google (SEO) | [seo.md](seo.md) |
 | Журнал (статьи) | [journal.md](journal.md) |
 | Языки | [i18n.md](i18n.md) |
