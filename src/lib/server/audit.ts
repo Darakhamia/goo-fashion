@@ -13,6 +13,7 @@ export type AdminAction =
   | "settings.api_key_deleted"
   | "settings.homepage_showcase_updated"
   | "settings.homepage_stylist_updated"
+  | "settings.homepage_look_updated"
   | "settings.prompt_updated"
   | "settings.prompt_reset"
   | "settings.migrations_applied"

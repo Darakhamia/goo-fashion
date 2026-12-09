@@ -3,7 +3,7 @@ import type { Message } from "../en";
 /** Settings (with EmbeddingsCard). Keys start with "settings." unless shared with the core dictionary. */
 export const settingsEn = {
   // The page. The title is nav.settings.
-  "settings.subtitle": "The database, the homepage showcases, the OpenAI key and embeddings.",
+  "settings.subtitle": "The database, the homepage look, the OpenAI key and embeddings.",
   "settings.nav": "Settings sections",
   "settings.nav.schema": "Database",
   "settings.nav.openai": "OpenAI key",
@@ -43,83 +43,32 @@ export const settingsEn = {
   "settings.schema.deploy.applyHint": "Runs the deploy's migration step again, for files this build already carries.",
   "settings.schema.deploy.unreadable": "Could not read which migrations the deploy applied: {error}",
 
-  // Homepage showcase: the four "How it works" cards on the homepage.
-  "settings.showcase.title": "Homepage showcase",
-  "settings.showcase.description": "The products in the four “How it works” cards. Empty slots show the default artwork.",
-  "settings.showcase.helpLabel": "How the homepage showcase works",
-  "settings.showcase.help":
-    "Pick which products appear in the four “How it works” cards on the homepage. Empty slots fall back to the default artwork.",
-  "settings.showcase.loading": "Loading the saved showcase…",
-  "settings.showcase.loadFailed": "Could not load the saved showcase ({status}).",
-  "settings.showcase.loadFailedNetwork": "Could not reach the server to load the saved showcase.",
-  "settings.showcase.catalogNote":
-    "{errors} Previews below may read “{missing}” and the pickers may be empty; saved selections are not affected.",
-  "settings.showcase.addProduct": "Add a product to {step}",
-  "settings.showcase.addLook": "Add a look to {step}",
-  "settings.step.step1": "Choose items",
-  "settings.step.step1.hint": "One product: the large reference card.",
-  "settings.step.step2": "Build your look",
-  "settings.step.step2.hint": "Up to 3 products scattered in the frame.",
-  "settings.step.step3": "Generate preview",
-  "settings.step.step3.hint": "One generated look shown on the preview card.",
-  "settings.step.step4": "Shop the look",
-  "settings.step.step4.hint": "Up to 3 products standing in the box.",
-  "settings.catalog.productsFailed": "Products did not load ({status}).",
-  "settings.catalog.productsFailedNetwork": "Products did not load (network error).",
-  "settings.catalog.looksFailed": "Looks did not load ({status}).",
-  "settings.catalog.looksFailedNetwork": "Looks did not load (network error).",
-  "settings.selection.saveOff":
-    "Saving is off until the current selection loads, so the live homepage is not overwritten with an empty one.",
+  // The look on the homepage's first screen (G2-79).
+  "settings.look.title": "Homepage look",
+  "settings.look.description": "The look on the first screen of the homepage, with its pieces.",
+  "settings.look.helpLabel": "How the homepage look works",
+  "settings.look.help":
+    "Choose a published look for the first screen of the homepage. The homepage shows it as soon as you save. Reset: each day the next of the looks marked “On homepage” in Outfits, or one of the newest when none are marked. If the chosen look is unpublished or deleted, the homepage quietly goes back to the look of the day.",
+  "settings.look.loading": "Loading the homepage look…",
+  "settings.look.loadFailed": "Could not load the homepage look ({status}).",
+  "settings.look.loadFailedNetwork": "Could not reach the server to load the homepage look.",
+  "settings.look.saveOff": "Saving is off until the current look loads, so the live homepage is not changed by mistake.",
+  "settings.look.none": "Not chosen: each day the homepage shows the next look marked “On homepage” in Outfits.",
+  "settings.look.gone": "The chosen look is no longer published. The homepage shows the look of the day until you choose another.",
+  "settings.look.pieces": { one: "{count} piece", other: "{count} pieces" },
+  // The stand clicks these buttons by their names.
+  "settings.look.choose": "Choose a look",
+  "settings.look.noPicture": "No picture",
+  "settings.look.change": "Change",
+  "settings.look.reset": "Reset",
+  "settings.look.looksFailed": "Looks did not load ({status}).",
+  "settings.look.looksFailedNetwork": "Looks did not load (network error).",
 
-  // A picked item's tile. The stand finds its remove button by "Remove …".
-  "settings.thumb.missing": "missing",
-  "settings.thumb.remove": "Remove {name}",
-  "settings.thumb.removeUnnamed": "Remove item",
-
-  // AI Stylist showcase: the "Your style. Found by AI." section on the homepage.
-  "settings.stylist.title": "AI Stylist showcase",
-  "settings.stylist.description": "The “Your style. Found by AI.” section: two looks in the chat and one product with where to buy it.",
-  "settings.stylist.helpLabel": "How the AI Stylist showcase works",
-  "settings.stylist.help":
-    "Controls the “Your style. Found by AI.” section. Pick up to two looks shown as cards in the chat preview, and one product featured below with its “Where to buy” list. Empty slots fall back to the latest catalog items.",
-  "settings.stylist.loading": "Loading the saved stylist showcase…",
-  "settings.stylist.loadFailed": "Could not load the saved stylist showcase ({status}).",
-  "settings.stylist.loadFailedNetwork": "Could not reach the server to load the saved stylist showcase.",
-  "settings.stylist.chat": "Chat looks",
-  "settings.stylist.chatHint": { one: "Up to {count} outfit shown inside the chat.", other: "Up to {count} outfits shown inside the chat." },
-  "settings.stylist.addChat": "Add a chat look",
-  "settings.stylist.featured": "Featured product",
-  "settings.stylist.featuredHint": "Shown bottom-left with its retailers.",
-  "settings.stylist.addFeatured": "Add the featured product",
-  "settings.stylist.stores": "Where to buy: extra stores",
-  "settings.stylist.storesHelpLabel": "How extra stores work",
-  "settings.stylist.storesHelp":
-    "The item’s own stores (and prices) always show automatically. Add extra stores here: the logo and store link come from the library, and each can have an optional price. Clicking a row opens that store’s link.",
-  "settings.stylist.storesLimit": "Up to {count}",
-  "settings.stylist.price": "Price",
-  "settings.stylist.priceAt": "Price at {store}",
-  // The stand clicks this button by its name.
-  "settings.stylist.addStore": "Add a store",
-
-  // The item picker every slot opens.
-  "settings.picker.count": "{selected}/{max} selected",
-  "settings.picker.chooseProduct": "click a product to choose it",
-  "settings.picker.toggleProduct": "click a product to add or remove it",
+  // The look picker.
   "settings.picker.chooseLook": "click a look to choose it",
-  "settings.picker.toggleLook": "click a look to add or remove it",
-  "settings.picker.chooseStore": "click a store to choose it",
-  "settings.picker.toggleStore": "click a store to add or remove it",
   "settings.picker.done": "Done",
-  "settings.picker.searchProducts": "Search by name or brand…",
-  "settings.picker.searchLooks": "Search looks by name…",
-  "settings.picker.searchStores": "Search stores…",
-  "settings.picker.noProducts": "No products found.",
-  "settings.picker.noLooks": "No generated looks yet.",
-  "settings.picker.noOutfits": "No outfits yet.",
-  "settings.picker.noStores": "No stores available.",
-  "settings.picker.noLogo": "No logo",
-  "settings.picker.stores": "Stores (Where to buy)",
-  "settings.picker.store": "store",
+  "settings.picker.searchLooks": "Search looks by name or style…",
+  "settings.picker.noOutfits": "No published looks yet.",
   "settings.picker.look": "look",
 
   // OpenAI API key. Nothing here calls the key's test or save on its own.

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { SUPPORTED_STORES, storeFaviconUrl } from "@/lib/stores";
+import { useState, useEffect } from "react";
+import type { Outfit } from "@/lib/types";
 import { styleLabel } from "@/lib/style-keywords";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
@@ -11,8 +11,8 @@ import { FormPanel, FormSection } from "@/components/admin/FormSection";
 import { SaveBar } from "@/components/admin/SaveBar";
 import { Badge } from "@/components/admin/Badge";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { btn, BTN_ICON, FIELD_LABEL, INPUT } from "../_ui/recipes";
-import { useT, type Key, type T } from "../_i18n";
+import { btn, FIELD_LABEL, INPUT } from "../_ui/recipes";
+import { useT, type T } from "../_i18n";
 import EmbeddingsCard from "./EmbeddingsCard";
 import { Spinner, LoadingLine, sayFailure, withSlots, type Failure } from "./recipes";
 import { Modal } from "@/components/admin/Modal";
@@ -23,127 +23,25 @@ interface KeyStatus {
   maskedKey?: string;
 }
 
-// ── Homepage showcase ────────────────────────────────────────────────────────
+// ── Homepage look (G2-79) ────────────────────────────────────────────────────
 
-type StepKey = "step1" | "step2" | "step3" | "step4";
-type ShowcaseIds = Record<StepKey, string[]>;
-
-interface PickerItem {
+/** A published look as the picker and the preview show it. */
+interface LookItem {
   id: string;
   name: string;
   imageUrl: string;
-  sub: string; // brand (products) or styles (outfits)
+  /** Its styles; "" when it has none. */
+  sub: string;
+  pieces: { id: string; name: string; imageUrl: string }[];
 }
 
-type StepSource = "products" | "outfits";
-
-/** Products a picker page shows, and what scrolling to its end adds (G2-54). */
-const PRODUCT_PICKER_PAGE = 60;
-
-/** A product row from /api/admin/products as a picker tile. */
-const toPickerItem = (p: { id: string; name: string; brand: string; imageUrl: string }): PickerItem => ({
-  id: p.id,
-  name: p.name,
-  imageUrl: p.imageUrl,
-  sub: p.brand,
-});
-
-/**
- * The product pickers' list, from the server (G2-54): newest first, then
- * whatever the search finds — name, brand or category — a page at a time as
- * the grid is scrolled. The catalogue is 17 000 products; this page used to
- * download all of them, 30 MB, to offer a few to choose from.
- */
-function useProductSearch(onError: (failure: Failure) => void) {
-  const [state, setState] = useState({ query: "", items: [] as PickerItem[], total: 0, loading: false });
-  /** Only the newest request may land. */
-  const seq = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const load = async (query: string, offset: number) => {
-    const n = ++seq.current;
-    setState((s) => ({ ...s, loading: true }));
-    try {
-      const params = new URLSearchParams({ sort: "createdAt", dir: "desc", offset: String(offset), limit: String(PRODUCT_PICKER_PAGE) });
-      if (query) params.set("q", query);
-      const res = await fetch(`/api/admin/products?${params}`, { cache: "no-store" });
-      const data = await res.json().catch(() => null);
-      if (n !== seq.current) return;
-      if (!res.ok || !Array.isArray(data?.rows)) {
-        onError({ key: "settings.catalog.productsFailed", vars: { status: res.status } });
-        setState((s) => ({ ...s, loading: false }));
-        return;
-      }
-      const items = (data.rows as Parameters<typeof toPickerItem>[0][]).map(toPickerItem);
-      setState((s) => ({ query, items: offset ? [...s.items, ...items] : items, total: Number(data.total) || 0, loading: false }));
-    } catch {
-      if (n !== seq.current) return;
-      onError({ key: "settings.catalog.productsFailedNetwork" });
-      setState((s) => ({ ...s, loading: false }));
-    }
-  };
-
-  return {
-    items: state.items,
-    loading: state.loading,
-    /** A picker opened: the newest products, as its search starts empty. */
-    start: () => {
-      if (timer.current) clearTimeout(timer.current);
-      setState({ query: "", items: [], total: 0, loading: true });
-      void load("", 0);
-    },
-    /** The search changed: a pause, so a word typed is one request. */
-    onQuery: (query: string) => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void load(query, 0), 250);
-    },
-    /** The grid was scrolled to its end. */
-    onMore: () => {
-      if (!state.loading && state.items.length < state.total) void load(state.query, state.items.length);
-    },
-  };
-}
-
-// Each step is named after its card in the homepage's "How it works"; title
-// and hint are dictionary keys, read at render.
-const STEP_META: { key: StepKey; n: string; title: Key; hint: Key; max: number; source: StepSource }[] = [
-  { key: "step1", n: "01", title: "settings.step.step1", hint: "settings.step.step1.hint", max: 1, source: "products" },
-  { key: "step2", n: "02", title: "settings.step.step2", hint: "settings.step.step2.hint", max: 3, source: "products" },
-  { key: "step3", n: "03", title: "settings.step.step3", hint: "settings.step.step3.hint", max: 1, source: "outfits" },
-  { key: "step4", n: "04", title: "settings.step.step4", hint: "settings.step.step4.hint", max: 3, source: "products" },
-];
-
-const EMPTY_SHOWCASE: ShowcaseIds = { step1: [], step2: [], step3: [], step4: [] };
-
-// ── AI Stylist showcase ──────────────────────────────────────────────────────
-
-// An extra store added to the homepage "Where to buy" list (price as a string
-// for the input; "" = no price).
-interface ExtraStoreForm {
-  name: string;
-  price: string;
-}
-
-interface StylistIds {
-  chatOutfits: string[];      // up to 2 outfits shown as cards in the chat
-  featuredProduct: string | null; // product shown bottom-left with retailers
-  extraStores: ExtraStoreForm[]; // stores added on top of the item's own retailers
-}
-
-const EMPTY_STYLIST: StylistIds = {
-  chatOutfits: [],
-  featuredProduct: null,
-  extraStores: [],
-};
-const MAX_CHAT_LOOKS = 2;
-const MAX_SHOWCASE_STORES = 6;
-
-type StylistPickerKind = "chat" | "featured" | "stores";
+/** The pieces the preview shows under the look's picture. */
+const PREVIEW_PIECES = 6;
 
 /**
  * Where a saved selection is in loading. Until it is "ready" the editor has no
  * idea what is live, so Save stays off: saving the empty placeholder would
- * wipe the homepage selection.
+ * change the live homepage.
  */
 type LoadState = "loading" | "ready" | "error";
 
@@ -272,7 +170,7 @@ function SelectionLoadFailed({ message, onRetry }: { message: string; onRetry: (
   return (
     <div>
       <p className="text-[11px] text-[var(--err)] leading-relaxed">{message}</p>
-      <p className="text-[11px] text-[var(--foreground-muted)] mt-1 leading-relaxed">{t("settings.selection.saveOff")}</p>
+      <p className="text-[11px] text-[var(--foreground-muted)] mt-1 leading-relaxed">{t("settings.look.saveOff")}</p>
       <button onClick={onRetry} className={`mt-3 ${btn("secondary")}`}>
         {t("common.retry")}
       </button>
@@ -280,142 +178,80 @@ function SelectionLoadFailed({ message, onRetry }: { message: string; onRetry: (
   );
 }
 
-/** A picked product/look as a small tile with a remove control. */
-function SelectedThumb({
-  id,
-  item,
-  fit,
-  onRemove,
+/** The chosen look: its picture, name, pieces, and Change / Reset. */
+function LookPreview({
+  look,
+  onChange,
+  onReset,
 }: {
-  id: string;
-  item: PickerItem | undefined;
-  fit: "contain" | "cover";
-  onRemove: () => void;
+  look: LookItem;
+  onChange: () => void;
+  onReset: () => void;
 }) {
   const t = useT();
   return (
-    <div
-      className="relative w-14 h-14 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)] group"
-      title={item?.name ?? id}
-    >
-      {item?.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.imageUrl}
-          alt={item.name}
-          loading="lazy"
-          decoding="async"
-          className={`w-full h-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center text-[12px] text-[var(--foreground-subtle)] text-center px-1">
-          {t("settings.thumb.missing")}
+    <div className="flex flex-col sm:flex-row gap-4">
+      <div className="w-32 aspect-[4/5] shrink-0 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+        {look.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={look.imageUrl} alt={look.name} decoding="async" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-[12px] text-[var(--foreground-subtle)]">
+            {t("settings.look.noPicture")}
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-medium text-[var(--foreground)] truncate">{look.name}</p>
+        <p className="text-[12px] text-[var(--foreground-subtle)] mt-0.5 truncate">
+          <span className="capitalize">{look.sub}</span> · {t("settings.look.pieces", { count: look.pieces.length })}
+        </p>
+        {look.pieces.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label={t("settings.look.pieces", { count: look.pieces.length })}>
+            {look.pieces.slice(0, PREVIEW_PIECES).map((p) => (
+              <li
+                key={p.id}
+                title={p.name}
+                className="w-12 h-12 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)]"
+              >
+                {p.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" className="w-full h-full object-contain" />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button onClick={onChange} className={btn("secondary")}>
+            {t("settings.look.change")}
+          </button>
+          <button onClick={onReset} className={btn("ghost")}>
+            {t("settings.look.reset")}
+          </button>
         </div>
-      )}
-      <button
-        onClick={onRemove}
-        // Revealed on hover where there is a pointer; touch screens have no
-        // hover, so there it is always shown, and large enough to tap.
-        className="absolute top-0.5 right-0.5 w-6 h-6 md:w-4 md:h-4 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
-        aria-label={item?.name ? t("settings.thumb.remove", { name: item.name }) : t("settings.thumb.removeUnnamed")}
-      >
-        <svg width="7" height="7" viewBox="0 0 8 8" fill="none" aria-hidden="true">
-          <path d="M1 1L7 7M7 1L1 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      </button>
+      </div>
     </div>
   );
 }
 
-/** The dashed "+" tile that opens a picker. */
-function AddSlotButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-14 h-14 rounded-lg border border-dashed border-[var(--border-strong)] text-[var(--foreground-subtle)] hover:border-[var(--foreground)] hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
-      aria-label={label}
-    >
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-    </button>
-  );
-}
-
-type PickerNoun = "product" | "look" | "store";
-
-/** The hint line of a picker: choosing one item, or adding and removing several. */
-const PICK_HINT: Record<PickerNoun, { one: Key; many: Key }> = {
-  product: { one: "settings.picker.chooseProduct", many: "settings.picker.toggleProduct" },
-  look: { one: "settings.picker.chooseLook", many: "settings.picker.toggleLook" },
-  store: { one: "settings.picker.chooseStore", many: "settings.picker.toggleStore" },
-};
-
-interface PickerModalProps {
-  title: string;
-  /** What one item is called in the hint line. */
-  noun: PickerNoun;
-  items: PickerItem[];
-  selectedIds: string[];
-  max: number;
-  onPick: (id: string) => void;
-  onClose: () => void;
-  searchPlaceholder: string;
-  emptyText: string;
-  fit?: "contain" | "cover";
-  /** Pad the image inside its tile (store logos). */
-  padded?: boolean;
-  /**
-   * The server searches and pages the items (products, G2-54): the search
-   * goes to `onQuery`, the end of the grid asks `onMore`, and `items` are
-   * shown as they come.
-   */
-  remote?: { onQuery: (query: string) => void; onMore: () => void; loading: boolean };
-  /** Shown in a tile with no image; defaults to the item's initials. */
-  noImageText?: string;
-}
-
-/**
- * The one item picker every slot on this page opens. The search lives inside,
- * so each opening starts with an empty query.
- */
-function PickerModal({
-  title,
-  noun,
-  items,
-  selectedIds,
-  max,
+/** Picks one published look; the search is by name and style. */
+function LookPickerModal({
+  looks,
+  selectedId,
   onPick,
   onClose,
-  searchPlaceholder,
-  emptyText,
-  fit = "contain",
-  padded = false,
-  noImageText,
-  remote,
-}: PickerModalProps) {
+}: {
+  looks: LookItem[];
+  selectedId: string | null;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
   const t = useT();
   const [query, setQuery] = useState("");
-  // The panel has a search field; a selection dragged past its edge must not
-  // close it.
-
   const q = query.trim().toLowerCase();
-  const filtered = remote ? items : q ? items.filter((p) => `${p.name} ${p.sub}`.toLowerCase().includes(q)) : items;
-
-  // The end of the grid in view asks for the next page. Observed afresh
-  // whenever rows arrive, so a page that still leaves it in view asks again.
-  const end = useRef<HTMLDivElement>(null);
-  const onMore = useRef(remote?.onMore);
-  useEffect(() => {
-    onMore.current = remote?.onMore;
-  });
-  useEffect(() => {
-    const el = end.current;
-    if (!el || !onMore.current) return;
-    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) onMore.current?.(); }, { rootMargin: "400px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [items.length]);
+  const filtered = q ? looks.filter((p) => `${p.name} ${p.sub}`.toLowerCase().includes(q)) : looks;
+  const title = t("settings.look.title");
 
   return (
     <Modal
@@ -426,15 +262,9 @@ function PickerModal({
       <div className="px-5 py-4 border-b border-[var(--border)] flex items-center gap-3 shrink-0">
         <div className="min-w-0">
           <p className="text-[15px] leading-[22px] font-medium text-[var(--foreground)]">{title}</p>
-          <p className="text-[11px] text-[var(--foreground-subtle)] mt-0.5">
-            {t("settings.picker.count", { selected: selectedIds.length, max })} ·{" "}
-            {t(max === 1 ? PICK_HINT[noun].one : PICK_HINT[noun].many)}
-          </p>
+          <p className="text-[11px] text-[var(--foreground-subtle)] mt-0.5">{t("settings.picker.chooseLook")}</p>
         </div>
-        <button
-          onClick={onClose}
-          className={`ml-auto ${btn("primary")}`}
-        >
+        <button onClick={onClose} className={`ml-auto ${btn("primary")}`}>
           {t("settings.picker.done")}
         </button>
       </div>
@@ -442,25 +272,20 @@ function PickerModal({
       <div className="px-5 py-3 border-b border-[var(--border)] shrink-0">
         <input
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            remote?.onQuery(e.target.value.trim());
-          }}
-          placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("settings.picker.searchLooks")}
+          aria-label={t("settings.picker.searchLooks")}
           className={`w-full ${INPUT}`}
         />
       </div>
 
       <div className="overflow-y-auto overscroll-contain p-4">
-        {items.length === 0 ? (
-          <p className="text-[11px] text-[var(--foreground-subtle)] text-center py-10">
-            {remote?.loading ? t("common.loading") : emptyText}
-          </p>
+        {filtered.length === 0 ? (
+          <p className="text-[11px] text-[var(--foreground-subtle)] text-center py-10">{t("settings.picker.noOutfits")}</p>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {filtered.map((p) => {
-              const selected = selectedIds.includes(p.id);
+              const selected = selectedId === p.id;
               return (
                 <button
                   key={p.id}
@@ -470,21 +295,13 @@ function PickerModal({
                     selected ? "border-[var(--foreground)]" : "border-[var(--border)] hover:border-[var(--foreground-muted)]"
                   }`}
                 >
-                  <div className="aspect-square bg-[var(--background)] flex items-center justify-center">
+                  <div className="aspect-[4/5] bg-[var(--background)] flex items-center justify-center">
                     {p.imageUrl ? (
-                      // The catalogue can be hundreds of store-hosted photos:
-                      // load only the ones scrolled into view.
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        loading="lazy"
-                        decoding="async"
-                        className={`w-full h-full ${fit === "cover" ? "object-cover" : "object-contain"} ${padded ? "p-3" : ""}`}
-                      />
+                      <img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-[13px] font-semibold text-[var(--foreground-subtle)]">
-                        {noImageText ?? p.name.slice(0, 2).toUpperCase()}
+                        {p.name.slice(0, 2).toUpperCase()}
                       </span>
                     )}
                   </div>
@@ -497,20 +314,21 @@ function PickerModal({
                   )}
                   <div className="px-2 py-1.5">
                     <p className="text-[12px] font-medium text-[var(--foreground)] truncate">{p.name}</p>
-                    <p className="text-[12px] text-[var(--foreground-subtle)] truncate capitalize">{p.sub}</p>
+                    <p className="text-[12px] text-[var(--foreground-subtle)] truncate">
+                      <span className="capitalize">{p.sub}</span> · {t("settings.look.pieces", { count: p.pieces.length })}
+                    </p>
                   </div>
                 </button>
               );
             })}
           </div>
         )}
-        {remote && <div ref={end} aria-hidden="true" className="h-px" />}
       </div>
     </Modal>
   );
 }
 
-const SECTION_IDS = ["schema", "showcase", "stylist", "openai", "embeddings"];
+const SECTION_IDS = ["schema", "look", "openai", "embeddings"];
 
 /** The shape of an OpenAI project key, as the key field's example. */
 const KEY_PLACEHOLDER = "sk-proj-...";
@@ -521,9 +339,7 @@ export default function SettingsPage() {
   const toast = useToast();
   const currentSection = useScrollSpy(SECTION_IDS);
   const schemaHelp = useHelp("settings-schema");
-  const showcaseHelp = useHelp("settings-showcase");
-  const stylistHelp = useHelp("settings-stylist");
-  const storesHelp = useHelp("settings-stylist-stores");
+  const lookHelp = useHelp("settings-look");
   const openaiHelp = useHelp("settings-openai");
 
   // ── OpenAI key state ──────────────────────────────────────────────────────
@@ -543,35 +359,18 @@ export default function SettingsPage() {
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState<Failure>("");
 
-  // ── Catalog for previews and pickers ──────────────────────────────────────
-  /**
-   * The chosen products' tiles: only those, by id (G2-54). The pickers find
-   * the rest through the server's search (`useProductSearch`).
-   */
-  const [products, setProducts] = useState<PickerItem[]>([]);
-  const [outfits, setOutfits] = useState<PickerItem[]>([]);
-  /** Both catalog loaders can fail; keep both messages rather than the last. */
-  const [catalogErrors, setCatalogErrors] = useState<Failure[]>([]);
-  const addCatalogError = (failure: Failure) =>
-    setCatalogErrors((prev) => (prev.some((f) => JSON.stringify(f) === JSON.stringify(failure)) ? prev : [...prev, failure]));
-  const productSearch = useProductSearch(addCatalogError);
-
-  // ── Homepage showcase state ───────────────────────────────────────────────
-  const [showcase, setShowcase] = useState<ShowcaseIds>(EMPTY_SHOWCASE);
-  /** What is live: the last loaded or saved copy, for the SaveBar to compare with. */
-  const [savedShowcase, setSavedShowcase] = useState<ShowcaseIds>(EMPTY_SHOWCASE);
-  const [showcaseLoad, setShowcaseLoad] = useState<LoadState>("loading");
-  const [showcaseLoadError, setShowcaseLoadError] = useState<Failure>("");
-  const [pickerStep, setPickerStep] = useState<StepKey | null>(null);
-  const [showcaseError, setShowcaseError] = useState<Failure>("");
-
-  // ── AI Stylist showcase state ─────────────────────────────────────────────
-  const [stylist, setStylist] = useState<StylistIds>(EMPTY_STYLIST);
-  const [savedStylist, setSavedStylist] = useState<StylistIds>(EMPTY_STYLIST);
-  const [stylistLoad, setStylistLoad] = useState<LoadState>("loading");
-  const [stylistLoadError, setStylistLoadError] = useState<Failure>("");
-  const [stylistPicker, setStylistPicker] = useState<StylistPickerKind | null>(null);
-  const [stylistError, setStylistError] = useState<Failure>("");
+  // ── Homepage look state ───────────────────────────────────────────────────
+  /** Published looks, for the picker and the preview. */
+  const [looks, setLooks] = useState<LookItem[]>([]);
+  const [looksError, setLooksError] = useState<Failure>("");
+  const [looksReady, setLooksReady] = useState(false);
+  const [lookId, setLookId] = useState<string | null>(null);
+  /** What is live: the last loaded or saved choice, for the SaveBar to compare with. */
+  const [savedLookId, setSavedLookId] = useState<string | null>(null);
+  const [lookLoad, setLookLoad] = useState<LoadState>("loading");
+  const [lookLoadError, setLookLoadError] = useState<Failure>("");
+  const [lookError, setLookError] = useState<Failure>("");
+  const [pickingLook, setPickingLook] = useState(false);
   /** The SaveBar's one save is running. */
   const [savingAll, setSavingAll] = useState(false);
 
@@ -581,9 +380,8 @@ export default function SettingsPage() {
   const [schemaLoading, setSchemaLoading] = useState(false);
 
   useEffect(() => {
-    loadShowcase();
-    loadStylist();
-    loadOutfits();
+    loadLook();
+    loadLooks();
     loadStatus();
     loadSchema();
   }, []);
@@ -608,252 +406,73 @@ export default function SettingsPage() {
     }
   }
 
-  // ── Stylist loaders / handlers ────────────────────────────────────────────
+  // ── Homepage look loaders / handlers ──────────────────────────────────────
 
-  async function loadStylist() {
-    setStylistLoad("loading");
-    setStylistLoadError("");
+  async function loadLook() {
+    setLookLoad("loading");
+    setLookLoadError("");
     try {
-      const res = await fetch("/api/admin/homepage-stylist", { cache: "no-store" });
+      const res = await fetch("/api/admin/homepage-look", { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setStylistLoadError(data?.error || { key: "settings.stylist.loadFailed", vars: { status: res.status } });
-        setStylistLoad("error");
+        setLookLoadError(data?.error || { key: "settings.look.loadFailed", vars: { status: res.status } });
+        setLookLoad("error");
         return;
       }
-      // `extraStores` is current; legacy `stores`/`brands` were string[] names.
-      const rawStores =
-        data.extraStores ?? data.stores ?? data.brands ?? [];
-      const extraStores: ExtraStoreForm[] = Array.isArray(rawStores)
-        ? rawStores
-            .map((s: unknown): ExtraStoreForm | null => {
-              if (typeof s === "string") return { name: s, price: "" };
-              if (s && typeof s === "object") {
-                const name = (s as Record<string, unknown>).name;
-                const price = (s as Record<string, unknown>).price;
-                if (typeof name === "string") {
-                  return { name, price: typeof price === "number" && price > 0 ? String(price) : "" };
-                }
-              }
-              return null;
-            })
-            .filter((x: ExtraStoreForm | null): x is ExtraStoreForm => x !== null)
-            // Only keep stores we integrate with; legacy brand entries are dropped.
-            .filter((x: ExtraStoreForm) =>
-              SUPPORTED_STORES.some((s) => s.name.toLowerCase() === x.name.trim().toLowerCase())
-            )
-            .slice(0, MAX_SHOWCASE_STORES)
-        : [];
-      const loaded: StylistIds = {
-        chatOutfits: Array.isArray(data.chatOutfits) ? data.chatOutfits.slice(0, 2) : [],
-        featuredProduct: typeof data.featuredProduct === "string" ? data.featuredProduct : null,
-        extraStores,
-      };
-      setStylist(loaded);
-      setSavedStylist(loaded);
-      setStylistLoad("ready");
+      const id = typeof data.lookId === "string" && data.lookId ? data.lookId : null;
+      setLookId(id);
+      setSavedLookId(id);
+      setLookLoad("ready");
     } catch {
-      setStylistLoadError({ key: "settings.stylist.loadFailedNetwork" });
-      setStylistLoad("error");
+      setLookLoadError({ key: "settings.look.loadFailedNetwork" });
+      setLookLoad("error");
     }
   }
 
-  function toggleChatOutfit(id: string) {
-    setStylist((prev) => {
-      if (prev.chatOutfits.includes(id)) {
-        return { ...prev, chatOutfits: prev.chatOutfits.filter((x) => x !== id) };
-      }
-      return { ...prev, chatOutfits: [...prev.chatOutfits, id].slice(0, MAX_CHAT_LOOKS) };
-    });
-  }
-
-  function setFeaturedProduct(id: string) {
-    setStylist((prev) => ({
-      ...prev,
-      featuredProduct: prev.featuredProduct === id ? null : id,
-    }));
-  }
-
-  // Add a store (from the library picker) if not already present.
-  function toggleShowcaseStore(name: string) {
-    setStylist((prev) => {
-      if (prev.extraStores.some((s) => s.name === name)) {
-        return { ...prev, extraStores: prev.extraStores.filter((s) => s.name !== name) };
-      }
-      return {
-        ...prev,
-        extraStores: [...prev.extraStores, { name, price: "" }].slice(0, MAX_SHOWCASE_STORES),
-      };
-    });
-  }
-
-  function removeShowcaseStore(name: string) {
-    setStylist((prev) => ({ ...prev, extraStores: prev.extraStores.filter((s) => s.name !== name) }));
-  }
-
-  function setShowcaseStorePrice(name: string, price: string) {
-    setStylist((prev) => ({
-      ...prev,
-      extraStores: prev.extraStores.map((s) => (s.name === name ? { ...s, price } : s)),
-    }));
-  }
-
-  /** Saves the stylist showcase; true when it is live. */
-  async function saveStylist(): Promise<boolean> {
-    if (stylistLoad !== "ready") return false;
-    setStylistError("");
+  // The looks only feed the picker and the preview; a failure there does not
+  // risk the saved choice, but the preview could not show it — so say why.
+  async function loadLooks() {
+    setLooksError("");
     try {
-      const payload = {
-        chatOutfits: stylist.chatOutfits,
-        featuredProduct: stylist.featuredProduct,
-        extraStores: stylist.extraStores.map((s) => ({
-          name: s.name,
-          price: parseFloat(s.price) > 0 ? parseFloat(s.price) : null,
-        })),
-      };
-      const res = await fetch("/api/admin/homepage-stylist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) { setStylistError(json.error ?? { key: "settings.saveFailed" }); return false; }
-      setSavedStylist(stylist);
-      return true;
-    } catch {
-      setStylistError({ key: "settings.networkRetry" });
-      return false;
-    }
-  }
-
-  // ── Showcase loaders / handlers ───────────────────────────────────────────
-
-  async function loadShowcase() {
-    setShowcaseLoad("loading");
-    setShowcaseLoadError("");
-    try {
-      const res = await fetch("/api/admin/homepage-showcase", { cache: "no-store" });
-      const data = await res.json().catch(() => ({}));
+      const res = await fetch("/api/outfits", { cache: "no-store" });
       if (!res.ok) {
-        setShowcaseLoadError(data?.error || { key: "settings.showcase.loadFailed", vars: { status: res.status } });
-        setShowcaseLoad("error");
-        return;
-      }
-      const loaded: ShowcaseIds = {
-        step1: Array.isArray(data.step1) ? data.step1 : [],
-        step2: Array.isArray(data.step2) ? data.step2 : [],
-        step3: Array.isArray(data.step3) ? data.step3 : [],
-        step4: Array.isArray(data.step4) ? data.step4 : [],
-      };
-      setShowcase(loaded);
-      setSavedShowcase(loaded);
-      setShowcaseLoad("ready");
-    } catch {
-      setShowcaseLoadError({ key: "settings.showcase.loadFailedNetwork" });
-      setShowcaseLoad("error");
-    }
-  }
-
-  // The catalog only feeds previews and pickers; a failure there does not risk
-  // the saved selection, but the tiles would all read "missing" — so say why.
-  // Only the chosen products are read, by id, as the selection loads or grows.
-  const productsAsked = useRef(new Set<string>());
-  const chosenProductIds = [
-    ...STEP_META.filter((m) => m.source === "products").flatMap((m) => showcase[m.key]),
-    ...(stylist.featuredProduct ? [stylist.featuredProduct] : []),
-  ];
-  const chosenKey = chosenProductIds.join(",");
-  useEffect(() => {
-    const missing = chosenKey.split(",").filter((id) => id && !productsAsked.current.has(id));
-    if (!missing.length) return;
-    for (const id of missing) productsAsked.current.add(id);
-    fetch(`/api/admin/products?ids=${missing.map(encodeURIComponent).join(",")}`, { cache: "no-store" })
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !Array.isArray(data?.rows)) {
-          addCatalogError({ key: "settings.catalog.productsFailed", vars: { status: res.status } });
-          return;
-        }
-        const found = (data.rows as Parameters<typeof toPickerItem>[0][]).map(toPickerItem);
-        setProducts((prev) => [...prev.filter((p) => !found.some((x) => x.id === p.id)), ...found]);
-      })
-      .catch(() => addCatalogError({ key: "settings.catalog.productsFailedNetwork" }));
-  }, [chosenKey]);
-
-  /** A product picked from the search: its tile is known from then on. */
-  const rememberProduct = (id: string) => {
-    const item = productSearch.items.find((p) => p.id === id);
-    if (item) {
-      productsAsked.current.add(id);
-      setProducts((prev) => (prev.some((p) => p.id === id) ? prev : [...prev, item]));
-    }
-  };
-
-  async function loadOutfits() {
-    try {
-      const res = await fetch("/api/outfits");
-      if (!res.ok) {
-        setCatalogErrors((prev) => [...prev, { key: "settings.catalog.looksFailed", vars: { status: res.status } }]);
+        setLooksError({ key: "settings.look.looksFailed", vars: { status: res.status } });
         return;
       }
       const data = await res.json();
       if (Array.isArray(data)) {
-        setOutfits(
-          data.map((o: { id: string; name: string; styleKeywords?: string[]; imageUrl: string }) => ({
+        setLooks(
+          (data as Outfit[]).map((o) => ({
             id: o.id,
             name: o.name,
             imageUrl: o.imageUrl,
             sub: (o.styleKeywords ?? []).map(styleLabel).join(", "),
+            pieces: (o.items ?? []).map((i) => ({ id: i.product.id, name: i.product.name, imageUrl: i.product.imageUrl })),
           }))
         );
+        setLooksReady(true);
       }
     } catch {
-      setCatalogErrors((prev) => [...prev, { key: "settings.catalog.looksFailedNetwork" }]);
+      setLooksError({ key: "settings.look.looksFailedNetwork" });
     }
   }
 
-  // Looks as the pickers show them: their styles, or just "look" when they
-  // have none. Styles replaced the occasion here (CEO, 2026-10-27).
-  const lookItems = outfits.map((o) => ({ ...o, sub: o.sub || t("settings.picker.look") }));
-
-  // Which catalog backs a given step, and a lookup within it.
-  const itemsForStep = (step: StepKey) =>
-    STEP_META.find((m) => m.key === step)!.source === "outfits" ? lookItems : products;
-  const lookupItem = (step: StepKey, id: string) => itemsForStep(step).find((p) => p.id === id);
-
-  function toggleItem(step: StepKey, id: string) {
-    const meta = STEP_META.find((m) => m.key === step)!;
-    setShowcase((prev) => {
-      const current = prev[step];
-      if (current.includes(id)) {
-        return { ...prev, [step]: current.filter((x) => x !== id) };
-      }
-      // Adding: single-item steps replace; multi-item steps append up to max.
-      const next = meta.max === 1 ? [id] : [...current, id].slice(0, meta.max);
-      return { ...prev, [step]: next };
-    });
-  }
-
-  function removeItem(step: StepKey, id: string) {
-    setShowcase((prev) => ({ ...prev, [step]: prev[step].filter((x) => x !== id) }));
-  }
-
-  /** Saves the homepage showcase; true when it is live. */
-  async function saveShowcase(): Promise<boolean> {
-    if (showcaseLoad !== "ready") return false;
-    setShowcaseError("");
+  /** Saves the homepage look; true when it is live. */
+  async function saveLook(): Promise<boolean> {
+    if (lookLoad !== "ready") return false;
+    setLookError("");
     try {
-      const res = await fetch("/api/admin/homepage-showcase", {
+      const res = await fetch("/api/admin/homepage-look", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(showcase),
+        body: JSON.stringify({ lookId }),
       });
-      const json = await res.json();
-      if (!res.ok) { setShowcaseError(json.error ?? { key: "settings.saveFailed" }); return false; }
-      setSavedShowcase(showcase);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { setLookError(json.error ?? { key: "settings.saveFailed" }); return false; }
+      setSavedLookId(lookId);
       return true;
     } catch {
-      setShowcaseError({ key: "settings.networkRetry" });
+      setLookError({ key: "settings.networkRetry" });
       return false;
     }
   }
@@ -976,33 +595,33 @@ export default function SettingsPage() {
     status !== null && status.source !== "env" && (!status.configured || showInput);
 
   // ── One Save for the page ─────────────────────────────────────────
-  // The homepage selections and a new key are saved together from the
-  // SaveBar; what is unsaved is told apart from what is live by comparing
-  // with the last loaded or saved copy.
-  const showcaseDirty = showcaseLoad === "ready" && JSON.stringify(showcase) !== JSON.stringify(savedShowcase);
-  const stylistDirty = stylistLoad === "ready" && JSON.stringify(stylist) !== JSON.stringify(savedStylist);
+  // The homepage look and a new key are saved together from the SaveBar;
+  // what is unsaved is told apart from what is live by comparing with the
+  // last loaded or saved copy.
+  const lookDirty = lookLoad === "ready" && lookId !== savedLookId;
   const keyDirty = editingKey && inputKey.trim() !== "";
-  const dirty = showcaseDirty || stylistDirty || keyDirty;
+  const dirty = lookDirty || keyDirty;
+  // Looks as the picker shows them: their styles, or just "look" when they
+  // have none.
+  const lookItems = looks.map((l) => ({ ...l, sub: l.sub || t("settings.picker.look") }));
+  const chosenLook = lookId ? lookItems.find((l) => l.id === lookId) : undefined;
 
   async function saveAll() {
     setSavingAll(true);
     const results: boolean[] = [];
-    if (showcaseDirty) results.push(await saveShowcase());
-    if (stylistDirty) results.push(await saveStylist());
+    if (lookDirty) results.push(await saveLook());
     if (keyDirty) results.push(await saveKey());
     setSavingAll(false);
     if (results.every(Boolean)) {
-      toast.ok(showcaseDirty || stylistDirty ? t("settings.savedHomepage") : t("common.saved"));
+      toast.ok(lookDirty ? t("settings.savedHomepage") : t("common.saved"));
     } else {
       toast.err(t("settings.savePartial"));
     }
   }
 
   function discardAll() {
-    setShowcase(savedShowcase);
-    setStylist(savedStylist);
-    setShowcaseError("");
-    setStylistError("");
+    setLookId(savedLookId);
+    setLookError("");
     setInputKey("");
     setSaveError("");
     if (status?.configured) setShowInput(false);
@@ -1023,8 +642,7 @@ export default function SettingsPage() {
           current={currentSection}
           items={[
             { id: "schema", label: t("settings.nav.schema"), badge: missingColumns ? <Badge tone="warn">{missingColumns}</Badge> : undefined },
-            { id: "showcase", label: t("settings.showcase.title") },
-            { id: "stylist", label: t("settings.stylist.title") },
+            { id: "look", label: t("settings.look.title") },
             { id: "openai", label: t("settings.nav.openai") },
             { id: "embeddings", label: t("settings.embed.title") },
           ]}
@@ -1108,223 +726,51 @@ export default function SettingsPage() {
           </div>
         </FormSection>
 
-        {/* ── Homepage showcase ── */}
+        {/* ── Homepage look (G2-79) ── */}
         <FormSection
-          id="showcase"
-          title={t("settings.showcase.title")}
-          description={t("settings.showcase.description")}
-          extra={<HelpButton help={showcaseHelp} label={t("settings.showcase.helpLabel")} />}
+          id="look"
+          title={t("settings.look.title")}
+          description={t("settings.look.description")}
+          extra={<HelpButton help={lookHelp} label={t("settings.look.helpLabel")} />}
         >
-          {showcaseHelp.open && (
-            <HelpPanel help={showcaseHelp}>
-              <p>{t("settings.showcase.help")}</p>
+          {lookHelp.open && (
+            <HelpPanel help={lookHelp}>
+              <p>{t("settings.look.help")}</p>
             </HelpPanel>
           )}
-          {catalogErrors.length > 0 && (
-            <p className="text-[12px] text-[var(--err)] leading-relaxed">
-              {t("settings.showcase.catalogNote", {
-                errors: catalogErrors.map((f) => sayFailure(f, t)).join(" "),
-                missing: t("settings.thumb.missing"),
-              })}
-            </p>
+          {looksError && (
+            <p className="text-[12px] text-[var(--err)] leading-relaxed">{sayFailure(looksError, t)}</p>
           )}
-          <div className="space-y-5">
-          {showcaseLoad === "loading" && <LoadingLine label={t("settings.showcase.loading")} />}
-          {showcaseLoad === "error" && (
-            <SelectionLoadFailed message={sayFailure(showcaseLoadError, t)} onRetry={loadShowcase} />
-          )}
-          {showcaseLoad === "ready" && STEP_META.map((meta) => (
-            <div key={meta.key}>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-2">
-                <span className="font-mono text-[11px] text-[var(--foreground-subtle)] tabular-nums">{meta.n}</span>
-                <span className="text-[12px] font-medium text-[var(--foreground)]">{t(meta.title)}</span>
-                <span className="text-[12px] text-[var(--foreground-subtle)] ml-auto">{t(meta.hint)}</span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {showcase[meta.key].map((id) => (
-                  <SelectedThumb
-                    key={id}
-                    id={id}
-                    item={lookupItem(meta.key, id)}
-                    fit="contain"
-                    onRemove={() => removeItem(meta.key, id)}
-                  />
-                ))}
-
-                {showcase[meta.key].length < meta.max && (
-                  <AddSlotButton
-                    label={t(meta.source === "outfits" ? "settings.showcase.addLook" : "settings.showcase.addProduct", {
-                      step: t(meta.title),
-                    })}
-                    onClick={() => {
-                      if (meta.source === "products") productSearch.start();
-                      setPickerStep(meta.key);
-                    }}
-                  />
+          <div>
+            {lookLoad === "loading" && <LoadingLine label={t("settings.look.loading")} />}
+            {lookLoad === "error" && (
+              <SelectionLoadFailed message={sayFailure(lookLoadError, t)} onRetry={loadLook} />
+            )}
+            {lookLoad === "ready" && (chosenLook ? (
+              <LookPreview look={chosenLook} onChange={() => setPickingLook(true)} onReset={() => setLookId(null)} />
+            ) : (
+              <div>
+                {/* A choice whose look is not in the list: gone, once the list
+                    has loaded; until then there is nothing to say about it. */}
+                {(!lookId || looksReady) && (
+                  <p className="text-[12px] text-[var(--foreground-muted)] leading-relaxed">
+                    {lookId ? t("settings.look.gone") : t("settings.look.none")}
+                  </p>
                 )}
-              </div>
-            </div>
-          ))}
-          </div>
-          {showcaseError && <p role="alert" className="text-[12px] text-[var(--err)]">{sayFailure(showcaseError, t)}</p>}
-        </FormSection>
-
-        {/* ── AI Stylist showcase ── */}
-        <FormSection
-          id="stylist"
-          title={t("settings.stylist.title")}
-          description={t("settings.stylist.description")}
-          extra={<HelpButton help={stylistHelp} label={t("settings.stylist.helpLabel")} />}
-        >
-          {stylistHelp.open && (
-            <HelpPanel help={stylistHelp}>
-              <p>{t("settings.stylist.help")}</p>
-            </HelpPanel>
-          )}
-          <div className="space-y-5">
-          {stylistLoad === "loading" && <LoadingLine label={t("settings.stylist.loading")} />}
-          {stylistLoad === "error" && (
-            <SelectionLoadFailed message={sayFailure(stylistLoadError, t)} onRetry={loadStylist} />
-          )}
-          {stylistLoad === "ready" && (
-            <>
-              {/* Chat looks */}
-              <div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-2">
-                  <span className="text-[12px] font-medium text-[var(--foreground)]">{t("settings.stylist.chat")}</span>
-                  <span className="text-[12px] text-[var(--foreground-subtle)] ml-auto">
-                    {t("settings.stylist.chatHint", { count: MAX_CHAT_LOOKS })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {stylist.chatOutfits.map((id) => (
-                    <SelectedThumb
-                      key={id}
-                      id={id}
-                      item={lookItems.find((x) => x.id === id)}
-                      fit="cover"
-                      onRemove={() => toggleChatOutfit(id)}
-                    />
-                  ))}
-                  {stylist.chatOutfits.length < MAX_CHAT_LOOKS && (
-                    <AddSlotButton label={t("settings.stylist.addChat")} onClick={() => setStylistPicker("chat")} />
-                  )}
-                </div>
-              </div>
-
-              {/* Featured product */}
-              <div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-2">
-                  <span className="text-[12px] font-medium text-[var(--foreground)]">{t("settings.stylist.featured")}</span>
-                  <span className="text-[12px] text-[var(--foreground-subtle)] ml-auto">
-                    {t("settings.stylist.featuredHint")}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {stylist.featuredProduct ? (
-                    <SelectedThumb
-                      id={stylist.featuredProduct}
-                      item={products.find((x) => x.id === stylist.featuredProduct)}
-                      fit="contain"
-                      onRemove={() => setFeaturedProduct(stylist.featuredProduct!)}
-                    />
-                  ) : (
-                    <AddSlotButton label={t("settings.stylist.addFeatured")} onClick={() => {
-                      productSearch.start();
-                      setStylistPicker("featured");
-                    }} />
-                  )}
-                </div>
-              </div>
-
-              {/* Stores shown in "Where to buy" */}
-              <div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-2">
-                  <span className="text-[12px] font-medium text-[var(--foreground)]">{t("settings.stylist.stores")}</span>
-                  <HelpButton help={storesHelp} label={t("settings.stylist.storesHelpLabel")} />
-                  <span className="text-[12px] text-[var(--foreground-subtle)] ml-auto">
-                    {t("settings.stylist.storesLimit", { count: MAX_SHOWCASE_STORES })}
-                  </span>
-                </div>
-                {storesHelp.open && (
-                  <div className="mb-3">
-                    <HelpPanel help={storesHelp}>
-                      <p>{t("settings.stylist.storesHelp")}</p>
-                    </HelpPanel>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-2">
-                  {stylist.extraStores.map(({ name, price }) => {
-                    const store = SUPPORTED_STORES.find(
-                      (x) => x.name.toLowerCase() === name.toLowerCase()
-                    );
-                    return (
-                      <div
-                        key={name}
-                        className="flex items-center gap-2 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]"
-                      >
-                        <span className="w-8 h-8 rounded-lg bg-white border border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0">
-                          {store ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={storeFaviconUrl(store.domain)}
-                              alt={name}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-full h-full object-contain p-1"
-                            />
-                          ) : (
-                            <span className="text-[11px] font-semibold text-[var(--foreground-subtle)]">
-                              {name.slice(0, 2).toUpperCase()}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-[12px] text-[var(--foreground)] flex-1 truncate" title={name}>{name}</span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="text-[11px] text-[var(--foreground-subtle)]">$</span>
-                          <input
-                            type="number"
-                            min="0"
-                            value={price}
-                            onChange={(e) => setShowcaseStorePrice(name, e.target.value)}
-                            placeholder={t("settings.stylist.price")}
-                            aria-label={t("settings.stylist.priceAt", { store: name })}
-                            className={`w-24 ${INPUT}`}
-                          />
-                        </div>
-                        <button
-                          onClick={() => removeShowcaseStore(name)}
-                          className={`shrink-0 ${BTN_ICON}`}
-                          aria-label={t("settings.thumb.remove", { name })}
-                          title={t("settings.thumb.remove", { name })}
-                        >
-                          <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
-                            <path d="M1 1L7 7M7 1L1 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                          </svg>
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {stylist.extraStores.length < MAX_SHOWCASE_STORES && (
-                    <button
-                      onClick={() => setStylistPicker("stores")}
-                      className={`self-start ${btn("secondary")}`}
-                      aria-label={t("settings.stylist.addStore")}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                      </svg>
-                      {t("settings.stylist.addStore")}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button onClick={() => setPickingLook(true)} className={btn("secondary")}>
+                    {t("settings.look.choose")}
+                  </button>
+                  {lookId && (
+                    <button onClick={() => setLookId(null)} className={btn("ghost")}>
+                      {t("settings.look.reset")}
                     </button>
                   )}
                 </div>
               </div>
-            </>
-          )}
+            ))}
           </div>
-          {stylistError && <p role="alert" className="text-[12px] text-[var(--err)]">{sayFailure(stylistError, t)}</p>}
+          {lookError && <p role="alert" className="text-[12px] text-[var(--err)]">{sayFailure(lookError, t)}</p>}
         </FormSection>
 
         {/* ── OpenAI key ── */}
@@ -1534,78 +980,13 @@ export default function SettingsPage() {
         onDiscard={discardAll}
       />
 
-      {/* ── Pickers ── */}
-      {pickerStep && (() => {
-        const meta = STEP_META.find((m) => m.key === pickerStep)!;
-        const isLooks = meta.source === "outfits";
-        return (
-          <PickerModal
-            title={`${meta.n} · ${t(meta.title)}`}
-            noun={isLooks ? "look" : "product"}
-            items={isLooks ? lookItems : productSearch.items}
-            remote={isLooks ? undefined : productSearch}
-            selectedIds={showcase[pickerStep]}
-            max={meta.max}
-            onPick={(id) => {
-              if (!isLooks) rememberProduct(id);
-              toggleItem(pickerStep, id);
-            }}
-            onClose={() => setPickerStep(null)}
-            searchPlaceholder={isLooks ? t("settings.picker.searchLooks") : t("settings.picker.searchProducts")}
-            emptyText={isLooks ? t("settings.picker.noLooks") : t("settings.picker.noProducts")}
-          />
-        );
-      })()}
-
-      {stylistPicker === "chat" && (
-        <PickerModal
-          title={t("settings.stylist.chat")}
-          noun="look"
-          items={lookItems}
-          selectedIds={stylist.chatOutfits}
-          max={MAX_CHAT_LOOKS}
-          onPick={toggleChatOutfit}
-          onClose={() => setStylistPicker(null)}
-          searchPlaceholder={t("settings.picker.searchLooks")}
-          emptyText={t("settings.picker.noOutfits")}
-          fit="cover"
-        />
-      )}
-      {stylistPicker === "featured" && (
-        <PickerModal
-          title={t("settings.stylist.featured")}
-          noun="product"
-          items={productSearch.items}
-          remote={productSearch}
-          selectedIds={stylist.featuredProduct ? [stylist.featuredProduct] : []}
-          max={1}
-          onPick={(id) => {
-            rememberProduct(id);
-            setFeaturedProduct(id);
-          }}
-          onClose={() => setStylistPicker(null)}
-          searchPlaceholder={t("settings.picker.searchProducts")}
-          emptyText={t("settings.picker.noProducts")}
-        />
-      )}
-      {stylistPicker === "stores" && (
-        <PickerModal
-          title={t("settings.picker.stores")}
-          noun="store"
-          items={SUPPORTED_STORES.map((s) => ({
-            id: s.name,
-            name: s.name,
-            imageUrl: storeFaviconUrl(s.domain),
-            sub: t("settings.picker.store"),
-          }))}
-          selectedIds={stylist.extraStores.map((s) => s.name)}
-          max={MAX_SHOWCASE_STORES}
-          onPick={toggleShowcaseStore}
-          onClose={() => setStylistPicker(null)}
-          searchPlaceholder={t("settings.picker.searchStores")}
-          emptyText={t("settings.picker.noStores")}
-          padded
-          noImageText={t("settings.picker.noLogo")}
+      {/* ── Picker ── */}
+      {pickingLook && (
+        <LookPickerModal
+          looks={lookItems}
+          selectedId={lookId}
+          onPick={(id) => { setLookId(id); setPickingLook(false); }}
+          onClose={() => setPickingLook(false)}
         />
       )}
     </AdminPage>

@@ -1,6 +1,6 @@
 // Fixtures for goo-studio Analytics, Settings, Prompts and Blog.
 // Shapes follow src/app/api/admin/{analytics,schema-check,settings,embeddings,
-// homepage-showcase,homepage-stylist,prompts}/route.ts and src/app/api/blog/route.ts.
+// homepage-look,prompts}/route.ts and src/app/api/blog/route.ts.
 // Numbers follow the state of prod in October 2026 (LT ~52% of traffic, 12 missing
 // migrations, 284/1224 embeddings, last blog post published 2026-06-15, ...).
 const fs = require("fs");
@@ -365,18 +365,11 @@ const routes = {
   "GET /api/admin/settings": { configured: true, source: "database", maskedKey: MASKED_KEY },
   "POST /api/admin/settings/test": { ok: true },
   "GET /api/admin/embeddings": { total: TOTAL_PRODUCTS, withEmbedding: 284, missing: TOTAL_PRODUCTS - 284, coverage: Math.round((284 / TOTAL_PRODUCTS) * 100) },
-  "GET /api/admin/homepage-showcase": async () => {
+  "GET /api/admin/homepage-look": async () => {
     const outfits = await effectiveOutfits();
-    return { step1: [P(11).id], step2: [P(16).id, P(7).id, P(4).id], step3: [outfits[0].id], step4: [P(17).id, P(19).id, P(22).id] };
+    return { lookId: outfits[0].id };
   },
-  "GET /api/admin/homepage-stylist": async () => {
-    const outfits = await effectiveOutfits();
-    return {
-      chatOutfits: outfits.slice(1, 3).map((o) => o.id),
-      featuredProduct: P(15).id,
-      extraStores: [{ name: "Zalando", price: 100 }, { name: "Farfetch", price: 99 }],
-    };
-  },
+  "POST /api/admin/homepage-look": async ({ body }) => ({ ok: true, lookId: body?.lookId ?? null }),
 
   "GET /api/admin/prompts": prompts,
 
@@ -433,15 +426,27 @@ const pages = [
       await unclip(page);
     },
   },
-  // A showcase pick removed, so the page's one SaveBar shows.
+  // The homepage look reset, so the page's one SaveBar shows.
   {
     name: "settings-savebar",
     url: "/goo-studio/settings",
     fullPage: false,
     wait: 1800,
     after: async (page) => {
-      await page.locator("#showcase").getByRole("button", { name: /^(Remove|Убрать) / }).first().click();
+      await page.locator("#look").getByRole("button", { name: /^(Reset|Сбросить)$/ }).click();
       await page.getByRole("region", { name: /Save changes|Сохранение/ }).waitFor();
+      await page.waitForTimeout(600);
+    },
+  },
+  // The homepage look's picker (G2-79): published looks with search.
+  {
+    name: "settings-look-picker",
+    url: "/goo-studio/settings",
+    fullPage: false,
+    wait: 1800,
+    after: async (page) => {
+      await page.locator("#look").getByRole("button", { name: /^(Change|Заменить)$/ }).click();
+      await page.getByRole("dialog").waitFor();
       await page.waitForTimeout(600);
     },
   },

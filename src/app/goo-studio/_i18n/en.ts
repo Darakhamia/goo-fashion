@@ -550,6 +550,7 @@ export const en = {
   "act.settings.api_key_deleted": "Deleted the API key",
   "act.settings.homepage_showcase_updated": "Updated the homepage showcase",
   "act.settings.homepage_stylist_updated": "Updated the homepage stylist",
+  "act.settings.homepage_look_updated": "Changed the homepage look",
   "act.settings.prompt_updated": "Updated a prompt",
   "act.settings.prompt_reset": "Reset a prompt",
   "act.settings.migrations_applied": "Applied database migrations",

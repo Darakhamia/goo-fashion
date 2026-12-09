@@ -5,7 +5,7 @@ export const revalidate = 60;
 import type { Metadata } from "next";
 import HomeHero from "@/components/home/HomeHero";
 import { HomeLooks, HowGooWorks, NewInRail } from "@/components/home/HomeSections";
-import { getCatalogueCounts, getHomepageLooks, getNewInProducts } from "@/lib/data/db";
+import { getCatalogueCounts, getHomepageLooks, getNewInProducts, getOutfitById, readHomepageLookId } from "@/lib/data/db";
 import JsonLd from "@/components/seo/JsonLd";
 import { SITE_NAME, organizationJsonLd, pageMetadata, websiteJsonLd } from "@/lib/seo";
 import type { Outfit } from "@/lib/types";
@@ -29,7 +29,8 @@ const NEW_IN = 12;
 
 /**
  * The look of the day: one of the looks an admin starred for the homepage,
- * a different one each day; with none starred, one of the newest.
+ * a different one each day; with none starred, one of the newest. Used when
+ * no look is chosen in Settings → Homepage look, or the chosen one is gone.
  */
 function lookOfTheDay(looks: Outfit[]): Outfit | null {
   const featured = looks.filter((o) => o.isHomepageFeatured);
@@ -39,16 +40,27 @@ function lookOfTheDay(looks: Outfit[]): Outfit | null {
   return pool[day % pool.length];
 }
 
+/**
+ * The look chosen in Settings (G2-79), or null: none chosen, a failed read,
+ * or a look that was unpublished or deleted since — the homepage then quietly
+ * takes the look of the day.
+ */
+async function chosenLook(): Promise<Outfit | null> {
+  const { id } = await readHomepageLookId();
+  return id ? ((await getOutfitById(id)) ?? null) : null;
+}
+
 // G2-18, variant Б: what GOO is and one main button beside the look of the
 // day, then "New in", the looks people build and how it works. The header and
 // footer are the layout's.
 export default async function HomePage() {
-  const [{ outfits, total }, newIn, counts] = await Promise.all([
+  const [{ outfits, total }, newIn, counts, chosen] = await Promise.all([
     getHomepageLooks(LOOKS),
     getNewInProducts(NEW_IN),
     getCatalogueCounts(),
+    chosenLook(),
   ]);
-  const look = lookOfTheDay(outfits);
+  const look = chosen ?? lookOfTheDay(outfits);
   const gridLooks = outfits.filter((o) => o.id !== look?.id).slice(0, LOOKS - 1);
 
   return (

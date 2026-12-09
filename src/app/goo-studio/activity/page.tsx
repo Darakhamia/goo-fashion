@@ -53,6 +53,7 @@ const ACTION_TONE: Record<AdminAction, Tone | null> = {
   "settings.api_key_deleted": "err",
   "settings.homepage_showcase_updated": null,
   "settings.homepage_stylist_updated": null,
+  "settings.homepage_look_updated": null,
   "settings.prompt_updated": null,
   "settings.prompt_reset": null,
   "settings.migrations_applied": "warn",

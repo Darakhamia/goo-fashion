@@ -1,6 +1,6 @@
-<!-- wiki:code src/app/goo-studio/layout.tsx src/app/goo-studio/page.tsx src/app/goo-studio/_ui/ src/app/goo-studio/_i18n/ src/app/goo-studio/activity/ src/app/goo-studio/settings/ src/app/goo-studio/users/ src/app/goo-studio/waitlist/ src/app/goo-studio/prompts/ src/components/admin/ src/lib/server/admin-auth.ts src/lib/server/audit.ts src/app/api/admin/audit/ src/app/api/admin/me/ src/app/api/admin/settings/ src/app/api/admin/prompts/ src/app/api/admin/homepage-showcase/ src/app/api/admin/homepage-stylist/ scripts/admin-screens/ scripts/i18n-check.mjs -->
+<!-- wiki:code src/app/goo-studio/layout.tsx src/app/goo-studio/page.tsx src/app/goo-studio/_ui/ src/app/goo-studio/_i18n/ src/app/goo-studio/activity/ src/app/goo-studio/settings/ src/app/goo-studio/users/ src/app/goo-studio/waitlist/ src/app/goo-studio/prompts/ src/components/admin/ src/lib/server/admin-auth.ts src/lib/server/audit.ts src/app/api/admin/audit/ src/app/api/admin/me/ src/app/api/admin/settings/ src/app/api/admin/prompts/ src/app/api/admin/homepage-look/ scripts/admin-screens/ scripts/i18n-check.mjs -->
 # Админка goo-studio
-Сверено с кодом: 2026-12-08, G2-75
+Сверено с кодом: 2026-12-09, G2-79
 
 ## Как работает
 
@@ -35,7 +35,7 @@
 | Users | Email | `/goo-studio/email` | рассылки | [email.md](email.md) |
 | Data | Analytics | `/goo-studio/analytics` | своя аналитика сайта | [analytics.md](analytics.md) |
 | Data | Subscriptions | `/goo-studio/subscriptions` | подписки и выручка | [billing.md](billing.md) |
-| System | Settings | `/goo-studio/settings` | схема базы, витрины главной, ключ OpenAI, эмбеддинги | ниже |
+| System | Settings | `/goo-studio/settings` | схема базы, образ на главной, ключ OpenAI, эмбеддинги | ниже |
 | System | Activity | `/goo-studio/activity` | журнал действий, только супер-админ | ниже |
 
 Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [auth-users.md](auth-users.md).
@@ -62,7 +62,7 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 
 Что пишется сейчас:
 - пользователи: `user.name_updated`, `user.plan_changed` (было → стало), `user.admin_granted` / `user.admin_revoked`, `user.banned` / `user.unbanned`, `user.deleted`, `stylist_usage.reset`;
-- Settings и Prompts: `settings.api_key_updated` / `settings.api_key_deleted`, `settings.homepage_showcase_updated`, `settings.homepage_stylist_updated`, `settings.prompt_updated` / `settings.prompt_reset`, `settings.migrations_applied` (код выхода и конец вывода);
+- Settings и Prompts: `settings.api_key_updated` / `settings.api_key_deleted`, `settings.homepage_look_updated` (до G2-79 — `settings.homepage_showcase_updated` и `settings.homepage_stylist_updated`, старые записи экран по-прежнему подписывает), `settings.prompt_updated` / `settings.prompt_reset`, `settings.migrations_applied` (код выхода и конец вывода);
 - каталог: `products.created`, `products.updated` (правка, кадр, группы цветов), `products.deleted` (массовое удаление — запись на каждый товар), `products.bulk_edited`, `products.recategorized`, `products.styles_reset`, `products.bg_color_sampled`, `products.translated` и отмены `*_undone`; Duplicates — `products.duplicates_merged`, `products.duplicates_dismissed`, `products.colour_group_split`, `products.colourways_grouped`, `products.colourways_dismissed`; `categories.updated`, `brands.*`, `retailer_domain.*`;
 - сбор: `parser.config_updated`, `parser.collect_ingest` (запись на каждый товар);
 - образы: `outfits.updated` (и переключатель Homepage), `outfits.deleted`, `looks.approved`, `looks.rejected`, `looks.ai_generated`;
@@ -74,10 +74,9 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 
 **Журнал хранит данные для отмены.** Fix categories, Reset styles и замер фона пишут в `admin_audit_log` сами, вместе со списком изменений, а их кнопки Undo читают последнюю такую запись. Не записалась строка журнала — прогон отменить нельзя, тост пишет «NOT recorded». Перевод на английский тоже кладёт в запись старые тексты, но кнопки отмены у него нет ([product-language.md](product-language.md)). История правок на странице товара тоже читается из журнала.
 
-**Settings** — пять разделов, одна кнопка Save на всю страницу:
+**Settings** — четыре раздела, одна кнопка Save на всю страницу:
 - **Database schema** — каких таблиц и колонок не хватает и чем закончился последний деплой миграций. «Apply now» — только супер-админ. Подробно — [database-deploy.md](database-deploy.md).
-- **Homepage showcase** — что показывают 4 шага «How it works» на главной: Choose items — 1 товар, Build your look — до 3, Generate preview — 1 образ, Shop the look — до 3. Пока текущий выбор не загрузился, менять и сохранять нельзя: пустой выбор не затрёт живой. Товар выбирается в окне с поиском: сервер отдаёт по 60 товаров, следующие подгружаются при прокрутке (G2-54). Плитки выбранных товаров читаются по id.
-- **AI Stylist showcase** — блок стилиста на главной: до 2 образов в чате, один товар «Featured product», до 6 дополнительных магазинов в «Where to buy».
+- **Homepage look** (G2-79) — какой образ стоит на первом экране главной. «Choose a look» открывает окно с поиском по названию и стилю среди опубликованных образов (`/api/outfits`). Выбранный показан превью: картинка, название, стили, вещи. «Reset» — выбора нет, и главная, как раньше, берёт образ дня: каждый день следующий из отмеченных «On homepage» в Outfits. Пока текущий выбор не загрузился, сохранять нельзя. Save пишет id образа в `settings` (`/api/admin/homepage-look`, сервер проверяет, что образ опубликован) и сбрасывает кэш `/` — главная показывает образ сразу. В журнал — `settings.homepage_look_updated`.
 - **OpenAI API key** — ключ, если его нет в окружении. Ключ из `OPENAI_API_KEY` всегда главнее, здесь его можно только проверить. Сервер принимает только ключ, который начинается с `sk-`, а в браузер отдаёт его скрытым, с источником (`env` или `database`). «Test» зовёт `models.list` — это бесплатно (`/api/admin/settings/test`). Сохранение и удаление пишутся в журнал: `settings.api_key_updated`, `settings.api_key_deleted`. Где ключ нужен — [looks-ai.md](looks-ai.md).
 - **Embeddings** — сколько товаров имеют вектор для смыслового поиска и догрузка недостающих, см. [looks-ai.md](looks-ai.md).
 
@@ -124,7 +123,7 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 | Детали интерфейса | `src/components/admin/` |
 | Доступ и роли | `src/lib/server/admin-auth.ts`, `src/app/api/admin/me/` |
 | Журнал | `src/lib/server/audit.ts`, `src/app/api/admin/audit/`, экран `activity/` |
-| Settings | `src/app/goo-studio/settings/`, API `settings/`, `homepage-showcase/`, `homepage-stylist/` |
+| Settings | `src/app/goo-studio/settings/`, API `settings/`, `homepage-look/` |
 | Стенд скриншотов | `scripts/admin-screens/` |
 
 ## Таблицы
@@ -133,8 +132,8 @@ Waitlist (`/goo-studio/waitlist`) в меню нет: это архив, см. [
 - `settings` — пары «ключ → текст» (миграция `024_settings.sql`). Только сервер читает и пишет. Ключи:
   - `openai_api_key` — ключ OpenAI из Settings, если нет `OPENAI_API_KEY`;
   - `prompt_*` — правки промптов из Prompts: `prompt_blog_system`, `prompt_blog_user`, `prompt_blog_brief`, `prompt_blog_auto`, `prompt_email`, `prompt_image_fidelity`, `prompt_image_mannequin`, `prompt_image_flatlay`, `prompt_image_tryon`, `prompt_ai_outfits_styling`, `prompt_ai_outfits_copy`;
-  - `homepage_showcase` — выбор для 4 шагов главной;
-  - `homepage_stylist` — блок стилиста на главной;
+  - `homepage_look` — id образа для первого экрана главной; пусто — образ дня (G2-79);
+  - `homepage_showcase`, `homepage_stylist` — старые витрины главной. С G2-18/G2-79 их никто не читает и не показывает, строки в базе оставлены;
   - `email_templates` — сохранённые шаблоны писем, см. [email.md](email.md);
   - `parser_site_configs` — рецепты сайтов для сбора, см. [collect.md](collect.md);
   - `parser_ai_settings` — «AI & images» сбора;
