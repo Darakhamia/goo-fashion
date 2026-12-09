@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePlan } from "@/lib/server/require-plan";
-import { generateOutfitImage, type ImageStyle, type SlotProduct } from "@/lib/server/outfit-image";
+import { generateOutfitImage, IMAGE_MODEL, type ImageStyle, type SlotProduct } from "@/lib/server/outfit-image";
 import {
   imagesResetAt,
   nextImagePlan,
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       imageUrl: result.imageUrl,
       persisted: result.persisted,
       prompt: result.prompt,
-      model: "nano-banana-2",
+      model: IMAGE_MODEL,
       style,
       referencesUsed: result.referencesUsed,
       referencesFailed: result.referencesFailed,
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     imageUrl: result.imageUrl,
     persisted: result.persisted,
     prompt: result.prompt,
-    model: "nano-banana-2",
+    model: IMAGE_MODEL,
     style,
     referencesUsed: result.referencesUsed,
     referencesFailed: result.referencesFailed,

@@ -1,6 +1,6 @@
 /**
  * The picture of an outfit: its pieces' photos as references, a prompt from
- * the studio's templates, Google's nano-banana-2 on Replicate, and the result
+ * the studio's templates, Google's nano-banana on Replicate, and the result
  * copied into our own Storage so it does not expire with Replicate's link.
  *
  * Two callers: the builder and My looks through /api/generate-outfit (a
@@ -35,8 +35,23 @@ export interface SlotProduct {
   imageUrl?: string;
 }
 
-/** The model that draws the outfit. */
-export const IMAGE_MODEL = "google/nano-banana-2";
+/**
+ * The model that draws the outfit (G2-78). `OUTFIT_IMAGE_MODEL` overrides it:
+ * to go back to the previous version, set it to `google/nano-banana-2` in
+ * Coolify and restart. Both take the same inputs.
+ */
+export const DEFAULT_IMAGE_MODEL = "google/nano-banana-3";
+export const IMAGE_MODEL = (process.env.OUTFIT_IMAGE_MODEL?.trim() ||
+  DEFAULT_IMAGE_MODEL) as `${string}/${string}`;
+
+/**
+ * nano-banana-3 thinks at `high` unless told otherwise, which is slower and
+ * dearer. `minimal` is enough for an outfit picture. Older versions do not
+ * know the input, so it is sent only to version 3.
+ */
+const THINKING_INPUT = IMAGE_MODEL.startsWith("google/nano-banana-3")
+  ? { thinking_level: "minimal" }
+  : {};
 
 // Browser-like headers to bypass hotlink protection on merchant sites
 function browserHeaders(url: string): Record<string, string> {
@@ -264,7 +279,8 @@ export async function generateOutfitImage(opts: {
 }): Promise<OutfitImageResult> {
   const { apiToken, pieces, style, owner, userPhotoDataUri } = opts;
 
-  // Collect raw URLs (nano-banana-2 accepts up to 14 references).
+  // Collect raw URLs (nano-banana-2 accepts up to 14 references; version 3's
+  // page names no limit, so the same 14 are kept).
   // They come from the client, so fetchAsDataUri refuses any that is not a
   // public http(s) address.
   const rawUrls = pieces
@@ -301,6 +317,7 @@ export async function generateOutfitImage(opts: {
         aspect_ratio: "1:1",
         resolution: "1K",
         output_format: "jpg",
+        ...THINKING_INPUT,
       },
       signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
     });
@@ -308,7 +325,7 @@ export async function generateOutfitImage(opts: {
     const imageUrl = Array.isArray(output) ? extractUrl(output[0]) : extractUrl(output);
 
     if (!imageUrl) {
-      console.error("[nano-banana-2] unexpected output shape:", output);
+      console.error(`[outfit-image] ${IMAGE_MODEL}: unexpected output shape:`, output);
       return {
         ok: false,
         error: "No image returned from Replicate.",
