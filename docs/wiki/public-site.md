@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
 # Публичный сайт
-Сверено с кодом: 2026-12-08, коммит 9439f8d
+Сверено с кодом: 2026-12-09, G2-79
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -19,7 +19,7 @@
 
 | Адрес | Что это | Как обновляется |
 |---|---|---|
-| `/` | Главная (G2-18): что такое GOO и одна кнопка, образ дня, «New in», образы, «как работает» | раз в минуту; образы — отмеченные «Feature on homepage», потом новые |
+| `/` | Главная (G2-18): что такое GOO и одна кнопка, образ дня, «New in», образы, «как работает» | раз в минуту и сразу после Save в Settings → Homepage look; образы — отмеченные «Feature on homepage», потом новые |
 | `/browse`, `/product/[id]` | Каталог и товар | см. [seo.md](seo.md), [catalog.md](catalog.md) |
 | `/brands`, `/brands/[slug]`, `/brands/[slug]/[subcategory]` | Список брендов, страница бренда, бренд + подкатегория | раз в 5 минут |
 | `/c/[category]`, `/c/[category]/[subcategory]` | Группа категорий и подкатегория | раз в 5 минут |
@@ -83,8 +83,8 @@
 ## Таблицы
 
 - Главная читает только то, что показывает (`src/lib/data/db.ts`, блок HOMEPAGE): `getHomepageLooks` — 9 образов, сначала отмеченные в студии «Feature on homepage», потом новые, и их общее число; `getNewInProducts` — 36 новых строк `products`, из них 12 карточек (одна на группу цветов, без распроданного); `getCatalogueCounts` — число товаров и брендов (`count`, без строк). Весь каталог главная не читает: бюджет `/` — 1 МБ из базы ([db-speed.md](db-speed.md)).
-- Образ дня — один из отмеченных «Feature on homepage», каждый день следующий; если не отмечен ни один — один из новых.
-- `settings`, ключи `homepage_showcase` и `homepage_stylist` — с G2-18 главная их не читает (см. [known-issues.md](known-issues.md)).
+- Образ на первом экране — тот, что выбран в Settings → Homepage look (`settings`, ключ `homepage_look`, G2-79; `readHomepageLookId` и `getOutfitById`). Не выбран, не прочитался или образ сняли с публикации и удалили — образ дня: один из отмеченных «Feature on homepage», каждый день следующий; если не отмечен ни один — один из новых.
+- `settings`, ключи `homepage_showcase` и `homepage_stylist` — главная их не читает с G2-18, админка не показывает с G2-79. Строки в базе оставлены.
 
 ## Как проверить
 

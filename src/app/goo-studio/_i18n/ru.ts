@@ -546,6 +546,7 @@ export const ru: Partial<Record<Key, Message>> = {
   "act.settings.api_key_deleted": "Удалён ключ API",
   "act.settings.homepage_showcase_updated": "Обновлена витрина главной",
   "act.settings.homepage_stylist_updated": "Обновлён стилист на главной",
+  "act.settings.homepage_look_updated": "Изменён образ на главной",
   "act.settings.prompt_updated": "Изменён промпт",
   "act.settings.migrations_applied": "Применены миграции базы",
   "act.settings.prompt_reset": "Промпт сброшен",

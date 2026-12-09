@@ -13,7 +13,6 @@ import { products as staticProducts } from "./products";
 import { outfits as staticOutfits } from "./outfits";
 import { blogPosts as staticBlogPosts } from "./blog";
 import { storeNameFromUrl, isOfficialStore } from "@/lib/server/product-fields";
-import { findSupportedStore, storeFaviconUrl, storeHomepageUrl, type SupportedStore } from "@/lib/stores";
 import { writeRowDroppingUnknown, type WriteError } from "@/lib/server/write-row";
 import { normalizeStyleKeywords } from "@/lib/style-keywords";
 import { legacySeason, normalizeSeasons, seasonsFromRow } from "@/lib/seasons";
@@ -1564,165 +1563,7 @@ export async function deleteBlogPost(id: string): Promise<boolean> {
   return true;
 }
 
-// ── HOMEPAGE SHOWCASE ("How it works" section) ───────────────────────────────
-// Admins pick which existing products appear in each of the four steps. Stored
-// as a single settings row (key = "homepage_showcase") holding product-id lists.
-
-const SHOWCASE_KEY = "homepage_showcase";
-const SHOWCASE_STEPS = ["step1", "step2", "step3", "step4"] as const;
-export type ShowcaseStep = (typeof SHOWCASE_STEPS)[number];
-export type HomepageShowcaseIds = Record<ShowcaseStep, string[]>;
-
-export interface ShowcaseItem {
-  id: string;
-  name: string;
-  imageUrl: string;
-}
-export type HomepageShowcase = Record<ShowcaseStep, ShowcaseItem[]>;
-
-function emptyShowcaseIds(): HomepageShowcaseIds {
-  return { step1: [], step2: [], step3: [], step4: [] };
-}
-
-function asStringArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-}
-
-/** Raw product-id lists per step (used by the public homepage). */
-export async function getHomepageShowcaseIds(): Promise<HomepageShowcaseIds> {
-  const { ids, error } = await readHomepageShowcaseIds();
-  if (error) console.error("[db] getHomepageShowcaseIds:", error);
-  return ids;
-}
-
-/**
- * The stored selection with a failed read reported, for the admin editor: a
- * read that failed must not look like "nothing selected", or the next Save
- * writes that empty selection over the real one.
- */
-export async function readHomepageShowcaseIds(): Promise<{ ids: HomepageShowcaseIds; error: string | null }> {
-  if (!isSupabaseConfigured || !supabase) return { ids: emptyShowcaseIds(), error: null };
-  const { data, error } = await supabase
-    .from("settings")
-    .select("value")
-    .eq("key", SHOWCASE_KEY)
-    .maybeSingle();
-  if (error) return { ids: emptyShowcaseIds(), error: error.message };
-  const raw = (data as { value: string } | null)?.value;
-  if (!raw) return { ids: emptyShowcaseIds(), error: null };
-  try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out = emptyShowcaseIds();
-    for (const step of SHOWCASE_STEPS) out[step] = asStringArray(parsed[step]);
-    return { ids: out, error: null };
-  } catch {
-    // Unreadable is not a transient failure — there is nothing to protect
-    // from being overwritten, so the editor may start from empty.
-    console.error("[db] readHomepageShowcaseIds: stored value is not valid JSON");
-    return { ids: emptyShowcaseIds(), error: null };
-  }
-}
-
-/**
- * Resolved items per step (used by the public homepage). Steps 1/2/4 reference
- * individual products; step 3 ("Generate preview") references a generated
- * outfit/look and uses its preview image.
- */
-export async function getHomepageShowcase(): Promise<HomepageShowcase> {
-  const ids = await getHomepageShowcaseIds();
-  const productWanted = new Set([...ids.step1, ...ids.step2, ...ids.step4]);
-  const outfitWanted = new Set(ids.step3);
-  if (productWanted.size === 0 && outfitWanted.size === 0) {
-    return { step1: [], step2: [], step3: [], step4: [] };
-  }
-
-  const productById = new Map<string, ShowcaseItem>();
-  if (productWanted.size > 0) {
-    for (const p of await getProductsByIds([...productWanted])) {
-      productById.set(p.id, { id: p.id, name: p.name, imageUrl: p.imageUrl });
-    }
-  }
-
-  const outfitById = new Map<string, ShowcaseItem>();
-  if (outfitWanted.size > 0) {
-    const all = await getAllOutfits();
-    for (const o of all) {
-      if (outfitWanted.has(o.id)) outfitById.set(o.id, { id: o.id, name: o.name, imageUrl: o.imageUrl });
-    }
-  }
-
-  const fromProducts = (arr: string[]) =>
-    arr.map((id) => productById.get(id)).filter((x): x is ShowcaseItem => Boolean(x));
-  const fromOutfits = (arr: string[]) =>
-    arr.map((id) => outfitById.get(id)).filter((x): x is ShowcaseItem => Boolean(x));
-
-  return {
-    step1: fromProducts(ids.step1),
-    step2: fromProducts(ids.step2),
-    step3: fromOutfits(ids.step3),
-    step4: fromProducts(ids.step4),
-  };
-}
-
-// ── HOMEPAGE AI STYLIST SHOWCASE ─────────────────────────────────────────────
-// Drives the "Your style. Found by AI." section on the homepage. Admins pick:
-//   • up to 2 outfits ("looks") rendered as cards inside the chat preview, and
-//   • one featured product shown bottom-left with its "Where to buy" retailers.
-// Stored as a single settings row (key = "homepage_stylist").
-
-const STYLIST_KEY = "homepage_stylist";
-const MAX_CHAT_LOOKS = 2;
-const MAX_SHOWCASE_STORES = 6;
-
-/** A trending "look" card shown inside the chat preview. */
-export interface StylistChatLook {
-  id: string;
-  name: string;
-  imageUrl: string;
-  price: number;
-  currency: string;
-}
-
-/** An admin-added extra store shown in the homepage "Where to buy" list. */
-export interface ShowcaseStore {
-  name: string;
-  logoUrl: string | null;
-  /** Admin-set price tag for this store, or null when not set. */
-  price: number | null;
-  /** Store homepage URL — clicking the row opens this store. */
-  url: string | null;
-}
-
-/** One extra store as stored in settings (name + admin-set price). */
-export interface ExtraStore {
-  name: string;
-  price: number | null;
-}
-
-/** Raw ids stored in settings (used by the admin editor). */
-export interface HomepageStylistIds {
-  chatOutfits: string[];
-  featuredProduct: string | null;
-  /**
-   * Extra stores the admin added to the "Where to buy" list, on top of the
-   * featured item's own retailers (which always show automatically). Each has
-   * an admin-set price; the logo is pulled from the store library by name.
-   */
-  extraStores: ExtraStore[];
-}
-
-/** Resolved data consumed by the public homepage. */
-export interface HomepageStylist {
-  chatLooks: StylistChatLook[];
-  featuredProduct: Product | null;
-  /** Lower-cased store name → logo URL, used to badge "Where to buy" rows. */
-  retailerLogos: Record<string, string>;
-  /**
-   * Admin-added extra stores shown after the featured item's own retailers in
-   * the "Where to buy" list (logo pulled from the library, admin-set price).
-   */
-  showcaseStores: ShowcaseStore[];
-}
+// ── BRAND LOGOS ─────────────────────────────────────────────────────────────
 
 /**
  * Brand name → logo URL map (lower-cased keys). Resilient to the brands table
@@ -1739,150 +1580,38 @@ export async function getBrandLogos(): Promise<Record<string, string>> {
   return map;
 }
 
-function emptyStylistIds(): HomepageStylistIds {
-  return { chatOutfits: [], featuredProduct: null, extraStores: [] };
-}
+// ── HOMEPAGE LOOK (G2-79) ────────────────────────────────────────────────────
+// The look an admin chose in Settings for the homepage's first screen, as one
+// settings row (key = "homepage_look") holding an outfit id. No row, an empty
+// value or a look that is gone: the homepage takes the look of the day.
+// The old "homepage_showcase" and "homepage_stylist" rows stay in the table
+// but nothing reads them since G2-18/G2-79.
 
-/** Coerce a stored value into an ExtraStore list, accepting legacy string[] names. */
-function asExtraStores(value: unknown): ExtraStore[] {
-  if (!Array.isArray(value)) return [];
-  const out: ExtraStore[] = [];
-  for (const item of value) {
-    if (typeof item === "string" && item.trim()) {
-      out.push({ name: item.trim(), price: null });
-    } else if (item && typeof item === "object") {
-      const name = (item as Record<string, unknown>).name;
-      const price = (item as Record<string, unknown>).price;
-      if (typeof name === "string" && name.trim()) {
-        out.push({
-          name: name.trim(),
-          price: typeof price === "number" && price > 0 ? price : null,
-        });
-      }
-    }
-  }
-  return out;
-}
+const HOMEPAGE_LOOK_KEY = "homepage_look";
 
-/** Raw selection (used by the public homepage). */
-export async function getHomepageStylistIds(): Promise<HomepageStylistIds> {
-  const { ids, error } = await readHomepageStylistIds();
-  if (error) console.error("[db] getHomepageStylistIds:", error);
-  return ids;
-}
-
-/**
- * The stored selection with a failed read reported, for the admin editor —
- * see readHomepageShowcaseIds for why that matters.
- */
-export async function readHomepageStylistIds(): Promise<{ ids: HomepageStylistIds; error: string | null }> {
-  if (!isSupabaseConfigured || !supabase) return { ids: emptyStylistIds(), error: null };
+/** The chosen look's id, or null. A failed read is an error, not "none". */
+export async function readHomepageLookId(): Promise<{ id: string | null; error: string | null }> {
+  if (!isSupabaseConfigured || !supabase) return { id: null, error: null };
   const { data, error } = await supabase
     .from("settings")
     .select("value")
-    .eq("key", STYLIST_KEY)
+    .eq("key", HOMEPAGE_LOOK_KEY)
     .maybeSingle();
-  if (error) return { ids: emptyStylistIds(), error: error.message };
-  const raw = (data as { value: string } | null)?.value;
-  if (!raw) return { ids: emptyStylistIds(), error: null };
-  try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    // `extraStores` is the current field; legacy `stores`/`brands` were string
-    // arrays of names (no price) and are still read for back-compat.
-    const extraStores = asExtraStores(
-      parsed.extraStores ?? parsed.stores ?? parsed.brands
-    ).slice(0, MAX_SHOWCASE_STORES);
-    return {
-      ids: {
-        chatOutfits: asStringArray(parsed.chatOutfits).slice(0, MAX_CHAT_LOOKS),
-        featuredProduct:
-          typeof parsed.featuredProduct === "string" ? parsed.featuredProduct : null,
-        extraStores,
-      },
-      error: null,
-    };
-  } catch {
-    console.error("[db] readHomepageStylistIds: stored value is not valid JSON");
-    return { ids: emptyStylistIds(), error: null };
-  }
+  if (error) return { id: null, error: error.message };
+  const raw = (data as { value?: unknown } | null)?.value;
+  return { id: typeof raw === "string" && raw.trim() ? raw.trim() : null, error: null };
 }
 
-/**
- * The stylist section's product when none is chosen: the newest product with a
- * "where to buy" list, else the newest product — as the whole catalogue read
- * newest-first would give, for the price of one or two single-row reads.
- */
-async function getNewestProductWithRetailers(): Promise<Product | null> {
-  if (!isSupabaseConfigured || !supabase) {
-    return staticProducts.find((p) => p.retailers?.length > 0) ?? staticProducts[0] ?? null;
-  }
-  for (const withRetailers of [true, false]) {
-    const { data, error } = await selectProducts((columns) => {
-      let query = supabase!.from("products").select(columns);
-      // jsonb containment: an array holding at least one object — a non-empty
-      // retailers list.
-      if (withRetailers) query = query.contains("retailers", JSON.stringify([{}]));
-      return query.order("created_at", { ascending: false }).limit(1);
-    });
-    if (error) {
-      console.error("[db] getNewestProductWithRetailers:", error.message);
-      return null;
-    }
-    const row = ((data ?? []) as DbProduct[])[0];
-    if (row) return dbToProduct(row);
-  }
-  return null;
-}
-
-/**
- * Resolved stylist showcase for the homepage. Falls back to the first available
- * outfits / a product with retailers so the section never renders empty.
- */
-export async function getHomepageStylist(): Promise<HomepageStylist> {
-  const ids = await getHomepageStylistIds();
-
-  // Chat looks: resolve configured outfits in order, then top up from the
-  // catalogue so there are always two cards in the preview. The newest few
-  // are enough to top up from: at most `chosen.length` of them are repeats.
-  const chosen: Outfit[] = await getOutfitsByIds(ids.chatOutfits);
-  if (chosen.length < MAX_CHAT_LOOKS) {
-    for (const o of await getLatestOutfits({ limit: MAX_CHAT_LOOKS + chosen.length })) {
-      if (chosen.length >= MAX_CHAT_LOOKS) break;
-      if (!chosen.some((c) => c.id === o.id)) chosen.push(o);
-    }
-  }
-  const chatLooks: StylistChatLook[] = chosen.slice(0, MAX_CHAT_LOOKS).map((o) => ({
-    id: o.id,
-    name: o.name,
-    imageUrl: o.imageUrl,
-    price: o.totalPriceMin,
-    currency: o.currency,
-  }));
-
-  // Featured product: the configured one (with retailers attached), else the
-  // first product that actually has a "where to buy" list.
-  let featuredProduct: Product | null = null;
-  if (ids.featuredProduct) {
-    featuredProduct = (await getProductById(ids.featuredProduct)) ?? null;
-  }
-  if (!featuredProduct) featuredProduct = await getNewestProductWithRetailers();
-
-  const retailerLogos = await getBrandLogos();
-
-  // Extra stores the admin added on top of the item's own retailers. Only the
-  // supported (integrated) stores are kept; each resolves its logo from the
-  // store favicon and its link from the store homepage.
-  const showcaseStores: ShowcaseStore[] = ids.extraStores
-    .map((e) => ({ e, store: findSupportedStore(e.name) }))
-    .filter((x): x is { e: ExtraStore; store: SupportedStore } => Boolean(x.store))
-    .map(({ e, store }) => ({
-      name: store.name,
-      logoUrl: storeFaviconUrl(store.domain),
-      price: e.price,
-      url: storeHomepageUrl(store.domain),
-    }));
-
-  return { chatLooks, featuredProduct, retailerLogos, showcaseStores };
+/** Saves the chosen look's id; null clears the choice. */
+export async function writeHomepageLookId(id: string | null): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase) return "Database not configured";
+  const { error } = await supabase
+    .from("settings")
+    .upsert(
+      { key: HOMEPAGE_LOOK_KEY, value: id ?? "", updated_at: new Date().toISOString() },
+      { onConflict: "key" }
+    );
+  return error ? error.message : null;
 }
 
 // ── HOMEPAGE (G2-18) ─────────────────────────────────────────────────────────
