@@ -1,10 +1,6 @@
 <!-- wiki:code src/app/ai-stylist/ src/app/look-builder/ src/app/look-images/ src/components/features/ src/lib/feature-pages.ts src/lib/server/feature-example.ts src/components/layout/Footer.tsx -->
 # Страницы функций
-<<<<<<< HEAD
-Сверено с кодом: 2026-12-10, G2-80
-=======
-Сверено с кодом: 2026-12-10, ветка G2-83
->>>>>>> origin/master
+Сверено с кодом: 2026-12-10, G2-80, G2-83
 
 ## Как работает
 
