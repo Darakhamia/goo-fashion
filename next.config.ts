@@ -60,7 +60,22 @@ const nextConfig: NextConfig = {
   // clashes with the parts app/sitemap.ts serves under /sitemap/ (G2-70).
   // robots.txt and Search Console keep the address they know.
   async rewrites() {
-    return [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }];
+    // Page n of a brand or category landing (G2-97): /brands/x?page=3 is
+    // served by /brands/x/page/3, so every page is cached like the first one
+    // (reading searchParams would render each visit afresh). page=1 and
+    // anything not a number stay on the page itself. Before the filesystem:
+    // /brands/x is a page and would answer first.
+    const pageN = [{ type: "query" as const, key: "page", value: "(?<n>[2-9]|[1-9][0-9]{1,4})" }];
+    return {
+      beforeFiles: [
+        { source: "/brands/:slug", has: pageN, destination: "/brands/:slug/page/:n" },
+        { source: "/brands/:slug/:sub", has: pageN, destination: "/brands/:slug/:sub/page/:n" },
+        { source: "/c/:category", has: pageN, destination: "/c/:category/page/:n" },
+        { source: "/c/:category/:sub", has: pageN, destination: "/c/:category/:sub/page/:n" },
+      ],
+      afterFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }],
+      fallback: [],
+    };
   },
   images: {
     // Only hosts we own reach the optimizer. Admins can still paste any product
