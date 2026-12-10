@@ -58,8 +58,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     currency: product.currency,
   });
 
-  // The price as the page shows it, so the snippet and the page agree.
-  const price = displayedPriceLabel(lowest.amount, lowest.currency);
+  // The price as the page shows it, so the snippet and the page agree; none
+  // when no store has a real price (G2-98) — the page then shows no "$0" either.
+  const price = lowest.amount > 0 ? displayedPriceLabel(lowest.amount, lowest.currency) : null;
   // Name, brand, price and the number of stores (lib/seo); the root layout's
   // title template adds the site name.
   const title = productTitle(product, price);

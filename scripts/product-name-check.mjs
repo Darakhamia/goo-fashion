@@ -3,7 +3,7 @@
 //   npm run name:check
 //
 // src/lib/product-name.ts is loaded as is (Node strips the types). The 30 names
-// below are real catalogue rows (prod, 10.12.2026) with what the shop window
+// below (and the G2-98 tails) are real catalogue rows (prod, 10.12.2026) with what the shop window
 // shows for them. Exits 1 if any check failed, after printing every result.
 import path from "node:path";
 
@@ -30,7 +30,7 @@ const CATALOGUE = [
   {"name": "adidas Samba OG 'Snakeskin Pack'", "brand": "Adidas", "category": "footwear", "subcategory": "Sneakers", "colors": ["Grey"], "expect": "Samba OG 'Snakeskin Pack'"},
   {"name": "Fear of God Essentials Classic Sweatshort 'Jet Black'", "brand": "Fear of God", "category": "shorts", "subcategory": "Shorts", "colors": ["Black"], "expect": "Essentials Classic Sweatshort 'Jet Black'"},
   {"name": "Nike x Off-White Fleece Hoodie 'Black'", "brand": "Nike", "category": "tops", "subcategory": "Hoodies", "colors": ["Black"], "expect": "Nike x Off-White Fleece Hoodie 'Black'"},
-  {"name": "Hellstar Long Sleeve | Skeleton Graphic", "brand": "Hellstar", "category": "tops", "subcategory": "Long Sleeves", "colors": ["Black"], "expect": "Long Sleeve | Skeleton Graphic"},
+  {"name": "Hellstar Long Sleeve | Skeleton Graphic", "brand": "Hellstar", "category": "tops", "subcategory": "Long Sleeves", "colors": ["Black"], "expect": "Long Sleeve – Skeleton Graphic"},
   {"name": "Asics Novablast 4 GS 'Cool Grey Bright Sunstone'", "brand": "ASICS", "category": "footwear", "subcategory": "Sneakers", "colors": ["Cool Grey"], "expect": "Novablast 4 GS 'Cool Grey Bright Sunstone'"},
   {"name": "SHORT POLO DRESS WITH PLASTRON", "brand": "TOM FORD", "category": "dresses", "subcategory": "Dresses", "colors": ["ECRU"], "expect": "Short Polo Dress with Plastron"},
   {"name": "NUBUCK SLIM T REVERSIBLE BELT", "brand": "TOM FORD", "category": "accessories", "subcategory": "Belts", "colors": ["OLIVE BROWN"], "expect": "Nubuck Slim T Reversible Belt"},
@@ -47,6 +47,21 @@ const CATALOGUE = [
   {"name": "Palermo", "brand": "PUMA", "category": "footwear", "subcategory": "Sneakers", "colors": ["Rose Mauve-Dark Crimson"], "expect": "Palermo Sneakers"},
   {"name": "Gel-NYC", "brand": "ASICS SportStyle", "category": "footwear", "subcategory": "Sneakers", "colors": ["beige"], "expect": "Gel-NYC Sneakers"},
   {"name": "Top", "brand": "Havaianas", "category": "footwear", "subcategory": "Sandals", "colors": ["blue"], "expect": "Top Sandals"},
+  // The store's tails go (G2-98).
+  {"name": "Check Trousers in Knight - Men | Burberry® Official", "brand": "Burberry", "category": "bottoms", "subcategory": "Pants", "colors": [], "expect": "Check Trousers in Knight - Men"},
+  {"name": "Mini Check Cotswolds Tote in Black - Women, Leather | Burberry® Official", "brand": "Burberry", "category": "bags", "subcategory": "Bags", "colors": [], "expect": "Mini Check Cotswolds Tote in Black - Women, Leather"},
+  {"name": "Check Dame Low Pumps\u200b in Archive beige - Women | Burberry® Official", "brand": "Burberry", "category": "footwear", "subcategory": "Heels", "colors": [], "expect": "Check Dame Low Pumps in Archive beige - Women"},
+  {"name": "Knight Wool Jumper in Horizon blue - Men", "brand": "Burberry", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "Knight Wool Jumper in Horizon blue - Men"},
+  {"name": "Hellstar Ept Shirt Cream - HellStar Clothing", "brand": "Hellstar", "category": "tops", "subcategory": "T-Shirts", "colors": [], "expect": "Ept Shirt Cream"},
+  {"name": "Studios Records Star Shorts By Hellstar - Black - HellStar Clothing", "brand": "Hellstar", "category": "shorts", "subcategory": "Shorts", "colors": [], "expect": "Studios Records Star Shorts By Hellstar - Black"},
+  {"name": "The Iconic Oxford Shirt - All Fits", "brand": "Polo Ralph Lauren", "category": "shirts", "subcategory": "Shirts", "colors": [], "expect": "The Iconic Oxford Shirt"},
+  {"name": "1998 Embroidered Sweater - Size XL", "brand": "Polo Ralph Lauren", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "1998 Embroidered Sweater - Size XL"},
+  // Not the store: a material, a line or a collaboration stays (review G2-98).
+  {"name": "Fleece Jacket - Polartec® 200", "brand": "Patagonia", "category": "outerwear", "subcategory": "Jackets", "colors": [], "expect": "Fleece Jacket - Polartec® 200"},
+  {"name": "Shell | GORE-TEX™ Pro", "brand": "Arc'teryx", "category": "outerwear", "subcategory": "Jackets", "colors": [], "expect": "Shell – GORE-TEX™ Pro"},
+  {"name": "Dunk Low - Nike SB", "brand": "Nike", "category": "footwear", "subcategory": "Sneakers", "colors": [], "expect": "Dunk Low - Nike SB"},
+  {"name": "Hoodie - Nike x Stussy", "brand": "Nike", "category": "tops", "subcategory": "Hoodies", "colors": [], "expect": "Hoodie - Nike x Stussy"},
+  {"name": "Logo Tee - Women", "brand": "Stussy", "category": "tops", "subcategory": "T-Shirts", "colors": [], "expect": "Logo Tee - Women"},
   {"name": "Loose Tapered Pant", "brand": "Gramicci", "category": "bottoms", "subcategory": "Pants", "colors": ["black"], "expect": "Loose Tapered Pant"},
 ];
 

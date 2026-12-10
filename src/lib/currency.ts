@@ -39,6 +39,18 @@ export const DISPLAY_FALLBACK_RATES: Record<string, number> = {
   EUR: 0.85, GBP: 0.74, UAH: 44, CZK: 21, JPY: 157, TRY: 45,
 };
 
+/**
+ * An amount in dollars by `DISPLAY_FALLBACK_RATES`, or null for a currency
+ * the table lacks. Judges whether a price is real (`isRealPrice`, G2-98) the
+ * same way on every page, server and browser, without waiting for live rates.
+ */
+export function fallbackToUsd(amount: number, currency: string): number | null {
+  const code = (currency || "USD").trim().toUpperCase();
+  if (code === "USD") return amount;
+  const rate = DISPLAY_FALLBACK_RATES[code];
+  return rate && rate > 0 ? amount / rate : null;
+}
+
 /** The table's entry for an exact ISO code, or undefined for one it does not list. */
 export function currencyInfo(code: string): CurrencyInfo | undefined {
   return CURRENCIES.find((c) => c.code === code);
