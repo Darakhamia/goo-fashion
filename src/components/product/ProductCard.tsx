@@ -24,9 +24,12 @@ interface ProductCardProps {
    *  name and price under the photo, "small" is the photo and heart alone.
    *  Left out, the card keeps the look every other page uses. */
   size?: "large" | "small";
+  /** The card is in the first row: its first photo loads at once, with high
+   *  priority, instead of lazily (G2-102). */
+  priority?: boolean;
 }
 
-export default function ProductCard({ product, showBrand = true, initialVariant = null, size }: ProductCardProps) {
+export default function ProductCard({ product, showBrand = true, initialVariant = null, size, priority = false }: ProductCardProps) {
   const { isProductLiked, toggleProductLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
   const { formatPrice } = useCurrency();
@@ -155,6 +158,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                     src={src}
                     alt={`${displayName} by ${product.brand}`}
                     cropData={activeVariant ? undefined : product.cropData}
+                    priority={priority && i === 0}
                     sizes={small
                       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
                       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px"}
@@ -257,6 +261,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                   src={src}
                   alt={`${displayName} by ${product.brand}`}
                   cropData={activeVariant ? undefined : product.cropData}
+                  priority={priority && i === 0}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 />
               </div>
@@ -370,14 +375,16 @@ function CroppedImage({
   alt,
   cropData,
   sizes,
+  priority = false,
 }: {
   src: string;
   alt: string;
   cropData?: CropData;
   sizes?: string;
+  priority?: boolean;
 }) {
   if (!cropData) {
-    return <ProductImage src={src} alt={alt} fill className="object-contain" sizes={sizes} />;
+    return <ProductImage src={src} alt={alt} fill className="object-contain" sizes={sizes} preload={priority} />;
   }
 
   // cropData zooms into a fraction of the image (e.g. width=0.3 → 3.3× zoom).
@@ -404,6 +411,7 @@ function CroppedImage({
         fill
         className="object-cover"
         sizes={scaledSizes}
+        preload={priority}
         style={{ objectPosition: `${cropData.focalX * 100}% ${cropData.focalY * 100}%` }}
       />
     </div>

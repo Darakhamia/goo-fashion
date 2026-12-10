@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useContext, type ReactNode } from "react";
+import { motion, AnimatePresence, PresenceContext } from "framer-motion";
 import OutfitCard from "@/components/outfit/OutfitCard";
 import ProductCard from "@/components/product/ProductCard";
 import type { ColorGroup, Gender, Outfit, Product, ProductSwatch, Season, StyleKeyword } from "@/lib/types";
@@ -1818,7 +1818,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
 
             {/* Product / Outfit grid */}
-            <AnimatePresence mode="wait">
+            {/* `initial={false}`: the grid and the cards in the server's HTML are
+                drawn as they are. With the entry animation they were sent at
+                opacity 0 and blurred, and a slow phone showed nothing until
+                framer-motion ran (12 s on Fast 3G, G2-102). */}
+            <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={view}
               initial={instantGrid ? false : { opacity: 0, y: 8 }}
@@ -1833,6 +1837,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <PiecesSkeleton size={cardSize} />
               ) : view === "outfits" ? (
                 filteredOutfits.length > 0 ? (
+                  <AnimateLaterCards>
                   <motion.div
                     className={`${PIECES_GRID[cardSize]} stagger-children`}
                     variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
@@ -1848,6 +1853,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       </motion.div>
                     ))}
                   </motion.div>
+                  </AnimateLaterCards>
                 ) : (
                   <CatalogEmpty
                     noun="outfits"
@@ -1861,21 +1867,23 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   />
                 )
               ) : pagedItems.length > 0 ? (
+                <AnimateLaterCards>
                 <motion.div
                   className={`${PIECES_GRID[cardSize]} stagger-children`}
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
                   initial={instantGrid ? false : "hidden"}
                   animate="show"
                 >
-                  {pagedItems.map(({ product, forcedVariant, key }) => (
+                  {pagedItems.map(({ product, forcedVariant, key }, i) => (
                     <motion.div
                       key={key}
                       variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                     >
-                      <ProductCard product={product} initialVariant={forcedVariant} size={cardSize} />
+                      <ProductCard product={product} initialVariant={forcedVariant} size={cardSize} priority={i < FIRST_ROW[cardSize]} />
                     </motion.div>
                   ))}
                 </motion.div>
+                </AnimateLaterCards>
               ) : (
                 <CatalogEmpty
                   noun="pieces"
@@ -2010,6 +2018,31 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
     </div>
   );
+}
+
+/**
+ * Cards whose photo is fetched first, without waiting for layout: the first
+ * row on the widest grid (a phone's first two rows). One of them is the
+ * largest image on screen, the page's LCP.
+ */
+const FIRST_ROW: Record<CardSize, number> = { large: 4, small: 7 };
+
+/**
+ * Lets cards added after the first paint fade in (Show more, a new filter,
+ * a list fetched in the browser) while the ones already in the server's HTML
+ * stay as they were drawn. `AnimatePresence initial={false}` holds for the
+ * whole life of the grid it wraps, so once the page is hydrated this hands the
+ * cards a presence context that allows the entry animation again. A grid that
+ * mounts on a view switch animates as before.
+ */
+function AnimateLaterCards({ children }: { children: ReactNode }) {
+  const parent = useContext(PresenceContext);
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const value = useMemo(
+    () => (parent && hydrated ? { ...parent, initial: undefined } : parent),
+    [parent, hydrated],
+  );
+  return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>;
 }
 
 /** The grid per card size (G2-20), pieces and outfits alike (G2-21): large is
