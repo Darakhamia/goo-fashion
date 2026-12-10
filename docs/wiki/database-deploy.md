@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/deploy-lag.mjs src/lib/server/build-info.ts scripts/deploy-check/ src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh Dockerfile .dockerignore -->
 # База, миграции, деплой
-Сверено с кодом: 2026-12-08, G2-75
+Сверено с кодом: 2026-12-10, G2-75, G2-97
 
 ## Как работает
 
@@ -23,7 +23,7 @@
 | `outfit-images` | фото образов, загруженные в админке | `src/app/api/upload/route.ts` |
 | `site-assets` | логотипы брендов | `src/app/api/admin/brand-logo/route.ts` |
 
-Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`).
+Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`), и rewrite `?page=N` страниц брендов и категорий на `…/page/N` (G2-97, `docs/wiki/seo.md`).
 
 **Миграции применяются сами при деплое.** `npm run start` сначала запускает `scripts/migrate.mjs`, потом `next start`. Скрипт:
 
