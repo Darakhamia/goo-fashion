@@ -351,7 +351,8 @@ async function withProducts(page: Landing): Promise<Landing> {
 
   // A product of a colour group carries every colour, as on the storefront.
   const byGroup = new Map<string, Product>();
-  for (const p of groupVariants(answer.siblings.map(dbToProduct))) {
+  // Only colours with a photo, or a primary without one brings the white tile back.
+  for (const p of groupVariants(visibleProducts(answer.siblings.map(dbToProduct)))) {
     if (p.variantGroupId) byGroup.set(p.variantGroupId, p);
   }
   // A piece without a photo is a white tile (G2-85): left out of the grid.

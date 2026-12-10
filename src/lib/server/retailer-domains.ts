@@ -62,7 +62,20 @@ export function parseStoreGender(value: unknown): Gender | undefined {
  */
 const CACHE_TTL_MS = 60_000;
 
-let cache: { rules: Map<string, RetailerRule>; at: number } | null = null;
+/**
+ * The loaded rules and the read under way, on `globalThis`: Next bundles pages
+ * and route handlers separately, and a module variable gave each its own copy,
+ * so a save in the admin (a route handler) left the storefront's copy stale.
+ */
+type RulesStore = {
+  cache: { rules: Map<string, RetailerRule>; at: number } | null;
+  loading: Promise<Map<string, RetailerRule>> | null;
+};
+const RULES_KEY = Symbol.for("goo.retailer-rules");
+function rulesStore(): RulesStore {
+  const g = globalThis as { [RULES_KEY]?: RulesStore };
+  return (g[RULES_KEY] ??= { cache: null, loading: null });
+}
 
 /** Bare, lowercase host with any leading "www." removed. */
 export function normalizeDomain(value: string): string {
@@ -121,16 +134,16 @@ function rowToRule(r: Record<string, unknown>): RetailerRule {
  * table is missing.
  */
 export async function loadRetailerRules(force = false): Promise<Map<string, RetailerRule>> {
-  if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.rules;
+  const s = rulesStore();
+  if (!force && s.cache && Date.now() - s.cache.at < CACHE_TTL_MS) return s.cache.rules;
   // One read at a time: every product read asks for the rules (lib/data/db).
-  if (!force && loading) return loading;
-  loading = readRules().finally(() => {
-    loading = null;
+  if (!force && s.loading) return s.loading;
+  const read = readRules().finally(() => {
+    if (s.loading === read) s.loading = null;
   });
-  return loading;
+  s.loading = read;
+  return read;
 }
-
-let loading: Promise<Map<string, RetailerRule>> | null = null;
 
 async function readRules(): Promise<Map<string, RetailerRule>> {
   const rules = new Map<string, RetailerRule>();
@@ -148,7 +161,7 @@ async function readRules(): Promise<Map<string, RetailerRule>> {
       // into the middle of an import.
     }
   }
-  cache = { rules, at: Date.now() };
+  rulesStore().cache = { rules, at: Date.now() };
   return rules;
 }
 
@@ -158,6 +171,7 @@ async function readRules(): Promise<Map<string, RetailerRule>> {
  * A stale set is still served while a reload is under way.
  */
 export function cachedRetailerRules(): Map<string, RetailerRule> | null {
+  const { cache } = rulesStore();
   if (!cache || Date.now() - cache.at >= CACHE_TTL_MS) void loadRetailerRules();
   return cache?.rules ?? null;
 }
@@ -173,7 +187,7 @@ export function retailerRuleFor(url: string, rules: Map<string, RetailerRule>): 
 
 /** Drop the cache so the next read sees a just-saved edit immediately. */
 export function invalidateRetailerRules(): void {
-  cache = null;
+  rulesStore().cache = null;
 }
 
 /** Rows per request: PostgREST answers at most 1000 rows unless told otherwise. */

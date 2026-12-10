@@ -82,14 +82,19 @@ function usablePhoto(u: unknown): u is string {
  * in every grid (G2-85), so visitor-facing lists leave it out; the admin's
  * lists keep it, since that is where it gets one.
  */
-export function hasPhoto(p: Pick<Product, "imageUrl" | "images">): boolean {
-  return usablePhoto(p.imageUrl) || (p.images ?? []).some(usablePhoto);
+export function hasPhoto(p: Pick<Product, "imageUrl" | "images" | "colorImages">): boolean {
+  return usablePhoto(p.imageUrl) || allPhotos(p).some(usablePhoto);
+}
+
+/** Its gallery, then its per-colour photos. */
+function allPhotos(p: Pick<Product, "images" | "colorImages">): unknown[] {
+  return [...(p.images ?? []), ...Object.values(p.colorImages ?? {}).flat()];
 }
 
 /** When the cover photo is missing or gone, the first one that works stands in. */
 function withCoverPhoto(p: Product): Product {
   if (usablePhoto(p.imageUrl)) return p;
-  const first = (p.images ?? []).find(usablePhoto);
+  const first = allPhotos(p).find(usablePhoto);
   return first
     ? { ...p, imageUrl: first, images: (p.images ?? []).filter((u) => !isPhotoGone(u)) }
     : p;
@@ -805,7 +810,9 @@ async function withFullVariantGroups(list: Product[]): Promise<Product[]> {
     return list;
   }
   const byGroup = new Map<string, Product>();
-  for (const p of groupVariants(((data ?? []) as DbProduct[]).map(dbToProduct))) {
+  // Only colours with a photo: a group's primary without one would bring the
+  // white tile back (G2-85).
+  for (const p of groupVariants(visibleProducts(((data ?? []) as DbProduct[]).map(dbToProduct)))) {
     if (p.variantGroupId) byGroup.set(p.variantGroupId, p);
   }
   return list.map((p) => (p.variantGroupId && byGroup.get(p.variantGroupId)) || p);
