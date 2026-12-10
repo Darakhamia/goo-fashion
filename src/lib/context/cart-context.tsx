@@ -22,6 +22,8 @@ export interface CartItem {
   retailerUrl: string | null;
   /** Every store carrying the piece, so the row can offer a choice. */
   retailers?: CartRetailer[];
+  /** The piece's colour, so two colours of one model can be told apart in the bag. Missing in older carts. */
+  color?: string;
 }
 
 interface CartContextValue {
