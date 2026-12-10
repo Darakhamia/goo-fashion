@@ -129,6 +129,20 @@ async function phone(browser) {
   await ctx.close();
 }
 
+// Review of 10.12: a campaign's own parameters stay, and a colour the list
+// doesn't know (an old link) doesn't freeze the address.
+async function foreignParams(browser) {
+  const { ctx, page } = await newPage(browser, { width: 390, height: 844, mobile: true });
+  await page.goto(BASE + "/browse?utm_source=news&gclid=abc&color=nosuch"); await settle(page);
+  await page.getByRole("button", { name: /^Filter and sort/ }).click(); await page.waitForTimeout(500);
+  await page.getByRole("dialog").getByRole("button", { name: /^Tops/ }).first().click(); await settle(page);
+  const url = pathOf(page);
+  report.phone.foreignUrl = url;
+  check("foreign: utm and gclid survive a filter change", /utm_source=news/.test(url) && /gclid=abc/.test(url), url);
+  check("foreign: an unknown colour is dropped and the address still updates", /cat=tops/.test(url) && !/color=/.test(url), url);
+  await ctx.close();
+}
+
 async function guest(browser) {
   const { ctx, page } = await newPage(browser, { width: 390, height: 844, mobile: true }, [{ name: "stand-guest", value: "1" }]);
   await page.goto(BASE + "/browse"); await settle(page);
@@ -167,7 +181,7 @@ async function laptop(browser) {
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium" });
-  for (const [name, step] of [["phone", phone], ["guest", guest], ["laptop", laptop]]) {
+  for (const [name, step] of [["phone", phone], ["foreign", foreignParams], ["guest", guest], ["laptop", laptop]]) {
     try { await step(browser); } catch (e) { check(`${name}: ran to the end`, false, String(e.message || e).split("\n")[0]); }
   }
   await browser.close();

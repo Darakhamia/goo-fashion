@@ -30,6 +30,16 @@ export const DEFAULT_COLOR_GROUPS: ColorGroup[] = [
   { id: 13, name: "Beige",      hexCode: "#d4c5a9", sortOrder: 13 },
 ];
 
+/**
+ * Every parameter the catalogue reads and writes. Anything else in the address
+ * — `utm_*`, `gclid`, `fbclid` — is the visitor's, and is kept when the
+ * catalogue rewrites it (analytics reads the source from it).
+ */
+export const FILTER_PARAM_NAMES = [
+  "view", "q", "search", "cat", "category", "subcat", "color", "brand",
+  "gender", "style", "season", "ai", "max", "sort",
+] as const;
+
 /** Prices the filter offers; a link may name any other whole number of dollars. */
 const MOST_PRICE = 100000;
 const SORTS: readonly SortOption[] = ["featured", "price-asc", "price-desc", "newest"];
@@ -60,14 +70,14 @@ export function filtersFromParams(params: URLSearchParams, colorGroups: ColorGro
   const gender = params.get("gender");
 
   // A group selects every subcategory under it; ?subcat= picks single ones.
-  // A group the starting tree doesn't know is held as pending and resolved
-  // once the live tree arrives (the admin panel edits it).
+  // The first render expands a group by the built-in tree; the page expands it
+  // again by the live tree once that answers (the admin panel edits it), and
+  // drops a group the live tree doesn't have.
   const subcategories: string[] = [];
-  const pendingCategoryGroups: string[] = [];
-  for (const id of [...params.getAll("cat"), ...params.getAll("category")]) {
+  const categoryGroupIds = [...new Set([...params.getAll("cat"), ...params.getAll("category")].filter(Boolean))];
+  for (const id of categoryGroupIds) {
     const group = DEFAULT_CATEGORY_GROUPS.find((g) => g.id === id);
     if (group) subcategories.push(...group.items.map((i) => i.label));
-    else if (id) pendingCategoryGroups.push(id);
   }
   subcategories.push(...params.getAll("subcat").filter(Boolean));
 
@@ -87,7 +97,7 @@ export function filtersFromParams(params: URLSearchParams, colorGroups: ColorGro
     view,
     search: params.get("q") ?? params.get("search") ?? "",
     subcategories: [...new Set(subcategories)],
-    pendingCategoryGroups,
+    categoryGroupIds,
     gender: gender === "women" || gender === "men" || gender === "unisex" ? (gender as Gender) : null,
     brands: [...new Set(params.getAll("brand").filter(Boolean))],
     seasons: seasonsFromParam(params.getAll("season").join(",") || null),

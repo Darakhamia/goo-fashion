@@ -8,15 +8,15 @@ import type { ColorGroup, Gender, Outfit, Product, ProductSwatch, Season, StyleK
 import { STYLE_KEYWORD_LIST, matchesStyles, styleLabel } from "@/lib/style-keywords";
 import { SEASON_LIST, matchesSeasons, seasonLabel } from "@/lib/seasons";
 import { matchesOutfitGender } from "@/lib/outfit-gender";
-import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
+import { useCategoryTreeState } from "@/lib/hooks/useCategoryTree";
 import { StylistDrawer } from "@/components/stylist/StylistDrawer";
 import { useLikes } from "@/lib/context/likes-context";
 import { track } from "@/lib/analytics/track";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
-import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, paramsFromFilters, piecesQuery, splitSubcategories, type SortOption, type View } from "./query";
-import type { CategoryGroup } from "@/lib/categories";
+import { DEFAULT_COLOR_GROUPS, FILTER_PARAM_NAMES, PAGE_SIZE, filtersFromParams, paramsFromFilters, piecesQuery, splitSubcategories, type SortOption, type View } from "./query";
+import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup } from "@/lib/categories";
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
@@ -296,12 +296,15 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       .finally(() => setLoadingOutfits(false));
   }, [outfitsAttempt, hasOutfits]);
 
+  // The colour list is the live one: from the server, or once this fetch answers.
+  const [colorsLive, setColorsLive] = useState(hasColorGroups);
   useEffect(() => {
     if (hasColorGroups) return;
     fetch("/api/color-groups")
       .then((r) => r.json())
       .then((d) => { if (Array.isArray(d)) setColorGroups(d); })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setColorsLive(true));
   }, [hasColorGroups]);
 
   /* Filters */
@@ -327,13 +330,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // hold the names until they do, then resolve them to ids.
   // A restored view saved them resolved.
   const [pendingColorNames, setPendingColorNames] = useState<string[]>(restore ? [] : fromUrl.pendingColorNames);
-  // Same for ?cat=: it names a group in a tree the admin panel edits, so
-  // the group it points at may only exist once /api/categories has answered.
-  const [pendingCategoryGroups, setPendingCategoryGroups] = useState<string[]>(restore ? [] : fromUrl.pendingCategoryGroups);
+  // Same for ?cat=: it names a group in a tree the admin panel edits. The
+  // first render expands it by the built-in tree; the live tree decides.
+  const [pendingCategoryGroups, setPendingCategoryGroups] = useState<string[]>(restore ? [] : fromUrl.categoryGroupIds);
 
   // The filter tree is the shared one, so a breadcrumb that links to
   // ?category=bottoms always names a group this list actually has.
-  const categoryGroups = useCategoryTree();
+  const { groups: categoryGroups, loaded: treeLoaded } = useCategoryTreeState();
   const browseCategoryGroups = useMemo(
     () => categoryGroups.map((g) => ({ ...g, icon: CATEGORY_ICONS[g.id] })),
     [categoryGroups],
@@ -342,25 +345,31 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // A colour or category group the starting lists didn't know (filtersFromParams)
   // is resolved here once the live list arrives — the admin panel edits both.
   /* eslint-disable react-hooks/set-state-in-effect */
+  // A name the live list doesn't have (an old link, a renamed group) is
+  // dropped, so it can't hold the address back for good.
   useEffect(() => {
-    if (pendingColorNames.length === 0) return;
+    if (pendingColorNames.length === 0 || !colorsLive) return;
     const ids = pendingColorNames
       .map((name) => colorGroups.find((g) => g.name.toLowerCase() === name.toLowerCase())?.id)
       .filter((id): id is number => id !== undefined);
-    if (ids.length === 0) return;
-    setSelectedColorGroupIds((p) => [...new Set([...p, ...ids])]);
+    if (ids.length) setSelectedColorGroupIds((p) => [...new Set([...p, ...ids])]);
     setPendingColorNames([]);
-  }, [pendingColorNames, colorGroups]);
+  }, [pendingColorNames, colorGroups, colorsLive]);
 
+  // A whole group from the link, by the live tree: the built-in subcategories
+  // out, the live ones in, so `cat=tops` stays one choice when the admin panel
+  // has added a subcategory to Tops.
   useEffect(() => {
-    if (pendingCategoryGroups.length === 0) return;
-    const labels = categoryGroups
+    if (pendingCategoryGroups.length === 0 || !treeLoaded) return;
+    const builtIn = DEFAULT_CATEGORY_GROUPS
       .filter((g) => pendingCategoryGroups.includes(g.id))
       .flatMap((g) => g.items.map((i) => i.label));
-    if (labels.length === 0) return;
-    setSelectedSubcategories((p) => [...new Set([...p, ...labels])]);
+    const live = categoryGroups
+      .filter((g) => pendingCategoryGroups.includes(g.id))
+      .flatMap((g) => g.items.map((i) => i.label));
+    setSelectedSubcategories((p) => [...new Set([...p.filter((l) => !builtIn.includes(l)), ...live])]);
     setPendingCategoryGroups([]);
-  }, [pendingCategoryGroups, categoryGroups]);
+  }, [pendingCategoryGroups, categoryGroups, treeLoaded]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const [brandSearch, setBrandSearch] = useState("");
@@ -568,9 +577,16 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // Only a word and nothing found: the way out is another word, not "Clear all filters".
   const searchOnly = searchQuery.trim() !== "" && activeFiltersCount === 0;
   useEffect(() => {
-    if (resolving || location.pathname + location.search === address) return;
+    if (resolving) return;
+    // Parameters that aren't filters (utm_*, gclid, fbclid…) stay, after ours:
+    // analytics reads the visit's source from them.
+    const extras = new URLSearchParams(location.search);
+    for (const name of FILTER_PARAM_NAMES) extras.delete(name);
+    const rest = extras.toString();
+    const target = rest ? `${address}${address.includes("?") ? "&" : "?"}${rest}` : address;
+    if (location.pathname + location.search === target) return;
     // Next's own state is kept, and the visit's stamp with it (return-view.ts).
-    window.history.replaceState(window.history.state, "", address);
+    window.history.replaceState(window.history.state, "", target);
   }, [address, resolving]);
 
   // ── Where the catalogue is, for Back from a piece (return-view.ts) ──────────
