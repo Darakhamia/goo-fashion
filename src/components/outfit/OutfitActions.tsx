@@ -5,7 +5,8 @@ import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { track } from "@/lib/analytics/track";
 import { isProductAvailable } from "@/lib/availability";
-import Price from "@/components/ui/Price";
+import { useToUsd } from "@/lib/context/currency-context";
+import { useOutfitTotalText } from "./OutfitTotal";
 import type { OutfitItem } from "@/lib/types";
 
 interface OutfitActionsProps {
@@ -27,6 +28,9 @@ interface OutfitActionsProps {
  */
 export default function OutfitActions({ outfitId, items, priceMin, priceMax }: OutfitActionsProps) {
   const { addManyToCart } = useCart();
+  const toUsd = useToUsd();
+  // The same total as the page's (OutfitTotal): the sum of the piece rows.
+  const total = useOutfitTotalText(items, priceMin, priceMax);
   const [copied, setCopied] = useState(false);
   const [bagAdded, setBagAdded] = useState(false);
 
@@ -41,7 +45,7 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
 
   const handleAddToBag = () => {
     if (bagAdded || availableItems.length === 0) return;
-    addManyToCart(availableItems.map(({ product }) => toCartItem(product)));
+    addManyToCart(availableItems.map(({ product }) => toCartItem(product, {}, toUsd)));
     setBagAdded(true);
     setTimeout(() => setBagAdded(false), 2000);
   };
@@ -66,7 +70,7 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
     <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
       <div className="flex-1 min-w-0">
         <p className="truncate text-[15px] font-semibold text-[var(--foreground)]">
-          <Price amount={priceMin} />–<Price amount={priceMax} />
+          {total.text}
         </p>
         <p className="text-[12px] text-[var(--foreground-muted)]">
           {items.length} {items.length === 1 ? "piece" : "pieces"}

@@ -4,9 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { useCart } from "@/lib/context/cart-context";
-import { toCartRetailers } from "@/lib/cart-item";
+import { toCartItem } from "@/lib/cart-item";
 import type { Gender, Product } from "@/lib/types";
 import { normalizeStyleKeywords } from "@/lib/style-keywords";
 import { suggestLookCopy } from "@/lib/suggest-look-copy";
@@ -135,6 +135,7 @@ function LookCard({
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
   const toReader = useMoneyText();
   const { addManyToCart } = useCart();
   const [submitState, setSubmitState] = useState<"idle" | "submitting">("idle");
@@ -247,16 +248,20 @@ function LookCard({
     if (bagAdded) return;
     const items = availablePieces.map((piece) => {
       const product = allProducts.find((p) => p.id === piece.productId);
-      const stores = toCartRetailers(product?.retailers);
+      // The price the card and the product page show (lib/price, G2-82).
+      if (product) {
+        return toCartItem(product, { id: piece.productId, name: piece.name ?? product.name, imageUrl: piece.imageUrl ?? product.imageUrl }, toUsd);
+      }
+      // A piece no longer in the catalogue: no stores, no price to show.
       return {
         id: piece.productId,
-        name: piece.name ?? product?.name ?? piece.slot,
-        brand: product?.brand ?? "",
-        imageUrl: piece.imageUrl ?? product?.imageUrl ?? "",
-        price: product?.priceMin ?? 0,
-        currency: product?.currency,
-        retailerUrl: stores[0]?.url ?? null,
-        retailers: stores,
+        name: piece.name ?? piece.slot,
+        brand: "",
+        imageUrl: piece.imageUrl ?? "",
+        price: 0,
+        currency: undefined,
+        retailerUrl: null,
+        retailers: [],
       };
     });
     if (items.length === 0) return;

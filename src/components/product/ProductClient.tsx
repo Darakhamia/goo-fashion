@@ -5,7 +5,9 @@ import Link from "next/link";
 import Image from "@/components/ui/Image";
 import type { ColorGroup, Outfit, Product, ProductSwatch } from "@/lib/types";
 import { primaryColorGroup } from "@/lib/color-groups";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
+import { useLocale } from "@/lib/context/locale-context";
+import { storeCountText } from "@/lib/price";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCart } from "@/lib/context/cart-context";
@@ -44,6 +46,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   // Auto-select the first color that has dedicated images, so the gallery is
   // populated on first render without requiring the user to click a swatch.
   const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
+  const { locale } = useLocale();
   const { isProductLiked, toggleProductLike } = useLikes();
   const categoryGroups = useCategoryTree();
   const { isLoggedIn, signUp } = useAuth();
@@ -58,7 +62,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   // before the card lost it: the same item, and a second press takes it out.
   const { addToCart, isInCart, removeFromCart } = useCart();
   const inBag = isInCart(product.id);
-  const toggleBag = () => (inBag ? removeFromCart(product.id) : addToCart(toCartItem(product)));
+  const toggleBag = () => (inBag ? removeFromCart(product.id) : addToCart(toCartItem(product, {}, toUsd)));
   const storeCount = product.retailers.length;
   const defaultColor = useMemo(() => {
     if (!product.colorImages) return null;
@@ -518,7 +522,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   Where to buy
                 </h2>
                 <span className="shrink-0 text-[13px] md:text-[10px] md:tracking-[0.12em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] md:border md:border-[var(--border)] md:rounded-full md:px-2.5 md:py-1">
-                  {product.retailers.length} stores
+                  {storeCountText(product.retailers.length, locale)}
                 </span>
               </div>
 
@@ -743,7 +747,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
             From {formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}
           </p>
           {storeCount > 0 && (
-            <p className="text-[12px] text-[var(--foreground-muted)]">{storeCount} {storeCount === 1 ? "store" : "stores"}</p>
+            <p className="text-[12px] text-[var(--foreground-muted)]">{storeCountText(storeCount, locale)}</p>
           )}
         </div>
         <button

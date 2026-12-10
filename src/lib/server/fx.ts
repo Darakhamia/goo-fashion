@@ -22,6 +22,8 @@
  * browser file, offline when this route is what it cannot reach.
  */
 
+import { cheapest, type Offer } from "@/lib/price";
+
 /** How long a fetched table is reused before asking again. */
 const TTL_MS = 3_600_000;
 
@@ -145,21 +147,17 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-export interface Offer {
-  amount: number;
-  /** ISO code the amount is in. */
-  currency: string;
-}
+export type { Offer } from "@/lib/price";
 
 /**
- * The cheapest of a product's offers, in the currency that store charges.
+ * The cheapest of a product's offers, in the currency that store charges —
+ * `cheapest` from lib/price with this server's rate table.
  *
  * A retailer entry keeps the store's own number — ₴4 000 on a hryvnia store —
- * because that is what a shopper clicking through will be asked to pay. Taking
- * the smallest of those numbers and printing it with the product's currency is
- * how the product page came to say "From $4,000" above a retailer row reading
- * "$97.56". So the offers are compared in dollars and the winner is handed back
- * with its own currency, for the display to convert like any other price.
+ * because that is what a shopper clicking through will be asked to pay. The
+ * offers are compared in dollars and the winner is handed back with its own
+ * currency, for the display to convert like any other price. The catalogue card
+ * and the bag ask the same function (G2-82), so the prices agree.
  *
  * `fallback` is the product's own price, for a product with no priced offers.
  */
@@ -167,24 +165,12 @@ export async function cheapestOffer(
   offers: { price: number; currency?: string }[],
   fallback: Offer,
 ): Promise<Offer> {
-  const priced = offers
-    .filter((o) => Number.isFinite(o.price) && o.price > 0)
-    .map((o) => ({ amount: o.price, currency: (o.currency || "USD").trim().toUpperCase() }));
-  if (!priced.length) return fallback;
-
   // One currency needs no rates, and that is nearly every product.
-  if (priced.every((o) => o.currency === priced[0].currency)) {
-    return priced.reduce((min, o) => (o.amount < min.amount ? o : min));
-  }
-
+  const codes = new Set(offers.filter((o) => o.price > 0).map((o) => (o.currency || "USD").trim().toUpperCase()));
+  if (codes.size <= 1) return cheapest(offers, fallback);
   const { rates } = await usdRates();
-  const inUsd = (o: Offer) => {
-    if (o.currency === "USD") return o.amount;
-    const rate = rates[o.currency];
-    // An offer we cannot put on the dollar scale cannot be compared; it is
-    // still shown in the retailer list, it just never wins "From".
-    return rate && rate > 0 ? o.amount / rate : Infinity;
-  };
-  const best = priced.reduce((min, o) => (inUsd(o) < inUsd(min) ? o : min));
-  return Number.isFinite(inUsd(best)) ? best : fallback;
+  return cheapest(offers, fallback, (amount, currency) => {
+    const rate = rates[currency];
+    return rate && rate > 0 ? amount / rate : null;
+  });
 }

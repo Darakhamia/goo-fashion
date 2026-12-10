@@ -8,6 +8,7 @@ import OutfitCollage from "@/components/outfit/OutfitCollage";
 import OutfitActions from "@/components/outfit/OutfitActions";
 import OutfitLikeButton from "@/components/outfit/OutfitLikeButton";
 import OutfitPieces from "@/components/outfit/OutfitPieces";
+import OutfitTotal from "@/components/outfit/OutfitTotal";
 import RecordRecentView from "@/components/RecordRecentView";
 import RecentlyViewed from "@/components/product/RecentlyViewed";
 import { ClampedHeading, ClampedDescription } from "@/components/ui/ClampedText";
@@ -18,7 +19,6 @@ import { seasonsLabel } from "@/lib/seasons";
 import { genderLabel, outfitGenderOf } from "@/lib/outfit-gender";
 import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
 import { styleLabel } from "@/lib/style-keywords";
-import Price from "@/components/ui/Price";
 import JsonLd from "@/components/seo/JsonLd";
 import {
   DEFAULT_OG_IMAGE,
@@ -164,9 +164,10 @@ export default async function OutfitDetailPage({ params }: Props) {
               <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
                 {genderLabel(outfitGenderOf(outfit))} · {seasonsLabel(outfit.seasons)}
               </p>
-              {/* One line each, chevron for the rest: outfit names and blurbs can
-                  run long and would otherwise push the bag button and the piece
-                  list off the screen. Phones show the whole name — the bag
+              {/* Two lines for the name, one for the blurb, chevron for the rest:
+                  both can run long and would otherwise push the bag button and
+                  the piece list off the screen. One line cut a three-word name
+                  to "PINK STREETWEAR…" at 1280 (G2-82). Phones show the whole name — the bag
                   button lives in the bar there. Desktop's −0.015em is spelled
                   out: any tracking class turns off the size-based rule in
                   globals.css (docs/wiki/design-system.md §12.13). */}
@@ -175,7 +176,7 @@ export default async function OutfitDetailPage({ params }: Props) {
                   text={heading}
                   money
                   label="outfit name"
-                  lines={1}
+                  lines={2}
                   className="max-md:line-clamp-none text-[22px] md:text-4xl font-semibold md:font-bold md:uppercase tracking-[-0.01em] md:tracking-[-0.015em] text-[var(--foreground)] leading-tight"
                 />
               </div>
@@ -193,11 +194,8 @@ export default async function OutfitDetailPage({ params }: Props) {
                     Total
                   </p>
                   <p className="text-2xl font-bold text-[var(--foreground)]">
-                    <Price amount={outfit.totalPriceMin} />
-                    <span className="text-base text-[var(--foreground-muted)]">
-                      {" "}
-                      — <Price amount={outfit.totalPriceMax} />
-                    </span>
+                    {/* The sum of the piece rows below; one price when both ends print the same. */}
+                    <OutfitTotal items={outfit.items} storedMin={outfit.totalPriceMin} storedMax={outfit.totalPriceMax} />
                   </p>
                 </div>
                 <div>
