@@ -147,7 +147,7 @@
 - Wiki: `node scripts/wiki-check.mjs`, для PR — `node scripts/wiki-check.mjs --base=origin/master`.
 - После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`: «up to date (N applied)», «applied …» или «FAILED and was rolled back».
 - Дошла ли выкладка: `curl https://goo-fashion.com/api/health` → `commit`, или `node scripts/deploy-check/check.mjs` (`--commit=<sha>` — проверить любой коммит; выдуманный даёт красное).
-- Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше».
+- Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше». Число товаров берётся из заголовка `X-Total-Count` ответа `/api/products?limit=1`: весь каталог этот адрес больше не отдаёт (G2-94).
 
 ## Подводные камни
 

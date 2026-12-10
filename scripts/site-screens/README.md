@@ -62,8 +62,8 @@ NODE_PATH=/tmp/goo-site-screens/pw/node_modules \
   - `search` — поиск каталога;
   - `outfits` — вкладка образов;
   - `outfits-small` — вкладка образов в мелком виде (G2-21);
-  - `catalog-empty` — `/api/products` отвечает пустым списком;
-  - `catalog-error` — `/api/products` отвечает 500;
+  - `catalog-empty` — `/api/products/list` отвечает пустой страницей;
+  - `catalog-error` — `/api/products/list` отвечает 503;
 
     `/browse` собирается на сервере, и подменить его данные из браузера нельзя. Для этих двух состояний `shoot.js` шлёт заголовок `x-stand-client-fetch`, а копия `/browse` на стенде (`setup.sh`) с этим заголовком не передаёт клиенту списки, и он запрашивает их сам, как раньше;
   - `product-stores` — страница товара, прокрученная к «Where to buy»;
