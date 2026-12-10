@@ -34,23 +34,9 @@ function featureLinks(t: FooterStrings): FooterLink[] {
   ];
 }
 
-// Phones get shorter labels so each group fits on a line or two (docs/wiki/design-system.md §12.13).
-function mobileLinks(t: FooterStrings): { group: string; links: FooterLink[] }[] {
-  return [
-    { group: t.shop, links: shopLinks(t) },
-    { group: t.canDo, links: featureLinks(t) },
-    { group: t.platform, links: [
-      { label: t.browse, href: "/browse" }, { label: t.builder, href: "/builder" }, { label: t.saved, href: "/saved" },
-      { label: t.plans, href: "/plans" }, { label: t.profile, href: "/profile" },
-    ] },
-    { group: t.company, links: [{ label: t.journal, href: "/blog" }, { label: t.about, href: "/about" }, { label: t.contacts, href: "/contacts" }] },
-    { group: t.legal, links: [
-      { label: t.privacyShort, href: "/privacy" }, { label: t.termsShort, href: "/terms" }, { label: t.cookiesShort, href: "/cookie" },
-      { label: t.refundsShort, href: "/refund" }, { label: t.sitemap, href: "/sitemap-page" },
-    ] },
-  ];
-}
-
+// One list for phones and desktops, so both name every page the same way
+// (G2-80). Short labels: each group fits on a line or two on a phone
+// (docs/wiki/design-system.md §12.13).
 function footerLinks(t: FooterStrings): { group: string; links: FooterLink[] }[] {
   return [
     { group: t.shop, links: shopLinks(t) },
@@ -63,8 +49,8 @@ function footerLinks(t: FooterStrings): { group: string; links: FooterLink[] }[]
       { label: t.profile, href: "/profile" },
     ] },
     { group: t.company, links: [
-      { label: t.blog,  href: "/blog" },
-      { label: t.about, href: "/about" },
+      { label: t.journal,  href: "/blog" },
+      { label: t.about,    href: "/about" },
       { label: t.contacts, href: "/contacts" },
     ] },
     { group: t.legal, links: [
@@ -82,29 +68,27 @@ const DICT = defineDict({
     tagline: "Your personal AI stylist. Curated outfits, premium fashion, one platform.",
     taglineShort: "Your personal AI stylist. Curated outfits, premium fashion.",
     rights: "All rights reserved.",
-    aggregating: "Aggregating fashion from 50+ brands worldwide.",
-    taxes: "Prices shown include all applicable taxes.",
+    aggregating: "Fashion from brands worldwide, in one place.",
+    taxes: "Prices come from each store; the final price is on its site.",
     language: "Language",
     shop: "Shop", canDo: "What GOO can do", aiStylist: "AI stylist", lookBuilder: "Outfit builder", lookImages: "Outfit images", platform: "Platform", company: "Company", legal: "Legal",
     outerwear: "Outerwear", tops: "Tops", bottoms: "Bottoms", footwear: "Footwear", accessories: "Accessories", allBrands: "All brands",
     browse: "Browse", builder: "Builder", saved: "Saved", plans: "Plans", profile: "Profile",
-    blog: "Blog", journal: "Journal", about: "About", contacts: "Contacts",
-    privacy: "Privacy Policy", terms: "Terms of Service", cookies: "Cookie Policy", refunds: "Refund Policy", sitemap: "Sitemap",
-    privacyShort: "Privacy", termsShort: "Terms", cookiesShort: "Cookies", refundsShort: "Refunds",
+    journal: "Journal", about: "About", contacts: "Contacts",
+    privacy: "Privacy", terms: "Terms", cookies: "Cookies", refunds: "Refunds", sitemap: "Sitemap",
   },
   uk: {
     tagline: "Ваш персональний AI-стиліст. Добірки образів і преміальна мода на одній платформі.",
     taglineShort: "Ваш персональний AI-стиліст. Добірки образів і преміальна мода.",
     rights: "Усі права захищено.",
-    aggregating: "Мода від 50+ брендів світу в одному місці.",
-    taxes: "Ціни вказано з урахуванням усіх податків.",
+    aggregating: "Мода від брендів з усього світу в одному місці.",
+    taxes: "Ціни беремо з магазинів; остаточна ціна — на сайті магазину.",
     language: "Мова",
     shop: "Одяг", canDo: "Що вміє GOO", aiStylist: "AI-стиліст", lookBuilder: "Конструктор образів", lookImages: "Картинки образів", platform: "Платформа", company: "Компанія", legal: "Правова інформація",
     outerwear: "Верхній одяг", tops: "Верх", bottoms: "Низ", footwear: "Взуття", accessories: "Аксесуари", allBrands: "Усі бренди",
     browse: "Каталог", builder: "Конструктор", saved: "Збережене", plans: "Тарифи", profile: "Профіль",
-    blog: "Журнал", journal: "Журнал", about: "Про нас", contacts: "Контакти",
-    privacy: "Політика конфіденційності", terms: "Умови використання", cookies: "Політика cookie", refunds: "Повернення коштів", sitemap: "Карта сайту",
-    privacyShort: "Конфіденційність", termsShort: "Умови", cookiesShort: "Cookie", refundsShort: "Повернення",
+    journal: "Журнал", about: "Про нас", contacts: "Контакти",
+    privacy: "Конфіденційність", terms: "Умови", cookies: "Cookie", refunds: "Повернення", sitemap: "Карта сайту",
   },
 });
 type FooterStrings = typeof DICT.en;
@@ -128,7 +112,7 @@ export default function Footer() {
             {t.taglineShort}
           </p>
 
-          {mobileLinks(t).map(({ group, links }) => (
+          {footerLinks(t).map(({ group, links }) => (
             <nav key={group} aria-label={group} className="mt-4">
               <p className="text-[12px] text-[var(--foreground-muted)]">{group}</p>
               <ul className="flex flex-wrap gap-x-[18px]">
