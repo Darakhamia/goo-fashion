@@ -109,8 +109,19 @@ interface StoreLinksProps {
   variant: "icon" | "pill";
 }
 
-/** Opening a piece from its row counts towards the buy step, like the step's own button. */
-const markOnOpen = (id: string) => () => markOpened(id);
+/**
+ * Opening a piece counts towards the buy step. The mark waits until the click is
+ * over (G2-88): marking re-renders the step's button to point at the next piece,
+ * and the browser reads a link's href only after its click handlers have run, so
+ * marking inside the click sent the buyer to the next piece instead of this one.
+ */
+const markOnOpen = (id: string) => () => { window.setTimeout(() => markOpened(id), 0); };
+
+/** "Nike", or "Nike · Black" when the piece has a colour — two colours of one tee look alike otherwise. */
+export function brandLine(item: CartItem) {
+  const color = item.color?.trim();
+  return color && color.toLowerCase() !== item.name.trim().toLowerCase() ? `${item.brand} · ${color}` : item.brand;
+}
 
 /**
  * Where a piece can be bought. A piece sold in several stores is not opened by
@@ -246,7 +257,7 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
                   target="_blank"
                   rel={RETAILER_LINK_REL}
                   role="menuitem"
-                  onClick={() => { markOpened(item.id); setStoresOpen(false); }}
+                  onClick={() => { markOnOpen(item.id)(); setStoresOpen(false); }}
                   className={`flex items-center justify-between gap-3 ${pill ? "min-h-12 px-4 py-2" : "px-3 py-2.5"} hover:bg-[var(--fg-overlay-05)] transition-colors`}
                 >
                   <span className="min-w-0">
@@ -300,7 +311,7 @@ export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
-          <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{item.brand}</p>
+          <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{brandLine(item)}</p>
           <p className="text-[13px] text-[var(--foreground)] mt-1.5">{formatPrice(item.price, item.currency)}</p>
         </div>
       </Link>
@@ -339,7 +350,7 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1.5">
           <Link href={`/product/${item.id}`} onClick={onNavigate} className="flex-1 min-w-0">
-            <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{item.brand}</span>
+            <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{brandLine(item)}</span>
             <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate">{item.name}</span>
           </Link>
           <button
@@ -543,7 +554,7 @@ function ProgressSegments({ done, total }: { done: number; total: number }) {
  */
 function NextStoreLink({ group, item, className }: { group: StoreGroup; item: CartItem; className: string }) {
   return (
-    <a href={openTarget(item)} target="_blank" rel={RETAILER_LINK_REL} onClick={() => markOpened(item.id)} className={className}>
+    <a href={openTarget(item)} target="_blank" rel={RETAILER_LINK_REL} onClick={markOnOpen(item.id)} className={className}>
       <span className="truncate">{nextLabel(group, item)}</span>
       <ExternalLinkIcon size={14} />
     </a>
@@ -598,7 +609,7 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
-                        <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{item.brand}</p>
+                        <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{brandLine(item)}</p>
                         <p className="text-[13px] text-[var(--foreground)] mt-1">{formatPrice(item.price, item.currency)}</p>
                       </div>
                     </Link>
@@ -618,7 +629,7 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                       href={openTarget(item)}
                       target="_blank"
                       rel={RETAILER_LINK_REL}
-                      onClick={() => markOpened(item.id)}
+                      onClick={markOnOpen(item.id)}
                       aria-label={`${opened ? "Open again" : "Open"} ${item.name} on ${group.label}`}
                       className={`h-9 px-3.5 shrink-0 rounded-xl border flex items-center gap-1.5 text-[12px] font-medium transition-colors ${
                         opened
@@ -678,7 +689,7 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start gap-1.5">
                         <Link href={`/product/${item.id}`} className="flex-1 min-w-0">
-                          <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{item.brand}</span>
+                          <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{brandLine(item)}</span>
                           <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate">{item.name}</span>
                         </Link>
                         <button
@@ -700,7 +711,7 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                             href={openTarget(item)}
                             target="_blank"
                             rel={RETAILER_LINK_REL}
-                            onClick={() => markOpened(item.id)}
+                            onClick={markOnOpen(item.id)}
                             aria-label={`${opened ? "Open again" : "Open"} ${item.name} on ${group.label}`}
                             className={`${PILL} ${opened ? "bg-transparent text-[var(--foreground-muted)]" : ""}`}
                           >
@@ -824,7 +835,7 @@ export function StoreRunBar({ items }: { items: CartItem[] }) {
             href={openTarget(nextItem)}
             target="_blank"
             rel={RETAILER_LINK_REL}
-            onClick={() => markOpened(nextItem.id)}
+            onClick={markOnOpen(nextItem.id)}
             aria-label={nextLabel(nextGroup, nextItem)}
             className="h-11 max-w-[55%] px-4 shrink-0 rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center gap-1.5 text-[14px] font-semibold"
           >

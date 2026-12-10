@@ -55,7 +55,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
         toCartItem(
           product,
           activeVariant
-            ? { id: currentId, name: activeVariant.name, imageUrl: activeVariant.imageUrl, price: activeVariant.priceMin }
+            ? { id: currentId, name: activeVariant.name, imageUrl: activeVariant.imageUrl, price: activeVariant.priceMin, color: activeVariant.colorName }
             : {},
           toUsd,
         ),
