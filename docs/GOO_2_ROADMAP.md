@@ -939,6 +939,7 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: тексты приводятся к уже одобренной странице тарифов (G2-25) — макет не нужен. Твои файлы: `src/app/subscribe/`. `plans.ts` только читать. Обновить `docs/wiki/billing.md`.
+- Сделано 10.12 (исполнитель): `/subscribe` разбит на серверный `page.tsx` (цены в гривнах из `PLAN_PRICE_UAH`, как `/plans`, — раньше страница показывала запасные 399/999/1799 даже при другой `MONOBANK_PRICE_*`) и `SubscribeView.tsx`. Список «что входит» строится из `IMAGE_MONTHLY_LIMITS` и `STYLIST_DAILY_LIMITS` теми же словами, что заголовки карточек `/plans`: «180 outfit images a month», «150 AI stylist messages a day» (Premium — «no daily limit»), «Everything that is free…»; на украинском так же. Убраны «~300/1,000/3,000 AI messages / mo», «Priority/Very fast generation», «Higher image quality», «Better/Basic AI stylist», «Near-unlimited», «Stylist memory», «Exclusive styles», «Standard speed»; текст после оплаты больше не говорит «AI Stylist unlocked». На телефоне снята минимальная высота экрана — пустой полосы над подвалом нет. Код оплаты не тронут. Снимки 390/1280, светлая/тёмная: до — прод без входа, после — стенд `scripts/site-screens` (вошедший с Pro, поэтому кнопка «You’re on Pro») — `docs/wiki/shots/g2-81/`. Проверки: `tsc`, `eslint`, `i18n:check` зелёные.
 
 ### G2-82 · Цифры на карточках: цены, «1 stores», счётчики
 - Зачем: проход сайта 10.12. Цена на карточке в `/browse` на 3–4 % выше, чем на странице товара (Cold Culture $55 → $53, Adidas FoG $153 → $148): похоже, две разные конвертации валюты (`ProductCard.tsx` берёт `product.currency`, `ProductClient.tsx` — `lowestPriceCurrency`). У образов цена «$2,854–$2,854» (`OutfitCard.tsx`). «1 stores» на товаре и в списке вещей образа. «Showing 1–20 of 14318» без разделителя. Название образа на 1280 обрезано до «PINK STREETWEAR…». «A tops piece from …» в «How to wear it» (`src/lib/seo.ts`).
@@ -1017,6 +1018,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: твои файлы: `src/app/report/`, маршрут API отчёта — только проверка прав. `src/proxy.ts` — G2-80: если нужно правило там, договориться через блок, лучше проверка на самой странице. Wiki — `admin.md`.
+- Сделано 10.12 (исполнитель G2-87): `/report` проверяет права на сервере (`src/app/report/layout.tsx`): гость → на вход, вошедший не из команды (не админ) → 404. `POST /api/report-bug` — только админам, иначе 403. Списка имён в форме больше нет: имя отправителя берётся из аккаунта. Подсказка и разделы — по-английски, как вся форма. `src/proxy.ts` не тронут. Wiki — `public-site.md` (там описана форма).
+- Проверка (локальная сборка, curl без входа): `GET /report` → 307 на `/login?redirect_url=%2Freport`; имён команды в ответе 0, в `.next/static` 0; `POST /api/report-bug` → 403. Тёмный вид формы не менялся — видит её только команда; перекраска — отдельной задачей при нужде (записано в wiki).
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

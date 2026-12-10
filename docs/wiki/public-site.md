@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
 # Публичный сайт
-Сверено с кодом: 2026-12-09, G2-79
+Сверено с кодом: 2026-12-10, G2-87
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -51,7 +51,7 @@
 
 **Картинки** (`image.ts`). Через оптимизатор Next (`/_next/image`) идут только наши хосты: Supabase и Replicate. Фото магазинов (Farfetch и другие) отдаются браузеру напрямую: их CDN отвечает 429 на запросы с сервера. Список хостов надо держать вместе с `images.remotePatterns` в `next.config.ts`, иначе картинка получит 400. `upscaleImageUrl` пробует запросить фото крупнее, меняя размер в адресе. Подписанные адреса не трогает.
 
-**Сообщить о баге** (только для команды). Кнопка «Bug» видна после захода на любую страницу с `?internal=true`. Флаг запоминается в браузере. Форма `/report` требует входа. `POST /api/report-bug` отправляет отчёт письмом админам — тем же путём и тем же людям, что оповещения о поломках ([email.md](email.md)). В письме: приоритет, раздел, страница, кто прислал (имя из формы и почта аккаунта), текст; скриншот — вложением. OpenAI не вызывается (решение Давида 06.12, G2-53). Защита от потока писем: не больше 5 отчётов в час на человека и 30 в час на всех, текст до 4000 знаков, скриншот до 3,5 МБ. Лимит считает Upstash, если он настроен, и всегда — память процесса сайта, поэтому работает и без Upstash; после перезапуска сайта счёт начинается заново. Письмо не ушло — форма показывает ошибку, отчёт целиком остаётся в логе сервера строкой `[billing-alert] …`.
+**Сообщить о баге** (только для команды). Кнопка «Bug» видна после захода на любую страницу с `?internal=true`. Флаг запоминается в браузере. Форма `/report` открыта только команде — тем же людям, что админка (`ADMIN_USER_IDS` или флаг isAdmin в Clerk; проверка в `src/app/report/layout.tsx`). Гостя она отправляет на вход, вошедшего не из команды — на обычную 404, так что чужой не видит ни формы, ни имён (G2-87). `POST /api/report-bug` принимает отчёт тоже только от команды (иначе 403) и отправляет отчёт письмом админам — тем же путём и тем же людям, что оповещения о поломках ([email.md](email.md)). В письме: приоритет, раздел, страница, кто прислал (имя и почта из аккаунта Clerk — списка имён в форме больше нет), текст; скриншот — вложением. OpenAI не вызывается (решение Давида 06.12, G2-53). Защита от потока писем: не больше 5 отчётов в час на человека и 30 в час на всех, текст до 4000 знаков, скриншот до 3,5 МБ. Лимит считает Upstash, если он настроен, и всегда — память процесса сайта, поэтому работает и без Upstash; после перезапуска сайта счёт начинается заново. Письмо не ушло — форма показывает ошибку, отчёт целиком остаётся в логе сервера строкой `[billing-alert] …`.
 
 **Загрузка картинок** `POST /api/upload` — только для админов: обложка образа из редактора Outfits. Кладёт JPEG, PNG, WebP или AVIF до 10 МБ в публичную корзину Storage `outfit-images`.
 
@@ -98,6 +98,6 @@
 
 - Что-то, чего сервер не знает (вход, `localStorage`, ширина окна, время), не рисовать в первой отрисовке: брать через `useHydrated()`, `useSyncExternalStore` с серверным значением или эффект. Иначе снова #418 — и не всегда, а только когда сеть «удачно» медленная.
 - Клиентский кусок страницы прямо внутри HTML-элемента общей рамки — тот же сбой, что был с `<main>`. Новый общий элемент вокруг `{children}` — через компонент-прослойку, как `PageSlot`.
-- Список имён в форме `/report` («David», «Damir»…) вписан в код.
+- Форма `/report` всегда тёмная, цвета вписаны в код, а не через переменные темы. Видит её только команда, перекраска — отдельной задачей.
 - Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `src/lib/server/sitemap-sections.ts`.
 - Включён ли healthcheck в Coolify на проде — не проверено.
