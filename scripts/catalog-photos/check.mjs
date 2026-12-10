@@ -2,7 +2,7 @@
 /**
  * Counts product tiles without a photo on a catalogue page (G2-85).
  *
- *   node scripts/catalog-photos/check.js [url ...]
+ *   node scripts/catalog-photos/check.mjs [url ...]
  *   default url: https://goo-fashion.com/c/tops
  *
  * Scrolls the page to the end so every lazy photo loads, waits, then counts
@@ -10,7 +10,9 @@
  * the "no photo" placeholder. Exit code 1 when any page has a blank tile.
  * Uses the Playwright preinstalled in cloud sessions (require('playwright')).
  */
-const { chromium } = require("playwright");
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
 
 async function checkPage(browser, url) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });

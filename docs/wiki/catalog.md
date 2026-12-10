@@ -114,7 +114,7 @@
 
 ## Как проверить
 
-- Плитки без фото: `node scripts/catalog-photos/check.js https://goo-fashion.com/c/tops` — прокручивает страницу до конца и считает плитки без фото и с заглушкой; код выхода 1, если такие есть.
+- Плитки без фото: `node scripts/catalog-photos/check.mjs https://goo-fashion.com/c/tops` — прокручивает страницу до конца и считает плитки без фото и с заглушкой; код выхода 1, если такие есть.
 
 - Каталог: `GET /api/products/list?surface=browse&limit=20&facets=1` — первая страница, число и бренды; `GET /api/products?ids=<id>` — один товар целиком.
 - Список Products (войти админом): `GET /api/admin/products?limit=5&missing=english` — 5 строк и `total`, `GET /api/admin/products?facets=1` — счётчики шапки и бренды.
