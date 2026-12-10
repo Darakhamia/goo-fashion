@@ -133,6 +133,7 @@
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — Redis для лимитов. Без них лимиты выключены.
 - `SOURCE_COMMIT` — коммит выкладки. Задаёт Coolify сам, руками не ставить. При сборке Docker-образу он приходит, только если в Coolify включено «Include Source Commit in Build» (по умолчанию выключено, чтобы работал кэш слоёв), — это не нужно: сайт читает его при запуске.
 - `GOO_BUILD_COMMIT` — не задаётся руками: его вшивает `next.config.ts` при сборке, запасной путь для `/api/health` вне Coolify.
+- `GOO_BUILD_DATE` — тоже не задаётся руками: день сборки (UTC), его вшивает `next.config.ts`; показывается в штампе версии в подвале вместе с коротким коммитом (G2-100, [public-site.md](public-site.md)).
 - `SUPABASE_REST_URL` — только для CI: прямой адрес PostgREST для `migrate.mjs`. В `.env.example` её нет, на проде не задаётся.
 
 ## Таблицы
