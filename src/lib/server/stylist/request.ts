@@ -207,6 +207,12 @@ export interface CandidateParams {
   filter_gender: string | null;
   per_category: number;
   per_brand: number;
+  /**
+   * Colour groups to put first and last (migration 049). Sent only when the
+   * request names a colour, so a call without them still works against 033.
+   */
+  prefer_color_groups?: string[];
+  avoid_color_groups?: string[];
 }
 
 /**

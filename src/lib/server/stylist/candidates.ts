@@ -3,9 +3,10 @@
  * the model sees (G2-39).
  *
  * `stylist_candidates` (migration 033) knows words, categories, gender and
- * budget. It does not know colour, season or occasion, so a request that names
- * them ("black boots for winter", "a dress for a wedding") asks it for a wider
- * pool — three times the places — and the pool is re-ordered here by the
+ * budget, and since 049 puts a colour the shopper names first. It does not
+ * know season or occasion, so a request that names colour, season, occasion
+ * or style ("black boots for winter", "a dress for a wedding") asks it for a
+ * wider pool — three times the places — and the pool is re-ordered here by the
  * facets of `./facets` and cut back to the usual size, keeping the categories'
  * turns. A request that names none of them gets exactly the list it got before.
  *
@@ -13,6 +14,7 @@
  * the same steps.
  */
 import type { CandidateParams } from "./request";
+import type { BaseColor } from "@/lib/server/product-fields";
 import {
   hasRequestFacets,
   productFacets,
@@ -30,14 +32,42 @@ export const POOL_FACTOR = 3;
  */
 export const MAX_POOL = 144;
 
-/** The database call for this turn: the usual one, or a wider pool. */
+/**
+ * A base colour as its `color_groups` name: "green" → "Green". The twelve base
+ * colours and the group names are the same words (BASE_COLOR_GROUP in
+ * lib/server/product-fields).
+ */
+function groupName(colour: BaseColor): string {
+  return colour.charAt(0).toUpperCase() + colour.slice(1);
+}
+
+/**
+ * The database call for this turn: the usual one, or a wider pool. A request
+ * that names a colour also asks the database to put that colour first
+ * (migration 049): the colour field is not in the search text, so without it
+ * "green bomber jacket" got the bombers the words found first, whatever colour.
+ */
 export function poolParams(params: CandidateParams, request: RequestFacets): CandidateParams {
   if (!hasRequestFacets(request)) return params;
   return {
     ...params,
     match_count: Math.min(MAX_POOL, params.match_count * POOL_FACTOR),
     per_category: params.per_category * POOL_FACTOR,
+    ...(request.colours.length ? { prefer_color_groups: request.colours.map(groupName) } : {}),
+    ...(request.avoidColours.length ? { avoid_color_groups: request.avoidColours.map(groupName) } : {}),
   };
+}
+
+/** The same call without the colour arguments, for a database without 049. */
+export function withoutColour(params: CandidateParams): CandidateParams {
+  const rest = { ...params };
+  delete rest.prefer_color_groups;
+  delete rest.avoid_color_groups;
+  return rest;
+}
+
+export function hasColour(params: CandidateParams): boolean {
+  return Boolean(params.prefer_color_groups || params.avoid_color_groups);
 }
 
 /**
