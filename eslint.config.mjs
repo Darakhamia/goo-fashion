@@ -59,7 +59,7 @@ const eslintConfig = defineConfig([
   // Same for the public-site stand of the mobile track: CommonJS so NODE_PATH can
   // find the stand's playwright-core.
   {
-    files: ["scripts/site-screens/**/*.js"],
+    files: ["scripts/site-screens/**/*.js", "scripts/browse-filters/**/*.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   // Catalog photos are hosted on the retailers' CDNs, which rate-limit Next's

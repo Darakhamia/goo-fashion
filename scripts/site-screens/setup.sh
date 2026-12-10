@@ -37,11 +37,13 @@ python3 - "$ADMIN_SCREENS_DIR/app/src/app/browse/page.tsx" <<'EOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
-old = """  const query = await searchParams;"""
-new = """  const query = await searchParams;
+old = """  const params = toParams(await searchParams);
+"""
+new = """  const params = toParams(await searchParams);
   if ((await (await import("next/headers")).headers()).get("x-stand-client-fetch")) {
-    return <BrowseClient initial={{ params: {} }} />;
-  }"""
+    return <BrowseClient initial={{ search: "" }} />;
+  }
+"""
 assert old in s, "browse/page.tsx changed shape: update scripts/site-screens/setup.sh"
 open(p, "w").write(s.replace(old, new, 1))
 EOF
