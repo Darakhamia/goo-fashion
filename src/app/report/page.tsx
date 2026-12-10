@@ -1,20 +1,16 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import Link from "next/link";
-import { SignedOut } from "@clerk/nextjs";
 
 const SECTIONS = [
   "AI Stylist",
-  "Каталог/Фильтры",
-  "Карточка товара",
-  "Корзина/Checkout",
-  "Авторизация",
-  "Профиль",
-  "Другое",
+  "Catalog / filters",
+  "Product page",
+  "Cart / checkout",
+  "Sign-in",
+  "Profile",
+  "Other",
 ];
-
-const REPORTERS = ["David", "Damir", "Venya", "Mikha", "Vlados"];
 
 const PRIORITIES = [
   { value: "urgent", label: "Urgent", active: "border-red-500 bg-red-500/15 text-red-400", dot: "bg-red-400" },
@@ -40,7 +36,6 @@ export default function ReportPage() {
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
   const [section, setSection] = useState(SECTIONS[0]);
-  const [reporter, setReporter] = useState(REPORTERS[0]);
   const [priority, setPriority] = useState("medium");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -88,7 +83,6 @@ export default function ReportPage() {
           description,
           url,
           section,
-          reporter,
           priority,
           screenshotBase64: screenshot?.base64 ?? null,
           screenshotMime: screenshot?.mime ?? null,
@@ -109,7 +103,6 @@ export default function ReportPage() {
     setDescription("");
     setUrl("");
     setSection(SECTIONS[0]);
-    setReporter(REPORTERS[0]);
     setPriority("medium");
     setResult(null);
     setError(null);
@@ -143,7 +136,7 @@ export default function ReportPage() {
 
           <div className="space-y-4 mb-8 text-sm">
             <div>
-              <p className="text-white/40 text-xs uppercase tracking-wider mb-1.5">Описание</p>
+              <p className="text-white/40 text-xs uppercase tracking-wider mb-1.5">Description</p>
               <p className="text-white/70 whitespace-pre-wrap">{result.description}</p>
             </div>
           </div>
@@ -180,18 +173,6 @@ export default function ReportPage() {
           </span>
         </div>
 
-        {/* The API takes reports only from signed-in users (it guards the team's
-            inbox). Say so up front rather than letting someone write a report
-            and collect a 401 on submit. */}
-        <SignedOut>
-          <div className="mb-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/60">
-            <Link href="/login?redirect_url=%2Freport" className="text-white underline underline-offset-2">
-              Sign in
-            </Link>{" "}
-            to file a bug report.
-          </div>
-        </SignedOut>
-
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Description */}
           <div>
@@ -203,7 +184,7 @@ export default function ReportPage() {
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Опиши что сломалось..."
+              placeholder="Describe what broke…"
               className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-white/25 resize-none transition-colors"
             />
           </div>
@@ -220,32 +201,18 @@ export default function ReportPage() {
             />
           </div>
 
-          {/* Section + Reporter */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-white/50 text-xs uppercase tracking-wider mb-2">Section</label>
-              <select
-                value={section}
-                onChange={(e) => setSection(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-white/25 transition-colors appearance-none"
-              >
-                {SECTIONS.map((s) => (
-                  <option key={s} value={s} className="bg-[#1a1a1a]">{s}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-white/50 text-xs uppercase tracking-wider mb-2">Reporter</label>
-              <select
-                value={reporter}
-                onChange={(e) => setReporter(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-white/25 transition-colors appearance-none"
-              >
-                {REPORTERS.map((r) => (
-                  <option key={r} value={r} className="bg-[#1a1a1a]">{r}</option>
-                ))}
-              </select>
-            </div>
+          {/* Section */}
+          <div>
+            <label className="block text-white/50 text-xs uppercase tracking-wider mb-2">Section</label>
+            <select
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-white/25 transition-colors appearance-none"
+            >
+              {SECTIONS.map((s) => (
+                <option key={s} value={s} className="bg-[#1a1a1a]">{s}</option>
+              ))}
+            </select>
           </div>
 
           {/* Priority pills */}

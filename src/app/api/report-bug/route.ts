@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
+import { requireAdmin } from "@/lib/server/admin-auth";
 import { checkNamedRateLimit } from "@/lib/server/rate-limit";
 import { sendAdminAlert, type AlertAttachment, type AlertChannel } from "@/lib/server/billing-alerts";
 
@@ -8,7 +9,8 @@ import { sendAdminAlert, type AlertAttachment, type AlertChannel } from "@/lib/s
  * admins as a letter — the same Resend account and the same recipients as the
  * service alerts (lib/server/health-alerts). No AI call, no outside tracker.
  *
- * Guarding the inbox: the form needs sign-in, and each person gets
+ * Guarding the inbox: only the team may send — the same people as the admin
+ * panel (requireAdmin), G2-87 — and each person gets
  * REPORTS_PER_HOUR an hour. Upstash counts that across restarts when it is
  * configured; production may run without it (G2-50), so this process also
  * counts in memory — per person, and ALL_REPORTS_PER_HOUR for everyone
@@ -69,16 +71,17 @@ function tooMany(seconds: number) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: "Sign in to report a bug." }, { status: 401 });
+    const admin = await requireAdmin();
+    if (!admin) {
+      return NextResponse.json({ error: "Bug reports are for the GOO team." }, { status: 403 });
     }
+    const { userId } = admin;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Description is required" }, { status: 400 });
     }
-    const { description, url, section, reporter, priority, screenshotBase64, screenshotMime } = body;
+    const { description, url, section, priority, screenshotBase64, screenshotMime } = body;
 
     if (typeof description !== "string" || !description.trim()) {
       return NextResponse.json({ error: "Description is required" }, { status: 400 });
@@ -105,6 +108,8 @@ export async function POST(req: NextRequest) {
 
     const user = await currentUser().catch(() => null);
     const account = user?.emailAddresses[0]?.emailAddress ?? userId;
+    // Who sent it comes from the account, not from the form (G2-87).
+    const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—";
     const level = PRIORITIES.includes(priority) ? (priority as string) : "medium";
     const text = description.trim();
     const firstLine = text.split("\n")[0].slice(0, 80);
@@ -119,7 +124,7 @@ export async function POST(req: NextRequest) {
       `Priority: ${level}`,
       `Section: ${field(section, "—")}`,
       `Page: ${field(url, "not given")}`,
-      `From: ${field(reporter, "—")} (account ${account})`,
+      `From: ${name} (account ${account})`,
       "",
       ...text.split("\n"),
       ...(attachments.length > 0 ? ["", "Screenshot attached."] : []),
