@@ -16,6 +16,7 @@
     "analytics:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/analytics-check.mjs"
   },
   "dependencies": {
+    "@clerk/localizations": "3.37.2",
     "@clerk/nextjs": "^6.39.0",
     "@supabase/supabase-js": "^2.98.0",
     "@upstash/ratelimit": "^2.0.8",

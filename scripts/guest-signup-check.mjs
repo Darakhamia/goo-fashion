@@ -9,6 +9,9 @@
 //      request; when the guest's free messages run out (the chat reply is faked
 //      as the 429 the server sends), the message carries a button, and the
 //      button opens the window with "Sign up to keep chatting".
+//   4. In Ukrainian (G2-106), dark theme, both widths: the heart opens the
+//      window with «Зареєструйтеся, щоб зберегти цю річ», and Clerk's own text
+//      in it — the title, the Google button, the email hint — is Ukrainian too.
 //
 //   NODE_PATH=$(npm root -g) node scripts/guest-signup-check.mjs \
 //     [--base=https://goo-fashion.com] [--map=127.0.0.1] [--shots=dir] [--look=outerwear=<piece id>]
@@ -170,6 +173,41 @@ async function shot(page, name) {
       }
       await context.close();
     }
+  }
+
+  // 4. The same window in Ukrainian.
+  for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+    console.log(`${vpName}-uk:`);
+    const context = await browser.newContext({ viewport, ignoreHTTPSErrors: Boolean(opt.map) });
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem("goo-theme", "dark");
+        localStorage.setItem("goo-lang", "uk");
+        localStorage.setItem("goo-cookie-consent", "declined");
+      } catch {}
+    });
+    const page = await context.newPage();
+    await page.goto(`${BASE}/browse`, { waitUntil: "load", timeout: 60000 });
+    await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30000 });
+    // The heart's label for screen readers is not translated yet; any heart will do.
+    await page.locator('button[aria-label="Sign in to save item"]:visible').first().click();
+    const w = await readWindow(page);
+    check(w.subtitle === "Зареєструйтеся, щоб зберегти цю річ", `heart → "${w.subtitle}"`);
+    const text = await page.evaluate(() => {
+      const q = (sel) => document.querySelector(`.cl-modalContent ${sel}`);
+      return {
+        title: q(".cl-headerTitle")?.textContent?.trim(),
+        google: q(".cl-socialButtonsBlockButton")?.textContent?.trim(),
+        email: q('input[name="emailAddress"]')?.getAttribute("placeholder"),
+      };
+    });
+    const cyrillic = (t) => Boolean(t) && /[А-Яа-яІіЇїЄєҐґ]/.test(t) && !/[A-Za-z]{4,}/.test(t.replace(/Google|GOO-Fashion|GOO/g, ""));
+    check(cyrillic(text.title), `window title "${text.title}"`);
+    check(cyrillic(text.google), `Google button "${text.google}"`);
+    check(cyrillic(text.email), `email hint "${text.email}"`);
+    await shot(page, `heart--${vpName}-dark-uk`);
+    await closeWindow(page);
+    await context.close();
   }
 
   await browser.close();

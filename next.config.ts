@@ -51,6 +51,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/goo-studio/brightdata", destination: "/goo-studio/import", permanent: true },
+      // People type /signup; the page is /register (G2-106). The query string
+      // (`redirect_url` from the payment funnel) is carried over by Next.
+      { source: "/signup", destination: "/register", permanent: true },
+      { source: "/signup/:path*", destination: "/register/:path*", permanent: true },
       // A brand merged into another (G2-77): its old page sends visitors and
       // search engines to the brand's with a 301.
       ...brandRedirects(),
