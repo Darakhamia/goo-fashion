@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-98 — цена 0 и длина заголовка товара)
+Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -23,7 +23,7 @@
 **Ненастоящая цена не показывается** (G2-98). Цена меньше $5 (`MIN_REAL_PRICE_USD`, `isRealPrice` в `src/lib/price.ts`) — это ошибка импорта: Goat присылает «€1.407» вместо €1 407, магазин без цены приходит как 0. Самые дешёвые настоящие вещи каталога — брелоки за $12. Такая цена:
 - не попадает в разметку `Offer` (`buildOffers`): магазин с ней пропускается; если настоящей цены нет ни у одного магазина и у самого товара — `offers` в разметке нет совсем (Google иначе видит «price: 0» против текста страницы);
 - не выигрывает «From» на странице, в карточке и в корзине (`cheapest`); в строке магазина вместо «$0» — «Price on the store's site», такой магазин стоит последним и не получает «Best price»;
-- не попадает в текст категории и бренда «priced from $X to $Y»: миграция `050` берёт края диапазона только из `price_min >= 5`, а `priceRange` в `landing.ts` не пишет диапазон, если нижний край всё же ненастоящий.
+- не попадает в текст категории и бренда «priced from $X to $Y»: миграция `050` (и `051` для страниц `?page=N`) берёт края диапазона только из `price_min >= 5`, а `priceRange` в `landing.ts` не пишет диапазон, если нижний край всё же ненастоящий.
 
 База не меняется: сами цены чинит импорт и сверка (G2-74). Список товаров без настоящей цены на 10.12 — в блоке G2-98 роадмапа.
 
@@ -36,6 +36,19 @@
 | любой другой параметр: фильтр, поиск, цвет, метка рекламы | `noindex, follow`, без canonical |
 
 `noindex, follow` значит: в индекс не брать, по ссылкам ходить.
+
+**Бренды и категории по страницам** (G2-97). `/brands/…`, `/brands/…/<вид>`, `/c/…`, `/c/…/<вид>` показывают по 96 вещей (`LANDING_MAX_PRODUCTS`), новые первыми. Остальные — на `?page=2`, `?page=3`… Раньше страница бренда рисовала все вещи: `/brands/new-rock` весил 66 МБ, а Google читает только первые 15 МБ.
+
+| Адрес | Что отдаёт |
+|---|---|
+| `/brands/x`, `/brands/x?page=1`, `?page=abc` | первая страница, canonical на `/brands/x` |
+| `/brands/x?page=2` | вещи 97–192, canonical на `/brands/x?page=2`, в `<title>` «— Page 2» |
+| `?page=N` дальше последней | 404 |
+
+- Под сеткой — ряд номеров страниц, как в каталоге `/browse`, но обычными ссылками `<a href>` с `rel="prev"`/`rel="next"`: робот по ним доходит до каждой вещи.
+- Текст наверху (число вещей, цены, магазины) — по всем вещам бренда, на каждой странице одинаковый.
+- `?page=N` сервер отдаёт со страницы `…/page/N` (правило `rewrites` в `next.config.ts`). Так каждая страница кешируется на 5 минут, как первая; если читать `searchParams`, страница собиралась бы заново на каждый заход. Сам адрес `…/page/N` тоже открывается, но canonical у него — `?page=N`.
+- Вещи страницы даёт база: `goo_landing_page_part(…, p_limit, p_offset)` (миграция `051`). Порядок — дата, название, `id`: страницы не теряют и не повторяют вещи. Без миграции страница N берёт первые 96·N вещей старой функцией и отрезает лишние — верно, только тяжелее.
 
 С G2-91 каталог сам пишет все фильтры в адрес (`q`, `cat`, `subcat`, `color`, `brand`, `max`, `sort` и другие, список — [catalog.md](catalog.md)), так что такие адреса появляются при каждом выборе фильтра и в ссылках, которыми делятся. Правило то же: любой параметр, кроме `view`, — `noindex, follow`. Повторяющиеся параметры (`brand=A&brand=B`) сервер читает все, а не первый.
 
@@ -209,6 +222,7 @@
 - `/browse`: canonical на себя, `noindex` нет;
 - удалённый товар: `curl -sI https://goo-fashion.com/product/<id>` — `301` с `location` или `410`;
 - карта сайта: `curl -s https://goo-fashion.com/sitemap-page | wc -c` — меньше 1 МБ; `/sitemap-page/products/1` — 500 ссылок на товары, меньше 1 МБ;
+- страницы бренда: `node scripts/landing-pages-check.mjs https://goo-fashion.com /brands/new-rock /c/outerwear` — проходит все `?page=N` по ссылке «дальше» и проверяет: не больше 96 вещей на странице, ни одна не повторяется, всего столько, сколько написано «of N pieces», свой canonical у каждой, за последней — 404. Вещи без фото сетка пропускает (G2-85), а в «of N» они есть: такую разницу скрипт пишет как `warn`, не ошибку. `--all-brands --min=97` — все бренды, где больше одной страницы;
 - главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и `sameAs` со ссылками на Instagram и TikTok. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни

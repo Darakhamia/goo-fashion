@@ -36,8 +36,25 @@ import type { Product } from "@/lib/types";
 /** Fewer products than this and the page is kept out of the index: too thin to rank, too thin to be worth landing on. */
 export const LANDING_MIN_PRODUCTS = 6;
 
-/** How many products a category or subcategory page lists; the rest are a link into the catalogue away. */
+/**
+ * How many products one page of a landing lists. The rest are on ?page=2,
+ * ?page=3… (G2-97): a brand page with every product was up to 66 MB of HTML.
+ */
 export const LANDING_MAX_PRODUCTS = 96;
+
+/** The address of page `n` of a landing: the page itself for the first, `?page=n` after it. */
+export function landingPagePath(path: string, n: number): string {
+  return n > 1 ? `${path}?page=${n}` : path;
+}
+
+/**
+ * The page number a route was given: `/brands/x?page=3` reaches the page as
+ * `/brands/x/page/3` (next.config rewrites). Anything but a whole number from
+ * 2 up is not a page — the first page has no number in its address.
+ */
+export function landingPageNumber(raw: string): number | undefined {
+  return /^[1-9][0-9]{0,4}$/.test(raw) && Number(raw) >= 2 ? Number(raw) : undefined;
+}
 
 export type LandingKind = "brand" | "category" | "subcategory" | "brand-subcategory";
 
@@ -60,13 +77,17 @@ export interface Landing {
   /** The subcategory a page is about, with its group. */
   facet?: { label: string; groupId: string };
   /**
-   * The products the page lists, newest first: all of them on a brand page,
-   * the first `LANDING_MAX_PRODUCTS` elsewhere. Empty in lists of pages
-   * (`allLandings`) — only the page being built reads its products.
+   * The products this page lists, newest first: `LANDING_MAX_PRODUCTS` of
+   * them, from the `pageNo`-th lot. Empty in lists of pages (`allLandings`) —
+   * only the page being built reads its products.
    */
   products: Product[];
-  /** How many products the page covers. */
+  /** How many products the page covers, over all its pages. */
   count: number;
+  /** Which page of the landing this is, from 1 (G2-97). */
+  pageNo: number;
+  /** How many pages its products take, `LANDING_MAX_PRODUCTS` each; at least 1. */
+  pages: number;
   /** When the newest of them last changed. */
   changed?: string;
   /** The newest of them with a photo — the page's preview image. */
@@ -170,6 +191,8 @@ function newestFirst(a: Product, b: Product): number {
 const subOf = (f: Facet) => f.sub ?? undefined;
 const sum = (facets: Facet[]) => facets.reduce((n, f) => n + f.count, 0);
 
+const pagesFor = (count: number) => Math.max(1, Math.ceil(count / LANDING_MAX_PRODUCTS));
+
 /** The spelling a brand is shown with: the most common one among its products. */
 function brandName(facets: Facet[]): string {
   const counts = new Map<string, number>();
@@ -253,7 +276,7 @@ function landing(
   const count = sum(facets);
   const indexable = count >= LANDING_MIN_PRODUCTS && (outerCount === undefined || count < outerCount);
   const changed = facets.reduce<string | undefined>((at, f) => laterOf(at, f.changed), undefined);
-  return { kind, name, path, products: [], count, changed, facets, selection, indexable, browseHref, ...rest };
+  return { kind, name, path, products: [], count, pageNo: 1, pages: pagesFor(count), changed, facets, selection, indexable, browseHref, ...rest };
 }
 
 const browseQuery = (params: Record<string, string>) =>
@@ -331,25 +354,33 @@ type PageAnswer = {
 };
 
 /**
- * The page with its products — all of them on a brand page, the newest
- * `LANDING_MAX_PRODUCTS` elsewhere, as the page shows them — and the numbers
- * its text quotes, over all it covers. One request (goo_landing_page).
+ * Page `pageNo` of a landing with its products — `LANDING_MAX_PRODUCTS` of
+ * them, newest first, as the page shows them — and the numbers its text
+ * quotes, over all it covers. One request (goo_landing_page_part, migration
+ * 051); `undefined` past the last page.
  */
-async function withProducts(page: Landing): Promise<Landing> {
-  const limit = page.kind === "brand" ? null : LANDING_MAX_PRODUCTS;
+async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefined> {
+  if (pageNo > page.pages) return undefined;
+  const limit = LANDING_MAX_PRODUCTS;
+  const offset = (pageNo - 1) * limit;
   const { fallback } = await loadLandingCatalog();
-  if (fallback) return withProductsFrom(page, fallback, limit);
+  if (fallback) return withProductsFrom(page, fallback, pageNo);
 
+  const args = { p_brands: page.selection.brands ?? null, p_pairs: page.selection.pairs ?? null };
   // The rules name the stores the page's text and cards quote (normalizeRetailers).
-  const [answer] = await Promise.all([
-    callDbFunction<PageAnswer>("goo_landing_page", {
-      p_brands: page.selection.brands ?? null,
-      p_pairs: page.selection.pairs ?? null,
-      p_limit: limit,
-    }),
+  let [answer] = await Promise.all([
+    callDbFunction<PageAnswer>("goo_landing_page_part", { ...args, p_limit: limit, p_offset: offset }),
     loadRetailerRules(),
   ]);
+  // A database without migration 051: the first pages up to this one, this one cut off in Node.
+  if (!answer) {
+    answer = await callDbFunction<PageAnswer>("goo_landing_page", { ...args, p_limit: offset + limit });
+    if (answer) answer = { ...answer, products: answer.products.slice(offset) };
+  }
   if (!answer) throw new Error("goo_landing_page is not in the database");
+  // The facets were counted a moment before; past the real last page is no page.
+  const pages = pagesFor(answer.count);
+  if (pageNo > pages) return undefined;
 
   // A product of a colour group carries every colour, as on the storefront.
   const byGroup = new Map<string, Product>();
@@ -377,6 +408,8 @@ async function withProducts(page: Landing): Promise<Landing> {
   return {
     ...page,
     count: answer.count,
+    pageNo,
+    pages,
     products,
     ...(answer.cover ? { cover: answer.cover } : {}),
     stats: { low: price(answer.low), high: price(answer.high), stores, genders: new Map(answer.genders) },
@@ -384,7 +417,7 @@ async function withProducts(page: Landing): Promise<Landing> {
 }
 
 /** `withProducts` from the whole catalogue (newest first), for a database without migration 042. */
-function withProductsFrom(page: Landing, catalogue: Product[], limit: number | null): Landing {
+function withProductsFrom(page: Landing, catalogue: Product[], pageNo: number): Landing | undefined {
   const brands = page.selection.brands && new Set(page.selection.brands);
   const pairs = page.selection.pairs && new Set(page.selection.pairs.map((v) => JSON.stringify(v)));
   const all = catalogue.filter(
@@ -406,10 +439,14 @@ function withProductsFrom(page: Landing, catalogue: Product[], limit: number | n
     return m;
   };
   const cover = all.find((p) => p.imageUrl);
+  const pages = pagesFor(all.length);
+  if (pageNo > pages) return undefined;
   return {
     ...page,
     count: all.length,
-    products: limit === null ? all : all.slice(0, limit),
+    pageNo,
+    pages,
+    products: all.slice((pageNo - 1) * LANDING_MAX_PRODUCTS, pageNo * LANDING_MAX_PRODUCTS),
     ...(cover ? { cover: { name: cover.name, imageUrl: cover.imageUrl } } : {}),
     stats: {
       low: low && [low.priceMin, low.currency],
@@ -422,29 +459,32 @@ function withProductsFrom(page: Landing, catalogue: Product[], limit: number | n
 
 // ── The pages ───────────────────────────────────────────────────────────────
 
-export async function brandLanding(slug: string): Promise<Landing | undefined> {
+// Each takes the page number (G2-97); past the last page the answer is `undefined`.
+
+export async function brandLanding(slug: string, pageNo = 1): Promise<Landing | undefined> {
   const { facets } = await loadLandingCatalog();
   const g = brandGroups(facets).get(slug);
-  return g?.count ? withProducts(brandPage(g)) : undefined;
+  return g?.count ? withProducts(brandPage(g), pageNo) : undefined;
 }
 
-export async function brandSubcategoryLanding(slug: string, subSlug: string): Promise<Landing | undefined> {
+export async function brandSubcategoryLanding(slug: string, subSlug: string, pageNo = 1): Promise<Landing | undefined> {
   const { facets, tree } = await loadLandingCatalog();
   const g = brandGroups(facets).get(slug);
   if (!g) return undefined;
   const sub = subcategoriesOf(g.facets, tree).find((s) => landingSlug(s.label) === subSlug);
-  return sub ? withProducts(brandSubPage(g, sub)) : undefined;
+  return sub ? withProducts(brandSubPage(g, sub), pageNo) : undefined;
 }
 
-export async function categoryLanding(groupId: string): Promise<Landing | undefined> {
+export async function categoryLanding(groupId: string, pageNo = 1): Promise<Landing | undefined> {
   const { facets, tree } = await loadLandingCatalog();
   const group = tree.find((g) => g.id === groupId);
   if (!group) return undefined;
   const inThis = facets.filter((f) => inGroup(f, group, tree));
-  return inThis.length ? withProducts(categoryPage(group, inThis)) : categoryPage(group, inThis);
+  if (!inThis.length) return pageNo === 1 ? categoryPage(group, inThis) : undefined;
+  return withProducts(categoryPage(group, inThis), pageNo);
 }
 
-export async function subcategoryLanding(groupId: string, slug: string): Promise<Landing | undefined> {
+export async function subcategoryLanding(groupId: string, slug: string, pageNo = 1): Promise<Landing | undefined> {
   const { facets, tree } = await loadLandingCatalog();
   const group = tree.find((g) => g.id === groupId);
   const item = group?.items.find((i) => landingSlug(i.label) === slug);
@@ -452,7 +492,8 @@ export async function subcategoryLanding(groupId: string, slug: string): Promise
   const inThis = facets.filter((f) => inGroup(f, group, tree));
   const list = inThis.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === item.label);
   const page = subcategoryPage(group, item.label, list, sum(inThis));
-  return list.length ? withProducts(page) : page;
+  if (!list.length) return pageNo === 1 ? page : undefined;
+  return withProducts(page, pageNo);
 }
 
 /**
