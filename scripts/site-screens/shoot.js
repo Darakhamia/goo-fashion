@@ -68,8 +68,8 @@ const STATES = [
   } },
   // The header makes the stand's /browse skip its server-side lists (setup.sh),
   // so the client's own fetch — faked here — is what fills the page.
-  { name: "catalog-empty", url: "/browse", clientFetch: true, routes: { "/api/products": { json: [] } } },
-  { name: "catalog-error", url: "/browse", clientFetch: true, routes: { "/api/products": { status: 500, json: { error: "Stand: simulated failure" } } } },
+  { name: "catalog-empty", url: "/browse", clientFetch: true, routes: { "/api/products/list": { json: { version: 1, total: 0, items: [], brands: [] } } } },
+  { name: "catalog-error", url: "/browse", clientFetch: true, routes: { "/api/products/list": { status: 503, json: { error: "Stand: simulated failure" } } } },
   { name: "product-stores", url: "/product/p-001", after: (p) => p.evaluate(() => {
     const h = [...document.querySelectorAll("h2,h3,p,span")].find((e) => /where to buy/i.test(e.textContent) && e.children.length === 0);
     if (h) window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 90);

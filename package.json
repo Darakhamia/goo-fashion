@@ -12,7 +12,8 @@
     "stylist:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/stylist-history-check.mjs",
     "onboarding:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/onboarding-check.mjs",
     "price:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/price-check.mjs",
-    "name:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/product-name-check.mjs"
+    "name:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/product-name-check.mjs",
+    "analytics:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/analytics-check.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.0",

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { displayProductName } from "@/lib/product-name";
+import { track } from "@/lib/analytics/track";
 
 /** One place a piece can be bought, as the cart keeps it. */
 export interface CartRetailer {
@@ -78,6 +79,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addToCart = (item: CartItem) => {
+    if (!cartItems.some(x => x.id === item.id)) track("add_to_cart", { targetId: item.id });
     setCartItems(prev => {
       if (prev.some(x => x.id === item.id)) return prev;
       const next = [...prev, item];
@@ -87,6 +89,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addManyToCart = (items: CartItem[]) => {
+    const added = items.filter(i => !cartItems.some(x => x.id === i.id)).map(i => i.id);
+    // One press, one event: a whole look's pieces go in together.
+    if (added.length) track("add_to_cart", { productIds: added, count: added.length });
     setCartItems(prev => {
       const existingIds = new Set(prev.map(x => x.id));
       const newItems = items.filter(i => !existingIds.has(i.id));

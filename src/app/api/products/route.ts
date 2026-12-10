@@ -50,18 +50,30 @@ export async function GET(req: Request) {
     return NextResponse.json(products, { headers: { "Cache-Control": "no-store" } });
   }
 
-  // The catalogue as a list carries it (lib/data/list-product): the full rows
-  // were several megabytes, nearly all of it descriptions and photos no card
-  // shows, and the builder and the stylist drawer wait for all of it.
-  const products = (await getAllProducts()).map(toListProduct);
-  return NextResponse.json(products, {
+  // No ids: one page of the catalogue as cards (lib/data/list-product), at most
+  // MAX_PAGE of them. The whole list was 20 MB and anyone could ask for it; no
+  // page of the site reads this any more (they use /api/products/list), only
+  // scripts, which page through with `offset` until the total in
+  // X-Total-Count. The whole catalogue is the admin's `raw=true` above.
+  const limit = clampInt(searchParams.get("limit"), DEFAULT_PAGE, 1, MAX_PAGE);
+  const offset = clampInt(searchParams.get("offset"), 0, 0, Number.MAX_SAFE_INTEGER);
+  const all = await getAllProducts();
+  return NextResponse.json(all.slice(offset, offset + limit).map(toListProduct), {
     headers: {
-      // Public catalog: CDN-cache 5 min, serve stale while revalidating —
-      // this fetch fires every time the stylist drawer opens. A minute in the
-      // browser too, so /browse, /builder and the drawer share one download.
+      "X-Total-Count": String(all.length),
       "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
     },
   });
+}
+
+/** Cards one page without ids returns unless `limit` says otherwise, and the most it may say. */
+const DEFAULT_PAGE = 20;
+const MAX_PAGE = 100;
+
+/** A whole number from the address, `fallback` when missing or not a number, kept within min..max. */
+function clampInt(value: string | null, fallback: number, min: number, max: number): number {
+  const n = value === null || value.trim() === "" ? NaN : Math.floor(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
 export async function POST(req: Request) {

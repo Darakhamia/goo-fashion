@@ -66,6 +66,11 @@ jobs:
       - name: Product names
         run: npm run name:check
 
+      # Своя аналитика (G2-92): каждое объявленное событие кто-то шлёт,
+      # страна по часовому поясу (Europe/Kyiv и старое Europe/Kiev).
+      - name: Analytics events
+        run: npm run analytics:check
+
       - name: Build
         run: npm run build
 
