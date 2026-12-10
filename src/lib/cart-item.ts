@@ -28,7 +28,7 @@ export function toCartRetailers(retailers: Retailer[] | undefined): CartRetailer
  */
 export function toCartItem(
   product: Product,
-  overrides: Partial<{ id: string; name: string; imageUrl: string; price: number; currency: string }> = {},
+  overrides: Partial<{ id: string; name: string; imageUrl: string; price: number; currency: string; color: string }> = {},
   toUsd?: ToUsd,
 ) {
   const stores = toCartRetailers(product.retailers);
@@ -44,5 +44,6 @@ export function toCartItem(
     currency: offer.currency,
     retailerUrl: stores[0]?.url ?? null,
     retailers: stores,
+    color: overrides.color ?? product.colors?.[0],
   };
 }
