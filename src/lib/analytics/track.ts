@@ -4,30 +4,19 @@
 // pages, builder, etc. Non-blocking.
 //
 // Usage: track("product_view", { targetId: product.id })
+// The names: lib/analytics/events.ts.
 
 import { beacon, getSessionId } from "./session";
+import { isUntrackedPath } from "./paths";
+import type { AnalyticsEventName } from "./events";
 
-export type AnalyticsEventName =
-  | "product_view"
-  | "outfit_view"
-  | "like_product"
-  | "unlike_product"
-  | "like_outfit"
-  | "unlike_outfit"
-  | "save_outfit"
-  | "generate_start"
-  | "generate_success"
-  | "generate_error"
-  | "sign_up"
-  | "sign_in"
-  | "subscribe_click"
-  | "plan_upgrade"
-  | "stylist_open"
-  | "builder_open"
-  | "search";
+export type { AnalyticsEventName };
 
 export function track(event: AnalyticsEventName, props: { targetId?: string; [k: string]: unknown } = {}) {
   if (typeof window === "undefined") return;
+  // The admin panel is not the site (G2-64): its events are not sent at all.
+  // The server drops them too, for an old tab that still would.
+  if (isUntrackedPath(window.location.pathname)) return;
   const payload = {
     event,
     session_id: getSessionId(),

@@ -12,6 +12,7 @@ import {
   detectOS,
 } from "@/lib/analytics/session";
 import { isUntrackedPath as shouldSkip } from "@/lib/analytics/paths";
+import { useAuthEvents } from "@/lib/analytics/auth-events";
 
 // ──────────────────────────────────────────────────────────────────────────
 // Core Web Vitals reporter — uses next/web-vitals dynamic import (~2KB gz).
@@ -35,6 +36,7 @@ function reportVital(m: Metric, path: string, device: string) {
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
+  useAuthEvents();
   const lastPathRef = useRef<string | null>(null);
   const vitalsAttached = useRef(false);
   // The browser keeps one navigation-timing entry per tab: the hard load. A

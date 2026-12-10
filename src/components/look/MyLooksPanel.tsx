@@ -24,6 +24,7 @@ import { fetchProductsByIds } from "@/lib/products-by-ids";
 import { downloadLookPhoto } from "@/lib/download-look-photo";
 import { isProductAvailable } from "@/lib/availability";
 import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/components/upgrade/UpgradeModal";
+import { track } from "@/lib/analytics/track";
 import {
   loadLocalLooks,
   saveLocalLooks,
@@ -403,6 +404,7 @@ function LookCard({
     setPhotoBusy("regenerate");
     setDrawingStyle(style);
     setPhotoError(null);
+    track("generate_start", { source: "my_looks", style, targetId: look.id });
     try {
       const res = await fetch("/api/generate-outfit", {
         method: "POST",
@@ -418,6 +420,7 @@ function LookCard({
       // that rather than reporting it as a failure, exactly as the builder does.
       const upgrade = await parseUpgradePrompt(res);
       if (upgrade) {
+        track("generate_error", { source: "my_looks", reason: "plan", targetId: look.id });
         setPhotoMenu(false);
         onUpgradePrompt(upgrade);
         return;
@@ -425,6 +428,7 @@ function LookCard({
 
       const json = await res.json();
       if (!res.ok || !json?.imageUrl) {
+        track("generate_error", { source: "my_looks", reason: "failed", targetId: look.id });
         setPhotoError(json?.error ?? "Could not regenerate the photo.");
         return;
       }
@@ -432,6 +436,7 @@ function LookCard({
       // The style is part of the look: the card's badge and the next
       // regeneration both read it, so a look shot as a flat lay must stop
       // calling itself a mannequin.
+      track("generate_success", { source: "my_looks", style, targetId: look.id });
       onUpdate(look.id, { generatedImage: json.imageUrl, generatedStyle: style });
       // `persisted: false` means the picture is Replicate's temporary copy and
       // stops loading within the hour. Saying so beats finding out tomorrow.
@@ -439,6 +444,7 @@ function LookCard({
         setPhotoError("New photo saved, but it could not be stored permanently — regenerate later if it disappears.");
       }
     } catch {
+      track("generate_error", { source: "my_looks", reason: "network", targetId: look.id });
       setPhotoError("Network error. Check your connection.");
     } finally {
       setPhotoBusy(null);

@@ -35,6 +35,7 @@ import { cardsByIds } from "@/lib/catalogue/fetch-pieces";
 import { STYLE_KEYWORD_LIST, normalizeStyleKeywords, styleLabel } from "@/lib/style-keywords";
 import ProductImage from "@/components/product/ProductImage";
 import Image from "@/components/ui/Image";
+import { track } from "@/lib/analytics/track";
 
 // ── Slot definitions ─────────────────────────────────────────────────────────
 
@@ -337,6 +338,8 @@ export default function BuilderPage() {
   // Tracks the localStorage id of the look we've already persisted in this session,
   // so repeated Generate/Save calls update the same saved look instead of creating duplicates.
   const [persistedLookId, setPersistedLookId] = useState<string | null>(null);
+
+  useEffect(() => { track("builder_open", { editing: new URLSearchParams(window.location.search).has("editId") }); }, []);
 
   // Close swatch popup when clicking outside
   useEffect(() => {
@@ -906,6 +909,7 @@ export default function BuilderPage() {
     });
     setSavingLook(false);
     if (!ok) { setSaveFailed(true); return; } // keep modal open so the save isn't silently lost
+    track("save_outfit", { source: "builder", withImage: Boolean(generatedImage) });
     setSaved(true);
     setShowNameModal(false);
     router.push("/saved?tab=looks");
@@ -920,6 +924,7 @@ export default function BuilderPage() {
     setDrawingStyle(style);
     setGenerating(true);
     setGenerateError(null);
+    track("generate_start", { source: "builder", style });
 
     const pieces = Object.entries(selection)
       .filter(([, p]) => p != null)
@@ -953,14 +958,17 @@ export default function BuilderPage() {
 
       const upgrade = await parseUpgradePrompt(res);
       if (upgrade) {
+        track("generate_error", { source: "builder", reason: "plan" });
         setUpgradePrompt(upgrade);
         return;
       }
 
       const json = await res.json();
       if (!res.ok) {
+        track("generate_error", { source: "builder", reason: "failed" });
         setGenerateError(json.error ?? "Generation failed. Try again.");
       } else {
+        track("generate_success", { source: "builder", style });
         setGeneratedImage(json.imageUrl);
         setActiveStyle(style);
         // Auto-save the look (with its generated image) to the account right away
@@ -974,6 +982,7 @@ export default function BuilderPage() {
         }
       }
     } catch {
+      track("generate_error", { source: "builder", reason: "network" });
       setGenerateError("Network error. Check your connection.");
     } finally {
       setGenerating(false);
