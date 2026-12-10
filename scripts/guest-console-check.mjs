@@ -5,16 +5,18 @@
 //
 // On each page it also counts what the guest downloaded from Clerk. The core
 // (clerk.browser.js, ~90 KB) says whether the visitor is signed in; the window
-// code (ui-common, vendors, framework… ~215 KB) loads only when a sign-in or
-// sign-up window opens (G2-103, docs/wiki/auth-users.md). A page that loads it
-// for a guest fails.
+// code (ui-common, vendors, framework… ~215 KB) waits until a sign-in or
+// sign-up window opens, or until the page is done: at least 4 s after `load`,
+// when the browser is idle (G2-103, docs/wiki/auth-users.md). A page whose
+// window code starts loading earlier than that fails: it shares the connection
+// with the first screen.
 //
 //   NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs [--base=https://goo-fashion.com] [--map=127.0.0.1]
 //
 // --map serves the base host from that address (a local `next start` behind
 // HTTPS on :443), as in guest-signup-check.mjs.
 //
-// Exits 1 on any console error, Clerk window code or a wrong redirect.
+// Exits 1 on any console error, early Clerk window code or a wrong redirect.
 // Read-only: it only loads pages.
 import { createRequire } from "node:module";
 
@@ -32,6 +34,9 @@ const CONTEXT = { ignoreHTTPSErrors: Boolean(opt.map) };
 // `<chunk>_clerk.browser_<hash>_<version>.js` on Clerk's host.
 const CLERK_UI_CHUNK = /\/npm\/@clerk\/clerk-js@[^/]+\/dist\/[^/]+_clerk\.browser_[^/]+\.js$/;
 const SETTLE_MS = 4000;
+// The window code may load on its own no sooner than this after `load`
+// (preloadClerkUiWhenIdle waits 4 s; a little slack for timer drift).
+const EARLIEST_UI_MS = 3800;
 
 /** First link on `path` whose address starts with `prefix`. */
 async function firstLink(browser, path, prefix) {
@@ -86,13 +91,23 @@ async function firstLink(browser, path, prefix) {
     await page.mouse.wheel(0, 20000);
     await page.waitForTimeout(SETTLE_MS);
     const ui = clerk.filter((c) => CLERK_UI_CHUNK.test(new URL(c.url).pathname));
+    // When each window-code file started, in ms after `load`, by the page's own clock.
+    const started = await page.evaluate((urls) => {
+      const load = performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? 0;
+      return urls.map((u) => {
+        const e = performance.getEntriesByName(u, "resource")[0];
+        return e ? Math.round(e.startTime - load) : null;
+      });
+    }, ui.map((c) => c.url));
+    const early = ui.filter((_, i) => started[i] === null || started[i] < EARLIEST_UI_MS);
     const kb = (list) => Math.round(list.reduce((n, c) => n + c.bytes, 0) / 1024);
+    const when = ui.length ? ` from ${Math.min(...started.filter((t) => t !== null))} ms after load` : "";
     console.log(
-      `${path}: ${errors.length} console error(s); Clerk ${kb(clerk)} KB in ${clerk.length} request(s), window code ${kb(ui)} KB`,
+      `${path}: ${errors.length} console error(s); Clerk ${kb(clerk)} KB in ${clerk.length} request(s), window code ${kb(ui)} KB${when}`,
     );
     for (const e of errors) console.log(`  - ${e.slice(0, 300)}`);
-    for (const c of ui) console.log(`  - Clerk window code for a guest: ${c.url}`);
-    failed += errors.length + ui.length;
+    for (const c of early) console.log(`  - Clerk window code within ${EARLIEST_UI_MS} ms of load: ${c.url}`);
+    failed += errors.length + early.length;
     await context.close();
   }
 

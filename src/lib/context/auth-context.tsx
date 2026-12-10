@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { coercePlan, type PlanId } from "@/lib/plans";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useTheme } from "@/lib/context/theme-context";
 import { useLocale } from "@/lib/context/locale-context";
-import { holdClerkUi, releaseClerkUi } from "@/components/auth/clerk-ui-gate";
+import { holdClerkUi, preloadClerkUiWhenIdle, releaseClerkUi } from "@/components/auth/clerk-ui-gate";
 import {
   modalAppearance,
   setSignUpReasonLine,
@@ -57,6 +57,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // guest loads only the part that says who is signed in (G2-103). Here, in
   // render, so it is in place before ClerkProvider's own effect asks for it.
   holdClerkUi(clerk);
+  // …and loads it ahead of the first tap once the page is done and the
+  // browser is idle, so the sign-up window still opens at once.
+  useEffect(() => preloadClerkUiWhenIdle(clerk), [clerk]);
   const { signOut, openSignIn, openSignUp } = clerk;
   const { theme } = useTheme();
   const { locale } = useLocale();
