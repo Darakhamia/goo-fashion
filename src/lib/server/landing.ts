@@ -28,6 +28,7 @@ import {
 } from "@/lib/landing-paths";
 import { displayedPriceLabel } from "@/lib/seo";
 import { isRealPrice } from "@/lib/price";
+import { fallbackToUsd } from "@/lib/currency";
 import { pluralUk } from "@/lib/i18n/locale";
 import { ukCategory } from "@/lib/i18n/catalog-uk";
 import type { Product } from "@/lib/types";
@@ -391,7 +392,7 @@ function withProductsFrom(page: Landing, catalogue: Product[], limit: number | n
       (!brands || brands.has(p.brand)) &&
       (!pairs || pairs.has(JSON.stringify([p.category, p.subcategory ?? null]))),
   );
-  const priced = all.filter((p) => isRealPrice(p.priceMin, p.currency));
+  const priced = all.filter((p) => isRealPrice(p.priceMin, p.currency, fallbackToUsd));
   const low = priced.length ? priced.reduce((a, b) => (a.priceMin <= b.priceMin ? a : b)) : undefined;
   const high = priced.length
     ? priced.reduce((a, b) => ((a.priceMax || a.priceMin) >= (b.priceMax || b.priceMin) ? a : b))
@@ -515,7 +516,7 @@ function priceRange(stats: LandingStats): { from: string; to: string } | undefin
   if (!stats.low || !stats.high) return undefined;
   // A misread "$2" is not where the page's prices start (G2-98); migration 050
   // keeps it out of the numbers, this keeps it out of the text until it runs.
-  if (!isRealPrice(stats.low[0], stats.low[1])) return undefined;
+  if (!isRealPrice(stats.low[0], stats.low[1], fallbackToUsd)) return undefined;
   return {
     from: displayedPriceLabel(stats.low[0], stats.low[1]),
     to: displayedPriceLabel(stats.high[0], stats.high[1]),

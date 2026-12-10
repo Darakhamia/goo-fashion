@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CartItem, CartRetailer } from "@/lib/context/cart-context";
 import type { Product } from "@/lib/types";
 import { toCartRetailers } from "@/lib/cart-item";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
+import { NO_PRICE_TEXT, isRealPrice } from "@/lib/price";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 import { track } from "@/lib/analytics/track";
@@ -131,6 +132,7 @@ export function brandLine(item: CartItem) {
  */
 export function StoreLinks({ item, variant }: StoreLinksProps) {
   const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
   const [storesOpen, setStoresOpen] = useState(false);
   const storesOv = useOverlayPresence(storesOpen);
   const [openUpwards, setOpenUpwards] = useState(false);
@@ -271,7 +273,8 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
                       </span>
                     )}
                   </span>
-                  {typeof store.price === "number" && (
+                  {/* A store without a real price shows none (G2-98): no "€1.58", no "$0". */}
+                  {typeof store.price === "number" && isRealPrice(store.price, store.currency, toUsd) && (
                     <span className={`shrink-0 ${pill ? "text-[14px]" : "text-[12px]"} text-[var(--foreground-muted)]`}>
                       {formatPrice(store.price, store.currency)}
                     </span>
@@ -313,7 +316,7 @@ export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
           <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{brandLine(item)}</p>
-          <p className="text-[13px] text-[var(--foreground)] mt-1.5">{formatPrice(item.price, item.currency)}</p>
+          <p className="text-[13px] text-[var(--foreground)] mt-1.5">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</p>
         </div>
       </Link>
 
@@ -365,7 +368,7 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
           </button>
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
-          <span className="text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(item.price, item.currency)}</span>
+          <span className="text-[15px] font-semibold text-[var(--foreground)]">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</span>
           <StoreLinks item={item} variant="pill" />
         </div>
       </div>
@@ -613,7 +616,7 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                       <div className="flex-1 min-w-0">
                         <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
                         <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{brandLine(item)}</p>
-                        <p className="text-[13px] text-[var(--foreground)] mt-1">{formatPrice(item.price, item.currency)}</p>
+                        <p className="text-[13px] text-[var(--foreground)] mt-1">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</p>
                       </div>
                     </Link>
                     <button
@@ -706,7 +709,7 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                         </button>
                       </div>
                       <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <span className="text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(item.price, item.currency)}</span>
+                        <span className="text-[15px] font-semibold text-[var(--foreground)]">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</span>
                         {!store ? (
                           <Link href={`/product/${item.id}`} className={PILL}>Find a store</Link>
                         ) : (

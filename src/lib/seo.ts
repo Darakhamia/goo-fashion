@@ -5,7 +5,7 @@
  */
 import type { Metadata } from "next";
 import type { Outfit, Product } from "@/lib/types";
-import { CURRENCIES, DISPLAY_FALLBACK_RATES, currencyInfo, withCurrencySymbol } from "@/lib/currency";
+import { CURRENCIES, DISPLAY_FALLBACK_RATES, currencyInfo, fallbackToUsd, withCurrencySymbol } from "@/lib/currency";
 import { seasonsPhrase } from "@/lib/seasons";
 import { displayProductName } from "@/lib/product-name";
 import { isRealPrice } from "@/lib/price";
@@ -310,10 +310,14 @@ export function productTitle(product: Product, lowestPrice: string | null): stri
     const title = join(name, offer);
     if (title.length <= PRODUCT_TITLE_MAX) return title;
   }
-  // What follows the name, with its " — ".
-  const tail = join("", short);
+  // What follows the name, with its " — ". A brand too long to leave the
+  // name 12 characters is cut instead; the price is never cut.
+  const priceTail = short ? short.length + 3 : 0;
+  const brandMax = Math.max(8, PRODUCT_TITLE_MAX - priceTail - 15 - 3);
+  const shownBrand = brand && cutAtWord(brand, brandMax);
+  const tail = [shownBrand, short].filter(Boolean).join(" — ");
   const room = PRODUCT_TITLE_MAX - (tail ? tail.length + 3 : 0);
-  return join(cutAtWord(name, Math.max(12, room)), short).slice(0, PRODUCT_TITLE_MAX);
+  return [cutAtWord(name, Math.max(12, room)), tail].filter(Boolean).join(" — ");
 }
 
 /**
@@ -443,19 +447,13 @@ export function displayedPriceLabel(amount: number, currency?: string): string {
   return formatMetaPrice(price, priceCurrency);
 }
 
-/** Dollars at the storefront's fallback rates, as `displayedPrice` converts; null without a rate. */
-function displayUsd(amount: number, currency: string): number | null {
-  const rate = DISPLAY_FALLBACK_RATES[normalizeCurrencyCode(currency)];
-  return rate && rate > 0 ? amount / rate : null;
-}
-
 /**
  * Whether a price may be quoted in the markup: a real one (`isRealPrice`,
  * G2-98). A store with 0 or a misread "€1.407" is left out, as the page
  * leaves it out of "From".
  */
 function quotable(amount: number, currency?: string): boolean {
-  return isRealPrice(amount, normalizeCurrencyCode(currency), displayUsd);
+  return isRealPrice(amount, normalizeCurrencyCode(currency), fallbackToUsd);
 }
 
 /**

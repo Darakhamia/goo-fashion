@@ -48,14 +48,20 @@ const CATALOGUE = [
   {"name": "Gel-NYC", "brand": "ASICS SportStyle", "category": "footwear", "subcategory": "Sneakers", "colors": ["beige"], "expect": "Gel-NYC Sneakers"},
   {"name": "Top", "brand": "Havaianas", "category": "footwear", "subcategory": "Sandals", "colors": ["blue"], "expect": "Top Sandals"},
   // The store's tails go (G2-98).
-  {"name": "Check Trousers in Knight - Men | Burberry® Official", "brand": "Burberry", "category": "bottoms", "subcategory": "Pants", "colors": [], "expect": "Check Trousers in Knight"},
-  {"name": "Mini Check Cotswolds Tote in Black - Women, Leather | Burberry® Official", "brand": "Burberry", "category": "bags", "subcategory": "Bags", "colors": [], "expect": "Mini Check Cotswolds Tote in Black"},
-  {"name": "Check Dame Low Pumps\u200b in Archive beige - Women | Burberry® Official", "brand": "Burberry", "category": "footwear", "subcategory": "Heels", "colors": [], "expect": "Check Dame Low Pumps in Archive beige"},
-  {"name": "Knight Wool Jumper in Horizon blue - Men", "brand": "Burberry", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "Knight Wool Jumper in Horizon blue"},
+  {"name": "Check Trousers in Knight - Men | Burberry® Official", "brand": "Burberry", "category": "bottoms", "subcategory": "Pants", "colors": [], "expect": "Check Trousers in Knight - Men"},
+  {"name": "Mini Check Cotswolds Tote in Black - Women, Leather | Burberry® Official", "brand": "Burberry", "category": "bags", "subcategory": "Bags", "colors": [], "expect": "Mini Check Cotswolds Tote in Black - Women, Leather"},
+  {"name": "Check Dame Low Pumps\u200b in Archive beige - Women | Burberry® Official", "brand": "Burberry", "category": "footwear", "subcategory": "Heels", "colors": [], "expect": "Check Dame Low Pumps in Archive beige - Women"},
+  {"name": "Knight Wool Jumper in Horizon blue - Men", "brand": "Burberry", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "Knight Wool Jumper in Horizon blue - Men"},
   {"name": "Hellstar Ept Shirt Cream - HellStar Clothing", "brand": "Hellstar", "category": "tops", "subcategory": "T-Shirts", "colors": [], "expect": "Ept Shirt Cream"},
   {"name": "Studios Records Star Shorts By Hellstar - Black - HellStar Clothing", "brand": "Hellstar", "category": "shorts", "subcategory": "Shorts", "colors": [], "expect": "Studios Records Star Shorts By Hellstar - Black"},
   {"name": "The Iconic Oxford Shirt - All Fits", "brand": "Polo Ralph Lauren", "category": "shirts", "subcategory": "Shirts", "colors": [], "expect": "The Iconic Oxford Shirt"},
   {"name": "1998 Embroidered Sweater - Size XL", "brand": "Polo Ralph Lauren", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "1998 Embroidered Sweater - Size XL"},
+  // Not the store: a material, a line or a collaboration stays (review G2-98).
+  {"name": "Fleece Jacket - Polartec® 200", "brand": "Patagonia", "category": "outerwear", "subcategory": "Jackets", "colors": [], "expect": "Fleece Jacket - Polartec® 200"},
+  {"name": "Shell | GORE-TEX™ Pro", "brand": "Arc'teryx", "category": "outerwear", "subcategory": "Jackets", "colors": [], "expect": "Shell – GORE-TEX™ Pro"},
+  {"name": "Dunk Low - Nike SB", "brand": "Nike", "category": "footwear", "subcategory": "Sneakers", "colors": [], "expect": "Dunk Low - Nike SB"},
+  {"name": "Hoodie - Nike x Stussy", "brand": "Nike", "category": "tops", "subcategory": "Hoodies", "colors": [], "expect": "Hoodie - Nike x Stussy"},
+  {"name": "Logo Tee - Women", "brand": "Stussy", "category": "tops", "subcategory": "T-Shirts", "colors": [], "expect": "Logo Tee - Women"},
   {"name": "Loose Tapered Pant", "brand": "Gramicci", "category": "bottoms", "subcategory": "Pants", "colors": ["black"], "expect": "Loose Tapered Pant"},
 ];
 
