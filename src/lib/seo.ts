@@ -165,9 +165,11 @@ export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = D
   const heading = outfitDisplayName(outfit);
 
   const piecesLabel = pieces ? `${pieces} piece${pieces === 1 ? "" : "s"}` : "";
+  // No real price — no "from $0" (G2-107): the pieces alone, or just the name.
+  const offer = price ? `${piecesLabel ? `${piecesLabel} ` : ""}from ${price}` : piecesLabel;
   // The piece count goes first when the whole title would be cut off in results.
-  const full = [heading, piecesLabel && `${piecesLabel} from ${price}`].filter(Boolean).join(" — ");
-  const title = full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : `${heading} from ${price}`;
+  const full = [heading, offer].filter(Boolean).join(" — ");
+  const title = full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : price ? `${heading} from ${price}` : heading;
 
   const own = (outfit.description ?? "").trim();
   const byBrands = brands.length ? ` featuring ${brands.slice(0, 3).join(", ")}` : "";
@@ -176,7 +178,7 @@ export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = D
     ? clipText(own, 160)
     : (
         `Shop this ${kind ? `${kind} ` : ""}look${byBrands}. ` +
-        `${piecesLabel ? `${piecesLabel} ` : ""}styled together, complete from ${price} across leading retailers.`
+        `${piecesLabel ? `${piecesLabel} ` : ""}styled together${price ? `, complete from ${price}` : ""} across leading retailers.`
       ).slice(0, 160);
 
   return { heading, title, description };
@@ -188,13 +190,14 @@ export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = D
  * `OutfitTotal` adds them), with `rates` — the table the page is rendered with
  * (`storefrontRates`). The stored total was summed on the day the look was
  * published and drifted: "from $1,033" in the title over a $1,016 total. With
- * no pieces the stored total stands, as on the page.
+ * no pieces the stored total stands, as on the page. Null when the total is
+ * not a real price (`isRealPrice`) — no "from $0" in the title.
  */
-export function outfitTotalLabel(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): string {
+export function outfitTotalLabel(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): string | null {
   const usd = outfit.items.length
     ? totalUsdRange(outfit.items.map((it) => it.product), ratesToUsd(rates)).min
     : outfit.totalPriceMin;
-  return applyFormat(usd, "USD", rates);
+  return isRealPrice(usd, "USD") ? applyFormat(usd, "USD", rates) : null;
 }
 
 // ── Colour variants ─────────────────────────────────────────────────────────

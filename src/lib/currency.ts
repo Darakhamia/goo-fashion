@@ -33,7 +33,8 @@ export const CURRENCIES: CurrencyInfo[] = [
  * dollar figure in the page's first HTML is always amount ÷ these, which is
  * also what product JSON-LD states (lib/seo) to match it.
  *
- * Server-side imports convert with their own, larger table (lib/server/fx).
+ * Server-side imports convert with a larger table (lib/server/fx) that starts
+ * from this one, so the six currencies here have one fallback number each (G2-107).
  */
 export const DISPLAY_FALLBACK_RATES: Record<string, number> = {
   EUR: 0.85, GBP: 0.74, UAH: 44, CZK: 21, JPY: 157, TRY: 45,
