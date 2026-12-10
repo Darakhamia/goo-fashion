@@ -1,6 +1,8 @@
 import Link from "next/link";
 import ProductImage from "@/components/product/ProductImage";
 import { photoBackdrop } from "@/lib/image";
+import ByLocale from "@/components/i18n/ByLocale";
+import { pluralUk } from "@/lib/i18n/locale";
 
 /** One product as the rail shows it: everything is read from the catalogue, not the article text. */
 export interface SectionProduct {
@@ -30,9 +32,12 @@ export default function ShopTheSection({ products }: { products: SectionProduct[
       className="mt-8 mb-2 border-y border-[var(--border)] py-5 max-md:mt-6 max-md:py-4"
     >
       <div className="flex items-baseline justify-between mb-3">
-        <p className="text-[15px] font-semibold text-[var(--foreground)] max-md:text-[17px]">Shop this section</p>
+        <p className="text-[15px] font-semibold text-[var(--foreground)] max-md:text-[17px]"><ByLocale en="Shop this section" uk="Купити з цього розділу" /></p>
         <span className="text-[11px] text-[var(--foreground-muted)] max-md:text-[12px]">
-          {products.length} {products.length === 1 ? "piece" : "pieces"}
+          <ByLocale
+            en={`${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
+            uk={`${products.length} ${pluralUk(products.length, "річ", "речі", "речей")}`}
+          />
         </span>
       </div>
       <ul className="grid grid-cols-3 gap-3 max-md:flex max-md:gap-2.5 max-md:overflow-x-auto max-md:no-scrollbar max-md:-mx-4 max-md:px-4">

@@ -928,6 +928,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: правка ошибок и текстов, вид не меняется — макет не нужен. Твои файлы: `src/proxy.ts`, `src/components/layout/Footer.tsx`, `MobileBottomNav.tsx`, `Navigation.tsx` (ссылки и подсказка), `src/app/about/page.tsx`, `src/components/auth/AuthForm.tsx`, словари строк этих мест. Предзагрузку — `prefetch={false}` у ссылок на защищённые страницы или ответ без редиректа на чужой домен для RSC; редирект — на `/login?redirect_url=…`. Название «GOO-Fashion» в заголовке формы Clerk — настройка в кабинете Clerk: не трогать, записать в блок как вопрос Давиду. Адрес `anything@goo-fashion.com` на Contacts и в юр. страницах не менять — вопрос людям.
+- Исполнитель 10.12, ветка `claude/g2-80-guest-login-console-footer`: гость на `/saved` и `/profile` уходит на наш `/login?redirect_url=/saved` (правило в `src/proxy.ts` вместо `auth.protect()`, ответ 307 с адресом без домена; локально проверено curl, в том числе запрос предзагрузки `RSC: 1`). Подвал: одни подписи на телефоне и ноутбуке (Journal, Privacy, Terms, Cookies, Refunds), вместо «include all applicable taxes» — «Prices come from each store; the final price is on its site», «50+ brands» убрано в подвале, About и на форме входа («hundreds of brands» / без числа). About и форма входа: без «instantly» и «rendered, not imagined» — «картинка от AI, около минуты». Подсказка AI Stylist — только на главной (под шапкой других страниц поиск конструктора и крошки). Скрипт `scripts/guest-console-check.mjs`; на проде до правки: товар и статья — по 4 ошибки CORS, `/saved` и `/profile` → `accounts.goo-fashion.com`. После слияния прогнать его на проде — должен выйти с кодом 0. Снимки 390/1280, светлая и тёмная — `docs/wiki/shots/g2-80/`. Wiki: `auth-users.md`, `public-site.md`.
+- Вопрос Давиду (исполнитель 10.12): заголовок формы Clerk «GOO-Fashion» — настройка в кабинете Clerk (Application name), код его не задаёт. Сменить на «GOO»? Адрес `anything@goo-fashion.com` на Contacts и в юр. страницах не тронут — какой адрес ставить?
 
 ### G2-81 · Страница оплаты /subscribe: тарифы как на /plans
 - Зачем: проход сайта 10.12. На `/subscribe`, где платят, список тарифов захардкожен (`src/app/subscribe/page.tsx`) и расходится с `/plans` и кодом: «~300 AI messages / mo» вместо 50 в день, «~1,000/mo» вместо 150 в день, «Near-unlimited» и обещания «Priority/Very fast generation», «Higher image quality», «Stylist memory», «Exclusive styles», которых код не различает (их сняли с `/plans` в G2-25).
@@ -939,6 +941,7 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: тексты приводятся к уже одобренной странице тарифов (G2-25) — макет не нужен. Твои файлы: `src/app/subscribe/`. `plans.ts` только читать. Обновить `docs/wiki/billing.md`.
+- Сделано 10.12 (исполнитель): `/subscribe` разбит на серверный `page.tsx` (цены в гривнах из `PLAN_PRICE_UAH`, как `/plans`, — раньше страница показывала запасные 399/999/1799 даже при другой `MONOBANK_PRICE_*`) и `SubscribeView.tsx`. Список «что входит» строится из `IMAGE_MONTHLY_LIMITS` и `STYLIST_DAILY_LIMITS` теми же словами, что заголовки карточек `/plans`: «180 outfit images a month», «150 AI stylist messages a day» (Premium — «no daily limit»), «Everything that is free…»; на украинском так же. Убраны «~300/1,000/3,000 AI messages / mo», «Priority/Very fast generation», «Higher image quality», «Better/Basic AI stylist», «Near-unlimited», «Stylist memory», «Exclusive styles», «Standard speed»; текст после оплаты больше не говорит «AI Stylist unlocked». На телефоне снята минимальная высота экрана — пустой полосы над подвалом нет. Код оплаты не тронут. Снимки 390/1280, светлая/тёмная: до — прод без входа, после — стенд `scripts/site-screens` (вошедший с Pro, поэтому кнопка «You’re on Pro») — `docs/wiki/shots/g2-81/`. Проверки: `tsc`, `eslint`, `i18n:check` зелёные.
 
 ### G2-82 · Цифры на карточках: цены, «1 stores», счётчики
 - Зачем: проход сайта 10.12. Цена на карточке в `/browse` на 3–4 % выше, чем на странице товара (Cold Culture $55 → $53, Adidas FoG $153 → $148): похоже, две разные конвертации валюты (`ProductCard.tsx` берёт `product.currency`, `ProductClient.tsx` — `lowestPriceCurrency`). У образов цена «$2,854–$2,854» (`OutfitCard.tsx`). «1 stores» на товаре и в списке вещей образа. «Showing 1–20 of 14318» без разделителя. Название образа на 1280 обрезано до «PINK STREETWEAR…». «A tops piece from …» в «How to wear it» (`src/lib/seo.ts`).
@@ -960,6 +963,7 @@
 - Зависит от: —
 - Ведёт: Дамир
 - Статус: In Progress
+- Сделано 10.12 (исполнитель): каждая страница выбирает образ по своему правилу (`readFeatureExample(feature)`). Конструктор — заняты Top, Bottom, Shoes. Стилист — 3–4 вещи с ценами, вопрос строится из суммы образа («up to $800», образ на $784). Картинки — только образы, чьи картинки сверены глазами с вещами 10.12 (5 образов, список `CHECKED_IMAGE_LOOKS`; все 8 проверенных совпали). Нет подходящего — статичная строка «Examples appear here…». Лимит: «20 messages a day with a free account» (без входа чат отвечает 401). Снимки 390/1280 на образах прода — `docs/wiki/shots/g2-83/`.
 - Заметки менеджера Дамира 10.12: вид страниц не меняется — макет не нужен. Твои файлы: `src/lib/server/feature-example.ts`, `src/components/features/FeatureView.tsx`, `src/lib/feature-pages.ts`. Миграция, если нужен флажок, — по правилам `CLAUDE.md`. Wiki — `feature-pages.md`.
 
 ### G2-84 · Украинская версия: тела страниц и журнал
@@ -972,6 +976,7 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: перевод интерфейса, не отдельные адреса языков (это G2-32). Твои файлы: `src/app/blog/`, `src/components/landing/` (только строки), `src/app/not-found.tsx`, словари. Не трогать данные товаров и выбор карточек в сетках — это G2-85. Wiki — `i18n.md`.
+- Сделано 10.12 (исполнитель): журнал (лента: заголовок, фильтры, «Рік», счётчик, пустое состояние; статья: «← Журнал», рубрика, «5 хв читання», дата, «Раніше/Новіше», «Читати далі», «Поділитися», «Купити з цього розділу»), `/brands/<slug>`, `/brands/<slug>/<sub>`, `/c/<cat>`, `/c/<cat>/<sub>` (крошки, надзаголовок, заголовок, вводный текст, разделы ссылок, названия категорий, ссылка в каталог) и 404 — на украинском. Даты — `uk-UA` («18 березня 2026 р.»). Обложка статьи — `object-top`. Английская версия и метаданные для Google не изменились. Проверка на стенде `scripts/site-screens` с `--lang=uk`, 390/1280/1920, до и после: текст тела страниц без английских строк интерфейса. Осталось на карточке товара «2 STORES» и «NEW» — это `ProductCard.tsx`, задача G2-82. `i18n:check`, `tsc`, `eslint`, `wiki-check` зелёные.
 
 ### G2-85 · Каталог: товары без фото и имена магазинов
 - Зачем: проход сайта 10.12. На `/c/tops` около 20 белых плиток без картинки («Ralph Lauren Vintage»); в конструкторе карточка пустая из-за 404 картинки магазина. Имена магазинов из доменов: «Ralphlauren», «Tomfordfashion», «Coldcultureworldwide» — в корзине («Next: Ralphlauren»), в «Where to buy» и в тексте категорий.
@@ -1009,6 +1014,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: твои файлы: `src/app/report/`, маршрут API отчёта — только проверка прав. `src/proxy.ts` — G2-80: если нужно правило там, договориться через блок, лучше проверка на самой странице. Wiki — `admin.md`.
+- Сделано 10.12 (исполнитель G2-87): `/report` проверяет права на сервере (`src/app/report/layout.tsx`): гость → на вход, вошедший не из команды (не админ) → 404. `POST /api/report-bug` — только админам, иначе 403. Списка имён в форме больше нет: имя отправителя берётся из аккаунта. Подсказка и разделы — по-английски, как вся форма. `src/proxy.ts` не тронут. Wiki — `public-site.md` (там описана форма).
+- Проверка (локальная сборка, curl без входа): `GET /report` → 307 на `/login?redirect_url=%2Freport`; имён команды в ответе 0, в `.next/static` 0; `POST /api/report-bug` → 403. Тёмный вид формы не менялся — видит её только команда; перекраска — отдельной задачей при нужде (записано в wiki).
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

@@ -19,13 +19,13 @@ const DICT = defineDict({
     cards: [
       {
         number: "01",
-        title: "Generate outfits instantly",
-        body: "Describe a vibe or select pieces — AI composes a full look and renders it.",
+        title: "Generate outfits with AI",
+        body: "Describe a vibe or select pieces — AI composes a full look from real products.",
       },
       {
         number: "02",
         title: "Build manually",
-        body: "Use the outfit builder to drag and drop pieces from 50+ brands into a single look.",
+        body: "Use the outfit builder to drag and drop pieces from hundreds of brands into a single look.",
       },
       {
         number: "03",
@@ -35,7 +35,7 @@ const DICT = defineDict({
       {
         number: "04",
         title: "Visualize before you buy",
-        body: "See the full outfit rendered before committing — on a mannequin or as an editorial flat-lay.",
+        body: "Get an AI-drawn picture of the outfit before committing — on a mannequin or as an editorial flat-lay. It takes about a minute.",
       },
     ],
     whyLabel: "Why GOO",
@@ -73,13 +73,13 @@ const DICT = defineDict({
     cards: [
       {
         number: "01",
-        title: "Образи за мить",
-        body: "Опишіть настрій або виберіть речі — AI збере повний образ і покаже його.",
+        title: "Образи з AI",
+        body: "Опишіть настрій або виберіть речі — AI збере повний образ зі справжніх товарів.",
       },
       {
         number: "02",
         title: "Збирайте самі",
-        body: "У конструкторі образів перетягуйте речі від 50+ брендів і поєднуйте їх в один образ.",
+        body: "У конструкторі образів перетягуйте речі від сотень брендів і поєднуйте їх в один образ.",
       },
       {
         number: "03",
@@ -89,7 +89,7 @@ const DICT = defineDict({
       {
         number: "04",
         title: "Побачте, перш ніж купити",
-        body: "Перегляньте готовий образ ще до покупки — на манекені або як редакційний flat-lay.",
+        body: "Отримайте картинку образу від AI ще до покупки — на манекені або як редакційний flat-lay. Це займає близько хвилини.",
       },
     ],
     whyLabel: "Чому GOO",

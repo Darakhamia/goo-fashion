@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import Image from "@/components/ui/Image";
 import type { BlogPost } from "@/lib/types";
+import type { Locale } from "@/lib/i18n/locale";
+import { ukBlogCategory, ukReadTime } from "@/lib/i18n/catalog-uk";
+import { useLocale } from "@/lib/context/locale-context";
 
 /**
  * One article in the Journal grid and under a post ("Keep reading") — G2-28,
@@ -13,9 +18,10 @@ import type { BlogPost } from "@/lib/types";
  */
 type CardPost = Pick<BlogPost, "slug" | "title" | "excerpt" | "category" | "readTime" | "coverImageUrl" | "publishedAt">;
 
-export function formatJournalDate(iso: string) {
+/** "December 10, 2026" / "10 грудня 2026 р." */
+export function formatJournalDate(iso: string, locale: Locale = "en") {
   try {
-    return new Date(iso).toLocaleDateString("en-US", {
+    return new Date(iso).toLocaleDateString(locale === "uk" ? "uk-UA" : "en-US", {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -25,12 +31,27 @@ export function formatJournalDate(iso: string) {
   }
 }
 
+/** A post's date in the reader's language. */
+export function JournalDate({ iso }: { iso: string }) {
+  return <>{formatJournalDate(iso, useLocale().locale)}</>;
+}
+
+/** "5 min read" / "5 хв читання". */
+export function ReadTime({ value }: { value: string }) {
+  return <>{useLocale().locale === "uk" ? `${ukReadTime(value)} читання` : `${value} read`}</>;
+}
+
+/** A Journal category in the reader's language. */
+export function BlogCategoryName({ name }: { name: string }) {
+  return <>{useLocale().locale === "uk" ? ukBlogCategory(name) : name}</>;
+}
+
 export function JournalMeta({ category, readTime, className = "" }: { category: string; readTime: string; className?: string }) {
   return (
     <p className={`flex items-center gap-1.5 text-[13px] text-[var(--foreground-muted)] ${className}`}>
-      {category && <span>{category}</span>}
+      {category && <span><BlogCategoryName name={category} /></span>}
       {category && readTime && <span aria-hidden="true">·</span>}
-      {readTime && <span>{readTime} read</span>}
+      {readTime && <span><ReadTime value={readTime} /></span>}
     </p>
   );
 }
@@ -59,7 +80,7 @@ export default function JournalCard({
         <p className="mt-1.5 text-[14px] leading-[1.5] text-[var(--foreground-muted)] line-clamp-2">{post.excerpt}</p>
       )}
       {!compact && post.publishedAt && (
-        <p className="mt-2 text-[13px] text-[var(--foreground-subtle)]">{formatJournalDate(post.publishedAt)}</p>
+        <p className="mt-2 text-[13px] text-[var(--foreground-subtle)]"><JournalDate iso={post.publishedAt} /></p>
       )}
     </Link>
   );

@@ -1,6 +1,6 @@
 <!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ src/app/saved/ src/app/profile/ src/lib/style-profile.ts src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/likes-storage.ts src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
 # Вход и пользователи
-Сверено с кодом: 2026-12-08, коммит 373cd50
+Сверено с кодом: 2026-12-10, G2-80
 
 ## Как работает
 
@@ -11,7 +11,7 @@
 - `/product/<id>` удалённого товара → 301 на похожее или 410, до Clerk (G2-72, [seo.md](seo.md#удалённые-товары-g2-72)).
 - `/admin` → на главную, молча.
 - `/goo-studio/*` — только вошедшим админам. Не вошёл — на `/login`, не админ — на главную.
-- `/profile` и `/saved` — только вошедшим, иначе Clerk ведёт на вход.
+- `/profile` и `/saved` — только вошедшим. Гость уходит на наш `/login?redirect_url=/saved` (путь, без домена; служебный `_rsc` выкинут) и после входа возвращается. Не `auth.protect()`: тот вёл на страницу Clerk на чужом домене `accounts.goo-fashion.com`, а предзагрузка ссылок Saved и Profile из подвала и нижнего меню писала на каждой странице 4 ошибки CORS (G2-80).
 - Всё остальное открыто. API проверяют вход сами: `/api/user/*` — через `auth()`, `/api/admin/*` — через `requireAdmin()`.
 
 **Что о человеке хранится и где.**
@@ -87,7 +87,7 @@
 
 ## Как проверить
 
-- Вход: открыть `/profile` без входа — должен увести на `/login?redirect_url=…`, после входа вернуть.
+- Вход: открыть `/profile` без входа — должен увести на `/login?redirect_url=/profile`, после входа вернуть. Гость без ошибок в консоли и с верным переходом: `NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs` (главная, `/browse`, товар, статья; затем `/saved` и `/profile`), код выхода 0.
 - Роль: `GET /api/admin/me` под админом отвечает `{ userId, isSuperAdmin }`, под остальными — 401.
 - Лайк: поставить сердечко под входом, обновить страницу на другом устройстве — лайк на месте.
 - Экраны Users и Waitlist на стенде: `shoot.js --only=users,waitlist` (см. [admin.md](admin.md)).
