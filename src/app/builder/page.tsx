@@ -23,6 +23,7 @@ import { genderOfPieces } from "@/lib/outfit-gender";
 import { displayedProduct } from "@/lib/variant-display";
 import { useHoverImageCycle, ImageCycleDots, CYCLE_SLIDE_MS } from "@/lib/hooks/useHoverImageCycle";
 import { useBackdropDismiss } from "@/lib/use-backdrop-dismiss";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { StylistDrawer } from "@/components/stylist/StylistDrawer";
 import { useStylist } from "@/lib/context/stylist-context";
 import { loadLocalLooks, saveLocalLooks, pushLook, syncLooks, newLookId, type SavedLook } from "@/lib/looks-storage";
@@ -331,6 +332,22 @@ export default function BuilderPage() {
   // Naming a look means typing in a field; a selection dragged past the panel
   // must not close it. See the hook.
   const nameBackdrop = useBackdropDismiss(() => setShowNameModal(false));
+  // Keyboard and screen readers (G2-101): every sheet and dialog here takes
+  // focus, keeps Tab inside, closes on Escape and hands focus back to the
+  // button that opened it.
+  const saveDialogRef = useRef<HTMLDivElement>(null);
+  const saveSheetRef = useRef<HTMLElement>(null);
+  const filtersSheetRef = useRef<HTMLElement>(null);
+  const colourSheetRef = useRef<HTMLElement>(null);
+  const filtersPanelRef = useRef<HTMLDivElement>(null);
+  // The desktop filter column sits beside the catalogue, so Tab may leave it.
+  useDialogFocus(filtersOpen, { containers: [filtersPanelRef], onEscape: () => setFiltersOpen(false), trap: false });
+  useDialogFocus(showNameModal, { containers: [saveDialogRef, saveSheetRef], onEscape: () => setShowNameModal(false) });
+  useDialogFocus(mobileFiltersOpen, { containers: [filtersSheetRef], onEscape: () => setMobileFiltersOpen(false) });
+  useDialogFocus(!!(colorPickerSlot && colorPickerProduct), {
+    containers: [colourSheetRef],
+    onEscape: () => { setColorPickerSlot(null); setColorPickerProduct(null); },
+  });
   // The style of the photo shown; the one being drawn is `drawingStyle`, so a
   // failed redraw does not relabel the photo it left in place.
   const [activeStyle, setActiveStyle] = useState<GenerationStyle>("mannequin");
@@ -1010,7 +1027,10 @@ export default function BuilderPage() {
           {/* ── FILTERS PANEL: slides in from left (280px) ────────────────── */}
           <div
             className="shrink-0 border-r border-[var(--border)] bg-[var(--background)] overflow-hidden transition-[width] duration-200 flex flex-col"
+            id="builder-filters-panel"
+            ref={filtersPanelRef}
             style={{ width: filtersOpen ? 280 : 0 }}
+            inert={!filtersOpen}
           >
             <div className="w-[280px] flex flex-col h-full">
 
@@ -1019,6 +1039,7 @@ export default function BuilderPage() {
                 <p className="text-[11px] tracking-[0.18em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.3)" }}>Filters</p>
                 <button
                   onClick={() => setFiltersOpen(false)}
+                  aria-label="Close filters"
                   className="p-1.5 -mr-1.5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
@@ -1428,6 +1449,8 @@ export default function BuilderPage() {
               {/* Filter pill — sits in front of the All chip, same size/shape as Browse */}
               <button
                 onClick={() => setFiltersOpen(v => !v)}
+                aria-expanded={filtersOpen}
+                aria-controls="builder-filters-panel"
                 className={`shrink-0 flex items-center gap-1.5 text-[10px] tracking-[0.12em] uppercase font-bold border rounded-full px-3.5 py-1.5 transition-colors duration-200 ${
                   filtersOpen
                     ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
@@ -1627,17 +1650,9 @@ export default function BuilderPage() {
                       return (
                         <motion.div
                           key={item.key}
-                          role="button"
-                          tabIndex={0}
                           onMouseEnter={() => setHoveredCard(item.key)}
                           onMouseLeave={() => setHoveredCard(c => (c === item.key ? null : c))}
                           onClick={() => selectProduct(product)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              selectProduct(product);
-                            }
-                          }}
                           custom={cardIndex}
                           variants={{
                             hidden: { opacity: 0, y: 10 },
@@ -1653,6 +1668,17 @@ export default function BuilderPage() {
                               : "border-[var(--border)] hover:border-[var(--foreground-muted)]"
                           }`}
                         >
+                          {/* The card's own button for keyboards and screen readers
+                              (G2-101): a sibling of the like and colour buttons, not
+                              their parent. It lies over the card for the focus ring
+                              only — clicks pass through to the card underneath, and
+                              Enter/Space reach the card's onClick by bubbling. */}
+                          <button
+                            type="button"
+                            aria-label={isSelected ? `${product.brand} ${shown.name}, in your look` : `Add ${product.brand} ${shown.name}`}
+                            aria-pressed={isSelected}
+                            className="absolute inset-0 z-[1] rounded-xl! pointer-events-none outline-offset-[-3px]!"
+                          />
                           {/* Image */}
                           <div className="relative aspect-[3/4] bg-white overflow-hidden" style={photoBackdrop(backdrop)}>
                             <CatalogCardImages
@@ -1680,7 +1706,7 @@ export default function BuilderPage() {
                             {/* Top-right: heart like button */}
                             <button
                               onClick={e => { e.stopPropagation(); toggleProductLike(product.id); }}
-                              className={`absolute top-2 right-2 w-9 h-9 md:w-7 md:h-7 flex items-center justify-center bg-black/80 md:hover:bg-black backdrop-blur-sm rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 opacity-100 md:hover:scale-110 active:scale-[0.97]`}
+                              className={`absolute top-2 right-2 w-9 h-9 md:w-7 md:h-7 flex items-center justify-center bg-black/80 md:hover:bg-black backdrop-blur-sm rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 opacity-100 md:hover:scale-110 active:scale-[0.97]`}
                               aria-label={likedProducts.includes(product.id) ? "Unlike" : "Like"}
                             >
                               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="text-white">
@@ -2445,9 +2471,8 @@ export default function BuilderPage() {
                     return (
                       <div key={item.key} className="shrink-0 w-[124px] flex flex-col rounded-[14px] overflow-hidden bg-[var(--surface)]">
                         {/* Image area — the badge says what a tap does: "+" adds, "✓" is in the look */}
-                        <div
-                          role="button"
-                          tabIndex={0}
+                        <button
+                          type="button"
                           aria-label={isSelected ? `${product.brand} ${shown.name}, in your look` : `Add ${product.brand} ${shown.name}`}
                           aria-pressed={isSelected}
                           onClick={() => {
@@ -2461,8 +2486,7 @@ export default function BuilderPage() {
                               selectProduct(product);
                             }
                           }}
-                          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectProduct(product); } }}
-                          className="relative overflow-hidden bg-white cursor-pointer h-[140px]"
+                          className="relative block w-full overflow-hidden bg-white cursor-pointer h-[140px] outline-offset-[-3px]!"
                         >
                           {/* Sized for the 124 px card. The row asked for every
                               original — about 120 KB each, 48 at once, ~6 MB
@@ -2490,7 +2514,7 @@ export default function BuilderPage() {
                             </svg>
                           </span>
                           {isSelected && ((product.variants?.length ?? 0) > 1 || Object.keys(product.colorImages ?? {}).length > 1) && (
-                            <div className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 pointer-events-none">
+                            <span className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 pointer-events-none">
                               {(product.variants?.length ?? 0) > 1
                                 ? product.variants!.slice(0, 3).map(sw => sw.imageUrl ? (
                                     <Image key={sw.id} src={sw.imageUrl} alt={sw.colorName} width={14} height={14} className="w-3.5 h-3.5 rounded-sm object-cover border border-white/60 bg-white" />
@@ -2504,9 +2528,9 @@ export default function BuilderPage() {
                                     ) : null;
                                   })
                               }
-                            </div>
+                            </span>
                           )}
-                        </div>
+                        </button>
                         {/* Info */}
                         <div className="px-2.5 pt-2 pb-2.5">
                           <p className="text-[12px] font-semibold text-[var(--foreground)] truncate leading-snug">{product.brand}</p>
@@ -2680,6 +2704,7 @@ export default function BuilderPage() {
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
+                ref={saveDialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="save-look-title-desktop"
@@ -2736,6 +2761,7 @@ export default function BuilderPage() {
             <div className="md:hidden fixed inset-0 z-[80] flex flex-col justify-end">
               <div aria-hidden="true" className="ov-scrim absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowNameModal(false)} />
               <section
+                ref={saveSheetRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="save-look-title"
@@ -2793,6 +2819,7 @@ export default function BuilderPage() {
           <div className="md:hidden fixed inset-0 z-[70] flex flex-col justify-end">
             <div aria-hidden="true" className="ov-scrim absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileFiltersOpen(false)} />
             <section
+              ref={filtersSheetRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="builder-filters-title"
@@ -3072,6 +3099,7 @@ export default function BuilderPage() {
           <div className="md:hidden fixed inset-0 z-[65] flex flex-col justify-end">
             <div aria-hidden="true" className="ov-scrim absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={close} />
             <section
+              ref={colourSheetRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="builder-colour-title"

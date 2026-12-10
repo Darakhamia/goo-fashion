@@ -43,6 +43,7 @@ export function menuCategories(tree: CategoryGroup[], limit = TILES): { href: st
 
 interface MobileMenuProps {
   id: string;
+  ref?: React.Ref<HTMLDivElement>;
   links: { href: string; label: string; active: boolean }[];
   /** `ov-scrim is-closing` while it plays its exit (useOverlayPresence). */
   className: string;
@@ -55,7 +56,7 @@ interface MobileMenuProps {
  * categories as tiles and the brand index. Mounted only while open, so the
  * category tree is fetched the first time someone opens it, not on every page.
  */
-export default function MobileMenu({ id, links, className, onTransitionEnd, onClose }: MobileMenuProps) {
+export default function MobileMenu({ id, ref, links, className, onTransitionEnd, onClose }: MobileMenuProps) {
   const t = useDict(DICT);
   const tree = useCategoryTree();
   const { isLoaded, isSignedIn } = useUser();
@@ -64,6 +65,7 @@ export default function MobileMenu({ id, links, className, onTransitionEnd, onCl
   return (
     <div
       id={id}
+      ref={ref}
       role="dialog"
       aria-modal="true"
       aria-label={t.menu}
