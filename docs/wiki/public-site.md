@@ -1,12 +1,28 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
 # Публичный сайт
+<<<<<<< HEAD
+Сверено с кодом: 2026-12-10, G2-86
+=======
+<<<<<<< HEAD
+Сверено с кодом: 2026-12-10, G2-80
+=======
+<<<<<<< HEAD
+Сверено с кодом: 2026-12-10, G2-84
+=======
 Сверено с кодом: 2026-12-10, G2-87
+>>>>>>> origin/master
+>>>>>>> origin/master
+>>>>>>> origin/master
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
 ## Как работает
 
 **Общая рамка.** `src/app/layout.tsx` оборачивает каждую страницу: шрифты, Clerk (вход), тема, язык, лайки, корзина, валюта. Шапку, подвал и нижнее меню на телефоне ставит `ConditionalSiteLayout`. Там же общее окно AI-стилиста; каталог для него больше не скачивается (G2-56, [looks-ai.md](looks-ai.md)). В админке `goo-studio`, на страницах входа и в мастере новичка `/welcome` их нет. Там же стоит `OnboardingGate`: свежий аккаунт, который мастер не прошёл, он отправляет на `/welcome` ([onboarding.md](onboarding.md)). Там же подключены счётчики посещений ([analytics.md](analytics.md)), баннер cookie и кнопка «Bug».
+
+**Подвал** (`Footer.tsx`). Один список ссылок на телефоне и компьютере, подписи одни и те же (Journal, Privacy, Terms…), отличается только раскладка (G2-80). Без обещаний, за которые мы не ручаемся: ни «цены с налогами» (цены берутся из магазинов), ни числа брендов — то же в «About» и на форме входа (`AuthForm.tsx`, «Why GOO»). Картинка образа там названа так, как есть: рисует AI, около минуты.
+
+**Подсказка «AI Stylist»** под кнопкой в шапке на компьютере — только на главной и до первого закрытия (`ai-tooltip-dismissed` в `localStorage`). На других страницах под шапкой поиск конструктора или хлебные крошки, подсказка их закрывала (G2-80). Снимки — `shots/g2-80/`.
 
 **Шапка и меню на телефоне** (G2-19, по макету «Все экраны GOO 2.0»). Одна шапка на всех страницах сайта: плоская полоса во всю ширину вместо прежней «таблетки», 56 px на телефоне и 64 px на компьютере. На компьютере — GOO, разделы Browse, Builder, Journal, Plans по центру (текущий подсвечен линией снизу), справа «AI Stylist», корзина, лайки и профиль с меню (валюта, тема, настройки, выход). На телефоне — GOO, AI, корзина и кнопка меню; профиль и лайки — в нижнем меню (`MobileBottomNav`). Меню на телефоне (`MobileMenu.tsx`) — разделы, 12 категорий плитками, «All brands A–Z» и «What GOO can do» — ссылки на `/ai-stylist`, `/look-builder`, `/look-images` (G2-21, названия как в подвале); гостю ещё вход и регистрация. 12 плиток берутся из дерева категорий (`/api/categories`) по кругу, по одной из каждой группы, пока не наберётся 12; дерево запрашивается только при первом открытии меню. Меню закрывается крестиком, Escape и переходом на другую страницу. Вид и размеры — [design-system.md](design-system.md), §12.3. Снимки — `shots/g2-19/`.
 
@@ -27,9 +43,12 @@
 | `/ai-stylist`, `/look-builder`, `/look-images` | Страницы функций | раз в час, см. [feature-pages.md](feature-pages.md) |
 | `/about`, `/contacts` | О нас, контакты | статичные |
 | `/privacy`, `/terms`, `/refund`, `/cookie` | Юридические страницы | статичные |
-| `/sitemap-page` | Карта сайта для людей | раз в час |
+| `/sitemap-page` | Карта сайта для людей: разделы, категории, бренды, образы, статьи и ссылки на страницы товаров | раз в час |
+| `/sitemap-page/products/<n>` | Товары карты сайта, по 500 на страницу (G2-86, [seo.md](seo.md)) | раз в час |
 | `/report` | Форма бага для команды | не индексируется |
 | 404, ошибка | `not-found.tsx`, `error.tsx` | — |
+
+Страницы брендов и категорий и 404 переводятся на украинский в браузере (G2-84): крошки, заголовки, вводный текст (сервер пишет его на двух языках, `landingCopy` → `uk`), разделы ссылок, названия категорий. Заголовок вкладки и описание для Google остаются английскими. Подробнее — [i18n.md](i18n.md).
 
 **Посадочные страницы** (страницы, куда приводит поиск). Это бренды, категории, подкатегории и образы по стилю (`/outfits/[style]`, сама страница — в [looks-ai.md](looks-ai.md)). Адреса строит `landing-paths.ts`: имя превращается в латиницу через дефис, «Hoodies & Sweatshirts» → `hoodies-and-sweatshirts`. Файл без импортов, поэтому сервер и браузер собирают адреса одинаково.
 
@@ -41,7 +60,7 @@
 
 **Метаданные.** Корень задаёт адрес сайта, шаблон заголовка «… | GOO Fashion», тип карточки для соцсетей и коды подтверждения для Google и Bing. Свой canonical, заголовок и описание каждая страница задаёт сама через `pageMetadata` из `src/lib/seo.ts`.
 
-- `/sitemap.xml` — оглавление из четырёх файлов (G2-70): `/sitemap/products.xml` — товары с фото, `/sitemap/brands.xml` — бренды и категории с 6+ товарами, `/sitemap/outfits.xml` — образы и подборки образов по стилю, `/sitemap/pages.xml` — главные страницы и статьи. Так Search Console показывает по каждому файлу, сколько его адресов в индексе. Что в каком файле — `sitemap-sections.ts`, файлы отдаёт `sitemap.ts`, оглавление — `sitemap-index.xml/route.ts`. Адрес `/sitemap.xml` ведёт на оглавление через rewrite (подмена адреса на сервере) в `next.config.ts`: маршрут с именем `sitemap.xml` Next не пускает рядом с частями sitemap. Все пять ответов собираются из одного чтения базы (держится минуту). Товары для обеих карт сайта читает `sitemap-products.ts` одним запросом: id, название, бренд, дата, до 5 фото (`goo_sitemap_products`). Дата `lastmod` — только настоящая дата правки. Даты юридических страниц вписаны руками в `LEGAL_UPDATED`. Обновляется раз в час. Каждое чтение базы ограничено по времени, чтобы сборка не зависла.
+- `/sitemap.xml` — оглавление из четырёх файлов (G2-70): `/sitemap/products.xml` — товары с фото, `/sitemap/brands.xml` — бренды и категории с 6+ товарами, `/sitemap/outfits.xml` — образы и подборки образов по стилю, `/sitemap/pages.xml` — главные страницы и статьи. Так Search Console показывает по каждому файлу, сколько его адресов в индексе. Что в каком файле — `sitemap-sections.ts`, файлы отдаёт `sitemap.ts`, оглавление — `sitemap-index.xml/route.ts`. Адрес `/sitemap.xml` ведёт на оглавление через rewrite (подмена адреса на сервере) в `next.config.ts`: маршрут с именем `sitemap.xml` Next не пускает рядом с частями sitemap. Все пять ответов собираются из одного чтения базы (держится минуту). Товары для обеих карт сайта читает `sitemap-products.ts` одним запросом (карта для людей раскладывает их по страницам по 500, G2-86): id, название, бренд, дата, до 5 фото (`goo_sitemap_products`). Дата `lastmod` — только настоящая дата правки. Даты юридических страниц вписаны руками в `LEGAL_UPDATED`. Обновляется раз в час. Каждое чтение базы ограничено по времени, чтобы сборка не зависла.
 - `manifest.ts` — `/manifest.webmanifest`: имя и иконка, когда сайт добавляют на экран телефона.
 - `opengraph-image.tsx` — общая картинка для ссылок в соцсетях. Товары и статьи ставят свои фото.
 
@@ -92,6 +111,7 @@
 - Посадочная с 5 товарами: в исходнике `noindex`, в `/sitemap/brands.xml` её нет.
 - `curl -I https://goo-fashion.com/api/health` — 200.
 - Корзина: три вещи, «Open all» с блокировкой окон — одна вкладка и подсказка; с разрешёнными окнами — три.
+- У гостя 0 ошибок в консоли на главной, `/browse`, товаре и статье, Saved и Profile ведут на наш `/login`: `NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs`, код выхода 0 ([auth-users.md](auth-users.md), G2-80).
 - Нет #418: `NODE_PATH=$(npm root -g) node scripts/hydration-check.mjs` — по 20 открытий главной, каталога и конструктора в чистом браузере, код выхода 0. Для другого адреса — `--base=`, для других страниц — пути в конце. Ошибка зависит от скорости сети, поэтому одно открытие ничего не доказывает. Локально она почти не видна: всё качается мгновенно, а Clerk без настоящего ключа не грузится.
 
 ## Подводные камни

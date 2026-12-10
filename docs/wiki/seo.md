@@ -1,6 +1,14 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-07, коммит 0bf5bea
+<<<<<<< HEAD
+Сверено с кодом: 2026-12-10, коммит 30afb14
+=======
+<<<<<<< HEAD
+Сверено с кодом: 2026-12-10, G2-80
+=======
+Сверено с кодом: 2026-12-10, G2-84
+>>>>>>> origin/master
+>>>>>>> origin/master
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -152,11 +160,27 @@
 - Таблица `removed_products` (миграция `044`) помнит id, название, бренд, категорию и, для слитых, куда слит. Удаление в Products пишет строку сразу. Старые удаления миграция взяла из журнала действий (`products.deleted`, `products.duplicates_merged`): там есть бренд, но нет категории, поэтому старые адреса ведут на бренд или отвечают 410.
 - Куда вести, решает функция `goo_removed_product_redirects()` при каждом чтении: если бренд или категория опустели, адрес сам переходит к следующему варианту.
 - Ответ даёт `src/proxy.ts`. Список держится в памяти сервера и перечитывается одним запросом раз в 5 минут, поэтому живой товар ничего не теряет в скорости. Только что удалённый товар до 5 минут отвечает 404.
+- Тот же `src/proxy.ts` отправляет гостя с `/saved` и `/profile` на наш `/login` (G2-80, [auth-users.md](auth-users.md)); на адреса товаров это не влияет.
 - Если товар с тем же id вернётся (импорт), он снова открывается как обычно: функция пропускает id, которые есть в каталоге.
 - 301 строится от адреса сайта (`NEXT_PUBLIC_SITE_URL`), не от заголовков запроса, сохраняет строку запроса (utm) и живёт в кэше сутки (`max-age=86400`), а не вечно.
 - Функция отдаёт один `jsonb`-массив: список длиннее 1 000 строк, а столько PostgREST отдаёт за раз.
 - 410 отдаёт ту же страницу «не найдено», что и 404, с `X-Robots-Tag: noindex`. Посетитель разницы не видит.
 - Решение «301 или 410» — за Давидом. Если он решит иначе, это одна функция `answerFor` в `src/lib/server/removed-products.ts`.
+
+## Карта сайта для людей `/sitemap-page` (G2-86)
+
+Раньше страница перечисляла все ≈ 14 300 товаров подряд: 23 МБ HTML, браузер еле открывал. Теперь на ней:
+
+- разделы сайта, подборки образов, юридические страницы — как было;
+- категории и подкатегории, бренды — те же страницы, что в файле `brands` XML-sitemap (`indexable`);
+- все образы и статьи журнала — как было;
+- товары — ссылками на страницы `/sitemap-page/products/1`, `/2`… по 500 товаров (`PRODUCTS_PER_PAGE`). Подпись ссылки — первый и последний бренд на странице.
+
+Товары идут по бренду, потом по названию. Так товар остаётся на своей странице, пока каталог не изменится; раньше порядок был случайный. Товары без бренда — в конце.
+
+Страница товаров строится при первом заходе и обновляется раз в час, как сама карта. Адрес вне диапазона (`/0`, `/abc`, `/30` при 29 страницах) — 404. Строки списка — голые ссылки, вид задан один раз на списке (`LinkList.tsx`): так 500 строк весят около 0,3 МБ.
+
+Замер 10.12 на сборке с настоящим списком товаров с прода (14 318): карта — 124 КБ без брендов и категорий (на стенде нет базы; на проде с ними ≈ 0,3 МБ), страницы товаров — 197–293 КБ, 29 страниц. XML-sitemap не менялся: на эти страницы он не ссылается.
 
 ## Где лежит
 
@@ -167,7 +191,9 @@
 - `src/app/browse/page.tsx`: правила индексации каталога.
 - `src/app/robots.ts`: что роботу нельзя даже открывать.
 - `src/lib/server/sitemap-sections.ts`, `src/lib/server/sitemap-products.ts`: что входит в sitemap и в какой его файл. Товары — один на группу цветов. `src/app/sitemap.ts` отдаёт файлы, `src/app/sitemap-index.xml/route.ts` — оглавление `/sitemap.xml` (G2-70).
+- `src/app/sitemap-page/`: карта сайта для людей; `products.ts` — порядок товаров и деление на страницы.
 - `src/lib/server/landing.ts`: `LANDING_MIN_PRODUCTS` — с какого числа вещей бренд или категория идёт в индекс.
+- `src/lib/server/landing.ts`: `landingCopy` пишет текст страницы и по-украински (`uk`, G2-84), но в HTML для Google, в `title`, `description` и разметке остаётся английский.
 - `src/lib/server/removed-products.ts`, `src/proxy.ts`: куда ведёт адрес удалённого товара.
 
 ## Как проверить
@@ -178,6 +204,7 @@
 - `/browse?subcat=Hoodies`: есть `noindex, follow`, нет canonical;
 - `/browse`: canonical на себя, `noindex` нет;
 - удалённый товар: `curl -sI https://goo-fashion.com/product/<id>` — `301` с `location` или `410`;
+- карта сайта: `curl -s https://goo-fashion.com/sitemap-page | wc -c` — меньше 1 МБ; `/sitemap-page/products/1` — 500 ссылок на товары, меньше 1 МБ;
 - главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и `sameAs` со ссылками на Instagram и TikTok. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни

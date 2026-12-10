@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllOutfits, getAllBlogPosts } from "@/lib/data/db";
-import { readSitemapProducts } from "@/lib/server/sitemap-products";
 import { withTimeout } from "@/lib/server/with-timeout";
+import { allLandings } from "@/lib/server/landing";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
 import { outfitDisplayName, pageMetadata } from "@/lib/seo";
 import MoneyText from "@/components/ui/MoneyText";
 import { FEATURE_IDS, FEATURE_SEO, featurePath } from "@/lib/feature-pages";
+import { productPages, sitemapProducts } from "./products";
+import LinkList from "./LinkList";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Sitemap",
-  description: "Complete map of all pages, outfits, products, and articles on GOO.",
+  description: "Map of GOO: sections, categories, brands, outfits, articles and every product, 500 to a page.",
   path: "/sitemap-page",
 });
 
@@ -45,11 +47,20 @@ export default async function SitemapPage() {
   // Bounded, not just error-handled: this runs during `next build`, and a
   // database that goes quiet rather than failing would otherwise hang the deploy
   // until the platform's own timeout kills it. See lib/server/with-timeout.
-  const [products, outfits, blogPosts] = await Promise.all([
-    withTimeout(readSitemapProducts({ shuffled: true }), [], "sitemap products"),
+  const [products, outfits, blogPosts, landings] = await Promise.all([
+    sitemapProducts(),
     withTimeout(getAllOutfits(), [], "sitemap outfits"),
     withTimeout(getAllBlogPosts({ publishedOnly: true }), [], "sitemap posts"),
+    withTimeout(allLandings(), [], "sitemap landing pages"),
   ]);
+  // The products themselves are on pages of their own (G2-86): all of them
+  // here made this page 23 MB.
+  const pages = productPages(products);
+  // Category and brand pages that search engines are offered — the same ones
+  // sitemap.xml lists.
+  const listed = landings.filter((l) => l.indexable);
+  const categories = listed.filter((l) => l.kind === "category" || l.kind === "subcategory");
+  const brands = listed.filter((l) => l.kind === "brand");
   // Outfit ideas by style, the ones with enough outfits to be indexed.
   const styleLinks = outfitLandingsFrom(outfits)
     .filter((l) => l.indexable)
@@ -178,47 +189,37 @@ export default async function SitemapPage() {
         </section>
       )}
 
-      {/* Products list */}
-      {products.length > 0 && (
-        <section className="border-t border-[var(--border)]">
-          <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-8 md:py-20">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_3fr] gap-4 md:gap-20 items-start">
-              <div>
-                <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-2 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
-                  Products
-                </p>
-                <p className="text-3xl font-bold text-[var(--foreground)] max-md:text-2xl max-md:font-semibold">
-                  {products.length} items
-                </p>
-              </div>
-              <div className="columns-1 sm:columns-2 lg:columns-3 gap-px">
-                {products.map((product) => (
-                  <div
-                    key={product.id}
-                    className="break-inside-avoid border-b border-[var(--border)] py-4 first:pt-0"
-                  >
-                    <Link
-                      href={`/product/${product.id}`}
-                      className="group flex items-start justify-between gap-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm text-[var(--foreground)] group-hover:opacity-60 transition-opacity duration-150 truncate max-md:text-base">
-                          {product.name}
-                        </p>
-                        <p className="text-[10px] text-[var(--foreground-subtle)] mt-0.5 max-md:text-[13px] max-md:text-[var(--foreground-muted)]">
-                          {product.brand}
-                        </p>
-                      </div>
-                      <span className="text-[var(--foreground-subtle)] group-hover:text-[var(--foreground)] transition-colors shrink-0 mt-0.5">
-                        →
-                      </span>
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+      {/* Categories */}
+      {categories.length > 0 && (
+        <ListSection label="Categories" title={`${categories.filter((c) => c.kind === "category").length} categories`}>
+          <LinkList
+            rows={categories.map((c) => ({
+              href: c.path,
+              title: c.kind === "category" ? c.name : `${c.parent?.name ?? ""} · ${c.name}`,
+              note: `${c.count} items`,
+            }))}
+          />
+        </ListSection>
+      )}
+
+      {/* Brands */}
+      {brands.length > 0 && (
+        <ListSection label="Brands" title={`${brands.length} brands`} surface>
+          <LinkList rows={brands.map((b) => ({ href: b.path, title: b.name, note: `${b.count} items` }))} />
+          <Link
+            href="/brands"
+            className="mt-8 inline-block text-[10px] tracking-[0.14em] uppercase text-[var(--foreground)] border border-[var(--border)] px-4 py-2 hover:border-[var(--foreground)] transition-colors duration-200 max-md:mt-5 max-md:inline-flex max-md:h-11 max-md:items-center max-md:px-4 max-md:py-0 max-md:rounded-full max-md:border-0 max-md:bg-[var(--fg-overlay-08)] max-md:text-[15px] max-md:normal-case max-md:tracking-normal"
+          >
+            All brands →
+          </Link>
+        </ListSection>
+      )}
+
+      {/* Products, a page per PRODUCTS_PER_PAGE */}
+      {pages.length > 0 && (
+        <ListSection label="Products" title={`${products.length.toLocaleString("en-US")} items`}>
+          <LinkList rows={pages.map((p) => ({ href: p.path, title: p.label, note: `Products ${p.from}–${p.to}` }))} />
+        </ListSection>
       )}
 
       {/* Blog list */}
@@ -290,3 +291,35 @@ export default async function SitemapPage() {
     </div>
   );
 }
+
+/** A titled list of links, as every list on this page is laid out. */
+function ListSection({
+  label,
+  title,
+  surface,
+  children,
+}: {
+  label: string;
+  title: string;
+  surface?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`border-t border-[var(--border)]${surface ? " bg-[var(--surface)]" : ""}`}>
+      <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-8 md:py-20">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_3fr] gap-4 md:gap-20 items-start">
+          <div>
+            <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-2 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
+              {label}
+            </p>
+            <p className="text-3xl font-bold text-[var(--foreground)] max-md:text-2xl max-md:font-semibold">
+              {title}
+            </p>
+          </div>
+          <div>{children}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+

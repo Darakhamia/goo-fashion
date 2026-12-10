@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { defineDict } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+
+const dict = defineDict({
+  en: { share: "Share", copy: "Copy link", copied: "Link copied" },
+  uk: { share: "Поділитися", copy: "Копіювати посилання", copied: "Посилання скопійовано" },
+});
 
 /** The URL is browser state, not React state — read it as an external store so
  *  the server renders "" and the client swaps in the real value without a
@@ -21,6 +28,7 @@ export default function ShareRow({ title }: { title: string }) {
   // the wrong page.
   const url = useSyncExternalStore(noopSubscribe, readHref, noHref);
   const [copied, setCopied] = useState(false);
+  const t = useDict(dict);
 
   useEffect(() => {
     if (!copied) return;
@@ -46,11 +54,11 @@ export default function ShareRow({ title }: { title: string }) {
     <div className="flex flex-wrap items-center gap-2">
       {/* Phones: the label sits on its own line above the pills. */}
       <span className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mr-2 max-md:w-full max-md:mr-0 max-md:mb-0.5 max-md:text-[13px] max-md:tracking-normal max-md:normal-case max-md:font-normal max-md:text-[var(--foreground-muted)]">
-        Share
+        {t.share}
       </span>
 
       <button type="button" onClick={copy} disabled={!url} className={`${linkCls} disabled:opacity-40`}>
-        {copied ? "Link copied" : "Copy link"}
+        {copied ? t.copied : t.copy}
       </button>
 
       {url && (

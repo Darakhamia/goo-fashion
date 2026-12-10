@@ -227,6 +227,11 @@ export default function Navigation() {
     }
   }, []);
 
+  // The first-visit hint hangs under the header, over the top of the page:
+  // on the builder that is the search field, elsewhere the breadcrumbs. Only
+  // the home page has nothing there, so only it shows the hint (G2-80).
+  const showAiTooltip = aiTooltipVisible && pathname === "/";
+
   const dismissAiTooltip = () => {
     setAiTooltipVisible(false);
     localStorage.setItem("ai-tooltip-dismissed", "1");
@@ -363,7 +368,7 @@ export default function Navigation() {
               onClick={() => { toggleStylist(); dismissAiTooltip(); }}
               aria-label={t.openStylist}
               aria-pressed={stylistOpen}
-              className={`h-11 px-4 rounded-full flex items-center gap-2 text-[13px] font-semibold transition-colors duration-200${aiTooltipVisible ? " ai-pulse" : ""} ${
+              className={`h-11 px-4 rounded-full flex items-center gap-2 text-[13px] font-semibold transition-colors duration-200${showAiTooltip ? " ai-pulse" : ""} ${
                 stylistOpen
                   ? "bg-[var(--foreground)] text-[var(--background)]"
                   : "bg-[var(--fg-overlay-05)] text-[var(--foreground)] hover:bg-[var(--fg-overlay-08)]"
@@ -374,7 +379,7 @@ export default function Navigation() {
             </button>
 
             {/* First-visit hint under the button */}
-            {aiTooltipVisible && (
+            {showAiTooltip && (
               <div
                 className="absolute top-full right-0 mt-2 z-50 w-[220px] rounded-2xl bg-[var(--foreground)] text-[var(--background)] pl-4 pr-9 py-3"
                 style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.25)", animation: "fadeInDown 0.25s ease" }}
