@@ -1019,7 +1019,53 @@ const KNOWN_STORES: Record<string, string> = {
   selfridges: "Selfridges",
   zalando: "Zalando",
   asos: "ASOS",
+  // The shops the catalogue actually links to (G2-85, 2026-12-10): a host that
+  // runs words together ("ralphlauren") read as one capitalised blob
+  // ("Ralphlauren") in the bag, "Where to buy" and the category pages.
+  ralphlauren: "Ralph Lauren",
+  tomfordfashion: "Tom Ford",
+  coldcultureworldwide: "Cold Culture",
+  racerworldwide: "Racer Worldwide",
+  newrock: "New Rock",
+  goat: "GOAT",
+  hoodrichuk: "Hoodrich",
+  "hellstars-store": "Hellstar",
+  sneakersnstuff: "Sneakersnstuff",
+  enfantsrichesdeprimes: "Enfants Riches Déprimés",
+  houseofblanks: "House of Blanks",
+  hm: "H&M",
+  theluxurycloset: "The Luxury Closet",
+  johnvarvatos: "John Varvatos",
+  batchldn: "Batch London",
+  breaktees: "BreakTees",
+  "visual-click": "Visual Click",
 };
+
+/** "purple-brand" → "Purple Brand"; "solebox" → "Solebox". */
+function titleCaseLabel(label: string): string {
+  return label
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/**
+ * The name the old fallback made from a host: its label with a capital letter
+ * bolted on ("Ralphlauren"). Stored rows still carry it; `normalizeRetailers`
+ * swaps it for the readable one at read time.
+ */
+export function rawStoreGuess(url: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    const labels = host.split(".");
+    let root = (labels.slice(-2, -1)[0] ?? host).toLowerCase();
+    if (REGISTRY_LABELS.has(root) && labels.length >= 3) root = labels[labels.length - 3].toLowerCase();
+    return root ? root.charAt(0).toUpperCase() + root.slice(1) : "";
+  } catch {
+    return "";
+  }
+}
 
 // Affiliate-network tracker domains: a link host here is a redirect, not the
 // actual store, so we can't name the store from it — fall back to the caller's
@@ -1046,7 +1092,7 @@ export function storeNameFromUrl(url: string, fallback = ""): string {
     if (REGISTRY_LABELS.has(root) && labels.length >= 3) root = labels[labels.length - 3].toLowerCase();
     if (!root || AFFILIATE_TRACKERS.has(root)) return fallback || "Store";
     if (KNOWN_STORES[root]) return KNOWN_STORES[root];
-    return root.charAt(0).toUpperCase() + root.slice(1);
+    return titleCaseLabel(root);
   } catch {
     return fallback || "Store";
   }

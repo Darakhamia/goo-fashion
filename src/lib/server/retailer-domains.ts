@@ -122,6 +122,17 @@ function rowToRule(r: Record<string, unknown>): RetailerRule {
  */
 export async function loadRetailerRules(force = false): Promise<Map<string, RetailerRule>> {
   if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.rules;
+  // One read at a time: every product read asks for the rules (lib/data/db).
+  if (!force && loading) return loading;
+  loading = readRules().finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+let loading: Promise<Map<string, RetailerRule>> | null = null;
+
+async function readRules(): Promise<Map<string, RetailerRule>> {
   const rules = new Map<string, RetailerRule>();
   if (supabase) {
     try {
@@ -139,6 +150,25 @@ export async function loadRetailerRules(force = false): Promise<Map<string, Reta
   }
   cache = { rules, at: Date.now() };
   return rules;
+}
+
+/**
+ * The rules last loaded, without waiting — null until the first load. For code
+ * that cannot wait (mapping a product row); `loadRetailerRules` keeps it fresh.
+ * A stale set is still served while a reload is under way.
+ */
+export function cachedRetailerRules(): Map<string, RetailerRule> | null {
+  if (!cache || Date.now() - cache.at >= CACHE_TTL_MS) void loadRetailerRules();
+  return cache?.rules ?? null;
+}
+
+/** The most specific rule for a link's host, when one names it. */
+export function retailerRuleFor(url: string, rules: Map<string, RetailerRule>): RetailerRule | undefined {
+  for (const candidate of domainCandidates(domainFromUrl(url))) {
+    const rule = rules.get(candidate);
+    if (rule?.name) return rule;
+  }
+  return undefined;
 }
 
 /** Drop the cache so the next read sees a just-saved edit immediately. */
@@ -217,12 +247,8 @@ export function resolveRetailer(
   rules: Map<string, RetailerRule>,
   preferredName = "",
 ): ResolvedRetailer {
-  for (const candidate of domainCandidates(domainFromUrl(url))) {
-    const rule = rules.get(candidate);
-    if (rule?.name) {
-      return { name: rule.name, isOfficial: rule.isOfficial, matchedDomain: rule.domain };
-    }
-  }
+  const rule = retailerRuleFor(url, rules);
+  if (rule) return { name: rule.name, isOfficial: rule.isOfficial, matchedDomain: rule.domain };
   const fallbackName = preferredName.trim() || storeNameFromUrl(url, brand);
   return { name: fallbackName, isOfficial: isOfficialStore(url, brand) };
 }
