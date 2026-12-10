@@ -2930,9 +2930,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796936874.380438,
-    "seen": 1796936889.5903869,
-    "ast_hash": "1cedfd5bebc429ca54c885808f9dfa20",
+    "mtime": 1796937191.907752,
+    "seen": 1796937202.5004165,
+    "ast_hash": "1bb9aa1b08dd72fcf29cf208871a8f2d",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3086,9 +3086,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/seo.md": {
-    "mtime": 1796936874.380438,
-    "seen": 1796936889.5909154,
-    "ast_hash": "f7d62cba529c6d5368c4903dc8acd08a",
+    "mtime": 1796937191.8979394,
+    "seen": 1796937202.5012763,
+    "ast_hash": "c4275e16bf8f23386d426105f2941983",
     "semantic_hash": ""
   },
   "src/app/api/admin/translate-products/route.ts": {
@@ -3218,9 +3218,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/catalog.md": {
-    "mtime": 1796936880.4220836,
-    "seen": 1796936889.590751,
-    "ast_hash": "d87a328590f03defd04e5afb43459e5f",
+    "mtime": 1796937191.8973176,
+    "seen": 1796937202.5009186,
+    "ast_hash": "20d578801c0a150372eae23dde97bc59",
     "semantic_hash": ""
   },
   "docs/wiki/database-deploy.md": {
@@ -6032,15 +6032,15 @@
     "semantic_hash": ""
   },
   "scripts/product-name-check.mjs": {
-    "mtime": 1796933257.200877,
-    "seen": 1796936889.5789366,
-    "ast_hash": "c1b08349e6807b1d7a763728bf117329",
+    "mtime": 1796937181.9200497,
+    "seen": 1796937202.4873114,
+    "ast_hash": "819f225e48da41b8ce0153e09737a849",
     "semantic_hash": ""
   },
   "src/lib/product-name.ts": {
-    "mtime": 1796933263.110405,
-    "seen": 1796936889.5869913,
-    "ast_hash": "3b95ce5e061155a739c8d577f6c3a03e",
+    "mtime": 1796937181.918267,
+    "seen": 1796937202.4970698,
+    "ast_hash": "bd43251da1be121ce17703ae986e2c64",
     "semantic_hash": ""
   },
   "package-lock.json": {

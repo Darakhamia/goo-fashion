@@ -1,7 +1,7 @@
 # Graph Report - goo-fashion  (2026-12-10)
 
 ## Corpus Check
-- 707 files · ~818,134 words
+- 707 files · ~818,349 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 4, .ttf 3, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `55ec615b`
+- Built from commit: `aa9069aa`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -281,16 +281,16 @@
 10. `AdminOutfitsPage()` - 58 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Языки` --references--> `useT()`  [INFERRED]
-  docs/wiki/design-system.md → src/app/goo-studio/_i18n/index.ts
-- `Где лежит` --references--> `useSetting()`  [INFERRED]
-  docs/wiki/admin.md → src/app/goo-studio/_ui/settings.ts
-- `Новые расхождения (сверка 2026-09-26)` --references--> `useToast()`  [INFERRED]
-  docs/wiki/design-system.md → src/components/admin/Toast.tsx
-- `12.8 Полоса покупки` --references--> `hasBuyBar()`  [INFERRED]
-  docs/wiki/design-system.md → src/components/layout/MobileBottomNav.tsx
-- `5.2 Карточка образа — `OutfitCard`` --references--> `OutfitCollage()`  [INFERRED]
-  docs/wiki/design-system.md → src/components/outfit/OutfitCollage.tsx
+- `G2-93 · Названия товаров на витрине: без артикулов, повторов бренда и КАПСА` --references--> `displayProductName()`  [INFERRED]
+  docs/GOO_2_ROADMAP.md → src/lib/product-name.ts
+- `G2-02 · «Needs attention» показывает настоящие поломки` --references--> `summarizeBilling()`  [INFERRED]
+  docs/GOO_2_ROADMAP.md → src/lib/server/billing-health.ts
+- `G2-50 · Лимиты частоты работают на проде` --references--> `clientIp()`  [INFERRED]
+  docs/GOO_2_ROADMAP.md → src/lib/server/rate-limit.ts
+- `G2-56 · Скорость: каталог посетителю — по частям` --references--> `invalidateCatalogue()`  [INFERRED]
+  docs/GOO_2_ROADMAP.md → src/lib/data/db.ts
+- `G2-51 · Правки в админке сразу видны на сайте` --references--> `invalidateCatalogue()`  [INFERRED]
+  docs/GOO_2_ROADMAP.md → src/lib/data/db.ts
 
 ## Import Cycles
 - None detected.
@@ -1250,7 +1250,7 @@ Cohesion: 0.50
 Nodes (3): Goo Collect — расширение Chrome, Подключение к сайту, Установка (один раз)
 
 ## Knowledge Gaps
-- **18 isolated node(s):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_USER_IDS`, `SUPER_ADMIN_USER_ID`, `NEXT_PUBLIC_SITE_URL` (+13 more)
+- **18 isolated node(s):** `RFC-5987`, `ADMIN_SCREENS_DIR`, `ADMIN_SCREENS_PORT`, `NEXT_PUBLIC_POSTHOG_KEY`, `PGDATABASE` (+13 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2329 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1258,15 +1258,15 @@ Nodes (3): Goo Collect — расширение Chrome, Подключение �
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `next` to `CartPanel.tsx`, `chat/route.ts`, `mono-subscriptions.ts`, `package.json`, `ProductClient.tsx`, `products/[id]/page.tsx`, `products/page.tsx`, `look/[id]/page.tsx`, `goo-studio/blog/page.tsx`, `builder/page.tsx`, `parser/page.tsx`, `pageMetadata`, `subscriptions.ts`, `normalizeSeasons`, `BuilderPage`, `outfits/page.tsx`, `blog-auto/run.ts`, `api/products/[id]/route.ts`, `translate-products/route.ts`, `export-images/route.ts`, `collect/route.ts`, `report-bug/route.ts`, `blog/[slug]/page.tsx`, `FeaturePage.tsx`, `useDict`, `plans.ts`, `PlansView.tsx`, `profile/page.tsx`, `SubscribeView.tsx`, `Product`, `product/[id]/page.tsx`, `seo.ts`, `db.ts`, `categories/route.ts`, `WelcomeWizard.tsx`, `useT`, `recategorize/route.ts`, `store.ts`, `stylist-history.ts`, `activity/page.tsx`, `useOverlayPresence`, `admin-products.ts`, `BrowseClient.tsx`, `dependencies`, `locale-context.tsx`, `parser/page.tsx`, `Navigation.tsx`, `AdminShell.tsx`, `recategorize/route.ts`, `useDict`, `ProductClient.tsx`, `SubscribeView.tsx`, `Image`, `ref_node_path`, `cookie/page.tsx`, `export-images/route.ts`, `server/fx.ts`, `ConditionalSiteLayout.tsx`, `requireAdmin`, `share/route.ts`, `health-alerts.ts`, `looks/image/route.ts`, `deploy-check/check.mjs`, `outfit-landing.ts`, `app/layout.tsx`, `README.md`, `ImageCropEditor.tsx`, `restyle/route.ts`, `useDict`, `fetch-page.ts`, `terms/page.tsx`, `ContactsContent.tsx`, `Сверка цен с магазинами`, `PlanSettings.tsx`, `admin/stats/route.ts`, `opengraph-image.tsx`, `onboarding.ts`?**
-  _High betweenness centrality (0.198) - this node is a cross-community bridge._
+  _High betweenness centrality (0.212) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `requireAdmin()` (e.g. with `Как работает` and `Подводные камни`) actually correct?**
   _`requireAdmin()` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_USER_IDS` to the rest of the system?**
+- **What connects `RFC-5987`, `ADMIN_SCREENS_DIR`, `ADMIN_SCREENS_PORT` to the rest of the system?**
   _18 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `CartPanel.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.08184143222506395 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `btn` to `CartPanel.tsx`, `onboarding.ts`, `package.json`, `ProductClient.tsx`, `products/[id]/page.tsx`, `products/page.tsx`, `ConditionalSiteLayout.tsx`, `look/[id]/page.tsx`, `builder/page.tsx`, `share/route.ts`, `parser/page.tsx`, `pageMetadata`, `next`, `outfits/page.tsx`, `subscriptions/page.tsx`, `users/page.tsx`, `StyleSection.tsx`, `export-images/route.ts`, `blog/[slug]/page.tsx`, `recipes.ts`, `FeaturePage.tsx`, `plans.ts`, `PlansView.tsx`, `profile/page.tsx`, `Product`, `product/[id]/page.tsx`, `seo.ts`, `report/page.tsx`, `categories/route.ts`, `WelcomeWizard.tsx`, `outfit-landing.ts`, `likes-context.tsx`, `useT`, `recategorize/route.ts`, `app/layout.tsx`, `lib/types.ts`, `clerk-stub.tsx`, `BrowseClient.tsx`, `dependencies`, `locale-context.tsx`, `parser/page.tsx`, `Navigation.tsx`, `useToast`, `AdminShell.tsx`, `terms/page.tsx`, `PlanSettings.tsx`, `ProductClient.tsx`, `SubscribeView.tsx`, `ShareRow.tsx`, `Image`, `use-catalogue-pages.ts`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useT()` (e.g. with `Как работает` and `Языки`) actually correct?**
   _`useT()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `chat/route.ts` be split into smaller, more focused modules?**
