@@ -17,7 +17,7 @@ import {
   productMetaDescription,
   productTitle,
 } from "@/lib/seo";
-import { cheapestOffer } from "@/lib/server/fx";
+import { cheapestOffer, storefrontRates } from "@/lib/server/fx";
 import { loadCategoryTree } from "@/lib/server/category-tree";
 import { groupForProduct, resolveSubcategory } from "@/lib/categories";
 import { categoryPath, subcategoryPath } from "@/lib/landing-paths";
@@ -53,14 +53,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await loadProduct(id);
   if (!product) return {};
 
-  const lowest = await cheapestOffer(product.retailers, {
-    amount: product.priceMin,
-    currency: product.currency,
-  });
+  const [lowest, { rates }] = await Promise.all([
+    cheapestOffer(product.retailers, { amount: product.priceMin, currency: product.currency }),
+    storefrontRates(),
+  ]);
 
-  // The price as the page shows it, so the snippet and the page agree; none
-  // when no store has a real price (G2-98) — the page then shows no "$0" either.
-  const price = lowest.amount > 0 ? displayedPriceLabel(lowest.amount, lowest.currency) : null;
+  // The price as the page shows it — the same store, the same rate table the
+  // root layout renders the page with — so the snippet and the page agree
+  // (G2-107); none when no store has a real price (G2-98) — the page then
+  // shows no "$0" either.
+  const price = lowest.amount > 0 ? displayedPriceLabel(lowest.amount, lowest.currency, rates) : null;
   // Name, brand, price and the number of stores (lib/seo); the root layout's
   // title template adds the site name.
   const title = productTitle(product, price);
@@ -96,7 +98,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   // Narrow reads: a few products from the same category, and only the outfits
   // that contain this piece — not the whole catalogue and every outfit.
-  const [relatedProducts, outfitsWithProduct, retailerLogos, colorGroups, categoryTree] = await Promise.all([
+  const [relatedProducts, outfitsWithProduct, retailerLogos, colorGroups, categoryTree, { rates }] = await Promise.all([
     getRelatedProducts(product, RELATED_COUNT),
     getOutfitsByProductId(variantIds, RELATED_COUNT),
     getBrandLogos(),
@@ -106,6 +108,8 @@ export default async function ProductDetailPage({ params }: Props) {
     getAllColorGroups(),
     // The breadcrumb markup names the same category pages the visible trail links to.
     loadCategoryTree(),
+    // The rate table the page prints with, for the markup's offers (G2-107).
+    storefrontRates(),
   ]);
 
   // Each retailer's price is in that store's currency, so the cheapest is
@@ -128,7 +132,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   return (
     <div className="min-h-screen">
-      <JsonLd data={[productJsonLd(product), breadcrumb]} />
+      <JsonLd data={[productJsonLd(product, rates), breadcrumb]} />
       <div className="max-w-[1440px] mx-auto px-3 md:px-12">
         <ProductClient
           product={product}
