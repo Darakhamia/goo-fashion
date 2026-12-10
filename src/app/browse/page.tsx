@@ -12,12 +12,11 @@ interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-/** Only single values are meaningful; a repeated parameter keeps its first. */
-function singleValues(query: Record<string, string | string[] | undefined>): Record<string, string> {
-  const params: Record<string, string> = {};
+/** The query string as the browser has it: a list filter repeats its parameter (G2-91). */
+function toParams(query: Record<string, string | string[] | undefined>): URLSearchParams {
+  const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    const first = Array.isArray(value) ? value[0] : value;
-    if (typeof first === "string") params[key] = first;
+    for (const v of Array.isArray(value) ? value : [value]) if (typeof v === "string") params.append(key, v);
   }
   return params;
 }
@@ -41,17 +40,18 @@ const DESCRIPTION =
  * catalogue's own title (search report of December 2026, G2-47). `noindex` is
  * a rule. The landing pages are reached through their own links and the sitemap.
  */
-function indexingFor(params: Record<string, string>): { path: string; noindex?: boolean } {
-  const facets = Object.keys(params).filter((k) => !(k === "view" && params.view === "pieces"));
+function indexingFor(params: URLSearchParams): { path: string; noindex?: boolean } {
+  const view = params.get("view");
+  const facets = [...params.keys()].filter((k) => !(k === "view" && view === "pieces"));
   if (facets.length === 0) return { path: "/browse" };
-  if (facets.length === 1 && params.view === "outfits") return { path: "/browse?view=outfits" };
-  return { path: params.view === "outfits" ? "/browse?view=outfits" : "/browse", noindex: true };
+  if (facets.length === 1 && view === "outfits") return { path: "/browse?view=outfits" };
+  return { path: view === "outfits" ? "/browse?view=outfits" : "/browse", noindex: true };
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const params = singleValues(await searchParams);
+  const params = toParams(await searchParams);
   const { path, noindex } = indexingFor(params);
-  if (params.view === "outfits") {
+  if (params.get("view") === "outfits") {
     return pageMetadata({
       title: "Outfit Ideas",
       description: "Ready-made outfits put together from pieces across stores, by our stylists and the AI stylist. See the total price and shop each piece.",
@@ -75,11 +75,11 @@ const FIRST_SCREEN = 2 * PAGE_SIZE;
  * (app/browse/query.ts) for its first two pages, the count and the brands, and
  * the client fetches each further page from /api/products/list (G2-56).
  */
-async function firstScreen(params: Record<string, string>, colorGroups: ColorGroup[] | undefined) {
+async function firstScreen(params: URLSearchParams, colorGroups: ColorGroup[] | undefined) {
   const f = filtersFromParams(params, colorGroups ?? DEFAULT_COLOR_GROUPS);
   const query = piecesQuery({
     search: f.search, brands: f.brands, subcategories: f.subcategories, gender: f.gender,
-    maxPrice: null, colorGroupIds: f.colorGroupIds, styles: f.styles, sort: "featured",
+    maxPrice: f.maxPrice, colorGroupIds: f.colorGroupIds, styles: f.styles, sort: f.sort,
   });
   const { page } = await cataloguePage(query, { limit: FIRST_SCREEN, facets: true });
   return page ? { query, page } : undefined;
@@ -96,8 +96,7 @@ async function firstScreen(params: Record<string, string>, colorGroups: ColorGro
  * client asks for every page after it.
  */
 export default async function BrowsePage({ searchParams }: Props) {
-  const query = await searchParams;
-  const params = singleValues(query);
+  const params = toParams(await searchParams);
 
   // A failed or slow read leaves that list out, and the client fetches it as
   // it always did — showing its own error state if that fails too. The
@@ -116,7 +115,7 @@ export default async function BrowsePage({ searchParams }: Props) {
         pieces,
         outfits: outfits.error ? undefined : outfits.outfits.map(toListOutfit),
         colorGroups,
-        params,
+        search: params.toString(),
       }}
     />
   );

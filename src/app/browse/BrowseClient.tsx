@@ -15,7 +15,10 @@ import { track } from "@/lib/analytics/track";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
-import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, piecesQuery, type SortOption, type View } from "./query";
+import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, paramsFromFilters, piecesQuery, splitSubcategories, type SortOption, type View } from "./query";
+import type { CategoryGroup } from "@/lib/categories";
+import { useUser } from "@clerk/nextjs";
+import Link from "next/link";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
 import { useCardSize, type CardSize } from "./card-size";
 import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
@@ -125,18 +128,15 @@ function SheetChip({
   on,
   onClick,
   children,
-  expanded,
 }: {
   on: boolean;
   onClick: () => void;
   children: React.ReactNode;
-  expanded?: boolean;
 }) {
   return (
     <button
       onClick={onClick}
-      aria-pressed={expanded === undefined ? on : undefined}
-      aria-expanded={expanded}
+      aria-pressed={on}
       className={`relative h-9 min-w-11 px-3.5 rounded-full text-[13px] transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${
         on ? "bg-[var(--foreground)] text-[var(--background)] font-semibold" : "bg-[var(--fg-overlay-08)] text-[var(--foreground)]"
       }`}
@@ -181,7 +181,8 @@ export interface BrowseInitial {
   pieces?: { query: CatalogueQuery; page: CataloguePage };
   outfits?: Outfit[];
   colorGroups?: ColorGroup[];
-  params: Record<string, string>;
+  /** The request's query string: the filters the link asks for (query.ts). */
+  search: string;
 }
 
 const subscribeNever = () => () => {};
@@ -212,7 +213,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // Computed once: every filter below starts from it, on the server and in the
   // browser alike, so the two renders agree.
   const [fromUrl] = useState(() =>
-    filtersFromParams(initial.params, initial.colorGroups ?? DEFAULT_COLOR_GROUPS),
+    filtersFromParams(new URLSearchParams(initial.search), initial.colorGroups ?? DEFAULT_COLOR_GROUPS),
   );
   const [view, setView] = useState<View>(restore?.view ?? fromUrl.view);
   const [searchQuery, setSearchQuery] = useState(restore?.search ?? fromUrl.search);
@@ -243,7 +244,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     return () => clearTimeout(id);
   }, [searchQuery]);
 
-  const [sort, setSort] = useState<SortOption>(restore?.sort ?? "featured");
+  const [sort, setSort] = useState<SortOption>(restore?.sort ?? fromUrl.sort);
   const [sortOpen, setSortOpen] = useState(true);
   const [page, setPage] = useState(restore?.page ?? 1);
   // Pages appended below the current one via "Show more". Reset whenever the
@@ -255,6 +256,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const sheetCloseRef = useRef<HTMLButtonElement>(null);
   const [likedOnly, setLikedOnly] = useState(restore?.likedOnly ?? false);
   const { likedProducts } = useLikes();
+  // A guest's likes live in this browser only: "Only my likes" asks them to sign in.
+  const { isLoaded: authLoaded, isSignedIn } = useUser();
+  const guestLikes = likedOnly && authLoaded && !isSignedIn;
 
   useEffect(() => {
     if (filtersOpen) sheetCloseRef.current?.focus({ preventScroll: true });
@@ -307,7 +311,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const [selectedGender, setSelectedGender] = useState<Gender | null>(restore ? restore.gender : fromUrl.gender);
   const [genderOpen, setGenderOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
-  const [maxPrice, setMaxPrice] = useState<number | null>(restore?.maxPrice ?? null);
+  const [maxPrice, setMaxPrice] = useState<number | null>(restore ? restore.maxPrice : fromUrl.maxPrice);
   const [selectedColorGroupIds, setSelectedColorGroupIds] = useState<number[]>(restore?.colorGroupIds ?? fromUrl.colorGroupIds);
   const [aiOnly, setAiOnly] = useState(restore?.aiOnly ?? fromUrl.aiOnly);
   // Styles, for pieces and outfits alike: the same five tags the catalogue
@@ -320,12 +324,12 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const [selectedSeasons, setSelectedSeasons] = useState<Season[]>(restore?.seasons ?? fromUrl.seasons);
   const [seasonOpen, setSeasonOpen] = useState(false);
   // A ?color= link names a colour group, but the groups arrive from the API —
-  // hold the name until they do, then resolve it to an id.
+  // hold the names until they do, then resolve them to ids.
   // A restored view saved them resolved.
-  const [pendingColorName, setPendingColorName] = useState<string | null>(restore ? null : fromUrl.pendingColorName);
-  // Same for ?category=: it names a group in a tree the admin panel edits, so
+  const [pendingColorNames, setPendingColorNames] = useState<string[]>(restore ? [] : fromUrl.pendingColorNames);
+  // Same for ?cat=: it names a group in a tree the admin panel edits, so
   // the group it points at may only exist once /api/categories has answered.
-  const [pendingCategoryGroup, setPendingCategoryGroup] = useState<string | null>(restore ? null : fromUrl.pendingCategoryGroup);
+  const [pendingCategoryGroups, setPendingCategoryGroups] = useState<string[]>(restore ? [] : fromUrl.pendingCategoryGroups);
 
   // The filter tree is the shared one, so a breadcrumb that links to
   // ?category=bottoms always names a group this list actually has.
@@ -339,22 +343,24 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // is resolved here once the live list arrives — the admin panel edits both.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (!pendingColorName) return;
-    const match = colorGroups.find(
-      (g) => g.name.toLowerCase() === pendingColorName.toLowerCase(),
-    );
-    if (!match) return;
-    setSelectedColorGroupIds([match.id]);
-    setPendingColorName(null);
-  }, [pendingColorName, colorGroups]);
+    if (pendingColorNames.length === 0) return;
+    const ids = pendingColorNames
+      .map((name) => colorGroups.find((g) => g.name.toLowerCase() === name.toLowerCase())?.id)
+      .filter((id): id is number => id !== undefined);
+    if (ids.length === 0) return;
+    setSelectedColorGroupIds((p) => [...new Set([...p, ...ids])]);
+    setPendingColorNames([]);
+  }, [pendingColorNames, colorGroups]);
 
   useEffect(() => {
-    if (!pendingCategoryGroup) return;
-    const match = categoryGroups.find((g) => g.id === pendingCategoryGroup);
-    if (!match) return;
-    setSelectedSubcategories(match.items.map((i) => i.label));
-    setPendingCategoryGroup(null);
-  }, [pendingCategoryGroup, categoryGroups]);
+    if (pendingCategoryGroups.length === 0) return;
+    const labels = categoryGroups
+      .filter((g) => pendingCategoryGroups.includes(g.id))
+      .flatMap((g) => g.items.map((i) => i.label));
+    if (labels.length === 0) return;
+    setSelectedSubcategories((p) => [...new Set([...p, ...labels])]);
+    setPendingCategoryGroups([]);
+  }, [pendingCategoryGroups, categoryGroups]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const [brandSearch, setBrandSearch] = useState("");
@@ -369,6 +375,32 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     setSelectedBrands((p) => (p.includes(b) ? p.filter((x) => x !== b) : [...p, b]));
   const toggleSubcategory = (label: string) =>
     setSelectedSubcategories(p => p.includes(label) ? p.filter(x => x !== label) : [...p, label]);
+
+  // A category is a choice of its own (G2-91): tapping "Tops" picks every top
+  // and opens its subcategories next to it; tapping it again drops them.
+  const isWholeGroup = (group: CategoryGroup) =>
+    group.items.length > 0 && group.items.every((i) => selectedSubcategories.includes(i.label));
+  const pickGroup = (group: CategoryGroup) => {
+    const labels = group.items.map((i) => i.label);
+    const whole = isWholeGroup(group);
+    setSelectedSubcategories((p) => whole ? p.filter((l) => !labels.includes(l)) : [...new Set([...p, ...labels])]);
+    setExpandedCategoryGroups((prev) => {
+      const next = new Set(prev);
+      if (whole) next.delete(group.id); else next.add(group.id);
+      return next;
+    });
+  };
+  // Under a whole category, a subcategory narrows it to that one; otherwise
+  // it is added or taken away.
+  const pickSubcategory = (group: CategoryGroup, label: string) => {
+    if (!isWholeGroup(group)) return toggleSubcategory(label);
+    const labels = group.items.map((i) => i.label);
+    setSelectedSubcategories((p) => [...p.filter((l) => !labels.includes(l)), label]);
+  };
+  const removeGroup = (group: CategoryGroup) => {
+    const labels = group.items.map((i) => i.label);
+    setSelectedSubcategories((p) => p.filter((l) => !labels.includes(l)));
+  };
   const toggleSeason = (season: Season) =>
     setSelectedSeasons((p) => (p.includes(season) ? p.filter((x) => x !== season) : [...p, season]));
 
@@ -385,13 +417,16 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     setSelectedBrands([]); setSelectedSubcategories([]); setSelectedSeasons([]);
     setSelectedColorGroupIds([]); setAiOnly(false); setMaxPrice(null);
     setSearchQuery(""); setSearchOpen(false); setSelectedStyles([]);
-    const url = new URL(window.location.href); url.searchParams.set("view", v);
-    window.history.replaceState({}, "", url.toString());
   };
 
+  // A whole category is one filter, "Tops", not one per subcategory.
+  const pickedCategories = useMemo(
+    () => splitSubcategories(selectedSubcategories, categoryGroups),
+    [selectedSubcategories, categoryGroups],
+  );
   const activeFiltersCount =
     selectedBrands.length +
-    selectedSubcategories.length +
+    pickedCategories.groups.length + pickedCategories.singles.length +
     selectedSeasons.length +
     selectedColorGroupIds.length +
     (selectedGender !== null ? 1 : 0) +
@@ -513,6 +548,31 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     [filteredOutfits, page, extraPages]
   );
 
+  // ── The filters in the address (G2-91) ─────────────────────────────────────
+  // Every change rewrites the address in place, without a new history entry,
+  // so a reload or a link sent to a friend opens the same list (query.ts names
+  // the parameters). The search goes in once typing settles. A colour or a
+  // category the lists don't know yet holds the address as it is: written
+  // before it resolves, it would drop out.
+  const address = useMemo(() => {
+    const qs = paramsFromFilters({
+      view, search: searchSettled, subcategories: selectedSubcategories, brands: selectedBrands,
+      colorGroupIds: selectedColorGroupIds, gender: selectedGender, styles: selectedStyles,
+      seasons: selectedSeasons, aiOnly, maxPrice, sort,
+    }, colorGroups, categoryGroups).toString();
+    return qs ? `/browse?${qs}` : "/browse";
+  }, [view, searchSettled, selectedSubcategories, selectedBrands, selectedColorGroupIds, selectedGender, selectedStyles, selectedSeasons, aiOnly, maxPrice, sort, colorGroups, categoryGroups]);
+  const resolving = pendingColorNames.length > 0 || pendingCategoryGroups.length > 0;
+  // Back here after signing in, with the filters as they are.
+  const signInHref = `/login?redirect_url=${encodeURIComponent(address)}`;
+  // Only a word and nothing found: the way out is another word, not "Clear all filters".
+  const searchOnly = searchQuery.trim() !== "" && activeFiltersCount === 0;
+  useEffect(() => {
+    if (resolving || location.pathname + location.search === address) return;
+    // Next's own state is kept, and the visit's stamp with it (return-view.ts).
+    window.history.replaceState(window.history.state, "", address);
+  }, [address, resolving]);
+
   // ── Where the catalogue is, for Back from a piece (return-view.ts) ──────────
   // This history entry's visit: the one it is stamped with, or a new one.
   const visit = useRef<string | null>(null);
@@ -526,9 +586,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       styles: selectedStyles, likedOnly, page, extraPages,
       scrollY: here.current?.scrollY ?? window.scrollY,
     };
-    // Again after a change of tab: replacing the URL drops the stamp.
+    // Again after the address changes: a router refresh drops the stamp.
     if (visit.current) stampEntry(visit.current, here.current.url);
-  }, [view, searchQuery, sort, selectedBrands, selectedSubcategories, selectedSeasons, selectedGender, maxPrice, selectedColorGroupIds, aiOnly, selectedStyles, likedOnly, page, extraPages]);
+  }, [view, searchQuery, sort, selectedBrands, selectedSubcategories, selectedSeasons, selectedGender, maxPrice, selectedColorGroupIds, aiOnly, selectedStyles, likedOnly, page, extraPages, address]);
   // Saved on the way out: when the page that replaces it mounts, or when the
   // tab leaves the site. A layout effect, so it is saved before the next page
   // scrolls the window to its own top.
@@ -770,6 +830,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
+        {guestLikes && (
+          <Link href={signInHref} className="mt-2 inline-block text-[12px] text-[var(--foreground)] link-underline">
+            Sign in to see your likes
+          </Link>
+        )}
       </div>
 
       {view === "outfits" ? (
@@ -831,60 +896,55 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               </button>
               {browseCategoryGroups.map(group => {
                 const grpOpen = expandedCategoryGroups.has(group.id);
-                const grpLabels = group.items.map(i => i.label);
-                const grpViewAllChecked = grpLabels.every(l => selectedSubcategories.includes(l));
-                const grpActive = grpLabels.some(l => selectedSubcategories.includes(l));
+                const whole = isWholeGroup(group);
+                const grpActive = group.items.some(i => selectedSubcategories.includes(i.label));
                 return (
                   <div key={group.id} className="border-t border-[var(--border)]">
-                    {/* Group header */}
-                    <button
-                      onClick={() => setExpandedCategoryGroups(prev => {
-                        const next = new Set(prev);
-                        next.has(group.id) ? next.delete(group.id) : next.add(group.id);
-                        return next;
-                      })}
-                      className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
-                    >
-                      <span className={`shrink-0 text-base ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.icon}</span>
-                      <span className={`flex-1 text-left text-[14px] font-bold ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.label}</span>
-                      <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] opacity-50 transition-transform duration-200 ${grpOpen ? "rotate-180" : ""}`}>
-                        <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                    {grpOpen && (
-                      <>
-                        {/* View all */}
+                    {/* Group: the row picks the whole category and opens it; the arrow only opens it */}
+                    <div className="flex items-center hover:bg-[var(--surface)] transition-colors">
+                      <button
+                        onClick={() => pickGroup(group)}
+                        aria-pressed={whole}
+                        className="flex-1 min-w-0 flex items-center gap-3 pl-4 pr-2 py-3.5"
+                      >
+                        <span className={`shrink-0 text-base ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.icon}</span>
+                        <span className={`flex-1 text-left text-[14px] font-bold ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.label}</span>
+                        <span className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: whole ? "var(--foreground)" : "transparent", borderColor: whole ? "var(--foreground)" : "var(--border-strong)" }}>
+                          {whole && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => setExpandedCategoryGroups(prev => {
+                          const next = new Set(prev);
+                          if (next.has(group.id)) next.delete(group.id); else next.add(group.id);
+                          return next;
+                        })}
+                        aria-expanded={grpOpen}
+                        aria-label={`${grpOpen ? "Hide" : "Show"} ${group.label.toLowerCase()} types`}
+                        className="shrink-0 w-10 self-stretch flex items-center justify-center text-[var(--foreground)] opacity-50 hover:opacity-100 transition-opacity"
+                      >
+                        <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`transition-transform duration-200 ${grpOpen ? "rotate-180" : ""}`}>
+                          <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </div>
+                    {grpOpen && group.items.map(item => {
+                      // Under a whole category the single ones stay unticked: picking one narrows to it.
+                      const isChk = !whole && selectedSubcategories.includes(item.label);
+                      return (
                         <button
-                          onClick={() => setSelectedSubcategories(prev =>
-                            grpViewAllChecked
-                              ? prev.filter(l => !grpLabels.includes(l))
-                              : [...new Set([...prev, ...grpLabels])]
-                          )}
-                          className="w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors"
+                          key={item.label}
+                          onClick={() => pickSubcategory(group, item.label)}
+                          aria-pressed={isChk}
+                          className={`w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors ${isChk ? "bg-[var(--surface)]" : ""}`}
                         >
-                          <span className={`text-[13px] font-black tracking-wide uppercase ${grpViewAllChecked ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>View all</span>
-                          <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: grpViewAllChecked ? "var(--foreground)" : "transparent", borderColor: grpViewAllChecked ? "var(--foreground)" : "var(--border-strong)" }}>
-                            {grpViewAllChecked && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                          <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{item.label}</span>
+                          <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: isChk ? "var(--foreground)" : "transparent", borderColor: isChk ? "var(--foreground)" : "var(--border-strong)" }}>
+                            {isChk && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                           </div>
                         </button>
-                        {/* Sub-items */}
-                        {group.items.map(item => {
-                          const isChk = selectedSubcategories.includes(item.label);
-                          return (
-                            <button
-                              key={item.label}
-                              onClick={() => toggleSubcategory(item.label)}
-                              className={`w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors ${isChk ? "bg-[var(--surface)]" : ""}`}
-                            >
-                              <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{item.label}</span>
-                              <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: isChk ? "var(--foreground)" : "transparent", borderColor: isChk ? "var(--foreground)" : "var(--border-strong)" }}>
-                                {isChk && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </>
-                    )}
+                      );
+                    })}
                   </div>
                 );
               })}
@@ -1113,42 +1173,26 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             <>
               <SheetSection title="Category">
                 <div className="flex flex-wrap gap-2">
-                  <SheetChip on={selectedSubcategories.length === 0} onClick={() => setSelectedSubcategories([])}>All</SheetChip>
+                  <SheetChip on={selectedSubcategories.length === 0} onClick={() => { setSelectedSubcategories([]); setExpandedCategoryGroups(new Set()); }}>All</SheetChip>
                   {browseCategoryGroups.map((group) => {
-                    const picked = group.items.filter((i) => selectedSubcategories.includes(i.label)).length;
+                    const whole = isWholeGroup(group);
+                    const picked = whole ? 0 : group.items.filter((i) => selectedSubcategories.includes(i.label)).length;
                     return (
-                      <SheetChip
-                        key={group.id}
-                        on={picked > 0}
-                        expanded={expandedCategoryGroups.has(group.id)}
-                        onClick={() => setExpandedCategoryGroups((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(group.id)) next.delete(group.id); else next.add(group.id);
-                          return next;
-                        })}
-                      >
+                      <SheetChip key={group.id} on={whole || picked > 0} onClick={() => pickGroup(group)}>
                         {group.label}{picked > 0 && <span className="ml-1 opacity-60">{picked}</span>}
                       </SheetChip>
                     );
                   })}
                 </div>
+                {/* The picked category's types, right under it: one narrows the category to it. */}
                 {browseCategoryGroups.filter((g) => expandedCategoryGroups.has(g.id)).map((group) => {
-                  const labels = group.items.map((i) => i.label);
-                  const all = labels.every((l) => selectedSubcategories.includes(l));
+                  const whole = isWholeGroup(group);
                   return (
                     <div key={group.id} className="mt-3.5">
                       <p className="mb-2 text-[12px] text-[var(--foreground-muted)]">{group.label}</p>
                       <div className="flex flex-wrap gap-2">
-                        <SheetChip
-                          on={all}
-                          onClick={() => setSelectedSubcategories((prev) =>
-                            all ? prev.filter((l) => !labels.includes(l)) : [...new Set([...prev, ...labels])]
-                          )}
-                        >
-                          All {group.label.toLowerCase()}
-                        </SheetChip>
                         {group.items.map((item) => (
-                          <SheetChip key={item.label} on={selectedSubcategories.includes(item.label)} onClick={() => toggleSubcategory(item.label)}>
+                          <SheetChip key={item.label} on={!whole && selectedSubcategories.includes(item.label)} onClick={() => pickSubcategory(group, item.label)}>
                             {item.label}
                           </SheetChip>
                         ))}
@@ -1281,7 +1325,14 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             </SheetSection>
           )}
 
-          <SheetToggle label="Only my likes" on={likedOnly} onChange={() => setLikedOnly((v) => !v)} />
+          <div>
+            <SheetToggle label="Only my likes" on={likedOnly} onChange={() => setLikedOnly((v) => !v)} />
+            {guestLikes && (
+              <Link href={signInHref} className="mt-1 h-11 px-3.5 flex items-center text-[14px] text-[var(--foreground)] underline underline-offset-4">
+                Sign in to see your likes
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="shrink-0 px-5 pt-3 flex items-center gap-2.5">
@@ -1600,7 +1651,19 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     />
                   </motion.div>
                 ))}
-                {selectedSubcategories.map((sub) => (
+                {pickedCategories.groups.map((group) => (
+                  <motion.div
+                    key={`cat-${group.id}`}
+                    initial={{ opacity: 0, scale: 0.85 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.85 }}
+                    transition={{ duration: 0.15 }}
+                    layout
+                  >
+                    <ActiveChip label={group.label} onRemove={() => removeGroup(group)} />
+                  </motion.div>
+                ))}
+                {pickedCategories.singles.map((sub) => (
                   <motion.div
                     key={sub}
                     initial={{ opacity: 0, scale: 0.85 }}
@@ -1721,6 +1784,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   </motion.div>
                 ))}
                 </AnimatePresence>
+                {/* Everything off in one tap, the search too (G2-91). */}
+                <button
+                  onClick={clearAll}
+                  className="h-8 px-2.5 md:h-auto md:py-1 text-[13px] md:text-[9px] md:tracking-[0.10em] md:uppercase text-[var(--foreground-muted)] hover:text-[var(--foreground)] underline underline-offset-4 transition-colors duration-200"
+                >
+                  Clear all
+                </button>
               </div>
             )}
 
@@ -1762,6 +1832,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     failed={outfitsFailed}
                     canClear={activeFiltersCount > 0 || searchQuery.trim() !== ""}
                     onClear={clearAll}
+                    searchOnly={searchOnly}
+                    onClearSearch={() => setSearchQuery("")}
+                    signInHref={guestLikes ? signInHref : null}
                     onRetry={() => { setLoadingOutfits(true); setOutfitsFailed(false); setOutfitsAttempt((n) => n + 1); }}
                   />
                 )
@@ -1787,6 +1860,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   failed={productsFailed}
                   canClear={activeFiltersCount > 0 || searchQuery.trim() !== ""}
                   onClear={clearAll}
+                  searchOnly={searchOnly}
+                  onClearSearch={() => setSearchQuery("")}
+                  signInHref={guestLikes ? signInHref : null}
                   onRetry={piecesPages.retry}
                 />
               )}
@@ -2011,7 +2087,9 @@ function phonePageSlots(page: number, total: number): number[] {
 
 /**
  * Nothing to show. Phones tell an empty result from a failed load (docs/wiki/design-system.md
- * §12.12): the error says so and offers "Try again". Desktop keeps its block as is.
+ * §12.12): the error says so and offers "Try again". The way out fits what
+ * emptied the list (G2-91): a word alone — "Clear search"; a guest's likes —
+ * sign in; filters — "Clear all filters".
  */
 function CatalogEmpty({
   noun,
@@ -2019,13 +2097,39 @@ function CatalogEmpty({
   canClear,
   onClear,
   onRetry,
+  searchOnly,
+  onClearSearch,
+  signInHref,
 }: {
   noun: string;
   failed: boolean;
   canClear: boolean;
   onClear: () => void;
   onRetry: () => void;
+  searchOnly: boolean;
+  onClearSearch: () => void;
+  /** Set for a guest with "Only my likes" on. */
+  signInHref: string | null;
 }) {
+  const title = failed ? "Couldn’t load the catalogue" : signInHref ? "Your likes are in your account" : `No ${noun} found`;
+  const text = failed
+    ? "Check your connection and try again."
+    : signInHref
+      ? "Sign in to see your likes."
+      : searchOnly
+        ? "Try another word or check the spelling."
+        : "Try adjusting your search or filters.";
+  const action: { label: string; onClick?: () => void; href?: string } | null = failed
+    ? { label: "Try again", onClick: onRetry }
+    : signInHref
+      ? { label: "Sign in", href: signInHref }
+      : searchOnly
+        ? { label: "Clear search", onClick: onClearSearch }
+        : canClear
+          ? { label: "Clear all filters", onClick: onClear }
+          : null;
+  const phoneAction = "mt-5 h-11 px-5 inline-flex items-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold";
+  const desktopAction = "text-xs text-[var(--foreground)] link-underline";
   return (
     <>
       <div role={failed ? "alert" : undefined} className="md:hidden rounded-2xl bg-[var(--surface)] px-6 py-12 text-center">
@@ -2041,49 +2145,21 @@ function CatalogEmpty({
             </svg>
           )}
         </span>
-        <h2 className="mt-4 text-[19px] font-semibold text-[var(--foreground)]">
-          {failed ? "Couldn’t load the catalogue" : `No ${noun} found`}
-        </h2>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--foreground-muted)]">
-          {failed ? "Check your connection and try again." : "Try adjusting your search or filters."}
-        </p>
-        {(failed || canClear) && (
-          <button
-            onClick={failed ? onRetry : onClear}
-            className="mt-5 h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
-          >
-            {failed ? "Try again" : "Clear all filters"}
-          </button>
-        )}
+        <h2 className="mt-4 text-[19px] font-semibold text-[var(--foreground)]">{title}</h2>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--foreground-muted)]">{text}</p>
+        {action && (action.href
+          ? <Link href={action.href} className={phoneAction}>{action.label}</Link>
+          : <button onClick={action.onClick} className={phoneAction}>{action.label}</button>)}
       </div>
       <div className="hidden md:block">
-        <EmptyState onClear={onClear} noun={noun} />
+        <div className="py-24 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)] mx-2">
+          <p className="text-xl font-semibold text-[var(--foreground)] mb-2">{title}</p>
+          <p className="text-sm text-[var(--foreground-muted)] mb-4">{text}</p>
+          {action && (action.href
+            ? <Link href={action.href} className={desktopAction}>{action.label}</Link>
+            : <button onClick={action.onClick} className={desktopAction}>{action.label}</button>)}
+        </div>
       </div>
     </>
-  );
-}
-
-function EmptyState({
-  onClear,
-  noun,
-}: {
-  onClear: () => void;
-  noun: string;
-}) {
-  return (
-    <div className="py-24 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)] mx-2">
-      <p className="text-xl font-semibold text-[var(--foreground)] mb-2">
-        No {noun} found
-      </p>
-      <p className="text-sm text-[var(--foreground-muted)] mb-4">
-        Try adjusting your search or filters
-      </p>
-      <button
-        onClick={onClear}
-        className="text-xs text-[var(--foreground)] link-underline"
-      >
-        Clear all filters
-      </button>
-    </div>
   );
 }
