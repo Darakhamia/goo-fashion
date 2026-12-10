@@ -19,6 +19,10 @@ const COLLAPSED_COUNT = 3;
  * A five- or six-piece look pushes everything under it off the screen, so only
  * the first three rows are shown and the rest sit behind a toggle. Below the
  * threshold there is nothing to hide and no toggle is rendered.
+ *
+ * Every row is rendered, folded ones included: they are hidden with CSS, not
+ * left out of the markup, so the server HTML links to every piece and search
+ * engines follow the outfit to all of its products (G2-99).
  */
 export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
   const [expanded, setExpanded] = useState(false);
@@ -26,7 +30,7 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
   const { locale } = useLocale();
 
   const collapsible = items.length > COLLAPSED_COUNT;
-  const visible = collapsible && !expanded ? items.slice(0, COLLAPSED_COUNT) : items;
+  const folded = collapsible && !expanded;
   const hiddenCount = items.length - COLLAPSED_COUNT;
 
   return (
@@ -35,8 +39,9 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
         Pieces in this outfit
       </p>
 
-      <div className="space-y-2">
-        {visible.map(({ product }) => {
+      {/* gap, not space-y: a display:none row must not leave a margin behind. */}
+      <div className="flex flex-col gap-2">
+        {items.map(({ product }, index) => {
           // The price the card and the product page show (lib/price, G2-82).
           const offer = itemPrice(product, toUsd);
           // As the shop window shows it (G2-93).
@@ -45,7 +50,7 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
             <Link
               key={product.id}
               href={`/product/${product.id}`}
-              className="group flex items-center gap-3 md:gap-4 max-md:min-h-16 py-2 pl-2 pr-3 md:p-3 rounded-[14px] md:rounded-xl md:border md:border-[var(--border)] md:hover:border-[var(--foreground-muted)] md:hover:shadow-sm bg-[var(--surface)] md:bg-[var(--background)] md:hover:bg-[var(--surface)] transition-colors duration-200"
+              className={`group items-center gap-3 md:gap-4 max-md:min-h-16 py-2 pl-2 pr-3 md:p-3 rounded-[14px] md:rounded-xl md:border md:border-[var(--border)] md:hover:border-[var(--foreground-muted)] md:hover:shadow-sm bg-[var(--surface)] md:bg-[var(--background)] md:hover:bg-[var(--surface)] transition-colors duration-200 ${folded && index >= COLLAPSED_COUNT ? "hidden" : "flex"}`}
             >
               <div className="w-12 h-12 shrink-0 overflow-hidden relative bg-white md:bg-[var(--surface)] rounded-[10px] md:rounded-lg">
                 <Image
