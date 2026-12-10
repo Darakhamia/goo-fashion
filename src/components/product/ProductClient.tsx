@@ -188,14 +188,33 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               place of the thumbnail rail; only light controls sit on the photo
               (docs/wiki/design-system.md §12.6, mockup v1 «Б · Товар»). */}
           <div className="md:hidden relative rounded-3xl overflow-hidden bg-white" style={photoBackdrop(product.bgColor)}>
+            {/* Reachable by keyboard (G2-101): Tab lands on the strip, the arrow
+                keys and Home/End turn the photos one at a time. */}
             <div
               ref={slidesRef}
+              tabIndex={0}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={`${shownName} photos`}
               onScroll={(e) => {
                 const el = e.currentTarget;
                 const i = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
                 if (i !== slide) setSlide(i);
               }}
-              className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar"
+              onKeyDown={(e) => {
+                const last = Math.max(displayImages.length - 1, 0);
+                const to =
+                  e.key === "ArrowRight" ? Math.min(slide + 1, last)
+                  : e.key === "ArrowLeft" ? Math.max(slide - 1, 0)
+                  : e.key === "Home" ? 0
+                  : e.key === "End" ? last
+                  : null;
+                if (to === null) return;
+                e.preventDefault();
+                const el = e.currentTarget;
+                el.scrollTo({ left: to * el.clientWidth, behavior: "smooth" });
+              }}
+              className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar rounded-3xl! outline-offset-[-3px]!"
             >
               {(displayImages.length ? displayImages : [""]).map((img, i) => (
                 <div key={`${img}-${i}`} className="relative w-full shrink-0 snap-center aspect-[3/4]">
@@ -233,7 +252,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </span>
             </button>
             {displayImages.length > 1 && (
-              <span className="absolute bottom-3 right-3 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-medium text-black tabular-nums">
+              <span aria-live="polite" className="absolute bottom-3 right-3 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-medium text-black tabular-nums">
                 {slide + 1} / {displayImages.length}
               </span>
             )}
