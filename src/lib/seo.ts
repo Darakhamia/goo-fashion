@@ -328,6 +328,28 @@ const COMPLEMENTARY: Record<string, string[]> = {
   swimwear: ["accessories", "footwear", "outerwear"],
 };
 
+/**
+ * One piece of a category, for "A streetwear top from …". The category ids are
+ * plural ("tops"), so "A tops piece" is what the sentence read before G2-82.
+ */
+const PIECE_NOUN: Record<string, string> = {
+  outerwear: "outerwear piece",
+  blazers: "blazer",
+  tops: "top",
+  shirts: "shirt",
+  knitwear: "knit",
+  bottoms: "pair of trousers",
+  jeans: "pair of jeans",
+  shorts: "pair of shorts",
+  skirts: "skirt",
+  dresses: "dress",
+  jumpsuits: "jumpsuit",
+  footwear: "pair of shoes",
+  bags: "bag",
+  accessories: "accessory",
+  swimwear: "swimwear piece",
+};
+
 export interface StylingNotes {
   /** Short, unique styling paragraph derived from the product's own attributes. */
   text: string;
@@ -347,9 +369,9 @@ export function buildStylingNotes(product: Product): StylingNotes {
   const category = product.category;
   const pairWith = COMPLEMENTARY[category] ?? ["footwear", "accessories"];
 
-  const lead = style
-    ? `A ${style} ${category} piece from ${product.brand}`
-    : `A ${category} piece from ${product.brand}`;
+  const noun = PIECE_NOUN[category] ?? "piece";
+  const words = style ? `${style} ${noun}` : noun;
+  const lead = `${/^[aeiou]/i.test(words) ? "An" : "A"} ${words} from ${product.brand}`;
   const colorBit = color ? ` Its ${color} tone keeps it easy to combine across a wardrobe.` : "";
   const materialBit = product.material ? ` Made from ${product.material.toLowerCase()}.` : "";
   const pairBit = ` Style it with ${pairWith.slice(0, 2).join(" and ")} to finish the look.`;

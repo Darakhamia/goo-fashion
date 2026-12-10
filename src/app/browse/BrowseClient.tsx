@@ -19,6 +19,7 @@ import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, piecesQuery, type S
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
 import { useCardSize, type CardSize } from "./card-size";
 import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
+import { formatCount } from "@/lib/price";
 
 export type { View, SortOption } from "./query";
 
@@ -1295,7 +1296,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             onClick={closeSheet}
             className="flex-1 h-12 px-6 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
           >
-            Show {count} {noun}
+            Show {formatCount(count)} {noun}
           </button>
         </div>
       </section>
@@ -1460,7 +1461,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   </div>
                   {searchQuery.trim() && (
                     <p className="pt-3.5 px-1 text-[13px] text-[var(--foreground-muted)]" aria-live="polite">
-                      {count} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")} for “{searchQuery.trim()}”
+                      {formatCount(count)} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")} for “{searchQuery.trim()}”
                     </p>
                   )}
                 </>
@@ -1822,7 +1823,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-1 md:gap-4 pt-3 md:pt-8 md:pb-6 md:border-t md:border-[var(--border)] md:mt-6">
                   {/* Phones: the page numbers first and this line under them (mockup v2 «Б · Подвал»). */}
                   <span className="order-last sm:order-none text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">
-                    Showing {(page - 1) * PAGE_SIZE + 1}–{shownEnd} of {count} {view === "outfits" ? "outfits" : "pieces"}
+                    Showing {formatCount((page - 1) * PAGE_SIZE + 1)}–{formatCount(shownEnd)} of {formatCount(count)} {view === "outfits" ? "outfits" : "pieces"}
                   </span>
                   <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-1 max-w-full">
                     <button

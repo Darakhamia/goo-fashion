@@ -8,7 +8,9 @@ import { Product, ProductSwatch, CropData } from "@/lib/types";
 import { photoBackdrop } from "@/lib/image";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
+import { useLocale } from "@/lib/context/locale-context";
+import { itemPriceRange, priceRangeText, storeCountText } from "@/lib/price";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
@@ -28,6 +30,8 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   const { isProductLiked, toggleProductLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
   const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
+  const { locale } = useLocale();
   const { addToCart, isInCart, removeFromCart } = useCart();
   const liked = isProductLiked(product.id);
 
@@ -48,12 +52,13 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
       removeFromCart(currentId);
     } else {
       addToCart(
-        toCartItem(product, {
-          id: currentId,
-          name: activeVariant ? activeVariant.name : product.name,
-          imageUrl: activeVariant ? activeVariant.imageUrl : product.imageUrl,
-          price: activeVariant ? activeVariant.priceMin : product.priceMin,
-        }),
+        toCartItem(
+          product,
+          activeVariant
+            ? { id: currentId, name: activeVariant.name, imageUrl: activeVariant.imageUrl, price: activeVariant.priceMin }
+            : {},
+          toUsd,
+        ),
       );
     }
   };
@@ -87,12 +92,22 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
     : new Set((product.colors ?? []).map(c => c.trim().toLowerCase()).filter(Boolean)).size;
   const phoneMeta = [
     phoneColorCount > 1 && `${phoneColorCount} colors`,
-    product.retailers.length > 1 && `${product.retailers.length} stores`,
+    product.retailers.length > 1 && storeCountText(product.retailers.length, locale),
   ].filter(Boolean).join(" · ");
 
-  const priceText = displayPriceMin === displayPriceMax
-    ? formatPrice(displayPriceMin, product.currency)
-    : `${formatPrice(displayPriceMin, product.currency)}–${formatPrice(displayPriceMax, product.currency)}`;
+  // The price every page shows for this piece (lib/price, G2-82): its stores'
+  // own prices. A colour variant is another row whose stores the card does not
+  // carry, so it keeps that row's catalogue price.
+  const range = activeVariant
+    ? {
+        min: { amount: displayPriceMin, currency: product.currency },
+        max: { amount: displayPriceMax, currency: product.currency },
+      }
+    : itemPriceRange(product, toUsd);
+  const priceText = priceRangeText(
+    formatPrice(range.min.amount, range.min.currency),
+    formatPrice(range.max.amount, range.max.currency),
+  );
 
   if (size) {
     const small = size === "small";
@@ -327,9 +342,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
         </p>
         <div className="flex items-baseline justify-between md:justify-start gap-1.5 mt-1.5 md:mt-2">
           <p className="text-[13px] md:text-[14px] font-medium text-[var(--foreground)] max-md:min-w-0 max-md:truncate">
-            {displayPriceMin === displayPriceMax
-              ? formatPrice(displayPriceMin, product.currency)
-              : `${formatPrice(displayPriceMin, product.currency)}–${formatPrice(displayPriceMax, product.currency)}`}
+            {priceText}
           </p>
           {colorCount > 1 && (
             <>

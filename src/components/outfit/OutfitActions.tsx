@@ -66,7 +66,8 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
     <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
       <div className="flex-1 min-w-0">
         <p className="truncate text-[15px] font-semibold text-[var(--foreground)]">
-          <Price amount={priceMin} />–<Price amount={priceMax} />
+          <Price amount={priceMin} />
+          {Math.round(priceMax) > Math.round(priceMin) && <>–<Price amount={priceMax} /></>}
         </p>
         <p className="text-[12px] text-[var(--foreground-muted)]">
           {items.length} {items.length === 1 ? "piece" : "pieces"}

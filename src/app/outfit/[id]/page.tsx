@@ -164,9 +164,10 @@ export default async function OutfitDetailPage({ params }: Props) {
               <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
                 {genderLabel(outfitGenderOf(outfit))} · {seasonsLabel(outfit.seasons)}
               </p>
-              {/* One line each, chevron for the rest: outfit names and blurbs can
-                  run long and would otherwise push the bag button and the piece
-                  list off the screen. Phones show the whole name — the bag
+              {/* Two lines for the name, one for the blurb, chevron for the rest:
+                  both can run long and would otherwise push the bag button and
+                  the piece list off the screen. One line cut a three-word name
+                  to "PINK STREETWEAR…" at 1280 (G2-82). Phones show the whole name — the bag
                   button lives in the bar there. Desktop's −0.015em is spelled
                   out: any tracking class turns off the size-based rule in
                   globals.css (docs/wiki/design-system.md §12.13). */}
@@ -175,7 +176,7 @@ export default async function OutfitDetailPage({ params }: Props) {
                   text={heading}
                   money
                   label="outfit name"
-                  lines={1}
+                  lines={2}
                   className="max-md:line-clamp-none text-[22px] md:text-4xl font-semibold md:font-bold md:uppercase tracking-[-0.01em] md:tracking-[-0.015em] text-[var(--foreground)] leading-tight"
                 />
               </div>
@@ -194,10 +195,13 @@ export default async function OutfitDetailPage({ params }: Props) {
                   </p>
                   <p className="text-2xl font-bold text-[var(--foreground)]">
                     <Price amount={outfit.totalPriceMin} />
-                    <span className="text-base text-[var(--foreground-muted)]">
-                      {" "}
-                      — <Price amount={outfit.totalPriceMax} />
-                    </span>
+                    {/* Ends that print the same are one price, not "$2,854 — $2,854". */}
+                    {Math.round(outfit.totalPriceMax) > Math.round(outfit.totalPriceMin) && (
+                      <span className="text-base text-[var(--foreground-muted)]">
+                        {" "}
+                        — <Price amount={outfit.totalPriceMax} />
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div>

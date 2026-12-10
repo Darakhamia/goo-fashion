@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "@/components/ui/Image";
 import { motion } from "framer-motion";
 import { useMoneyText } from "@/components/ui/MoneyText";
+import { priceRangeText } from "@/lib/price";
 import { Outfit } from "@/lib/types";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
@@ -58,10 +59,15 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
     toggleOutfitLike(outfit.id);
   };
 
+  // Both ends print the same for most looks: one price then, not "$2,854–$2,854".
+  const priceText = priceRangeText(
+    formatPrice(outfit.totalPriceMin, outfit.currency),
+    formatPrice(outfit.totalPriceMax, outfit.currency),
+  );
+
   if (size) {
     const small = size === "small";
     const pieces = `${pieceCount} ${pieceCount === 1 ? "piece" : "pieces"}`;
-    const priceText = `${formatPrice(outfit.totalPriceMin, outfit.currency)}–${formatPrice(outfit.totalPriceMax, outfit.currency)}`;
     const sizes = small
       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px";
@@ -228,7 +234,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
         </h3>
         <p className="mt-1.5 md:mt-1 flex max-md:flex-wrap items-baseline justify-between gap-x-1.5 max-md:gap-y-0.5 md:block text-[13px] font-medium md:font-normal text-[var(--foreground)] md:text-[var(--foreground-muted)]">
           <span className="max-md:min-w-0 max-md:truncate">
-            {formatPrice(outfit.totalPriceMin, outfit.currency)}–{formatPrice(outfit.totalPriceMax, outfit.currency)}
+            {priceText}
           </span>
           <span className="md:hidden shrink-0 text-[11px] font-normal text-[var(--foreground-muted)]">
             {pieceCount} {pieceCount === 1 ? "piece" : "pieces"}
