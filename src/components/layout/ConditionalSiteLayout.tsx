@@ -7,6 +7,36 @@ import Footer from "@/components/layout/Footer";
 import MobileBottomNav, { hasBuyBar } from "@/components/layout/MobileBottomNav";
 import { StylistProvider, useStylist } from "@/lib/context/stylist-context";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
+import { defineDict } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+
+const DICT = defineDict({
+  en: { skip: "Skip to content" },
+  uk: { skip: "Перейти до змісту" },
+});
+
+/**
+ * The first stop of the Tab key (G2-101): hidden until focused, then a pill in
+ * the top-left corner. Moves focus to the page itself, past the header.
+ */
+function SkipLink() {
+  const t = useDict(DICT);
+  return (
+    <a
+      href="#main-content"
+      onClick={(e) => {
+        const main = document.getElementById("main-content");
+        if (!main) return;
+        e.preventDefault();
+        main.focus();
+        main.scrollIntoView({ block: "start" });
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:inline-flex focus:items-center focus:h-10 focus:px-4 focus:rounded-full focus:bg-[var(--foreground)] focus:text-[var(--background)] focus:text-[13px] focus:font-medium"
+    >
+      {t.skip}
+    </a>
+  );
+}
 
 // The drawer is ~800 lines and only needed once the user opens the stylist —
 // keep it out of the initial bundle of every page.
@@ -63,12 +93,13 @@ function SiteLayout({ children }: ConditionalSiteLayoutProps) {
 
   return (
     <>
+      <SkipLink />
       <OnboardingGate />
       <Navigation />
       {/* The room for the phone tab bar is added once, under the footer — the
           last thing in the flow. The builder has no footer and lays itself out.
           A page with a buy bar (64px, not 50) needs a little more. */}
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none!">
         {/* Раньше здесь стоял PageTransition: он держал каждую страницу
             прозрачной 350 мс после того, как контент уже приехал с сервера,
             и делал это через shorthand `y` Framer Motion — то есть через rAF
