@@ -798,7 +798,7 @@ export default function BuilderPage() {
 
   const saveOutfit = () => {
     // A guest is asked to sign up — the look stays in the address (G2-24).
-    if (!isLoggedIn) { signUp(); return; }
+    if (!isLoggedIn) { signUp("save-look"); return; }
     try {
       const urlEditId = new URLSearchParams(window.location.search).get("editId");
       const existing = loadLocalLooks();

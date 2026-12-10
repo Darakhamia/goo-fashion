@@ -5,8 +5,11 @@ import { coercePlan, STYLIST_DAILY_LIMITS } from "@/lib/plans";
 
 export async function GET() {
   const { userId } = await auth();
+  // A guest has no per-account count: their cap is per IP and the chat route
+  // reports it with each reply. 200, not 401, so the stylist opening for a guest
+  // leaves no error in the console (G2-90).
   if (!userId) {
-    return NextResponse.json({ remaining: null, limit: null }, { status: 401 });
+    return NextResponse.json({ remaining: null, limit: null, guest: true });
   }
 
   // Read the plan from the full user record (publicMetadata is always present
