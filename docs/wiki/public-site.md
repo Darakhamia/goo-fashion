@@ -1,4 +1,4 @@
-<!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
+<!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs src/app/outfit/ src/components/outfit/OutfitPieces.tsx -->
 # Публичный сайт
 Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87, G2-98
 
@@ -61,6 +61,8 @@
 
 **Сообщить о баге** (только для команды). Кнопка «Bug» видна после захода на любую страницу с `?internal=true`. Флаг запоминается в браузере. Форма `/report` открыта только команде — тем же людям, что админка (`ADMIN_USER_IDS` или флаг isAdmin в Clerk; проверка в `src/app/report/layout.tsx`). Гостя она отправляет на вход, вошедшего не из команды — на обычную 404, так что чужой не видит ни формы, ни имён (G2-87). `POST /api/report-bug` принимает отчёт тоже только от команды (иначе 403) и отправляет отчёт письмом админам — тем же путём и тем же людям, что оповещения о поломках ([email.md](email.md)). В письме: приоритет, раздел, страница, кто прислал (имя и почта из аккаунта Clerk — списка имён в форме больше нет), текст; скриншот — вложением. OpenAI не вызывается (решение Давида 06.12, G2-53). Защита от потока писем: не больше 5 отчётов в час на человека и 30 в час на всех, текст до 4000 знаков, скриншот до 3,5 МБ. Лимит считает Upstash, если он настроен, и всегда — память процесса сайта, поэтому работает и без Upstash; после перезапуска сайта счёт начинается заново. Письмо не ушло — форма показывает ошибку, отчёт целиком остаётся в логе сервера строкой `[billing-alert] …`.
 
+**Страница образа** `/outfit/[id]`. Список «Pieces in this outfit» (`OutfitPieces.tsx`) у образа из 4 и больше вещей показывает первые три, остальные открывает кнопка «Show N more». Свёрнутые строки прячутся стилем (`hidden`), а не убираются из разметки: в HTML с сервера ссылка `<a href="/product/…">` есть на каждую вещь, и поисковик проходит с образа на все его товары (G2-99). До G2-99 с сервера приходили только три ссылки, в 39 из 43 образов остальные вещи были только в JSON-LD. Строки стоят в `flex flex-col gap-2`, а не `space-y-2`: спрятанная строка не оставляет лишнего отступа.
+
 **Загрузка картинок** `POST /api/upload` — только для админов: обложка образа из редактора Outfits. Кладёт JPEG, PNG, WebP или AVIF до 10 МБ в публичную корзину Storage `outfit-images`.
 
 **Проверка живости** `GET /api/health` — отвечает 200 без базы и внешних сервисов. Нужна healthcheck Coolify (проверке, что контейнер жив).
@@ -79,6 +81,7 @@
 | Данные ФОП | `src/lib/legal-entity.ts` |
 | Корзина: магазины, шаг покупки, строки панели | `src/lib/cart-item.ts`, `src/components/cart/CartPanel.tsx`; хранение — `src/lib/context/cart-context.tsx` |
 | Картинки | `src/lib/image.ts` |
+| Страница образа, список вещей | `src/app/outfit/[id]/page.tsx`, `src/components/outfit/OutfitPieces.tsx` |
 | Баг-репорт | `src/app/report/`, `src/app/api/report-bug/route.ts`, `src/components/internal/BugReportButton.tsx` |
 
 ## Переменные окружения
@@ -99,6 +102,7 @@
 - `/sitemap.xml` — оглавление из четырёх файлов, каждый `/sitemap/<часть>.xml` открывается и не пустой. `/manifest.webmanifest` открывается. Картинка из тега `og:image` главной открывается.
 - Посадочная с 5 товарами: в исходнике `noindex`, в `/sitemap/brands.xml` её нет.
 - `curl -I https://goo-fashion.com/api/health` — 200.
+- Образ: число разных ссылок `/product/…` в HTML равно числу вещей (`numberOfItems` в JSON-LD): `curl -s <адрес образа> | grep -o 'href="/product/[^"]*"' | sort -u | wc -l` (G2-99).
 - Корзина: три вещи, «Open all» с блокировкой окон — одна вкладка и подсказка; с разрешёнными окнами — три.
 - У гостя 0 ошибок в консоли на главной, `/browse`, товаре и статье, Saved и Profile ведут на наш `/login`: `NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs`, код выхода 0 ([auth-users.md](auth-users.md), G2-80).
 - Нет #418: `NODE_PATH=$(npm root -g) node scripts/hydration-check.mjs` — по 20 открытий главной, каталога и конструктора в чистом браузере, код выхода 0. Для другого адреса — `--base=`, для других страниц — пути в конце. Ошибка зависит от скорости сети, поэтому одно открытие ничего не доказывает. Локально она почти не видна: всё качается мгновенно, а Clerk без настоящего ключа не грузится.
