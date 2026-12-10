@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/analytics/ src/app/api/analytics/ src/components/analytics/ src/app/goo-studio/analytics/ src/app/api/admin/analytics/ src/lib/server/analytics-report.ts supabase/migrations/037_analytics_report.sql -->
+<!-- wiki:code src/lib/analytics/ src/app/api/analytics/ src/components/analytics/ src/app/goo-studio/analytics/ src/app/api/admin/analytics/ src/lib/server/analytics-report.ts supabase/migrations/037_analytics_report.sql scripts/analytics-check.mjs scripts/site-screens/analytics-events.js -->
 # Аналитика
-Сверено с кодом: 2026-12-06, задача G2-64
+Сверено с кодом: 2026-12-10, задача G2-92
 
 ## Как работает
 
@@ -10,12 +10,35 @@
 
 - **Просмотр страницы.** При каждой смене адреса — запись в `page_views`: сессия, страница, откуда пришёл, метки `utm_*`, страна, устройство, браузер, система. Для первой загрузки вкладки ещё время загрузки и ответа сервера.
 - **Скорость** (Core Web Vitals — замеры скорости от Google). Библиотека `web-vitals` шлёт LCP, INP, CLS, FCP, TTFB в `web_vitals`.
-- **События.** `track("product_view", …)` из `src/lib/analytics/track.ts` пишет в `analytics_events`. Сервер принимает только имена из списка. Сейчас реально отправляются три: `product_view`, `outfit_view`, `search`. Остальные имена объявлены, но нигде не вызываются.
+- **События.** `track("product_view", …)` из `src/lib/analytics/track.ts` пишет в `analytics_events`. Список имён один — `src/lib/analytics/events.ts`; сервер принимает только их. Каждое имя кто-то отправляет: CI-проверка `analytics:check` падает на имени, которое нигде не шлётся. Со страниц админки события не уходят совсем (G2-64). Где какое событие — таблица ниже.
 - **Сессия** — случайный id в `localStorage` (`goo_sid`). Новая сессия после 30 минут без действий. Сайт считает визиты, а не людей.
-- **Страна.** Браузер спрашивает `cloudflare.com/cdn-cgi/trace` и держит ответ сутки. Не вышло — гадает по часовому поясу. Сервер, если страны нет, берёт заголовок прокси или спрашивает `ipapi.co` по IP.
+- **Страна.** Браузер спрашивает `cloudflare.com/cdn-cgi/trace` и держит ответ сутки. Не вышло — гадает по часовому поясу (`timezone-country.ts`: все пояса, новые и старые имена — `Europe/Kyiv` и `Europe/Kiev`). Сервер, если страны нет, берёт заголовок прокси или спрашивает `ipapi.co` по IP.
 - **Что не пишется:** админка `/goo-studio`, `/api/*`, `robots.txt`, `sitemap.xml`. Правило одно для браузера и сервера — `src/lib/analytics/paths.ts`.
 - Если вошёл пользователь, сервер добавляет его id из Clerk.
 - Запись без входа, поэтому стоит лимит: 120 запросов в минуту с одного IP. Лимит работает только при настроенном Upstash (`UPSTASH_REDIS_REST_URL`); без него лимита нет. IP для лимита и для страны — последнее значение `X-Forwarded-For`, его ставит прокси (G2-50).
+
+**Какие события и где** (G2-92). У каждого есть сессия и страница (`path`); `target_id` — товар или образ.
+
+| Событие | Когда | Поля |
+|---|---|---|
+| `product_view` | открыта страница товара | `target_id` |
+| `outfit_view` | открыта страница образа | `target_id` |
+| `like_product` / `unlike_product` | сердце на товаре включили / выключили (карточка, страница) | `target_id` |
+| `like_outfit` / `unlike_outfit` | то же на образе | `target_id` |
+| `save_outfit` | образ сохранён: «Save look» в конструкторе, мастер `/welcome` | `source` (`builder`, `welcome`), `withImage` |
+| `generate_start` / `generate_success` / `generate_error` | картинка образа: запрошена / пришла / нет | `source` (`builder`, `my_looks`, `welcome`), `style`; у ошибки `reason` (`plan`, `failed`, `network`) |
+| `sign_up` / `sign_in` | первая страница после регистрации / входа | — |
+| `subscribe_click` | нажата оплата на `/subscribe` | `plan`, `signedIn` |
+| `plan_upgrade` | после банка тариф подтвердился | `plan` |
+| `stylist_open` | открыт чат стилиста | `surface` (`browse`, `builder`, `product`) |
+| `builder_open` | открыт конструктор | `editing` |
+| `search` | поиск на Browse (через секунду после ввода) | `query` |
+| `add_to_cart` | вещь в корзине; «весь образ в корзину» — одно событие | `target_id` или `productIds` и `count` |
+| `shop_click` | открыт магазин вещи: страница товара или корзина | `target_id`, `source` (`product`, `bag`), `store` |
+
+Вход и регистрация идут через готовые формы Clerk, у них нет «готово». Поэтому `auth-events.ts` смотрит на аккаунт на любой странице: вход был в последние 10 минут — `sign_in`, аккаунт создан в эти 10 минут — `sign_up`. Каждый вход шлётся один раз (метка `goo_auth_seen` в `localStorage`).
+
+Не шлётся отдельно: сохранение образа сразу после картинки в конструкторе (это часть `generate_success`), правки образа в «Мои образы», фильтры Browse (их правит G2-91).
 
 **Экран Analytics в админке** (`/goo-studio/analytics`). Всё берёт одним запросом `GET /api/admin/analytics?range=24h|7d|30d|90d`, только для админов. Считает база (G2-58): функция `goo_analytics_report` из миграции `037` за один вызов отдаёт визиты, онлайн за 5 минут, графики, топ страниц, товаров и образов, устройства, страны, воронку, скорость, поиск и просмотры по часам. Сервер добавляет `stylist_daily_usage` (сколько раз в день писали стилисту), имена товаров и образов для топов и раскладывает часы на карту по киевскому времени. Итого 5 запросов к базе на любой период; раньше было 68–510, и число росло с трафиком.
 
@@ -29,7 +52,10 @@
 |---|---|
 | Сбор в браузере | `src/components/analytics/AnalyticsTracker.tsx` |
 | Сессия, страна, устройство | `src/lib/analytics/session.ts` |
-| События | `src/lib/analytics/track.ts` |
+| События: список и отправка | `src/lib/analytics/events.ts`, `track.ts` |
+| Вход и регистрация | `src/lib/analytics/auth-events.ts` |
+| Страна по часовому поясу | `src/lib/analytics/timezone-country.ts` |
+| Проверка событий: код и стенд | `scripts/analytics-check.mjs`, `scripts/site-screens/analytics-events.js` |
 | Что не считать | `src/lib/analytics/paths.ts` |
 | Приём | `src/app/api/analytics/pageview/`, `web-vitals/`, `event/` |
 | Экран админки | `src/app/goo-studio/analytics/`, `src/app/api/admin/analytics/route.ts` |
@@ -60,12 +86,15 @@
 - Settings → Database schema: «applied 037_analytics_report.sql». Без неё экран идёт старым медленным путём.
 - На стенде (`docs/wiki/db-speed.md`): `node scripts/db-speed/analytics-compare.mjs --edge` считает каждый период обоими путями при одном «сейчас» и печатает все расхождения. На 90 днях стенда старый путь упирается в 200 000 строк и даёт меньше — это его предел, а не ошибка базы.
 - В DevTools → Network видны запросы `pageview` и `web-vitals` с ответом `{ ok: true }`.
+- `npm run analytics:check` (есть в CI): каждое имя из `events.ts` кто-то шлёт, пояса, правило входа и регистрации.
+- На стенде сайта (`scripts/site-screens/setup.sh`): `NODE_PATH=/tmp/goo-site-screens/pw/node_modules node scripts/site-screens/analytics-events.js` нажимает каждое действие и проверяет, что ушло ровно одно событие с нужными полями. Не нажимает `sign_in` (у заглушки Clerk нет времени входа — правило проверяет `analytics:check`) и ошибки картинки.
 
 ## Подводные камни
 
 - Сервер отвечает `{ ok: true }` и на отброшенный запрос, и когда базы нет. Ошибку записи в базу никто не видит.
+- Шаги воронки «сохранил» и «сгенерировал» считаются только с G2-92 (декабрь 2026). В периоде, где этих событий нет совсем, экран пишет «не измеряется», а не ноль.
+- `plan_upgrade` шлётся при каждом открытии страницы возврата из банка с уже включённым тарифом: обновил её — ещё одно событие.
 - Своя аналитика работает без согласия на cookie: она не ставит cookie, только `localStorage`. Так и написано в Cookie Policy.
-- Часовой пояс «Europe/Kyiv» (так его называют новые браузеры) нет в таблице поясов, есть только старое «Europe/Kiev». Если Cloudflare не ответил, страна украинца остаётся пустой.
 - 90 дней на стенде (150 000 просмотров, 300 000 событий) база считает около 1,5 с. Время растёт с размером таблиц, число запросов — нет.
 - Правила подсчёта в функции повторяют старый код один в один: p75 — элемент с номером floor(0,75·n), источник — хост без «www.», ничья в топе — у ключа, который встречался позже. Меняешь правило — меняй в обоих путях и прогоняй сверку.
 - Карту часов считает сервер, а не база: часовой пояс Киева в разных базах называется по-разному (`Europe/Kyiv` или `Europe/Kiev`), и на стенде один из них неизвестен.

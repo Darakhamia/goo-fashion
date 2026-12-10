@@ -367,8 +367,8 @@ export async function countFromRows(sb: SupabaseClient, w: Window, signal?: Abor
 
 // ── Counts → the screen's response ──────────────────────────────────────────
 
-// The site does not send these events yet (see the track() callers). Until
-// one arrives, their zero means "not measured", not "nobody did it".
+// The site sends these only since G2-92 (December 2026). In a period with
+// none of them at all, their zero means "not measured", not "nobody did it".
 const NOT_YET_SENT = new Set(["save_outfit", "generate_success", "generate_error"]);
 
 /** Everything but the product/outfit names, which the route looks up for the top lists. */

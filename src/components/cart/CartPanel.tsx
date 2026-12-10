@@ -9,6 +9,7 @@ import { toCartRetailers } from "@/lib/cart-item";
 import { useCurrency } from "@/lib/context/currency-context";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { RETAILER_LINK_REL } from "@/lib/stores";
+import { track } from "@/lib/analytics/track";
 
 /* Inline SVG only — the project ships no icon library (docs/wiki/design-system.md §5.3). */
 
@@ -436,6 +437,8 @@ function subscribeOpened(fn: () => void) {
 
 /** Marks a piece as opened in its store. */
 export function markOpened(id: string) {
+  // Every store link in the bag passes through here on its click.
+  track("shop_click", { targetId: id, source: "bag" });
   const now = readOpened();
   if (!now.includes(id)) writeOpened([...now, id]);
 }

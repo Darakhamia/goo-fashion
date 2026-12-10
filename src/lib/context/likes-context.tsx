@@ -12,6 +12,7 @@ import {
   writeLikes,
   type StoredLikes,
 } from "@/lib/likes-storage";
+import { track } from "@/lib/analytics/track";
 
 type WishlistCategory = "outfits" | "products";
 
@@ -160,6 +161,7 @@ export function LikesProvider({ children }: { children: React.ReactNode }) {
 
   const toggleOutfitLike = (id: string) => {
     if (likedOutfits.includes(id)) forgetSeen(`${PREFIX.outfits}${id}`);
+    track(likedOutfits.includes(id) ? "unlike_outfit" : "like_outfit", { targetId: id });
     setLikedOutfits((prev) => {
       const liked = !prev.includes(id);
       const next = liked ? [...prev, id] : prev.filter((x) => x !== id);
@@ -177,6 +179,7 @@ export function LikesProvider({ children }: { children: React.ReactNode }) {
 
   const toggleProductLike = (id: string) => {
     if (likedProducts.includes(id)) forgetSeen(`${PREFIX.products}${id}`);
+    track(likedProducts.includes(id) ? "unlike_product" : "like_product", { targetId: id });
     setLikedProducts((prev) => {
       const liked = !prev.includes(id);
       const next = liked ? [...prev, id] : prev.filter((x) => x !== id);

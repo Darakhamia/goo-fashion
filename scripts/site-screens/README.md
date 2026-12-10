@@ -77,3 +77,13 @@ NODE_PATH=/tmp/goo-site-screens/pw/node_modules \
 - `/look/[id]` не снимается: образы пользователей живут в базе, без неё страница отвечает 404.
 - Вход (`/login`) снимается без самой формы Clerk: заглушка её не рисует.
 - Замеры зависят от демо-каталога. Сравнивать «до» и «после» можно, а прод на этих числах выглядит иначе.
+
+## События аналитики
+
+`analytics-events.js` на этом же стенде нажимает каждое действие посетителя и проверяет, что ушло ровно одно событие аналитики с нужными полями (G2-92). Запросы к `/api/analytics/event` ловятся в браузере, никуда не пишутся.
+
+```bash
+NODE_PATH=/tmp/goo-site-screens/pw/node_modules node scripts/site-screens/analytics-events.js
+```
+
+Подробно — [docs/wiki/analytics.md](../../docs/wiki/analytics.md).
