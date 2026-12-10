@@ -5,7 +5,10 @@ import { SignIn, SignUp, useClerk } from "@clerk/nextjs";
 import { motion } from "framer-motion";
 import { useEffect } from "react";
 import { useTheme } from "@/lib/context/theme-context";
-import { ELEMENTS, PALETTES, setSignUpReasonLine } from "./clerk-appearance";
+import { useDict } from "@/lib/context/locale-context";
+import { defineDict } from "@/lib/i18n/locale";
+import { AUTH_VARS, ELEMENTS, PALETTES } from "./clerk-appearance";
+import { setSignUpReasonLine } from "./clerk-localization";
 
 /**
  * Sign-in / sign-up, laid out as a page of this site rather than a Clerk card
@@ -45,28 +48,68 @@ const PANEL_GRADIENT = [
 
 const PANEL_GRAIN = "radial-gradient(circle, var(--fg-overlay-05) 1px, transparent 1px)";
 
-// Condensed from /about, so the two pages make the same promises in the same words.
-const PITCH = [
-  {
-    number: "01",
-    title: "Generate outfits with AI",
-    body: "Describe a vibe — the AI composes a full look from real products.",
+// Condensed from /about, so the two pages make the same promises in the same
+// words — in both languages (G2-106). Clerk's form follows the same language
+// through `clerk-localization.ts`.
+const COPY = defineDict({
+  en: {
+    why: "Why GOO",
+    headline: ["Style, simplified", "by intelligence."],
+    lead: "One platform, one AI — everything you need to go from idea to outfit.",
+    tagline: "Your personal AI stylist",
+    back: "Back to GOO",
+    terms: "Terms",
+    privacy: "Privacy",
+    pitch: [
+      {
+        number: "01",
+        title: "Generate outfits with AI",
+        body: "Describe a vibe — the AI composes a full look from real products.",
+      },
+      {
+        number: "02",
+        title: "Build it by hand",
+        body: "Drag pieces from hundreds of brands into a single look in the builder.",
+      },
+      {
+        number: "03",
+        title: "See it before you buy",
+        body: "An AI-drawn picture of the outfit, on a mannequin or as a flat-lay, in about a minute.",
+      },
+    ],
   },
-  {
-    number: "02",
-    title: "Build it by hand",
-    body: "Drag pieces from hundreds of brands into a single look in the builder.",
+  uk: {
+    why: "Чому GOO",
+    headline: ["Стиль, спрощений", "інтелектом."],
+    lead: "Одна платформа, один AI — усе потрібне, щоб від ідеї дійти до готового образу.",
+    tagline: "Ваш особистий AI-стиліст",
+    back: "Назад до GOO",
+    terms: "Умови",
+    privacy: "Конфіденційність",
+    pitch: [
+      {
+        number: "01",
+        title: "Образи з AI",
+        body: "Опишіть настрій — AI збере повний образ зі справжніх товарів.",
+      },
+      {
+        number: "02",
+        title: "Зберіть самі",
+        body: "Перетягуйте речі від сотень брендів в один образ у конструкторі.",
+      },
+      {
+        number: "03",
+        title: "Побачте до покупки",
+        body: "Картинка образу від AI — на манекені або як flat-lay — приблизно за хвилину.",
+      },
+    ],
   },
-  {
-    number: "03",
-    title: "See it before you buy",
-    body: "An AI-drawn picture of the outfit, on a mannequin or as a flat-lay, in about a minute.",
-  },
-];
+});
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { theme } = useTheme();
   const clerk = useClerk();
+  const t = useDict(COPY);
 
   // A "why" line set for the sign-up window (a like, "Save look") stays on
   // Clerk until it is cleared; this page asks for nothing in particular.
@@ -86,9 +129,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   };
 
   return (
-    // `--auth-border` pins the site's border token for Clerk's buttons (see
-    // ELEMENTS): resolved here, it inherits past Clerk's own `--border`.
-    <div className="min-h-screen bg-[var(--background)] [--auth-border:var(--border)] lg:grid lg:grid-cols-2">
+    // `AUTH_VARS` pins the site's border tokens for Clerk's buttons (see
+    // ELEMENTS): resolved here, they inherit past Clerk's own `--border`.
+    <div className={`min-h-screen bg-[var(--background)] ${AUTH_VARS} lg:grid lg:grid-cols-2`}>
       {/* ── Gradient panel ──────────────────────────────────────────────────── */}
       <aside className="relative hidden overflow-hidden border-r border-[var(--border)] lg:sticky lg:top-0 lg:block lg:h-screen">
         <div aria-hidden className="absolute inset-0" style={{ background: PANEL_GRADIENT }} />
@@ -100,7 +143,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
         <div className="relative flex h-full flex-col px-12 py-12 xl:px-16">
           <p className="shrink-0 text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">
-            Why GOO
+            {t.why}
           </p>
 
           <motion.div
@@ -113,16 +156,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               {/* A <p>, not a heading: Clerk already renders the page's h1 in the
                   card next to it, and this is brand copy, not page structure. */}
               <p className="text-4xl xl:text-5xl font-black uppercase leading-[1.05] text-[var(--foreground)]">
-                Style, simplified
+                {t.headline[0]}
                 <br />
-                by intelligence.
+                {t.headline[1]}
               </p>
               <p className="mt-6 text-sm leading-relaxed text-[var(--foreground-muted)]">
-                One platform, one AI — everything you need to go from idea to outfit.
+                {t.lead}
               </p>
 
               <ul className="mt-10 border-t border-[var(--border)]">
-                {PITCH.map((item) => (
+                {t.pitch.map((item) => (
                   <li
                     key={item.number}
                     className="flex gap-5 border-b border-[var(--border)] py-5"
@@ -162,7 +205,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <div className="shrink-0 text-center max-md:relative max-md:-mx-2 max-md:flex max-md:h-11 max-md:items-center max-md:justify-center">
             <Link
               href="/"
-              aria-label="Back to GOO"
+              aria-label={t.back}
               className="md:hidden absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition-colors hover:border-[var(--foreground)]"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -183,7 +226,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 one line of it stays behind under the wordmark — on tablets. Phones
                 carry the pitch as three points under the form instead. */}
             <p className="mt-2 text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] max-md:hidden lg:hidden">
-              Your personal AI stylist
+              {t.tagline}
             </p>
           </div>
 
@@ -216,7 +259,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {/* Phones: the gradient panel's pitch, as three quiet points pinned
               to the bottom of the screen (mockup v2). */}
           <ul className="md:hidden mt-auto flex flex-col gap-3 pt-10">
-            {PITCH.map((item) => (
+            {t.pitch.map((item) => (
               <li key={item.number} className="flex gap-3">
                 <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--foreground-muted)]" />
                 <span>
@@ -230,13 +273,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {/* Phones: plain words, and no "Back to GOO" — the top bar has it. */}
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] max-md:mt-6 max-md:gap-x-5 max-md:text-[12px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)]">
             <Link href="/" className="hover:text-[var(--foreground)] transition-colors max-md:hidden">
-              Back to GOO
+              {t.back}
             </Link>
             <Link href="/terms" className="hover:text-[var(--foreground)] transition-colors max-md:-mx-2.5 max-md:px-2.5 max-md:py-[13px]">
-              Terms
+              {t.terms}
             </Link>
             <Link href="/privacy" className="hover:text-[var(--foreground)] transition-colors max-md:-mx-2.5 max-md:px-2.5 max-md:py-[13px]">
-              Privacy
+              {t.privacy}
             </Link>
           </div>
         </div>

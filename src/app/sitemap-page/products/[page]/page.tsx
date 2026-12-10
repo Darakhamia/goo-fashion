@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ByLocale from "@/components/i18n/ByLocale";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/seo";
@@ -48,15 +49,19 @@ export default async function SitemapProductsPage({ params }: Props) {
       <section className="max-w-[1440px] mx-auto px-5 md:px-12 pt-6 md:pt-24 pb-8 md:pb-16">
         <p className="text-[10px] tracking-[0.22em] uppercase font-medium text-[var(--foreground-subtle)] mb-4 max-md:hidden">
           <Link href="/sitemap-page" className="hover:text-[var(--foreground)] transition-colors">
-            Sitemap
+            <ByLocale en="Sitemap" uk="Карта сайту" />
           </Link>{" "}
-          / Products
+          / <ByLocale en="Products" uk="Товари" />
         </p>
         <h1 className="text-5xl md:text-6xl font-black uppercase text-[var(--foreground)] leading-[1.05] max-md:text-[28px] max-md:font-semibold max-md:normal-case max-md:leading-[1.15]">
-          Products {page.from}–{page.to}
+          <ByLocale en="Products" uk="Товари" /> {page.from}–{page.to}
         </h1>
         <p className="mt-4 text-sm text-[var(--foreground-muted)] max-w-sm max-md:mt-1.5 max-md:text-[15px]">
-          {page.label} · page {page.number} of {pages.length}
+          {page.label} ·{" "}
+          <ByLocale
+            en={`page ${page.number} of ${pages.length}`}
+            uk={`сторінка ${page.number} з ${pages.length}`}
+          />
         </p>
       </section>
 
@@ -76,7 +81,7 @@ export default async function SitemapProductsPage({ params }: Props) {
             href="/sitemap-page"
             className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors max-md:py-3 max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)]"
           >
-            All pages
+            <ByLocale en="All pages" uk="Усі сторінки" />
           </Link>
           {next ? <PagerLink page={next} rel="next">{next.from}–{next.to} →</PagerLink> : <span />}
         </div>

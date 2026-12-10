@@ -97,11 +97,17 @@ export const ELEMENTS = {
 
   main: "max-md:gap-[18px]!",
   socialButtons: "gap-2",
-  // Phones: a 50px pill on the surface, framed by an inset ring (mockup v2).
-  // The ring reads `--auth-border`, not `--border`: Clerk declares its own
-  // `--border` on its buttons, and inside them the site's token is shadowed.
+  // "Continue with Google". Phones: a 50px pill on the surface (mockup v2).
+  // Every width: the surface fill and an inset ring in `--auth-ring` (G2-106).
+  // Both carry `!` — without it Clerk's own transparent fill and 7 % ring won on
+  // the laptop, and in the dark theme the button read as loose text. The ring
+  // is `--auth-ring`, set next to `--auth-border` on the page and the window:
+  // the site's border in the light theme, `--foreground-subtle` in the dark one,
+  // where `--border` (#222220 on #0A0A0A) is 1.3:1 and the button needs 3:1.
+  // Not `--border` directly: Clerk declares its own `--border` on its buttons,
+  // and inside them the site's token is shadowed.
   socialButtonsBlockButton:
-    "h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-none hover:border-[var(--foreground)] hover:bg-[var(--surface)] transition-colors duration-200 max-md:h-[50px]! max-md:rounded-full! max-md:border-0! max-md:bg-[var(--surface)]! max-md:shadow-[inset_0_0_0_1px_var(--auth-border)]!",
+    "h-11 rounded-xl border-0! bg-[var(--surface)]! shadow-[inset_0_0_0_1px_var(--auth-ring)]! hover:bg-[var(--surface)] transition-colors duration-200 max-md:h-[50px]! max-md:rounded-full!",
   socialButtonsBlockButtonText:
     "text-xs tracking-[0.14em] uppercase font-medium text-[var(--foreground)] max-md:text-[15px]! max-md:normal-case max-md:tracking-normal!",
   // Informational-chip recipe, taken to 10px: the scale's floor is 10, and the
@@ -122,8 +128,12 @@ export const ELEMENTS = {
   // radius and outline also beats the global `:focus-visible` (2px radius).
   formFieldInput:
     "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-base md:text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] shadow-none outline-none focus:border-[var(--border-strong)] transition-colors max-md:h-[50px]! max-md:max-h-none! max-md:rounded-[14px]! max-md:px-3.5! max-md:py-0! max-md:text-base! max-md:bg-transparent! max-md:shadow-[inset_0_0_0_1px_var(--border-strong)]! max-md:focus:shadow-[inset_0_0_0_1px_var(--foreground)]! max-md:outline-none!",
+  // The eye in the password field: a 24px icon, its tap area taken to 32px by
+  // an invisible `::after` (G2-106) so the field keeps its look. Clerk already
+  // places the button absolutely, so the `::after` sits on it — no `relative`
+  // here, that would drop the eye out of the field.
   formFieldInputShowPasswordButton:
-    "text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors",
+    "text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors after:absolute after:-inset-1 after:content-['']",
   formFieldAction:
     "text-[11px] text-[var(--foreground-muted)] hover:text-[var(--foreground)] underline underline-offset-4 transition-colors",
   formButtonPrimary:
@@ -165,11 +175,22 @@ export const ELEMENTS = {
   footer: "bg-transparent! bg-none! border-0! pt-6 shadow-none!",
   footerAction: "bg-transparent! bg-none!",
   footerActionText: "text-[13px] text-[var(--foreground-muted)]",
+  // "Sign up" / "Sign in" under the form: 19px of text, a 35px tap area from
+  // an invisible `::after` (G2-106).
   footerActionLink:
-    "text-[13px] text-[var(--foreground)] underline underline-offset-4 max-md:underline! max-md:underline-offset-[3px]!",
+    "relative! text-[13px] text-[var(--foreground)] underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] max-md:underline! max-md:underline-offset-[3px]!",
   footerPages: "bg-transparent",
   footerPagesLink: "text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]",
 } as const;
+
+/**
+ * The two border colours Clerk's buttons read (see `socialButtonsBlockButton`),
+ * pinned outside Clerk so the site's tokens resolve: on the page wrapper
+ * (`AuthForm`) and on the window's backdrop. `[.dark_&]` is the site's dark
+ * theme — the `.dark` class on <html>.
+ */
+export const AUTH_VARS =
+  "[--auth-border:var(--border)] [--auth-ring:var(--border)] [.dark_&]:[--auth-ring:var(--foreground-subtle)]";
 
 // ── The sign-up window (G2-90) ───────────────────────────────────────────────
 
@@ -185,32 +206,6 @@ const REASON_LINES: Record<SignUpReason, Record<"en" | "uk", string>> = {
 
 export function signUpReasonLine(reason: SignUpReason, locale: string): string {
   return REASON_LINES[reason][locale === "uk" ? "uk" : "en"];
-}
-
-/**
- * Puts `line` in place of Clerk's sign-up subtitle ("Welcome! Please fill in
- * the details to get started."), or restores it when `line` is undefined.
- *
- * Clerk's window takes no text of its own, only theming; the subtitle comes
- * from the instance's localization. `__unstable__updateProps` is the call
- * ClerkProvider itself makes when its `localization` prop changes: it merges
- * into the options already set, so redirect URLs and the rest stay as they are
- * (checked against the live instance, Clerk JS 5.128). It only touches the
- * first step of sign-up — sign-in and the email-code step keep their own text.
- * A failure leaves the stock subtitle; the window still opens.
- */
-export async function setSignUpReasonLine(clerk: unknown, line: string | undefined): Promise<void> {
-  const update = (clerk as {
-    __unstable__updateProps?: (props: { options: { localization?: unknown } }) => Promise<unknown>;
-  }).__unstable__updateProps;
-  if (typeof update !== "function") return;
-  try {
-    await update.call(clerk, {
-      options: { localization: line ? { signUp: { start: { subtitle: line } } } : undefined },
-    });
-  } catch {
-    /* the stock subtitle stays */
-  }
 }
 
 // What the window keeps from the page form: fields, buttons, links and the
@@ -259,7 +254,7 @@ const MODAL_SURFACE: Record<"light" | "dark", Pick<Palette, "colorBackground" | 
  */
 export function modalAppearance(theme: "light" | "dark") {
   const elements: Record<string, string> = {
-    modalBackdrop: "bg-black/60 backdrop-blur-sm [--auth-border:var(--border)]",
+    modalBackdrop: `bg-black/60 backdrop-blur-sm ${AUTH_VARS}`,
     cardBox: "rounded-2xl border border-[var(--border)]",
   };
   for (const key of MODAL_ELEMENT_KEYS) elements[key] = ELEMENTS[key];

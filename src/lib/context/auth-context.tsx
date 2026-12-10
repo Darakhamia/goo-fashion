@@ -7,12 +7,8 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useTheme } from "@/lib/context/theme-context";
 import { useLocale } from "@/lib/context/locale-context";
 import { holdClerkUi, preloadClerkUiWhenIdle, releaseClerkUi } from "@/components/auth/clerk-ui-gate";
-import {
-  modalAppearance,
-  setSignUpReasonLine,
-  signUpReasonLine,
-  type SignUpReason,
-} from "@/components/auth/clerk-appearance";
+import { modalAppearance, signUpReasonLine, type SignUpReason } from "@/components/auth/clerk-appearance";
+import { setClerkLocale, setSignUpReasonLine } from "@/components/auth/clerk-localization";
 
 export type { SignUpReason };
 
@@ -63,6 +59,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { signOut, openSignIn, openSignUp } = clerk;
   const { theme } = useTheme();
   const { locale } = useLocale();
+  // Clerk's forms and windows follow the site's language (G2-106). English
+  // costs nothing; Ukrainian loads Clerk's own pack as a separate chunk.
+  useEffect(() => {
+    void setClerkLocale(clerk, locale);
+  }, [clerk, locale]);
   // Signed out until hydration is over, as on the server: Clerk can load
   // before React hydrates, and a first render that already knows the user
   // would not match the server HTML (#418, G2-69).
