@@ -8,6 +8,7 @@ import type { Outfit, Product } from "@/lib/types";
 import { CURRENCIES, DISPLAY_FALLBACK_RATES, currencyInfo, withCurrencySymbol } from "@/lib/currency";
 import { seasonsPhrase } from "@/lib/seasons";
 import { displayProductName } from "@/lib/product-name";
+import { isRealPrice } from "@/lib/price";
 
 /** Canonical site origin — always the non-www apex domain. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
@@ -264,53 +265,74 @@ const MIN_OWN_DESCRIPTION = 60;
  * The price and the number of stores as a search result states them: "from
  * $120 at 3 stores", "$120 at 1 store". The count is the page's own — every
  * store it lists (ProductClient's `storeCount`). A product with no store
- * listed has only its price.
+ * listed has only its price; one with no real price (`lowestPrice` null,
+ * G2-98) has none — an empty label rather than "$0".
  */
-export function productOfferLabel(product: Product, lowestPrice: string): string {
+export function productOfferLabel(product: Product, lowestPrice: string | null): string {
+  if (!lowestPrice) return "";
   const stores = product.retailers?.length ?? 0;
   if (stores > 1) return `from ${lowestPrice} at ${stores} stores`;
   return stores === 1 ? `${lowestPrice} at 1 store` : `from ${lowestPrice}`;
 }
 
+/** The longest product `<title>` (G2-98), the site suffix included when there is one. */
+export const PRODUCT_TITLE_MAX = 65;
+
+/** Text cut at a word to at most `max` characters, with "…" when cut. */
+function cutAtWord(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const atWord = cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:–—|/-]+$/, "");
+  return `${atWord || cut}…`;
+}
+
 /**
- * The title of a product page: the name, the brand, the price and the number
- * of stores (G2-47) — "Loose Tapered Pant — Gramicci — from $120 at 3 stores".
- * In results the price is what sets one listing of a piece apart from the
- * next. The root layout's title template adds the site name (`fittedTitle`).
+ * The title of a product page, always in one order (G2-98): the name, the
+ * brand, the price and the number of stores (G2-47) — "Loose Tapered Pant —
+ * Gramicci — from $120 at 3 stores". In results the price is what sets one
+ * listing of a piece apart from the next. The root layout's title template
+ * adds the site name when it still fits (`fittedTitle`).
  *
  * The name is the one the page shows (`displayProductName`, G2-93), which
- * drops a leading brand; the brand is named only when the name still carries
- * it (a collaboration: "Nike x Off-White Hoodie"). When all three run past what a results page shows, the
- * price goes ahead of the brand: a cut then lands on the brand, which the
- * result's address and description still name, and not on the price.
+ * drops a leading brand and the store's tails; the brand is named only when
+ * the name does not carry it (a collaboration: "Nike x Off-White Hoodie").
+ * Never longer than `PRODUCT_TITLE_MAX`: first the store count goes ("from
+ * $120"), then the name is cut at a word. A product with no real price has
+ * none in its title.
  */
-export function productTitle(product: Product, lowestPrice: string): string {
-  const offer = productOfferLabel(product, lowestPrice);
-  // The name the page shows (G2-93): "Black Boots", not "M-994-C19".
+export function productTitle(product: Product, lowestPrice: string | null): string {
   const name = displayProductName(product);
   const brand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : product.brand;
-  if (!brand) return `${name} — ${offer}`;
-  const brandFirst = `${name} — ${brand} — ${offer}`;
-  return brandFirst.length <= TITLE_MAX ? brandFirst : `${name} — ${offer} — ${brand}`;
+  const full = productOfferLabel(product, lowestPrice);
+  const short = lowestPrice ? ((product.retailers?.length ?? 0) === 1 ? lowestPrice : `from ${lowestPrice}`) : "";
+  const join = (n: string, offer: string) => [n, brand, offer].filter(Boolean).join(" — ");
+  for (const offer of [full, short]) {
+    const title = join(name, offer);
+    if (title.length <= PRODUCT_TITLE_MAX) return title;
+  }
+  // What follows the name, with its " — ".
+  const tail = join("", short);
+  const room = PRODUCT_TITLE_MAX - (tail ? tail.length + 3 : 0);
+  return join(cutAtWord(name, Math.max(12, room)), short).slice(0, PRODUCT_TITLE_MAX);
 }
 
 /**
  * The meta description of a product page. It opens with the price and the
  * number of stores, so a snippet shows them wherever it is cut (G2-47). Then
  * the product's own copy when there is enough of it, otherwise a line built
- * from the product: what it is and who makes it.
+ * from the product: what it is and who makes it. No real price — no price.
  */
-export function productMetaDescription(product: Product, lowestPrice: string): string {
+export function productMetaDescription(product: Product, lowestPrice: string | null): string {
   const offer = productOfferLabel(product, lowestPrice);
   const own = (product.description ?? "").trim();
   if (own.replace(/\s+/g, " ").length >= MIN_OWN_DESCRIPTION && !isBoilerplateDescription(own)) {
-    return clipText(`${offer[0].toUpperCase()}${offer.slice(1)}. ${own}`);
+    return clipText(offer ? `${offer[0].toUpperCase()}${offer.slice(1)}. ${own}` : own);
   }
   const color = plainColor(product);
   const name = displayProductName(product);
   const byBrand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : ` by ${product.brand}`;
   const inColor = color && !name.toLowerCase().includes(color.toLowerCase()) ? ` in ${color.toLowerCase()}` : "";
-  return clipText(`${name}${byBrand}${inColor}, ${offer}. Compare prices and buy from the original retailer on GOO.`);
+  return clipText(`${name}${byBrand}${inColor}${offer ? `, ${offer}` : ""}. Compare prices and buy from the original retailer on GOO.`);
 }
 
 // ── Product styling copy (thin-affiliate mitigation) ─────────────────────────
@@ -421,11 +443,33 @@ export function displayedPriceLabel(amount: number, currency?: string): string {
   return formatMetaPrice(price, priceCurrency);
 }
 
-/** Build an Offer / AggregateOffer block from a product's retailers. */
-function buildOffers(product: Product, productUrl: string): Record<string, unknown> {
-  const retailers = product.retailers ?? [];
+/** Dollars at the storefront's fallback rates, as `displayedPrice` converts; null without a rate. */
+function displayUsd(amount: number, currency: string): number | null {
+  const rate = DISPLAY_FALLBACK_RATES[normalizeCurrencyCode(currency)];
+  return rate && rate > 0 ? amount / rate : null;
+}
+
+/**
+ * Whether a price may be quoted in the markup: a real one (`isRealPrice`,
+ * G2-98). A store with 0 or a misread "€1.407" is left out, as the page
+ * leaves it out of "From".
+ */
+function quotable(amount: number, currency?: string): boolean {
+  return isRealPrice(amount, normalizeCurrencyCode(currency), displayUsd);
+}
+
+/**
+ * Build an Offer / AggregateOffer block from the product's stores that have a
+ * real price, or from its catalogue price when it has no store. Undefined when
+ * there is no real price to quote: the page then says "Price on the store's
+ * site", and markup with "price: 0" would contradict it (G2-98).
+ */
+function buildOffers(product: Product, productUrl: string): Record<string, unknown> | undefined {
+  const all = product.retailers ?? [];
+  const retailers = all.filter((r) => quotable(r.price, r.currency ?? product.currency));
 
   if (retailers.length === 0) {
+    if (!quotable(product.priceMin, product.currency)) return undefined;
     return {
       "@type": "Offer",
       ...displayedPrice(product.priceMin, product.currency),
@@ -481,7 +525,7 @@ export function productJsonLd(product: Product): Record<string, unknown> {
   const color = plainColor(product);
   const condition = itemCondition(product);
   const offers = buildOffers(product, url);
-  if (condition) {
+  if (offers && condition) {
     const list = (offers.offers as Record<string, unknown>[] | undefined) ?? [offers];
     for (const offer of list) offer.itemCondition = condition;
   }
@@ -501,7 +545,7 @@ export function productJsonLd(product: Product): Record<string, unknown> {
     ...(product.gtin ? { gtin: product.gtin } : {}),
     ...(product.mpn ? { mpn: product.mpn } : {}),
     ...(product.sku ? { sku: product.sku } : {}),
-    offers,
+    ...(offers ? { offers } : {}),
     url,
   };
 }
