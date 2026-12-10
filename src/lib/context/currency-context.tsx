@@ -13,6 +13,7 @@ import {
   withCurrencySymbol,
   type CurrencyCode,
 } from "@/lib/currency";
+import type { ToUsd } from "@/lib/price";
 
 // ── Supported currencies ───────────────────────────────────────────────────
 // The table lives in lib/currency, where the server's meta prices read it too;
@@ -159,4 +160,16 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 // ── Hook ───────────────────────────────────────────────────────────────────
 export function useCurrency() {
   return useContext(CurrencyContext);
+}
+
+/**
+ * The browser's rates as the `ToUsd` that lib/price compares mixed-currency
+ * offers with: null for a currency there is no rate for, so it never wins.
+ */
+export function useToUsd(): ToUsd {
+  const { convertToUsd, canConvert } = useContext(CurrencyContext);
+  return useCallback(
+    (amount: number, currency: string) => (canConvert(currency) ? convertToUsd(amount, currency) : null),
+    [convertToUsd, canConvert],
+  );
 }

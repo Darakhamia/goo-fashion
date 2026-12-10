@@ -5,6 +5,9 @@ import Link from "next/link";
 import Image from "@/components/ui/Image";
 import Price from "@/components/ui/Price";
 import type { OutfitItem } from "@/lib/types";
+import { useToUsd } from "@/lib/context/currency-context";
+import { useLocale } from "@/lib/context/locale-context";
+import { itemPrice, storeCountText } from "@/lib/price";
 
 /** Rows shown before the list has to be opened. */
 const COLLAPSED_COUNT = 3;
@@ -18,6 +21,8 @@ const COLLAPSED_COUNT = 3;
  */
 export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
   const [expanded, setExpanded] = useState(false);
+  const toUsd = useToUsd();
+  const { locale } = useLocale();
 
   const collapsible = items.length > COLLAPSED_COUNT;
   const visible = collapsible && !expanded ? items.slice(0, COLLAPSED_COUNT) : items;
@@ -30,37 +35,41 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
       </p>
 
       <div className="space-y-2">
-        {visible.map(({ product }) => (
-          <Link
-            key={product.id}
-            href={`/product/${product.id}`}
-            className="group flex items-center gap-3 md:gap-4 max-md:min-h-16 py-2 pl-2 pr-3 md:p-3 rounded-[14px] md:rounded-xl md:border md:border-[var(--border)] md:hover:border-[var(--foreground-muted)] md:hover:shadow-sm bg-[var(--surface)] md:bg-[var(--background)] md:hover:bg-[var(--surface)] transition-colors duration-200"
-          >
-            <div className="w-12 h-12 shrink-0 overflow-hidden relative bg-white md:bg-[var(--surface)] rounded-[10px] md:rounded-lg">
-              <Image
-                src={product.imageUrl}
-                alt={product.name}
-                fill
-                className="object-cover"
-                sizes="48px"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="max-md:truncate text-[12px] md:text-[9px] md:tracking-[0.16em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] md:mb-0.5">
-                {product.brand}
-              </p>
-              <p className="text-sm max-md:font-medium text-[var(--foreground)] truncate">{product.name}</p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-sm max-md:font-semibold text-[var(--foreground)]">
-                From <Price amount={product.priceMin} />
-              </p>
-              <p className="text-[11px] md:text-[9px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mt-0.5">
-                {product.retailers.length} stores
-              </p>
-            </div>
-          </Link>
-        ))}
+        {visible.map(({ product }) => {
+          // The price the card and the product page show (lib/price, G2-82).
+          const offer = itemPrice(product, toUsd);
+          return (
+            <Link
+              key={product.id}
+              href={`/product/${product.id}`}
+              className="group flex items-center gap-3 md:gap-4 max-md:min-h-16 py-2 pl-2 pr-3 md:p-3 rounded-[14px] md:rounded-xl md:border md:border-[var(--border)] md:hover:border-[var(--foreground-muted)] md:hover:shadow-sm bg-[var(--surface)] md:bg-[var(--background)] md:hover:bg-[var(--surface)] transition-colors duration-200"
+            >
+              <div className="w-12 h-12 shrink-0 overflow-hidden relative bg-white md:bg-[var(--surface)] rounded-[10px] md:rounded-lg">
+                <Image
+                  src={product.imageUrl}
+                  alt={product.name}
+                  fill
+                  className="object-cover"
+                  sizes="48px"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="max-md:truncate text-[12px] md:text-[9px] md:tracking-[0.16em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] md:mb-0.5">
+                  {product.brand}
+                </p>
+                <p className="text-sm max-md:font-medium text-[var(--foreground)] truncate">{product.name}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-sm max-md:font-semibold text-[var(--foreground)]">
+                  From <Price amount={offer.amount} currency={offer.currency} />
+                </p>
+                <p className="text-[11px] md:text-[9px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mt-0.5">
+                  {storeCountText(product.retailers.length, locale)}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
       {collapsible && (

@@ -1,0 +1,78 @@
+// Checks the shopper-facing price rules (G2-82) in plain Node:
+//
+//   npm run price:check
+//
+// src/lib/price.ts is loaded as is (Node strips the types). Exits 1 if any
+// check failed, after printing every result.
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const p = await import(path.join(ROOT, "src/lib/price.ts"));
+
+let failed = 0;
+const check = (name, ok) => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  if (!ok) failed++;
+};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ── itemPrice: the store's own price wins over the import-day dollar figure ──
+// The Cold Culture tee from the 10.12 walk-through: €49 at the store, stored
+// as $54.92 at import. Card and product page must both start from €49.
+const tee = { priceMin: 54.92, currency: "USD", retailers: [{ price: 49, currency: "EUR" }] };
+check("one store in euros → that store's euro price", same(p.itemPrice(tee), { amount: 49, currency: "EUR" }));
+
+check("no stores → catalogue price", same(p.itemPrice({ priceMin: 120, currency: "usd", retailers: [] }), { amount: 120, currency: "USD" }));
+check("stores without a price → catalogue price",
+  same(p.itemPrice({ priceMin: 120, currency: "USD", retailers: [{ price: 0, currency: "EUR" }] }), { amount: 120, currency: "USD" }));
+check("missing currency on product → USD", same(p.itemPrice({ priceMin: 10 }), { amount: 10, currency: "USD" }));
+
+const sameCurrency = { priceMin: 1, currency: "USD", retailers: [{ price: 90, currency: "EUR" }, { price: 80, currency: "eur" }] };
+check("one currency → cheapest without rates", same(p.itemPrice(sameCurrency), { amount: 80, currency: "EUR" }));
+
+const rates = { EUR: 0.9, UAH: 45 };
+const toUsd = (a, c) => (rates[c] ? a / rates[c] : null);
+// ₴3,900 ≈ $86.7, €80 ≈ $88.9, $95.
+const mixed = { priceMin: 1, currency: "USD", retailers: [{ price: 3900, currency: "UAH" }, { price: 95, currency: "USD" }, { price: 80, currency: "EUR" }] };
+check("mixed currencies → cheapest in dollars, in its own currency", same(p.itemPrice(mixed, toUsd), { amount: 3900, currency: "UAH" }));
+check("mixed currencies, no rates → only USD offers can win",
+  same(p.itemPrice(mixed), { amount: 95, currency: "USD" }));
+check("unknown currency never wins",
+  same(p.itemPrice({ priceMin: 5, currency: "USD", retailers: [{ price: 1, currency: "XYZ" }, { price: 50, currency: "USD" }] }, toUsd), { amount: 50, currency: "USD" }));
+
+const range = p.itemPriceRange({ priceMin: 1, priceMax: 2, currency: "USD", retailers: [{ price: 90, currency: "EUR" }, { price: 80, currency: "EUR" }] });
+check("range → cheapest and dearest store", same(range, { min: { amount: 80, currency: "EUR" }, max: { amount: 90, currency: "EUR" } }));
+const lone = p.itemPriceRange(tee);
+check("one store → both ends the same offer", same(lone.min, lone.max));
+
+// ── piecePrice / totalUsd ────────────────────────────────────────────────────
+check("no variant → itemPrice", same(p.piecePrice({ id: "a", ...tee }, null), { amount: 49, currency: "EUR" }));
+check("variant that is the row itself → itemPrice", same(p.piecePrice({ id: "a", ...tee }, { id: "a", priceMin: 1 }), { amount: 49, currency: "EUR" }));
+check("other colour row → its catalogue price", same(p.piecePrice({ id: "a", ...tee }, { id: "b", priceMin: 60 }), { amount: 60, currency: "USD" }));
+const inUsd = (a, c) => (c === "USD" ? a : toUsd(a, c));
+const total = p.totalUsd([tee, { priceMin: 100, currency: "USD", retailers: [] }], inUsd);
+check("total adds each piece's itemPrice in dollars", Math.abs(total - (49 / 0.9 + 100)) < 1e-9);
+const both = p.totalUsdRange([{ priceMin: 1, priceMax: 2, currency: "USD", retailers: [{ price: 10, currency: "USD" }, { price: 30, currency: "USD" }] }, { priceMin: 5, currency: "USD" }], inUsd);
+check("total range: cheapest and dearest store of each piece", both.min === 15 && both.max === 35);
+check("unconvertible piece adds nothing", p.totalUsd([{ priceMin: 5, currency: "XYZ" }], inUsd) === 0);
+
+// ── priceRangeText ──────────────────────────────────────────────────────────
+check("equal ends → one price", p.priceRangeText("$2,854", "$2,854") === "$2,854");
+check("different ends → range", p.priceRangeText("$916", "$1,319") === "$916–$1,319");
+
+// ── storeCountText / formatCount ────────────────────────────────────────────
+check("1 store", p.storeCountText(1) === "1 store");
+check("2 stores", p.storeCountText(2) === "2 stores");
+check("uk 1 магазин", p.storeCountText(1, "uk") === "1 магазин");
+check("uk 3 магазини", p.storeCountText(3, "uk") === "3 магазини");
+check("uk 5 магазинів", p.storeCountText(5, "uk") === "5 магазинів");
+check("uk 11 магазинів", p.storeCountText(11, "uk") === "11 магазинів");
+check("uk 21 магазин", p.storeCountText(21, "uk") === "21 магазин");
+check("14318 → 14,318", p.formatCount(14318) === "14,318");
+check("uk 14318 has a separator", /^14\s318$/u.test(p.formatCount(14318, "uk")));
+
+if (failed) {
+  console.log(`\n${failed} check(s) failed`);
+  process.exit(1);
+}
+console.log("\nall price checks passed");

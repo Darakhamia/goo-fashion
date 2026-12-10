@@ -7,7 +7,7 @@
  * answers with just these fields in one request; without it the catalogue is
  * read as before.
  */
-import { getAllProducts, shuffleArray } from "@/lib/data/db";
+import { getAllProducts } from "@/lib/data/db";
 import { callDbFunction } from "@/lib/server/db-function";
 
 /** How many photos of a product the sitemap lists. */
@@ -24,15 +24,13 @@ export interface SitemapProduct {
 }
 
 /**
- * Every listed piece (one per colour group), newest first. `shuffled` puts them
- * in the order the storefront catalogue has — what /sitemap-page has always
- * listed them in.
+ * Every listed piece (one per colour group), newest first. /sitemap-page sorts
+ * them its own way (src/app/sitemap-page/products.ts).
  */
-export async function readSitemapProducts(opts: { shuffled?: boolean } = {}): Promise<SitemapProduct[]> {
+export async function readSitemapProducts(): Promise<SitemapProduct[]> {
   const rows = await callDbFunction<[string, string, string, string | null, string[]][]>("goo_sitemap_products");
   if (rows) {
-    const list = rows.map(([id, name, brand, changed, photos]) => ({ id, name, brand, changed: changed ?? undefined, photos }));
-    return opts.shuffled ? shuffleArray(list) : list;
+    return rows.map(([id, name, brand, changed, photos]) => ({ id, name, brand, changed: changed ?? undefined, photos }));
   }
   return (await getAllProducts()).map((p) => ({
     id: p.id,

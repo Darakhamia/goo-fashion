@@ -56,6 +56,11 @@ jobs:
       - name: Onboarding rules
         run: npm run onboarding:check
 
+      # Цена одной вещи (G2-82): карточка, образ, корзина и страница товара
+      # берут её из src/lib/price.ts — цена магазина, а не пересчёт дня импорта.
+      - name: Price rules
+        run: npm run price:check
+
       - name: Build
         run: npm run build
 

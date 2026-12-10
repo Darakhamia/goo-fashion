@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useLikes } from "@/lib/context/likes-context";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { fetchProductsByIds } from "@/lib/products-by-ids";
@@ -25,6 +25,7 @@ type View = "outfits" | "pieces" | "looks";
 // card already opens, which is where a card that is a *link* should send you.
 function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
   const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
   const { addManyToCart } = useCart();
   const [bagAdded, setBagAdded] = useState(false);
 
@@ -37,7 +38,7 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
 
   const handleAddToBag = () => {
     if (bagAdded) return;
-    const items = availableItems.map(({ product }) => toCartItem(product));
+    const items = availableItems.map(({ product }) => toCartItem(product, {}, toUsd));
     if (items.length === 0) return;
     addManyToCart(items);
     setBagAdded(true);
