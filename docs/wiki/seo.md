@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-07, коммит 0bf5bea
+Сверено с кодом: 2026-12-10, G2-84
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -167,6 +167,7 @@
 - `src/app/robots.ts`: что роботу нельзя даже открывать.
 - `src/lib/server/sitemap-sections.ts`, `src/lib/server/sitemap-products.ts`: что входит в sitemap и в какой его файл. Товары — один на группу цветов. `src/app/sitemap.ts` отдаёт файлы, `src/app/sitemap-index.xml/route.ts` — оглавление `/sitemap.xml` (G2-70).
 - `src/lib/server/landing.ts`: `LANDING_MIN_PRODUCTS` — с какого числа вещей бренд или категория идёт в индекс.
+- `src/lib/server/landing.ts`: `landingCopy` пишет текст страницы и по-украински (`uk`, G2-84), но в HTML для Google, в `title`, `description` и разметке остаётся английский.
 - `src/lib/server/removed-products.ts`, `src/proxy.ts`: куда ведёт адрес удалённого товара.
 
 ## Как проверить
