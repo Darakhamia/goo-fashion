@@ -37,18 +37,31 @@ export function invalidateCategoryTree() {
   cached = null;
 }
 
-export function useCategoryTree(): CategoryGroup[] {
-  const [groups, setGroups] = useState<CategoryGroup[]>(DEFAULT_CATEGORY_GROUPS);
+/**
+ * The tree, and whether the live one has answered (`loaded`): a request that
+ * names a group by id can only tell an unknown group from a late one once it
+ * has (Browse's `?cat=`, G2-91). A failed request also counts as loaded, with
+ * the default tree.
+ */
+export function useCategoryTreeState(): { groups: CategoryGroup[]; loaded: boolean } {
+  const [state, setState] = useState<{ groups: CategoryGroup[]; loaded: boolean }>({
+    groups: DEFAULT_CATEGORY_GROUPS,
+    loaded: false,
+  });
 
   useEffect(() => {
     let alive = true;
     fetchTree().then((tree) => {
-      if (alive) setGroups(tree);
+      if (alive) setState({ groups: tree, loaded: true });
     });
     return () => {
       alive = false;
     };
   }, []);
 
-  return groups;
+  return state;
+}
+
+export function useCategoryTree(): CategoryGroup[] {
+  return useCategoryTreeState().groups;
 }
