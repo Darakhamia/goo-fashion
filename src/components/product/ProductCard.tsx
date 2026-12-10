@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import ProductImage from "./ProductImage";
 import { motion } from "framer-motion";
 import { Product, ProductSwatch, CropData } from "@/lib/types";
@@ -81,6 +81,22 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   const [isHovered, setIsHovered] = useState(false);
   const activeIdx = useHoverImageCycle(allImages.length, isHovered, activeVariant?.id ?? product.id);
 
+  // Only the first photo is fetched until a pointer comes onto the card: the
+  // others are shown by a hover cycle alone, which a phone never starts, so
+  // fetching them up front cost a phone 2–3 photos per card (G2-104). The
+  // cycle waits 3 s before its first slide, time enough to fetch the next one.
+  const [loadRest, setLoadRest] = useState(false);
+  const hoverStart = () => { setLoadRest(true); setIsHovered(true); };
+
+  // A card that came in the server's HTML is there before any script runs: it
+  // gets no entrance animation, since that would hold it at opacity 0 until
+  // JS arrives. Cards mounted later (another page of results, a client-side
+  // visit) still rise in, unless the visitor asked for reduced motion (G2-104).
+  // Decided once, at mount: the store reads "hydrating" in the hydration pass.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const [animateIn] = useState(() => hydrated && !prefersReducedMotion());
+  const fadeIn = animateIn ? FADE_IN : {};
+
   const swatches  = product.variants;
   const hasSwatches = !!swatches?.length;
 
@@ -121,11 +137,8 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
     return (
       <motion.div
         className="group relative flex flex-col"
-        initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
-        whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ type: 'spring', bounce: 0.2, duration: 0.8 }}
-        onMouseEnter={() => setIsHovered(true)}
+        {...fadeIn}
+        onMouseEnter={hoverStart}
         onMouseLeave={() => setIsHovered(false)}
       >
         {/* Photo first and big: no frame, no shadow, the photo's own backdrop
@@ -154,7 +167,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                   className="card-zoom-layer relative overflow-hidden"
                   style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
                 >
-                  <CroppedImage
+                  {(i === 0 || loadRest) && <CroppedImage
                     src={src}
                     alt={`${displayName} by ${product.brand}`}
                     cropData={activeVariant ? undefined : product.cropData}
@@ -162,7 +175,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                     sizes={small
                       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
                       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px"}
-                  />
+                  />}
                 </div>
               ))}
             </div>
@@ -227,11 +240,8 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   return (
     <motion.div
       className="group relative flex flex-col overflow-hidden rounded-2xl md:rounded-xl bg-[var(--surface)] md:border md:border-[var(--border)] max-md:h-full"
-      initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ type: 'spring', bounce: 0.2, duration: 0.8 }}
-      onMouseEnter={() => setIsHovered(true)}
+      {...fadeIn}
+      onMouseEnter={hoverStart}
       onMouseLeave={() => setIsHovered(false)}
     >
       <Link href={linkHref} className="block">
@@ -257,13 +267,13 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                 className="card-zoom-layer relative overflow-hidden"
                 style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
               >
-                <CroppedImage
+                {(i === 0 || loadRest) && <CroppedImage
                   src={src}
                   alt={`${displayName} by ${product.brand}`}
                   cropData={activeVariant ? undefined : product.cropData}
                   priority={priority && i === 0}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                />
+                />}
               </div>
             ))}
           </div>
@@ -368,6 +378,20 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
       </Link>
     </motion.div>
   );
+}
+
+/** The card's entrance, for cards mounted after the page was already running. */
+const FADE_IN = {
+  initial: { opacity: 0, y: 16, filter: "blur(8px)" },
+  whileInView: { opacity: 1, y: 0, filter: "blur(0px)" },
+  viewport: { once: true, margin: "-40px" },
+  transition: { type: "spring" as const, bounce: 0.2, duration: 0.8 },
+};
+
+const subscribeNever = () => () => {};
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
 function CroppedImage({

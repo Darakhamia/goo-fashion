@@ -1,6 +1,7 @@
 // Slow-phone pass (G2-102): iPhone 13, CPU ×4, Fast 3G (562.5 ms, 1.47 Mbit/s
 // down). Per page: when the first card photo has loaded, when it is visible
-// (every ancestor at opacity 1), LCP and CLS.
+// (every ancestor at opacity 1), LCP and CLS; how many photos were fetched and
+// what the page cost in bytes by then, without scrolling (G2-104).
 //
 //   NODE_PATH=$(npm root -g) node scripts/db-speed/slow-phone.mjs \
 //     [--base=http://localhost:3300] [--runs=3] [--photo=path.jpg] [/browse /c/tops]
@@ -77,6 +78,13 @@ for (const page of PAGES) {
     });
     const cdp = await ctx.newCDPSession(tab);
     await cdp.send("Network.enable");
+    const types = new Map();
+    let bytes = 0, photoBytes = 0, photos = 0;
+    cdp.on("Network.responseReceived", (e) => types.set(e.requestId, e.type));
+    cdp.on("Network.loadingFinished", (e) => {
+      bytes += e.encodedDataLength;
+      if (types.get(e.requestId) === "Image") { photos++; photoBytes += e.encodedDataLength; }
+    });
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 562.5, downloadThroughput: 184320, uploadThroughput: 84375 });
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await tab.goto(BASE + page, { waitUntil: "load", timeout: 120_000 }).catch(() => {});
@@ -89,6 +97,9 @@ for (const page of PAGES) {
       lcp: Math.round(r.lcp?.t ?? -1),
       lcpElement: r.lcp?.tag,
       cls: Number(r.cls.toFixed(3)),
+      photos,
+      photoKB: Math.round(photoBytes / 1024),
+      totalKB: Math.round(bytes / 1024),
     });
     await ctx.close();
   }
@@ -98,5 +109,5 @@ server?.close();
 
 for (const [page, runs] of Object.entries(report)) {
   console.log(page);
-  for (const r of runs) console.log(`  photo loaded ${r.photoLoaded} ms, shown ${r.photoShown} ms, LCP ${r.lcp} ms (${r.lcpElement}), CLS ${r.cls}`);
+  for (const r of runs) console.log(`  photo loaded ${r.photoLoaded} ms, shown ${r.photoShown} ms, LCP ${r.lcp} ms (${r.lcpElement}), CLS ${r.cls}, ${r.photos} photos ${r.photoKB} KB, all ${r.totalKB} KB`);
 }

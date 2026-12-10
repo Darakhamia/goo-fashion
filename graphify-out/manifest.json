@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "src/components/product/ProductCard.tsx": {
-    "mtime": 1796941767.3725045,
-    "seen": 1796941772.6970153,
-    "ast_hash": "dccd1cd77f3bd980c91fac50a89fa2d7",
+    "mtime": 1796942642.2502892,
+    "seen": 1796942646.9723973,
+    "ast_hash": "d07f81210336d2ff8bccd06a801f159b",
     "semantic_hash": ""
   },
   "src/components/product/ProductClient.tsx": {
@@ -786,8 +786,8 @@
     "semantic_hash": ""
   },
   "src/lib/context/auth-context.tsx": {
-    "mtime": 1796941767.2445047,
-    "seen": 1796941772.6976898,
+    "mtime": 1796942642.654289,
+    "seen": 1796942646.9731007,
     "ast_hash": "ec9624342ca9013faff97af08dea1727",
     "semantic_hash": ""
   },
@@ -2930,9 +2930,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796941767.3485045,
-    "seen": 1796941772.7017539,
-    "ast_hash": "f45d9375efca95da910999ac20f23d3a",
+    "mtime": 1796942642.6222892,
+    "seen": 1796942646.9771454,
+    "ast_hash": "e36ea226d02665fc7fbf4e277944239d",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3206,8 +3206,8 @@
     "semantic_hash": ""
   },
   "docs/wiki/auth-users.md": {
-    "mtime": 1796941767.2165046,
-    "seen": 1796941772.7022257,
+    "mtime": 1796942642.6222892,
+    "seen": 1796942646.9775817,
     "ast_hash": "5a8ef7820d6194f032734df82efdd767",
     "semantic_hash": ""
   },
@@ -3296,9 +3296,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/db-speed.md": {
-    "mtime": 1796941767.3485045,
-    "seen": 1796941772.7023077,
-    "ast_hash": "e5cc93db9593d422c304a2fab2bd3b2d",
+    "mtime": 1796942642.226289,
+    "seen": 1796942646.9776776,
+    "ast_hash": "86044b4b6d8e918132d1cfefaed6dd53",
     "semantic_hash": ""
   },
   "scripts/db-speed/analytics-compare.mjs": {
@@ -5276,8 +5276,8 @@
     "semantic_hash": ""
   },
   "scripts/guest-console-check.mjs": {
-    "mtime": 1796941767.2405045,
-    "seen": 1796941772.6886923,
+    "mtime": 1796942642.650289,
+    "seen": 1796942646.9643872,
     "ast_hash": "4e4959fbd1b29a2581f0edb44f5696ea",
     "semantic_hash": ""
   },
@@ -5624,8 +5624,8 @@
     "semantic_hash": ""
   },
   "scripts/guest-signup-check.mjs": {
-    "mtime": 1796941767.2405045,
-    "seen": 1796941772.6886942,
+    "mtime": 1796942642.650289,
+    "seen": 1796942646.964389,
     "ast_hash": "92c65b24a5a6da039818914799e0ee3b",
     "semantic_hash": ""
   },
@@ -6056,14 +6056,14 @@
     "semantic_hash": ""
   },
   "scripts/db-speed/slow-phone.mjs": {
-    "mtime": 1796941767.3725045,
-    "seen": 1796941772.6886268,
-    "ast_hash": "462c0de48b8dfa3b86bece345ee1666d",
+    "mtime": 1796942642.2502892,
+    "seen": 1796942646.9643202,
+    "ast_hash": "b80d4b609a7b448e42506c0dc088bc10",
     "semantic_hash": ""
   },
   "src/components/auth/clerk-ui-gate.ts": {
-    "mtime": 1796941767.2405045,
-    "seen": 1796941772.6961865,
+    "mtime": 1796942642.654289,
+    "seen": 1796942646.9716136,
     "ast_hash": "e2327aa936e1a7bdf59d09f46855ecb7",
     "semantic_hash": ""
   },
