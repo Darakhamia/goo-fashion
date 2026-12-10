@@ -287,6 +287,9 @@ export default function BuilderPage() {
   const [colorPickerProduct, setColorPickerProduct] = useState<Product | null>(null);
 
   const [shopAdded, setShopAdded] = useState(false);
+  // The phone has no bag icon in the builder, so after "Shop" its button turns
+  // into "View bag" until the look changes (G2-89). Holds the look it added.
+  const [bagLookKey, setBagLookKey] = useState<string | null>(null);
   const [showAllColors, setShowAllColors] = useState(false);
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [genderDropOpen, setGenderDropOpen] = useState(false);
@@ -385,6 +388,7 @@ export default function BuilderPage() {
   );
 
   const selectedCount = Object.values(selection).filter(Boolean).length;
+  const lookKey = SLOTS.map(s => selection[s.id]?.id ?? "").join("|");
   const lookGender: Gender = lookGenderPick ?? genderOfPieces(Object.values(selection).map((p) => p?.gender));
 
   // ── URL persistence ───────────────────────────────────────────────────────
@@ -693,6 +697,7 @@ export default function BuilderPage() {
     const pieces = Object.values(selection).filter(Boolean) as Product[];
     if (pieces.length === 0) return;
     addManyToCart(pieces.map(p => toCartItem(p, {}, toUsd)));
+    setBagLookKey(lookKey);
     setShopAdded(true);
     setTimeout(() => setShopAdded(false), 2000);
   };
@@ -979,7 +984,7 @@ export default function BuilderPage() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="h-[calc(100dvh-56px)] md:h-[calc(100vh-64px)] flex flex-col overflow-hidden">
+    <div className="h-[calc(100dvh-56px-env(safe-area-inset-bottom))] md:h-[calc(100vh-64px)] flex flex-col overflow-hidden">
 
 
       {/* ─────────────────────────────────────────────────────────────────────
@@ -2126,7 +2131,10 @@ export default function BuilderPage() {
         {/* ── MOBILE LAYOUT ─────────────────────────────────────────────────
             Hero canvas + bottom-sheet catalog panel.
         ───────────────────────────────────────────────────────────────────── */}
-        <div className="md:hidden h-full flex flex-col overflow-hidden">
+        {/* On a short screen (iPhone SE with Safari's bars) the canvas, catalog
+            and Shop don't all fit: the column scrolls rather than the catalog
+            sliding over the look (G2-89). */}
+        <div className="md:hidden h-full flex flex-col overflow-y-auto overscroll-contain no-scrollbar">
 
           {/* Mobile top header: back, the look's name, AI and Save (docs/wiki/design-system.md
               §12.9, mockup v2 «Б · Конструктор»). Save stays soft until a piece is in. */}
@@ -2167,7 +2175,7 @@ export default function BuilderPage() {
           {/* Mobile collage preview — grows to fill the space the catalog row
               doesn't need, so the look-assembly canvas is the focus of the
               screen instead of the empty area that used to sit under the items. */}
-          <div className="flex-1 min-h-0 flex flex-col bg-[var(--background)]">
+          <div className="flex-1 min-h-[222px] flex flex-col bg-[var(--background)]">
 
             {/* Collage canvas — flexes to take the available height (floored at
                 210px so it never collapses on short viewports). */}
@@ -2514,6 +2522,36 @@ export default function BuilderPage() {
                 </div>
               )}
             </div>
+
+            {/* Shop the look — the desktop's "Shop $…" (G2-89). Under the
+                catalog, above the tab bar: it covers no slot. Only with pieces
+                in the look; once they are in the bag it leads there, as the
+                builder on a phone has no bag icon. Soft pill, §12.9. */}
+            {selectedCount > 0 && (
+              <div aria-live="polite" className="shrink-0 px-3 pt-2">
+                {bagLookKey === lookKey ? (
+                  <Link
+                    href="/cart"
+                    className="w-full h-11 px-5 rounded-full bg-[var(--fg-overlay-08)] text-[var(--foreground)] text-[15px] font-medium flex items-center justify-center gap-1.5"
+                  >
+                    <svg width="13" height="11" viewBox="0 0 12 10" fill="none" aria-hidden="true">
+                      <path d="M1.5 5L4.5 8L10.5 1.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span>In your bag · View bag</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={shopTheLook}
+                    className="w-full h-11 px-5 rounded-full bg-[var(--fg-overlay-08)] text-[var(--foreground)] text-[15px] font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+                  >
+                    <span>Shop {formatPrice(totalPrice)}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                )}
+              </div>
+            )}
 
           </div>
         </div>
