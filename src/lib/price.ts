@@ -43,8 +43,49 @@ function code(currency: string | undefined): string {
 }
 
 /**
+ * The least a real price can be, in dollars (G2-98). Nothing in the catalogue
+ * sells for less: the cheapest real pieces are keychains at about $12. What
+ * sits below it is a broken import — Goat's "€1.407" is €1,407 read with the
+ * dot as a decimal point, and a store with no price comes in as 0. Such a
+ * figure is never shown, never quoted to Google and never wins "From".
+ */
+export const MIN_REAL_PRICE_USD = 5;
+
+/** Currencies worth about a dollar or more: without a rate, 5 of them is still under $5. */
+const STRONG = new Set(["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "NZD", "SGD"]);
+
+/** What a page says where a piece has no real price: the store will tell. */
+export const NO_PRICE_TEXT = "Price on the store's site";
+
+/**
+ * Whether an amount is a price the shopper can be shown (see
+ * `MIN_REAL_PRICE_USD`). With `toUsd` it is judged in dollars; without one, a
+ * currency worth about a dollar is judged as is, any other only has to be
+ * above zero.
+ */
+export function isRealPrice(amount: number, currency?: string, toUsd?: ToUsd): boolean {
+  if (!Number.isFinite(amount) || amount <= 0) return false;
+  const c = code(currency);
+  const usd = c === "USD" ? amount : toUsd?.(amount, c);
+  if (usd != null && Number.isFinite(usd)) return usd >= MIN_REAL_PRICE_USD;
+  return STRONG.has(c) ? amount >= MIN_REAL_PRICE_USD : true;
+}
+
+/** Whether an offer from this file has a price to print; `amount` 0 means none. */
+export function hasPrice(offer: Offer): boolean {
+  return offer.amount > 0;
+}
+
+/** The fallback itself, or no price (amount 0) when it is not a real one. */
+function realOrNone(fallback: Offer, toUsd?: ToUsd): Offer {
+  return isRealPrice(fallback.amount, fallback.currency, toUsd) ? fallback : { amount: 0, currency: fallback.currency };
+}
+
+/**
  * The cheapest of a list of offers, in the currency that store charges.
- * `fallback` is what to show when no offer has a price.
+ * `fallback` is what to show when no offer has a real price
+ * (`isRealPrice`); when the fallback is not one either, the answer has
+ * amount 0 — no price (`hasPrice`).
  *
  * Offers in one currency need no rates, and that is nearly every product. Mixed
  * currencies are compared in dollars; an offer whose currency has no rate is
@@ -74,9 +115,9 @@ function pick(
   better: (a: number, b: number) => boolean,
 ): Offer {
   const priced = offers
-    .filter((o) => Number.isFinite(o.price) && o.price > 0)
+    .filter((o) => isRealPrice(o.price, o.currency, toUsd))
     .map((o) => ({ amount: o.price, currency: code(o.currency) }));
-  if (!priced.length) return fallback;
+  if (!priced.length) return realOrNone(fallback, toUsd);
 
   if (priced.every((o) => o.currency === priced[0].currency)) {
     return priced.reduce((best, o) => (better(o.amount, best.amount) ? o : best));
@@ -88,13 +129,14 @@ function pick(
     return usd != null && Number.isFinite(usd) ? usd : null;
   };
   const comparable = priced.filter((o) => inUsd(o) != null);
-  if (!comparable.length) return fallback;
+  if (!comparable.length) return realOrNone(fallback, toUsd);
   return comparable.reduce((best, o) => (better(inUsd(o)!, inUsd(best)!) ? o : best));
 }
 
 /**
  * What one piece costs: its cheapest store's own price, or the catalogue price
- * when no store has a price.
+ * when no store has a real price — or no price at all (amount 0, `hasPrice`)
+ * when neither is real.
  */
 export function itemPrice(item: PricedItem, toUsd?: ToUsd): Offer {
   return cheapest(item.retailers ?? [], { amount: item.priceMin, currency: code(item.currency) }, toUsd);
@@ -145,8 +187,11 @@ export function totalUsdRange(
 /** Both ends of what one piece costs across its stores, each in its store's currency. */
 export function itemPriceRange(item: PricedItem & { priceMax?: number }, toUsd?: ToUsd): { min: Offer; max: Offer } {
   const own = code(item.currency);
+  const min = itemPrice(item, toUsd);
+  // No real price at the bottom means none at the top either.
+  if (!hasPrice(min)) return { min, max: min };
   return {
-    min: itemPrice(item, toUsd),
+    min,
     max: dearest(item.retailers ?? [], { amount: item.priceMax ?? item.priceMin, currency: own }, toUsd),
   };
 }

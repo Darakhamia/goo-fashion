@@ -23,6 +23,7 @@
  */
 
 import { cheapest, type Offer } from "@/lib/price";
+import { fallbackToUsd } from "@/lib/currency";
 
 /** How long a fetched table is reused before asking again. */
 const TTL_MS = 3_600_000;
@@ -165,12 +166,14 @@ export async function cheapestOffer(
   offers: { price: number; currency?: string }[],
   fallback: Offer,
 ): Promise<Offer> {
-  // One currency needs no rates, and that is nearly every product.
+  // One currency needs no live rates, and that is nearly every product; the
+  // fallback table still judges whether a price is real (G2-98), as the card,
+  // the markup and the bag judge it — ₴150 is no price on any of them.
   const codes = new Set(offers.filter((o) => o.price > 0).map((o) => (o.currency || "USD").trim().toUpperCase()));
-  if (codes.size <= 1) return cheapest(offers, fallback);
+  if (codes.size <= 1) return cheapest(offers, fallback, fallbackToUsd);
   const { rates } = await usdRates();
   return cheapest(offers, fallback, (amount, currency) => {
     const rate = rates[currency];
-    return rate && rate > 0 ? amount / rate : null;
+    return rate && rate > 0 ? amount / rate : fallbackToUsd(amount, currency);
   });
 }
