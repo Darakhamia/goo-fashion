@@ -43,7 +43,7 @@ export function featureJsonLd(id: FeatureId): Record<string, unknown>[] {
 }
 
 export default async function FeaturePage({ id }: { id: FeatureId }) {
-  const example = await readFeatureExample();
+  const example = await readFeatureExample(id);
   return (
     <>
       <JsonLd data={featureJsonLd(id)} />
