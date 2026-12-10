@@ -12,7 +12,8 @@ import JsonLd from "@/components/seo/JsonLd";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import ShareRow from "@/components/blog/ShareRow";
 import ShopTheSection, { type SectionProduct } from "@/components/blog/ShopTheSection";
-import JournalCard, { formatJournalDate } from "@/components/blog/JournalCard";
+import JournalCard, { BlogCategoryName, JournalDate, ReadTime } from "@/components/blog/JournalCard";
+import ByLocale from "@/components/i18n/ByLocale";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fittedTitle, blogPostingJsonLd, breadcrumbJsonLd, displayedPriceLabel } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -184,7 +185,7 @@ export default async function BlogPostPage({ params }: Props) {
           href="/blog"
           className="inline-flex items-center h-10 text-[13px] text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors max-md:hidden"
         >
-          ← Journal
+          ← <ByLocale en="Journal" uk="Журнал" />
         </Link>
 
         {/* The category is a way back into the filtered feed, not just a label —
@@ -195,9 +196,9 @@ export default async function BlogPostPage({ params }: Props) {
             href={`/blog?category=${encodeURIComponent(post.category)}`}
             className="relative inline-flex items-center h-8 px-3 rounded-full bg-[var(--fg-overlay-08)] text-[13px] text-[var(--foreground)] hover:opacity-75 transition-opacity duration-200 max-md:h-7 max-md:px-[11px] max-md:text-[12px] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2"
           >
-            {post.category}
+            <BlogCategoryName name={post.category} />
           </Link>
-          <span className="text-[13px] text-[var(--foreground-muted)] max-md:text-[12px]">{post.readTime} read</span>
+          <span className="text-[13px] text-[var(--foreground-muted)] max-md:text-[12px]"><ReadTime value={post.readTime} /></span>
         </div>
 
         <h1 className="text-4xl md:text-5xl font-black uppercase text-[var(--foreground)] leading-[1.05] tracking-tight mb-6 max-md:text-[28px] max-md:font-semibold max-md:normal-case max-md:leading-[1.15] max-md:tracking-[-0.02em] max-md:mb-3">
@@ -214,7 +215,7 @@ export default async function BlogPostPage({ params }: Props) {
         <p className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-[var(--foreground-muted)] max-md:text-[13px]">
           <span className="text-[var(--foreground)]">{post.authorName}</span>
           <span aria-hidden="true">·</span>
-          <span>{formatJournalDate(post.publishedAt)}</span>
+          <span><JournalDate iso={post.publishedAt} /></span>
         </p>
       </div>
 
@@ -230,7 +231,9 @@ export default async function BlogPostPage({ params }: Props) {
               fill
               priority
               sizes="(max-width: 976px) 100vw, 880px"
-              className="object-cover"
+              // G2-84: covers are mostly people; crop from the top so the
+              // head stays in the 2:1 frame at every width.
+              className="object-cover object-top"
             />
           </div>
         </div>
@@ -253,7 +256,7 @@ export default async function BlogPostPage({ params }: Props) {
           </div>
         ) : (
           <p className="text-sm text-[var(--foreground-muted)] italic max-md:text-[17px] max-md:leading-[1.6]">
-            Full article coming soon.
+            <ByLocale en="Full article coming soon." uk="Повний текст скоро." />
           </p>
         )}
 
@@ -281,13 +284,17 @@ export default async function BlogPostPage({ params }: Props) {
                 }`}
               >
                 <p className="text-[13px] text-[var(--foreground-muted)] mb-2 max-md:mb-1 max-md:text-[12px]">
-                  {label === "Next" ? "Newer →" : "← Older"}
+                  {label === "Next" ? (
+                    <ByLocale en="Newer →" uk="Новіше →" />
+                  ) : (
+                    <ByLocale en="← Older" uk="← Раніше" />
+                  )}
                 </p>
                 <p className="text-[17px] font-semibold text-[var(--foreground)] leading-snug group-hover:opacity-70 transition-opacity duration-200 max-md:text-[16px]">
                   {p.title}
                 </p>
                 <p className="mt-2 text-[13px] text-[var(--foreground-muted)] max-md:mt-0.5 max-md:text-[12px]">
-                  {p.category}
+                  <BlogCategoryName name={p.category} />
                 </p>
               </Link>
             ) : (
@@ -302,7 +309,7 @@ export default async function BlogPostPage({ params }: Props) {
       {related.length > 0 && (
         <section className="max-w-[1440px] mx-auto px-4 md:px-12 pb-20 max-md:pt-6 max-md:pb-8">
           <h2 className="mb-5 text-[20px] font-semibold tracking-[-0.01em] text-[var(--foreground)] max-md:mb-3">
-            Keep reading
+            <ByLocale en="Keep reading" uk="Читати далі" />
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-md:flex max-md:gap-3 max-md:overflow-x-auto max-md:no-scrollbar max-md:-mx-4 max-md:px-4">
             {related.map((p) => (

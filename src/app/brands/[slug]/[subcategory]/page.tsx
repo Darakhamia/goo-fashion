@@ -10,6 +10,7 @@ import {
   relatedLinks,
 } from "@/lib/server/landing";
 import { clipText, pageMetadata } from "@/lib/seo";
+import { ukCategory } from "@/lib/i18n/catalog-uk";
 
 // Cached and regenerated at most every five minutes, like a product page.
 export const revalidate = 300;
@@ -58,11 +59,12 @@ export default async function BrandSubcategoryPage({ params }: Props) {
       page={page}
       copy={copy}
       eyebrow={page.parent?.name ?? "Brand"}
+      eyebrowUk={page.parent?.name ?? "Бренд"}
       crumbs={[
-        { label: "Home", href: "/" },
-        { label: "Brands", href: "/brands" },
+        { label: "Home", labelUk: "Головна", href: "/" },
+        { label: "Brands", labelUk: "Бренди", href: "/brands" },
         ...(page.parent ? [{ label: page.parent.name, href: page.parent.path }] : []),
-        { label: page.facet?.label ?? page.name },
+        { label: page.facet?.label ?? page.name, labelUk: page.facet ? ukCategory(page.facet.label) : undefined },
       ]}
       related={await relatedLinks(page)}
       limit={LANDING_MAX_PRODUCTS}
