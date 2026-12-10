@@ -54,7 +54,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const liked = isProductLiked(product.id);
 
   const handleLike = () => {
-    if (!isLoggedIn) { signUp(); return; }
+    if (!isLoggedIn) { signUp("save-piece"); return; }
     toggleProductLike(product.id);
   };
 

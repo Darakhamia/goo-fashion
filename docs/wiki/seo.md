@@ -1,14 +1,6 @@
 <!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-<<<<<<< HEAD
-Сверено с кодом: 2026-12-10, коммит 30afb14
-=======
-<<<<<<< HEAD
-Сверено с кодом: 2026-12-10, G2-80
-=======
-Сверено с кодом: 2026-12-10, G2-84
->>>>>>> origin/master
->>>>>>> origin/master
+Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -35,6 +27,8 @@
 | любой другой параметр: фильтр, поиск, цвет, метка рекламы | `noindex, follow`, без canonical |
 
 `noindex, follow` значит: в индекс не брать, по ссылкам ходить.
+
+С G2-91 каталог сам пишет все фильтры в адрес (`q`, `cat`, `subcat`, `color`, `brand`, `max`, `sort` и другие, список — [catalog.md](catalog.md)), так что такие адреса появляются при каждом выборе фильтра и в ссылках, которыми делятся. Правило то же: любой параметр, кроме `view`, — `noindex, follow`. Повторяющиеся параметры (`brand=A&brand=B`) сервер читает все, а не первый.
 
 Поисковик видит товары в самой странице: сервер пишет в HTML первые 40 карточек под фильтры ссылки, со ссылками на товары. Остальные страницы браузер берёт из `/api/products/list` (G2-56, [catalog.md](catalog.md)), а `/api/` закрыт в `robots.txt`. Ссылка с фильтром раньше несла весь каталог (22,7 МБ HTML на стенде), теперь — тоже только первые 40.
 

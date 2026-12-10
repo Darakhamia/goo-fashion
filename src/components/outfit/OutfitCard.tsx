@@ -53,7 +53,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
   const displayName = toReader(outfitDisplayName(outfit));
 
   const handleLike = () => {
-    if (!isLoggedIn) { signUp(); return; }
+    if (!isLoggedIn) { signUp("save-outfit"); return; }
     toggleOutfitLike(outfit.id);
   };
 

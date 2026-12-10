@@ -4,7 +4,8 @@
  *   npx tsx scripts/blog-auto-topics.ts                  # the live site's catalogue
  *   npx tsx scripts/blog-auto-topics.ts catalogue.json   # a saved copy of /api/products
  *
- * Reads the public catalogue (/api/products, no key needed) and runs each line
+ * Reads the public catalogue (/api/products, no key needed, 100 cards a page
+ * until X-Total-Count) and runs each line
  * of topics.ts through the same pickProducts the cron uses. Prints how many
  * products each topic would get to choose from, and checks the plan itself:
  * unique slugs and keywords, no three articles in a row about one brand.
@@ -17,15 +18,24 @@ import { BLOG_TOPICS } from "../src/lib/server/blog-auto/topics";
 import { MIN_PRODUCTS, pickProducts } from "../src/lib/server/blog-auto/products";
 import { landingSlug } from "../src/lib/landing-paths";
 
+/** The whole public catalogue, a page of 100 at a time. */
+async function readCatalogue(site: string): Promise<Product[]> {
+  const all: Product[] = [];
+  for (;;) {
+    const url = `${site}/api/products?limit=100&offset=${all.length}`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url} answered ${r.status}`);
+    const page = (await r.json()) as Product[];
+    all.push(...page);
+    const total = Number(r.headers.get("x-total-count"));
+    if (page.length === 0 || all.length >= total || !Number.isFinite(total)) return all;
+  }
+}
+
 async function main() {
   const file = process.argv[2];
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
-  const catalogue: Product[] = file
-    ? JSON.parse(readFileSync(file, "utf8"))
-    : await fetch(`${site}/api/products`).then((r) => {
-        if (!r.ok) throw new Error(`${site}/api/products answered ${r.status}`);
-        return r.json();
-      });
+  const catalogue: Product[] = file ? JSON.parse(readFileSync(file, "utf8")) : await readCatalogue(site);
   console.log(`${catalogue.length} products, ${BLOG_TOPICS.length} topics\n`);
 
   let failed = 0;
