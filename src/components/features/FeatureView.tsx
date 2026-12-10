@@ -76,7 +76,8 @@ function PieceThumb({ piece, sizes }: { piece: ExamplePiece; sizes: string }) {
 function StylistExample({ example, t }: { example: FeatureExample; t: Dict }) {
   const { open } = useStylist();
   const look = example.look;
-  const pieces = look?.pieces.slice(0, 4) ?? [];
+  const pieces = look?.pieces ?? [];
+  const sum = Math.round(pieces.reduce((s, p) => s + p.price, 0));
   return (
     <div className={`${CARD} overflow-hidden flex flex-col`}>
       <div className="flex items-center gap-2.5 px-[18px] md:px-6 h-14 border-b border-[var(--border)]">
@@ -84,11 +85,11 @@ function StylistExample({ example, t }: { example: FeatureExample; t: Dict }) {
         <span className="text-[15px] md:text-sm font-semibold text-[var(--foreground)]">{t.stylistName}</span>
       </div>
       <div className="p-[18px] md:p-6 flex flex-col gap-3">
-        <p className="self-end max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] md:text-sm leading-snug bg-[var(--foreground)] text-[var(--background)]">{t.stylistAsk}</p>
+        <p className="self-end max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] md:text-sm leading-snug bg-[var(--foreground)] text-[var(--background)]">{look ? <MoneyText text={t.stylistAsk(example.budget)} /> : t.stylistAsk()}</p>
         {look ? (
           <>
             <p className="self-start max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] md:text-sm leading-snug bg-[var(--fg-overlay-08)] text-[var(--foreground)]">
-              <MoneyText text={t.stylistAnswer(look.name)} />
+              <MoneyText text={t.stylistAnswer(look.name, sum)} />
             </p>
             <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3">
               {pieces.map((p) => (

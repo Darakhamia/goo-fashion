@@ -1,17 +1,17 @@
 # Graph Report - goo-fashion  (2026-12-10)
 
 ## Corpus Check
-- 687 files · ~784,796 words
+- 687 files · ~785,551 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 4, .ttf 3, .example 1)
 
 ## Summary
-- 6107 nodes · 15433 edges · 241 communities (227 shown, 14 thin omitted)
+- 6113 nodes · 15446 edges · 265 communities (234 shown, 31 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 302 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `848e8ed4`
+- Built from commit: `41091e7f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -28,7 +28,7 @@
 - goo-studio/blog/page.tsx
 - product-fields.ts
 - builder/page.tsx
-- ai-outfits/run.ts
+- landing.ts
 - check-fixes/run.ts
 - facets.ts
 - extract.ts
@@ -53,11 +53,11 @@
 - collect/route.ts
 - retailers/page.tsx
 - AdminCategoriesPage
-- product-bg-color/route.ts
+- ConfirmDialog.tsx
 - catalog-pages.js
 - health-alerts.ts
 - collect/page.tsx
-- ai-outfits-check.ts
+- MyLooksPanel.tsx
 - cookie/page.tsx
 - BuilderPage
 - blog-auto/products.ts
@@ -81,7 +81,7 @@
 - audit.py
 - wiki-check.mjs
 - piece-name.ts
-- Подписки и оплата
+- removed-products.ts
 - likes-context.tsx
 - useT
 - email/page.tsx
@@ -97,8 +97,8 @@
 - users/[id]/route.ts
 - clerk-stub.tsx
 - blog/[slug]/page.tsx
-- page-guards.ts
-- db.ts
+- terms/page.tsx
+- image.ts
 - FeatureView.tsx
 - BrowseClient.tsx
 - dependencies
@@ -109,11 +109,12 @@
 - admin-screens/shoot.js
 - ops.js
 - catalogue-match.ts
+- _view.tsx
 - field-suggestions.ts
 - useOverlayPresence
 - config/route.ts
 - speed-prod.yml
-- app/page.tsx
+- setup-app.sh
 - btn
 - react
 - shopify.ts
@@ -124,7 +125,7 @@
 - blog-auto-check.ts
 - small-answers-compare.mjs
 - postB.mjs
-- MyLooksPanel.tsx
+- lib/types.ts
 - build.mjs
 - check-sample.mjs
 - SubscribeView.tsx
@@ -135,13 +136,17 @@
 - migrate.mjs
 - brand-from-name.ts
 - runPage
-- prompt-defaults.ts
+- privacy/page.tsx
+- CookieSettings.tsx
+- outfit-image.ts
 - fetch.py
 - write.ts
+- stores.ts
 - catalogue/query.ts
 - removed-products.ts
 - G2-13 · Аналитика: выгрузка для Claude и простой язык — макет
 - variant-group.ts
+- README.md
 - run.mts
 - Query
 - server/fx.ts
@@ -149,7 +154,7 @@
 - Project Manager
 - report-bug/route.ts
 - zip.ts
-- outfit-image.ts
+- CartProvider
 - requireAdmin
 - catalogue-profile.ts
 - Здоровье сервисов и «Needs attention»
@@ -161,9 +166,9 @@
 - SeenStore
 - База, миграции, деплой
 - .claude/CLAUDE.md
-- Каталог и товары
+- likes/route.ts
 - catalogue-match.ts
-- parser/fetch.ts
+- Selection
 - clerk-server-stub.ts
 - speed
 - G2-11 · Категории: товары без подкатегории — макет
@@ -178,9 +183,10 @@
 - walkListing
 - replicate-ai.ts
 - migration-smoke.sh
-- restyle/route.ts
+- ToastApi
 - Roadmap
 - site-screens/setup.sh
+- StyleKeyword
 - Checks
 - 0002. Почта остаётся на Resend
 - price-sync/run.ts
@@ -199,31 +205,36 @@
 - Ревью GOO с командой — 5 декабря 2026
 - cold-urls.mjs
 - 0004. Работа идёт через менеджера
-- StyleSection.tsx
+- useDict
 - Техдокументация GOO
+- refund/page.tsx
 - bridge.js
 - 0003. Статьи первые 2 месяца проверяет человек
+- user-scan.ts
 - Состояние менеджеров
 - Этап 1. Уборка и фундамент
 - runSite
 - fonts/README.md
 - Этап 3. Рост трафика
-- stylist/candidates.ts
+- write-copy.ts
 - Стенд скриншотов админки
 - normalize_image.py
 - prod-check.mjs
 - Этап 2. Новый вид и путь посетителя
 - dbToProduct
+- model.ts
 - sleep
 - parser/types.ts
 - Скорость базы: отчёт — 6 декабря 2026
 - make-favicon.py
 - admin-screens/setup.sh
-- db-speed/check.mjs
+- onboarding-check.mjs
 - 7. Движение и анимация
+- ContactsContent.tsx
 - Скорость базы: стенд замеров
 - G2-08 · Макет: Prompts в Settings, бренды рядом с товарами
 - db.sh
+- ConditionalSiteLayout.tsx
 - fake-postgrest.mjs
 - Этап 4. AI и каталог
 - check.sh
@@ -231,30 +242,43 @@
 - score.py
 - ListQuery
 - Вход и пользователи
-- rate-limit.ts
+- product-images.ts
 - 3. Сетка, отступы, контейнеры
 - Полный справочник
 - money-text.ts
+- 1. Токены — единственный источник цвета
 - setup-db.sh
 - Navigation.tsx
 - look/[id]/page.tsx
 - Сверка цен с магазинами
 - plans.ts
-- Selection
+- brands/layout.tsx
+- categories/layout.tsx
 - Карта репозитория
 - admin/stats/route.ts
-- Каталог и товары
+- email/layout.tsx
+- parser/layout.tsx
+- prompts/layout.tsx
 - 11. Найденные расхождения
 - outfit-landing.ts
 - write.ts
 - parse-page.ts
 - opengraph-image.tsx
+- retailers/layout.tsx
 - 2. Типографика
 - WelcomeWizard.tsx
-- onboarding-check.mjs
-- next
+- waitlist/layout.tsx
+- blog/layout.tsx
 - paths
 - Образы и AI
+- blog-auto/products.ts
+- activity/layout.tsx
+- analytics/layout.tsx
+- outfits/layout.tsx
+- collect/layout.tsx
+- settings/layout.tsx
+- subscriptions/layout.tsx
+- users/layout.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `next` - 205 edges
@@ -283,19 +307,19 @@
 ## Import Cycles
 - None detected.
 
-## Communities (241 total, 14 thin omitted)
+## Communities (265 total, 31 thin omitted)
 
 ### Community 0 - "CartPanel.tsx"
-Cohesion: 0.10
-Nodes (45): CartPage(), clearAll(), BagCheckout(), CartRowProps, cartTotalUsd(), CheckIcon(), EMPTY, ExternalLinkIcon() (+37 more)
+Cohesion: 0.12
+Nodes (42): CartPage(), clearAll(), BagCheckout(), BagEmpty(), CartRowProps, cartTotalUsd(), CheckIcon(), EMPTY (+34 more)
 
 ### Community 1 - "chat/route.ts"
-Cohesion: 0.09
-Nodes (43): Как работает, BrowseContext, buildBrowseContext(), buildCatalogBlock(), buildFocusContext(), buildOutfitContext(), buildPersonalizationBlock(), buildShopperBlock() (+35 more)
+Cohesion: 0.08
+Nodes (44): Как работает, BrowseContext, buildBrowseContext(), buildCatalogBlock(), buildFocusContext(), buildOutfitContext(), buildPersonalizationBlock(), buildShopperBlock() (+36 more)
 
 ### Community 2 - "mono-subscriptions.ts"
-Cohesion: 0.06
-Nodes (54): signature, dynamic, GET(), maxDuration, dynamic, POST(), POST(), db() (+46 more)
+Cohesion: 0.07
+Nodes (49): signature, dynamic, POST(), POST(), sendBillingAlert(), db(), endRenewal(), errMsg() (+41 more)
 
 ### Community 3 - "package.json"
 Cohesion: 0.10
@@ -303,15 +327,15 @@ Nodes (25): eslintConfig, devDependencies, eslint@^9, eslint-config-next@16.1.6,
 
 ### Community 4 - "outfit/[id]/page.tsx"
 Cohesion: 0.06
-Nodes (61): generateMetadata(), loadOutfit, OutfitDetailPage(), Props, revalidate, CardPost, formatJournalDate(), JournalCard() (+53 more)
+Nodes (65): generateMetadata(), loadOutfit, OutfitDetailPage(), Props, revalidate, OutfitStylePage(), HomeHero(), LookOfTheDay() (+57 more)
 
 ### Community 5 - "products/[id]/page.tsx"
-Cohesion: 0.04
-Nodes (61): actionLabel(), Availability, AVAILABILITY_LABEL, AVAILABILITY_OPTIONS, categoryPath(), DEFAULT_COLOR_GROUPS, defaultForm, deriveColors() (+53 more)
+Cohesion: 0.05
+Nodes (57): Availability, AVAILABILITY_LABEL, AVAILABILITY_OPTIONS, categoryPath(), DEFAULT_COLOR_GROUPS, defaultForm, deriveColors(), emptyRetailer() (+49 more)
 
 ### Community 6 - "getOpenAIKey"
-Cohesion: 0.08
-Nodes (39): @clerk/nextjs, POST(), POST(), POST(), POST(), pick(), POST(), POST() (+31 more)
+Cohesion: 0.09
+Nodes (37): POST(), POST(), POST(), POST(), pick(), POST(), POST(), POST() (+29 more)
 
 ### Community 7 - "quality-import.js"
 Cohesion: 0.50
@@ -323,31 +347,31 @@ Nodes (27): CLOUDINARY_DOMAINS, CloudinaryPhoto, cloudinaryPhoto(), collectCandi
 
 ### Community 9 - "goo-studio/blog/page.tsx"
 Cohesion: 0.03
-Nodes (103): Общие компоненты и рецепты, react-dom, ACTION_TONE, actionLabel(), ACTIONS, actKey(), AdminActivityPage(), AdminOption (+95 more)
+Nodes (102): Общие компоненты и рецепты, Правила для нового элемента в админке, react-dom, ACTION_TONE, actionLabel(), ACTIONS, actKey(), AdminActivityPage() (+94 more)
 
 ### Community 10 - "product-fields.ts"
 Cohesion: 0.05
-Nodes (62): codesFromNode(), fromMicrodata(), isNonProductPath(), absoluteUrl(), colorFrom(), hostOf(), normalizeCurrency(), normalizeExtract() (+54 more)
+Nodes (51): chooseColour(), COLOUR_ORIGINS, ColourCandidate, isNotAColour(), key(), namesColour(), STATING, withoutSizes() (+43 more)
 
 ### Community 11 - "builder/page.tsx"
-Cohesion: 0.07
-Nodes (38): downloadPhoto(), shopTheLook(), CatalogCardImages(), CatalogItem, CATEGORY_ICONS, MOBILE_CHIPS, SlotId, SLOTS (+30 more)
+Cohesion: 0.14
+Nodes (12): CATEGORIES, Category, describe(), DESCRIPTIONS, PromptCard(), PromptItem, PromptsPage(), panelId() (+4 more)
 
-### Community 12 - "ai-outfits/run.ts"
-Cohesion: 0.11
-Nodes (26): poolProblem(), randomSource(), CopyNote, ModelOutfit, ModelUsage, PlanRequest, builderSlots(), familyOfGroup() (+18 more)
+### Community 12 - "landing.ts"
+Cohesion: 0.07
+Nodes (68): BrandPage(), generateMetadata(), load, Props, revalidate, BrandSubcategoryPage(), generateMetadata(), load (+60 more)
 
 ### Community 13 - "check-fixes/run.ts"
-Cohesion: 0.11
-Nodes (25): pages, BOOKKEEPING, failWrites, Filter, hooks, isSupabaseConfigured, resetDb(), Result (+17 more)
+Cohesion: 0.12
+Nodes (24): BOOKKEEPING, failWrites, Filter, hooks, isSupabaseConfigured, resetDb(), Result, Row (+16 more)
 
 ### Community 14 - "facets.ts"
-Cohesion: 0.08
-Nodes (33): MatchedProduct, GarmentColours, BaseColor, add(), COLD, coloursOf(), GENERIC_REQUEST_TYPES, HOT (+25 more)
+Cohesion: 0.07
+Nodes (44): MatchedProduct, GarmentColours, BaseColor, cachedFacets(), CandidateRow, FACET_CACHE, finishCandidates(), MAX_POOL (+36 more)
 
 ### Community 15 - "extract.ts"
 Cohesion: 0.06
-Nodes (73): allMeta(), applyRule(), asString(), brandName(), breadcrumbsFromJsonLd(), read(), COLOR_LINE_MARKUP, COLOR_MARKUP (+65 more)
+Nodes (70): allMeta(), applyRule(), asString(), brandName(), breadcrumbsFromJsonLd(), codesFromNode(), read(), COLOR_LINE_MARKUP (+62 more)
 
 ### Community 16 - "billing-check/run.ts"
 Cohesion: 0.06
@@ -358,36 +382,36 @@ Cohesion: 0.06
 Nodes (46): AdminDashboardPage(), growth(), notes(), ATTENTION_ACTION, AttentionItem, AttentionKey, attentionRow(), Count (+38 more)
 
 ### Community 18 - "ref_node_fs"
-Cohesion: 0.12
-Nodes (9): MAX, out, sample, src, out, sample, titles, ai() (+1 more)
+Cohesion: 0.13
+Nodes (8): MAX, out, sample, src, out, sample, titles, ROOT
 
 ### Community 19 - "subscriptions.ts"
-Cohesion: 0.13
-Nodes (34): dynamic, GET(), maxDuration, BILLING_CCY, periodAmountMinor(), periodEnd(), chargeWallet(), activateSubscription() (+26 more)
+Cohesion: 0.11
+Nodes (46): G2-49 · Оплата: продление по счёту доводится до конца, POST(), dynamic, GET(), maxDuration, GET(), POST(), BillingInterval (+38 more)
 
 ### Community 20 - "Product"
-Cohesion: 0.09
-Nodes (37): ChatSession, Props, applyGesture(), BrowseContext, buildLookUrl(), CATEGORY_TO_SLOT, ChatMessage, clampRect() (+29 more)
+Cohesion: 0.11
+Nodes (29): ChatSession, applyGesture(), BrowseContext, buildLookUrl(), CATEGORY_TO_SLOT, clampRect(), cleanReplyText(), defaultRect() (+21 more)
 
 ### Community 21 - "retailer-domains.ts"
-Cohesion: 0.13
-Nodes (33): dynamic, POST(), StoredRetailer, DELETE(), discoverDomains(), ruleFor(), DiscoveredDomain, dynamic (+25 more)
+Cohesion: 0.09
+Nodes (40): dynamic, POST(), StoredRetailer, DELETE(), discoverDomains(), ruleFor(), DiscoveredDomain, dynamic (+32 more)
 
 ### Community 22 - "Gender"
 Cohesion: 0.12
-Nodes (15): PieceFilters, suggestCopy(), OutfitFormState, GenderPicker(), LookDetails, LookDetailsFields(), suggestCopy(), SeasonPicker() (+7 more)
+Nodes (17): suggestCopy(), OutfitFormState, GenderPicker(), LookDetails, LookDetailsFields(), suggestCopy(), SeasonPicker(), SavedLook (+9 more)
 
 ### Community 23 - "users/page.tsx"
 Cohesion: 0.09
-Nodes (43): Format, AdminUsersPage(), banOne(), bulkBan(), bulkDelete(), bulkSetPlan(), handleDelete(), patchUser() (+35 more)
+Nodes (42): AdminUsersPage(), banOne(), bulkBan(), bulkDelete(), bulkSetPlan(), handleDelete(), patchUser(), refresh() (+34 more)
 
 ### Community 24 - "outfits/page.tsx"
-Cohesion: 0.06
-Nodes (42): Типографика: один уровень капса, AiGenerateDialog(), AiLookNotes(), AiMeta, AiRun, AiRunPanel(), chip(), fetchRuns() (+34 more)
+Cohesion: 0.05
+Nodes (49): Типографика: один уровень капса, AiGenerateDialog(), AiLookNotes(), AiMeta, AiRun, chip(), fetchRuns(), Options (+41 more)
 
 ### Community 25 - "product-bg-color/route.ts"
-Cohesion: 0.14
-Nodes (18): asMissingColumn(), dynamic, Failed, GET(), Job, maxDuration, Measured, NotMigrated (+10 more)
+Cohesion: 0.27
+Nodes (6): canvasAspect(), clamp(), DEFAULT_CROP, ImageCropEditor(), Props, CropData
 
 ### Community 26 - "compilerOptions"
 Cohesion: 0.12
@@ -398,20 +422,20 @@ Cohesion: 0.14
 Nodes (19): dynamic, GET(), maxDuration, createBlogPost(), dbToBlogPost(), readAllBlogPosts(), countFailures(), logRun() (+11 more)
 
 ### Community 28 - "ProductClient.tsx"
-Cohesion: 0.06
-Nodes (53): Где лежит, Индекс Google (G2-43), Как проверить, Как работает, Карта сайта для людей `/sitemap-page` (G2-86), Картинки и «просканировано, не проиндексировано» (G2-71), Подводные камни, Публичный сайт и SEO: товар и каталог в выдаче (+45 more)
+Cohesion: 0.24
+Nodes (9): bucketsInTree(), CATEGORY_VALUES, CategoryItem, matchSubcategoryLabel(), hasWord(), SizeType, subcategoriesForCategory(), subcategoryForCategory() (+1 more)
 
 ### Community 29 - "en.ts"
-Cohesion: 0.07
-Nodes (37): en, Key, Message, ru, activityEn, activityRu, analyticsEn, analyticsRu (+29 more)
+Cohesion: 0.08
+Nodes (30): Key, Message, activityEn, activityRu, analyticsEn, analyticsRu, blogEn, blogRu (+22 more)
 
 ### Community 30 - "api/products/[id]/route.ts"
-Cohesion: 0.07
-Nodes (53): Адреса API, Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Сколько стоит, Таблицы (+45 more)
+Cohesion: 0.06
+Nodes (58): Где лежит, Как проверить, Как работает, Каталог и товары, Переменные окружения, Таблицы, Экраны админки, Адреса API (+50 more)
 
 ### Community 31 - "import-product.ts"
-Cohesion: 0.11
-Nodes (28): sampleGarmentColours(), loadCatalogueProfile(), proposeStyles(), brandKey(), CATEGORIES, colorGroupIdsFor(), COLUMN_MIGRATION, escapeLike() (+20 more)
+Cohesion: 0.09
+Nodes (34): sampleGarmentColours(), brandSearchWord(), CATEGORIES, colorGroupIdsFor(), COLUMN_MIGRATION, escapeLike(), FILL_ONLY_COLUMNS, findSameItem() (+26 more)
 
 ### Community 32 - "site-screens/shoot.js"
 Cohesion: 0.11
@@ -419,23 +443,23 @@ Nodes (12): all, args, { chromium }, COLORS, fs, list, os, PAGES (+4 more)
 
 ### Community 33 - "export-images/route.ts"
 Cohesion: 0.20
-Nodes (17): RFC-5987, attachment(), buildStamp(), dynamic, ExportBody, Kind, maxDuration, outfitJobs() (+9 more)
+Nodes (18): RFC-5987, attachment(), buildStamp(), dynamic, ExportBody, Kind, maxDuration, outfitJobs() (+10 more)
 
 ### Community 34 - "collect/route.ts"
 Cohesion: 0.08
-Nodes (49): aiModel(), chooseCategories(), choosePieces(), failed(), maxDuration, NoChoice, POST(), spent() (+41 more)
+Nodes (47): aiModel(), chooseCategories(), choosePieces(), failed(), maxDuration, NoChoice, POST(), spent() (+39 more)
 
 ### Community 35 - "retailers/page.tsx"
-Cohesion: 0.07
-Nodes (33): DiscoveredDomain, domainKey(), EMPTY_DRAFT, Favicon(), FaviconTile(), GENDER_OPTIONS, GENDER_SHORT, Report (+25 more)
+Cohesion: 0.15
+Nodes (18): DiscoveredDomain, domainKey(), EMPTY_DRAFT, Favicon(), FaviconTile(), GENDER_OPTIONS, GENDER_SHORT, Report (+10 more)
 
 ### Community 36 - "AdminCategoriesPage"
-Cohesion: 0.17
-Nodes (19): AdminCategoriesPage(), addGroup(), addSub(), deleteGroup(), deleteSub(), groupItems(), moveSub(), patch() (+11 more)
+Cohesion: 0.14
+Nodes (23): TreeResponse, CategoryGroup, CategoryTree, fromMicrodata(), isNonProductPath(), absoluteUrl(), colorFrom(), hostOf() (+15 more)
 
-### Community 37 - "product-bg-color/route.ts"
-Cohesion: 0.07
-Nodes (61): BrandPage(), generateMetadata(), load, Props, revalidate, BrandSubcategoryPage(), generateMetadata(), load (+53 more)
+### Community 37 - "ConfirmDialog.tsx"
+Cohesion: 0.10
+Nodes (22): 12.3 Шапка (G2-19), 12.7 Лист снизу, 9. goo-studio (админка), Глубина и цвет, Мобильная версия админки, Оболочка, Статусы, баннеры и тосты — как в коде сейчас, Тема админки (+14 more)
 
 ### Community 38 - "catalog-pages.js"
 Cohesion: 0.06
@@ -443,95 +467,95 @@ Nodes (37): adminProductList(), brands, IMG(), now, AI_PIECES, AI_RUN, aiOutfits
 
 ### Community 39 - "health-alerts.ts"
 Cohesion: 0.07
-Nodes (43): CRON_FIX, PRICE_SYNC_FIX, PRICE_SYNC_KEY, AttentionInput, AttentionItem, AttentionKey, buildAttention(), DEPLOY_FIX (+35 more)
+Nodes (46): dynamic, GET(), maxDuration, CRON_FIX, PRICE_SYNC_FIX, PRICE_SYNC_KEY, AttentionInput, AttentionItem (+38 more)
 
 ### Community 40 - "collect/page.tsx"
-Cohesion: 0.07
-Nodes (31): CollectPage(), chooseMode(), onMessage(), detailLine(), ExtMessage, fill(), LinkSearch, LITERAL (+23 more)
+Cohesion: 0.13
+Nodes (18): CollectPage(), chooseMode(), onMessage(), detailLine(), ExtMessage, fill(), LinkSearch, LITERAL (+10 more)
 
-### Community 41 - "ai-outfits-check.ts"
-Cohesion: 0.16
-Nodes (16): base, catalogue, expect(), fakeModel(), G(), groups, id(), main() (+8 more)
+### Community 41 - "MyLooksPanel.tsx"
+Cohesion: 0.07
+Nodes (37): 12.13 Заметки, framer-motion, SavedInner(), SavedOutfitCard(), SavedPage(), View, BagIcon(), HeartIcon() (+29 more)
 
 ### Community 42 - "cookie/page.tsx"
-Cohesion: 0.05
-Nodes (44): ContactsContent(), DICT, Row(), ContactsPage(), metadata, CookieDoc(), CookiePage(), metadata (+36 more)
+Cohesion: 0.15
+Nodes (9): CookieDoc(), CookiePage(), metadata, SECTIONS, STRINGS_EN, CookieStrings, SECTIONS_UK, STRINGS_UK (+1 more)
 
 ### Community 43 - "BuilderPage"
-Cohesion: 0.10
-Nodes (27): BuilderPage(), confirmSave(), generateOutfit(), handleMobileSave(), persistLook(), restoreFromURL(), saveOutfit(), SlotIcon() (+19 more)
+Cohesion: 0.09
+Nodes (29): G2-24 · Регистрация и онбординг, Как работает, BuilderPage(), confirmSave(), generateOutfit(), handleMobileSave(), persistLook(), restoreFromURL() (+21 more)
 
 ### Community 44 - "blog-auto/products.ts"
 Cohesion: 0.18
-Nodes (14): failedTwice, next, none, main(), dup(), fail(), ArticleProduct, liveRetailer() (+6 more)
+Nodes (13): revalidate, SubscribePage(), Check(), DICT, imgLimit(), msgLimit(), PaidPlan, Price (+5 more)
 
 ### Community 45 - "PlansView.tsx"
-Cohesion: 0.10
-Nodes (28): exampleLook(), PlansPage(), revalidate, BigNumber(), Check(), DICT, ExampleLook, FaqItem() (+20 more)
+Cohesion: 0.13
+Nodes (24): exampleLook(), PlansPage(), revalidate, BigNumber(), Check(), DICT, ExampleLook, FaqItem() (+16 more)
 
 ### Community 46 - "product-images.ts"
-Cohesion: 0.23
-Nodes (14): POST(), assertPublicUrl(), MAX_PRODUCT_IMAGES, assertFetchable(), ensureProductImagesBucket(), extFor(), fetchImageBuffer(), isAlreadyMirrored() (+6 more)
+Cohesion: 0.09
+Nodes (23): Chip(), ClerkUser, Group(), SaveState, StyleSection(), LIFESTYLE_OPTIONS, PRONOUNS_OPTIONS, STEP_TITLES (+15 more)
 
 ### Community 47 - "bg-color.ts"
-Cohesion: 0.07
-Nodes (31): agreedBackground(), AGREEMENT_MAX, baseColourOfPixel(), BgColorResult, CornerSample, DECODE_MAX_SIDE, DecodedImage, decodeForSampling() (+23 more)
+Cohesion: 0.06
+Nodes (33): sharp, agreedBackground(), AGREEMENT_MAX, baseColourOfPixel(), BgColorResult, CornerSample, DECLINED, DECODE_MAX_SIDE (+25 more)
 
 ### Community 48 - "CookieConsentBanner.tsx"
-Cohesion: 0.07
-Nodes (36): interTight, metadata, poppins, RootLayout(), viewport, isAdminPath(), PostHogTracker(), CookieConsentBanner() (+28 more)
+Cohesion: 0.12
+Nodes (16): interTight, metadata, poppins, RootLayout(), viewport, BugButtonInner(), BugReportButton(), readStoredFlag() (+8 more)
 
 ### Community 49 - "sitemap-page/page.tsx"
-Cohesion: 0.07
-Nodes (45): BlogPage(), metadata, revalidate, BrandsPage(), letterOf(), metadata, revalidate, GET() (+37 more)
+Cohesion: 0.06
+Nodes (56): BrandsPage(), letterOf(), metadata, revalidate, BrowsePage(), firstScreen(), generateMetadata(), indexingFor() (+48 more)
 
 ### Community 50 - "canonicalColor"
-Cohesion: 0.15
-Nodes (15): Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Сбор товаров: расширение и парсер, Таблицы, ColourRelation (+7 more)
+Cohesion: 0.29
+Nodes (7): Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Сбор товаров: расширение и парсер, Таблицы
 
 ### Community 51 - "copy.ts"
 Cohesion: 0.11
 Nodes (28): words(), clean(), LookCopyInput, suggestLookDescription(), containsMoney(), seasonsPhrase(), isGenericName(), checkCopy() (+20 more)
 
 ### Community 52 - "AdminProductsPage"
-Cohesion: 0.07
-Nodes (35): AdminProductsPage(), applyBulkEdit(), downloadCards(), fetchAllIds(), fetchProducts(), goToPage(), handleBulkDelete(), handleDelete() (+27 more)
+Cohesion: 0.10
+Nodes (29): AdminProductsPage(), applyBulkEdit(), downloadCards(), fetchAllIds(), fetchProducts(), goToPage(), handleBulkDelete(), handleDelete() (+21 more)
 
 ### Community 53 - "analytics-report.ts"
 Cohesion: 0.11
 Nodes (27): diff(), sb, GET(), bucketKey(), BUCKETS, countBy(), countFromRows(), newestFirst() (+19 more)
 
 ### Community 54 - "seo.ts"
-Cohesion: 0.05
-Nodes (40): Товарные карточки Google (Merchant Center), metadata, metadata, metadata, metadata, metadata, applyFormat(), CurrencyContext (+32 more)
+Cohesion: 0.04
+Nodes (67): Таблицы, Где лежит, Главная и название бренда (G2-44), Индекс Google (G2-43), Как проверить, Как работает, Карта сайта для людей `/sitemap-page` (G2-86), Картинки и «просканировано, не проиндексировано» (G2-71) (+59 more)
 
 ### Community 55 - "garments.ts"
-Cohesion: 0.08
-Nodes (40): pageStatesGender(), labelFor(), COMPILED, CompiledTerm, compileWordTerm(), GARMENT_TYPES, garmentLabel(), garmentLabelIn() (+32 more)
+Cohesion: 0.09
+Nodes (36): labelFor(), COMPILED, CompiledTerm, compileWordTerm(), GARMENT_TYPES, garmentLabel(), garmentLabelIn(), labelOf() (+28 more)
 
 ### Community 56 - "card-image.ts"
-Cohesion: 0.13
-Nodes (24): sharp@^0.34.5, sharp, baselineIn(), boxColor(), cardHeight(), clamp(), ensureFonts(), escapeXml() (+16 more)
+Cohesion: 0.15
+Nodes (22): baselineIn(), boxColor(), cardHeight(), clamp(), ensureFonts(), escapeXml(), fitOf(), fitText() (+14 more)
 
 ### Community 57 - "RecentlyViewed.tsx"
-Cohesion: 0.33
-Nodes (8): ENDPOINT, Props, RecordRecentView(), getRecentlyViewed(), KEYS, read(), recordView(), ViewKind
+Cohesion: 0.04
+Nodes (80): G2-52 · База собирается из репозитория с нуля, Подводные камни, GET(), NO_STORE, GET(), blogPosts, catalogueFingerprint(), CatalogueRead (+72 more)
 
 ### Community 58 - "categories/route.ts"
 Cohesion: 0.09
-Nodes (41): dynamic, model(), POST(), cleanLabel(), DELETE(), dynamic, GET(), Guard (+33 more)
+Nodes (40): dynamic, model(), POST(), cleanLabel(), DELETE(), dynamic, GET(), Guard (+32 more)
 
 ### Community 59 - "write-copy.ts"
-Cohesion: 0.10
-Nodes (39): brandKey(), buildCandidates(), Candidate, CandidatePool, GenerationBrief, NEUTRAL_NAMES, shuffled(), SLOT_SHOWN (+31 more)
+Cohesion: 0.16
+Nodes (19): genderOfPieces(), poolProblem(), randomSource(), CopyNote, ModelOutfit, ModelUsage, builderSlots(), familyOfGroup() (+11 more)
 
 ### Community 60 - "Роадмап GOO 2.0 — большое обновление"
 Cohesion: 0.17
 Nodes (12): G2-01 · Почта снова уходит: новый ключ Resend, G2-02 · «Needs attention» показывает настоящие поломки, G2-03 · Почему тормозит и падает база, G2-04 · Товары на русском при английском сайте, G2-50 · Лимиты частоты работают на проде, Ждёт решения Давида, Как работаем, Календарь (+4 more)
 
 ### Community 61 - "plan-collection.ts"
-Cohesion: 0.17
-Nodes (22): CatalogueIndex, canonical(), childrenFromIndex(), CollectionPlan, CollectionPlanInput, FetchedSitemap, hostOf(), MIN_DELAY_MS (+14 more)
+Cohesion: 0.14
+Nodes (28): CatalogueIndex, extractProductLinks(), looksLikeProductPath(), botCheckIn(), describesProduct(), notAProductPage(), titleOf(), canonical() (+20 more)
 
 ### Community 62 - "audit.py"
 Cohesion: 0.18
@@ -542,56 +566,56 @@ Cohesion: 0.11
 Nodes (14): byId, out, page(), args, envVars, errors, mentioned, pages (+6 more)
 
 ### Community 64 - "piece-name.ts"
-Cohesion: 0.11
-Nodes (35): nameLookups(), addsNothing(), articleCodePatterns(), BRAND_LINES, categoriesAgree(), codeKind(), colourPhrases(), differentGarments() (+27 more)
+Cohesion: 0.12
+Nodes (31): addsNothing(), BRAND_LINES, categoriesAgree(), colourPhrases(), ColourRelation, colourRelation(), differentGarments(), distinctive() (+23 more)
 
-### Community 65 - "Подписки и оплата"
-Cohesion: 0.22
-Nodes (9): Вебхуки и стуки, Где лежит, Как проверить, Переменные окружения, Плановые задачи, Подводные камни, Подписка банка: правила, Подписки и оплата (+1 more)
+### Community 65 - "removed-products.ts"
+Cohesion: 0.20
+Nodes (14): answerFor(), read(), RedirectRow, refresh(), RemovedAnswer, removedProductAnswer(), RemovedProductRecord, clerk (+6 more)
 
 ### Community 66 - "likes-context.tsx"
 Cohesion: 0.15
 Nodes (24): keysFrom(), LikesContext, LikesContextValue, LikesProvider(), forgetSeen(), initSeen(), seenStorageKey(), store() (+16 more)
 
 ### Community 67 - "useT"
-Cohesion: 0.07
-Nodes (63): BrowserPie(), CountriesChart(), COUNTRY_NAMES, countryFlag(), countryLabel(), DEVICE_LABEL, DevicePie(), EventsBarChart() (+55 more)
+Cohesion: 0.05
+Nodes (74): Как работает, BrowserPie(), CountriesChart(), COUNTRY_NAMES, countryFlag(), countryLabel(), DEVICE_LABEL, DevicePie() (+66 more)
 
 ### Community 68 - "email/page.tsx"
-Cohesion: 0.23
-Nodes (16): GET(), listAllUsers(), maxDuration, planOf(), POST(), resolveRecipients(), sleep(), buildHtml() (+8 more)
+Cohesion: 0.13
+Nodes (28): GET(), listAllUsers(), maxDuration, planOf(), POST(), resolveRecipients(), sleep(), GET() (+20 more)
 
 ### Community 69 - "ci.yml"
-Cohesion: 0.10
-Nodes (19): concurrency, cancel-in-progress, group, env, NEXT_TELEMETRY_DISABLED, name, on, pull_request (+11 more)
+Cohesion: 0.07
+Nodes (22): concurrency, cancel-in-progress, group, env, NEXT_TELEMETRY_DISABLED, name, on, pull_request (+14 more)
 
 ### Community 70 - "manifest.json"
 Cohesion: 0.08
 Nodes (25): action, default_icon, default_popup, default_title, background, service_worker, type, content_scripts (+17 more)
 
 ### Community 71 - "intent.ts"
-Cohesion: 0.15
-Nodes (18): CURRENCY_MARKERS, currencyOf(), englishTerm(), EUROPEAN_GARMENTS, europeanGarmentWords(), hasStem(), hasWord(), MEN_STEMS (+10 more)
+Cohesion: 0.14
+Nodes (20): parsePrice(), CURRENCY_MARKERS, currencyOf(), englishTerm(), EUROPEAN_GARMENTS, europeanGarmentWords(), hasStem(), hasWord() (+12 more)
 
 ### Community 72 - "next"
-Cohesion: 0.14
-Nodes (22): Change, chunks(), dynamic, fetchAll(), GET(), maxDuration, parseScope(), POST() (+14 more)
+Cohesion: 0.07
+Nodes (41): asMissingColumn(), dynamic, Failed, GET(), Job, maxDuration, Measured, NotMigrated (+33 more)
 
 ### Community 73 - "locale-context.tsx"
-Cohesion: 0.09
-Nodes (32): Где лежит, Как добавить строку, Как проверить, Как работает, Подводные камни, Языки, AboutPage(), DICT (+24 more)
+Cohesion: 0.10
+Nodes (28): Где лежит, Как добавить строку, Как проверить, Как работает, Подводные камни, Языки, AboutPage(), DICT (+20 more)
 
 ### Community 74 - "ai-outfits/run.ts"
-Cohesion: 0.13
-Nodes (22): brandCounts(), formOptions(), GET(), POST(), GET(), getAllColorGroups(), legacySeason(), planOutfits() (+14 more)
+Cohesion: 0.15
+Nodes (23): brandCounts(), formOptions(), GET(), POST(), GET(), GET(), getAllColorGroups(), getAllProducts() (+15 more)
 
 ### Community 75 - "site.js"
 Cohesion: 0.15
 Nodes (26): chooseCategories(), localeOf(), categoryAddress(), categoryCandidates(), categoryName(), cleanLabel(), cleanTrail(), folderName() (+18 more)
 
 ### Community 76 - "stylist-history.ts"
-Cohesion: 0.16
-Nodes (17): saveReply(), appendTurn(), forgedReplies(), HISTORY_CONTENT_CHARS, isObject(), MAX_BODY_CHARS, MAX_ID_CHARS, MAX_MESSAGE_CHARS (+9 more)
+Cohesion: 0.13
+Nodes (21): POST(), saveReply(), loadSavedChats(), SavedChats, appendTurn(), forgedReplies(), HISTORY_CONTENT_CHARS, isObject() (+13 more)
 
 ### Community 77 - "card-export.ts"
 Cohesion: 0.12
@@ -606,28 +630,28 @@ Cohesion: 0.14
 Nodes (3): useAuth(), useClerk(), user
 
 ### Community 80 - "blog/[slug]/page.tsx"
-Cohesion: 0.09
-Nodes (34): Где лежит, Журнал (статьи), Как проверить, Как работает, Переменные окружения, Плановая задача, Подводные камни, Статьи на автомате (G2-29) (+26 more)
+Cohesion: 0.06
+Nodes (47): Где лежит, Журнал (статьи), Как проверить, Как работает, Переменные окружения, Плановая задача, Подводные камни, Статьи на автомате (G2-29) (+39 more)
 
-### Community 81 - "page-guards.ts"
-Cohesion: 0.70
-Nodes (4): botCheckIn(), describesProduct(), notAProductPage(), titleOf()
+### Community 81 - "terms/page.tsx"
+Cohesion: 0.22
+Nodes (9): metadata, SECTIONS, STRINGS_EN, TermsDoc(), TermsPage(), SECTIONS_UK, STRINGS_UK, TermsStrings (+1 more)
 
-### Community 82 - "db.ts"
-Cohesion: 0.04
-Nodes (80): Подводные камни, productJobs(), GET(), NO_STORE, GET(), GET(), loadLook, catalogueFingerprint() (+72 more)
+### Community 82 - "image.ts"
+Cohesion: 0.21
+Nodes (10): PreviewTile(), SectionProduct, ShopTheSection(), CroppedImage(), ProductImage(), ProductImageProps, isHexColor(), isShopifyImage() (+2 more)
 
 ### Community 83 - "FeatureView.tsx"
-Cohesion: 0.07
-Nodes (46): Как работает, metadata, Page(), revalidate, metadata, Page(), revalidate, metadata (+38 more)
+Cohesion: 0.06
+Nodes (53): Как проверить, Как работает, Подводные камни, Страницы функций, metadata, Page(), revalidate, metadata (+45 more)
 
 ### Community 84 - "BrowseClient.tsx"
-Cohesion: 0.05
-Nodes (72): ActiveChip(), BrowseClient(), CardSizeToggle(), CatalogEmpty(), Catalogue(), clearAll(), end(), hold() (+64 more)
+Cohesion: 0.07
+Nodes (50): ActiveChip(), BrowseClient(), CardSizeToggle(), CatalogEmpty(), Catalogue(), clearAll(), end(), hold() (+42 more)
 
 ### Community 85 - "dependencies"
 Cohesion: 0.08
-Nodes (25): dependencies, @clerk/nextjs@^6.39.0, framer-motion@^12.38.0, next@16.1.6, openai@^6.25.0, posthog-js@^1.384.1, react@19.2.3, react-dom@19.2.3 (+17 more)
+Nodes (26): dependencies, @clerk/nextjs@^6.39.0, framer-motion@^12.38.0, next@16.1.6, openai@^6.25.0, posthog-js@^1.384.1, react@19.2.3, react-dom@19.2.3 (+18 more)
 
 ### Community 86 - "5. Компоненты — канонические рецепты"
 Cohesion: 0.15
@@ -650,8 +674,12 @@ Cohesion: 0.08
 Nodes (25): ADMINS, avatar(), billingTest, billingTestRunning, customers, emailStatus, ENTRIES, iso() (+17 more)
 
 ### Community 92 - "catalogue-match.ts"
-Cohesion: 0.26
-Nodes (11): buildCatalogueIndex(), CataloguePiece, GENERIC_SEGMENTS, isCode(), LinksOnlyOrder, orderForLinksOnly(), Piece, readPage() (+3 more)
+Cohesion: 0.23
+Nodes (12): buildCatalogueIndex(), CataloguePiece, GENERIC_SEGMENTS, isCode(), LinksOnlyOrder, orderForLinksOnly(), Piece, readPage() (+4 more)
+
+### Community 93 - "_view.tsx"
+Cohesion: 0.20
+Nodes (8): Layout(), metadata, ListView, ListViewContext, ListViewMemory(), Memory, SortColumn, useListViewMemory()
 
 ### Community 94 - "field-suggestions.ts"
 Cohesion: 0.10
@@ -662,36 +690,36 @@ Cohesion: 0.21
 Nodes (10): LoginPage(), metadata, metadata, RegisterPage(), AuthForm(), ELEMENTS, Palette, PALETTES (+2 more)
 
 ### Community 96 - "config/route.ts"
-Cohesion: 0.18
-Nodes (20): buildState(), GET(), POST(), sanitizeAiSettings(), sanitizeSiteConfigs(), spentThisMonth(), ConfigState, MAX_BUDGET_USD (+12 more)
+Cohesion: 0.07
+Nodes (50): G2-73: цвет и бренд по правилам магазина — до и после, Итог, Как мерили, Подводные камни, Сбор товаров: скрипты или локальная нейросеть (замер G2-36), Что видно по ошибкам, buildState(), GET() (+42 more)
 
 ### Community 97 - "speed-prod.yml"
 Cohesion: 0.07
 Nodes (31): default, description, required, name, runs-on, steps, timeout-minutes, COMMIT (+23 more)
 
-### Community 98 - "app/page.tsx"
-Cohesion: 0.20
-Nodes (15): Как работает, Таблицы, Главная и название бренда (G2-44), chosenLook(), HomePage(), lookOfTheDay(), metadata, revalidate (+7 more)
+### Community 98 - "setup-app.sh"
+Cohesion: 0.29
+Nodes (6): ADMIN_USER_IDS, NEXT_PUBLIC_SITE_URL, NEXT_TELEMETRY_DISABLED, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, SUPER_ADMIN_USER_ID
 
 ### Community 99 - "btn"
 Cohesion: 0.04
-Nodes (75): AdminEmailPage(), handleSend(), sendEmail(), Audience, AUDIENCE_OPTIONS, FORMAT_HELP, Msg, SendResult (+67 more)
+Nodes (81): react, ai(), Counts, TREE_MIGRATIONS, AdminEmailPage(), handleSend(), sendEmail(), Audience (+73 more)
 
 ### Community 100 - "react"
-Cohesion: 0.05
-Nodes (52): 12.3 Шапка (G2-19), 12.7 Лист снизу, 9. goo-studio (админка), Глубина и цвет, Мобильная версия админки, Оболочка, Правила для нового элемента в админке, Статусы, баннеры и тосты — как в коде сейчас (+44 more)
+Cohesion: 0.06
+Nodes (41): Админка goo-studio, Где лежит, Как проверить, Подводные камни, Таблицы, setLang(), useLang(), AdminLayout() (+33 more)
 
 ### Community 101 - "shopify.ts"
-Cohesion: 0.30
-Nodes (13): asHttpUrl(), asTrimmedString(), dropUntrustedPiecePhotos(), isMissingColumnError(), mintLookId(), POST(), insertSnapshot(), RawPiece (+5 more)
+Cohesion: 0.09
+Nodes (35): ALLOWED_EVENTS, POST(), POST(), resolveCountry(), ALLOWED_METRICS, POST(), asHttpUrl(), asTrimmedString() (+27 more)
 
 ### Community 102 - "snapshot.js"
 Cohesion: 0.13
 Nodes (21): absolute(), balancedObject(), collectBrandText(), collectBreadcrumbs(), collectColorCandidates(), collectDescription(), collectImages(), collectSpecs() (+13 more)
 
 ### Community 104 - "plans.ts"
-Cohesion: 0.08
-Nodes (43): Как работает, POST(), GET(), dynamic, GET(), readStylistUsedToday(), Usage, Usage (+35 more)
+Cohesion: 0.16
+Nodes (20): AdminCategoriesPage(), addGroup(), addSub(), deleteGroup(), deleteSub(), groupItems(), moveSub(), patch() (+12 more)
 
 ### Community 105 - "measure.mjs"
 Cohesion: 0.16
@@ -709,9 +737,9 @@ Nodes (10): args, fileOf(), get(), JSON_URLS, jsonView(), pageView(), PORT, save
 Cohesion: 0.20
 Nodes (6): [D,inF,outPure,outHyb], hyb, pure, res, sample, titles
 
-### Community 109 - "MyLooksPanel.tsx"
-Cohesion: 0.06
-Nodes (46): Оверлеи: `.ov-*` и `useOverlayPresence`, framer-motion, SavedInner(), SavedOutfitCard(), SavedPage(), View, BagIcon(), HeartIcon() (+38 more)
+### Community 109 - "lib/types.ts"
+Cohesion: 0.07
+Nodes (38): downloadPhoto(), shopTheLook(), CatalogCardImages(), CatalogItem, CATEGORY_ICONS, MOBILE_CHIPS, SlotId, SLOTS (+30 more)
 
 ### Community 110 - "build.mjs"
 Cohesion: 0.08
@@ -722,16 +750,16 @@ Cohesion: 0.11
 Nodes (15): answered, byHost, checkOne(), fails, host(), items, links, metaCurrency (+7 more)
 
 ### Community 112 - "SubscribeView.tsx"
-Cohesion: 0.11
-Nodes (19): revalidate, SubscribePage(), Check(), DICT, imgLimit(), msgLimit(), PaidPlan, Price (+11 more)
+Cohesion: 0.09
+Nodes (41): Как работает, POST(), GET(), dynamic, GET(), readStylistUsedToday(), Props, UpgradePrompt (+33 more)
 
 ### Community 113 - "AnalyticsTracker.tsx"
 Cohesion: 0.24
 Nodes (15): AnalyticsTracker(), Metric, reportVital(), beacon(), detectBrowser(), detectDevice(), detectOS(), getCountryCode() (+7 more)
 
 ### Community 114 - "Claude Code Instructions"
-Cohesion: 0.12
-Nodes (13): Claude Code Instructions, graphify, Ветки и PR (Давид 06.12), Где что описано, Дизайн — читать перед любой правкой UI, Макеты — команда смотрит и голосует (Давид 06.12), Менеджер и исполнители (Давид 06.12), Миграции базы — применяются сами при деплое (+5 more)
+Cohesion: 0.20
+Nodes (10): Claude Code Instructions, graphify, Ветки и PR (Давид 06.12), Где что описано, Дизайн — читать перед любой правкой UI, Макеты — команда смотрит и голосует (Давид 06.12), Менеджер и исполнители (Давид 06.12), Миграции базы — применяются сами при деплое (+2 more)
 
 ### Community 115 - "Журнал (статьи)"
 Cohesion: 0.17
@@ -746,28 +774,40 @@ Cohesion: 0.26
 Nodes (11): BASE, DIR, finish(), log(), main(), reason(), recordRun(), rest() (+3 more)
 
 ### Community 118 - "brand-from-name.ts"
-Cohesion: 0.20
-Nodes (20): mergedBrand(), BrandDecision, brandInName(), brandsAgree(), brandSearchWord(), brandsFit(), brandVocabulary(), brandWords() (+12 more)
+Cohesion: 0.19
+Nodes (22): mergedBrand(), BrandDecision, brandInName(), brandsAgree(), brandsFit(), brandVocabulary(), brandWords(), compact() (+14 more)
 
 ### Community 119 - "runPage"
 Cohesion: 0.23
 Nodes (20): awaitPick(), begin(), collect(), failedUnseen(), failureCap(), fetchText(), finish(), halt() (+12 more)
 
-### Community 122 - "prompt-defaults.ts"
-Cohesion: 0.09
-Nodes (29): POST(), BLOG_CATEGORIES, BLOG_CATEGORY_NAMES, BlogCategory, BlogCategoryGroup, EDITORIAL_CATEGORY_NAMES, PRODUCT_CATEGORY_NAMES, getPrompt() (+21 more)
+### Community 120 - "privacy/page.tsx"
+Cohesion: 0.14
+Nodes (8): metadata, PrivacyDoc(), PrivacyPage(), SECTIONS, STRINGS_EN, PrivacyStrings, SECTIONS_UK, STRINGS_UK
+
+### Community 121 - "CookieSettings.tsx"
+Cohesion: 0.21
+Nodes (11): isAdminPath(), PostHogTracker(), choose(), CookieSettings(), select(), DICT, OPTIONS, CookieConsent (+3 more)
+
+### Community 122 - "outfit-image.ts"
+Cohesion: 0.08
+Nodes (34): openai, POST(), fetchPageText(), POST(), BLOG_CATEGORIES, BLOG_CATEGORY_NAMES, BlogCategory, BlogCategoryGroup (+26 more)
 
 ### Community 124 - "write.ts"
 Cohesion: 0.15
 Nodes (15): pad(), ALLOWED_TAGS, ArticleDraft, checkDraft(), countWords(), DraftCheck, EXCERPT_MAX, MAX_PRODUCT_LINKS (+7 more)
 
+### Community 125 - "stores.ts"
+Cohesion: 0.33
+Nodes (5): findSupportedStore(), isSupportedStore(), RETAILER_LINK_REL, SUPPORTED_STORES, SupportedStore
+
 ### Community 126 - "catalogue/query.ts"
-Cohesion: 0.07
-Nodes (55): answer(), boundedText(), GET(), pageOptions(), POST(), BrowseInitial, TreeResponse, brandsFor() (+47 more)
+Cohesion: 0.08
+Nodes (41): answer(), boundedText(), GET(), pageOptions(), POST(), BrowseInitial, brandsFor(), BrowseSort (+33 more)
 
 ### Community 127 - "removed-products.ts"
-Cohesion: 0.18
-Nodes (15): Удалённые товары (G2-72), answerFor(), read(), RedirectRow, refresh(), RemovedAnswer, removedProductAnswer(), RemovedProductRecord (+7 more)
+Cohesion: 0.22
+Nodes (16): CatalogueItem, queryParams(), CataloguePages, entries, Entry, entryFor(), keyOf(), listeners (+8 more)
 
 ### Community 128 - "G2-13 · Аналитика: выгрузка для Claude и простой язык — макет"
 Cohesion: 0.17
@@ -777,13 +817,17 @@ Nodes (11): G2-13 · Аналитика: выгрузка для Claude и пр�
 Cohesion: 0.33
 Nodes (8): joinColourGroup(), Row, toCard(), writeGroup(), GroupedCard, GroupWrite, planColourGroup(), VariantCandidate
 
+### Community 130 - "README.md"
+Cohesion: 0.33
+Nodes (3): GOO Fashion, Документация, Запуск
+
 ### Community 131 - "run.mts"
 Cohesion: 0.07
 Nodes (31): args, arr(), byId, catalogue, CatalogueProduct, fits(), groupName, HERE (+23 more)
 
 ### Community 133 - "server/fx.ts"
-Cohesion: 0.22
-Nodes (14): CODES, GET(), pick(), Converted, fallback(), FALLBACK_RATES, fetchRates(), Offer (+6 more)
+Cohesion: 0.18
+Nodes (17): CODES, GET(), pick(), Converted, fallback(), FALLBACK_RATES, fetchRates(), Offer (+9 more)
 
 ### Community 134 - "Аналитика"
 Cohesion: 0.29
@@ -794,32 +838,28 @@ Cohesion: 0.11
 Nodes (17): 1. Listen and clarify, 2. Suggest improvements right away, 3. Roadmap and tasks, 4. A mockup and a description for every new feature, 5. After the "yes" — the work, Checks are your job, not the owner's, Design system, Discussion chats (+9 more)
 
 ### Community 136 - "report-bug/route.ts"
-Cohesion: 0.16
-Nodes (17): CHANNEL, field(), memoryLimit(), POST(), PRIORITIES, recent, SCREENSHOT_EXT, takeSlot() (+9 more)
+Cohesion: 0.17
+Nodes (16): CHANNEL, field(), memoryLimit(), POST(), PRIORITIES, recent, SCREENSHOT_EXT, takeSlot() (+8 more)
 
 ### Community 137 - "zip.ts"
 Cohesion: 0.23
 Nodes (12): centralHeader(), crc32(), CRC_TABLE, dosDateTime(), endOfCentralDirectory(), EntryMeta, localHeader(), MAX_ZIP_BYTES (+4 more)
 
-### Community 138 - "outfit-image.ts"
-Cohesion: 0.16
-Nodes (16): OPTIONAL_COLUMNS, byRunOrder(), Check, CHECKS, checkSchema(), deployFrom(), DeployMigrations, MigrationRun (+8 more)
+### Community 138 - "CartProvider"
+Cohesion: 0.60
+Nodes (6): CartProvider(), addManyToCart(), addToCart(), clearCart(), persist(), removeFromCart()
 
 ### Community 139 - "requireAdmin"
-Cohesion: 0.07
-Nodes (56): Админка goo-studio, Где лежит, Как проверить, Как работает, Подводные камни, Таблицы, Типовые сценарии, DELETE() (+48 more)
+Cohesion: 0.05
+Nodes (86): Типовые сценарии, @clerk/nextjs, next, AuditRow, GET(), DELETE(), POST(), slug() (+78 more)
 
 ### Community 140 - "catalogue-profile.ts"
-Cohesion: 0.12
-Nodes (22): add(), BRAND_GENDER_MIN, BRAND_MIN_PIECES, BRAND_STYLE_SHARE, brandKey(), buildCatalogueProfile(), CatalogueProfile, dominant() (+14 more)
+Cohesion: 0.07
+Nodes (42): Change, chunks(), dynamic, fetchAll(), GET(), maxDuration, OutfitRow, POST() (+34 more)
 
 ### Community 141 - "Здоровье сервисов и «Needs attention»"
 Cohesion: 0.25
 Nodes (8): Где лежит, Здоровье сервисов и «Needs attention», Как проверить, Как работает, Переменные окружения, Плановые задачи, Подводные камни, Таблицы
-
-### Community 142 - "wiki/README.md"
-Cohesion: 0.26
-Nodes (4): Как проверить, Подводные камни, Страницы функций, Известные проблемы
 
 ### Community 143 - "hydration-check.mjs"
 Cohesion: 0.22
@@ -841,17 +881,13 @@ Nodes (12): services, POSTGRES_PASSWORD, migrations, name, runs-on, services, ti
 Cohesion: 0.25
 Nodes (8): База, миграции, деплой, Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Таблицы, Ready
 
-### Community 150 - "Каталог и товары"
-Cohesion: 0.40
-Nodes (5): Дизайн-система, Как проверить, Как работает, Подводные камни, Правила
+### Community 150 - "likes/route.ts"
+Cohesion: 0.70
+Nodes (4): cleanIds(), GET(), mergeLikes(), POST()
 
 ### Community 151 - "catalogue-match.ts"
-Cohesion: 0.11
-Nodes (26): keepOtherStores(), oursIndex(), listingKey(), sameListing(), sameStore(), storeHost(), urlSpellings(), codeKey() (+18 more)
-
-### Community 152 - "parser/fetch.ts"
-Cohesion: 0.16
-Nodes (18): openai, fetchPageText(), POST(), handleTitleChange(), slugify(), fetchPublicUrl(), ipv4Value(), ipv6Groups() (+10 more)
+Cohesion: 0.12
+Nodes (27): listingKey(), sameListing(), sameStore(), storeHost(), urlSpellings(), fullNameKey(), nameVariant(), shareArticleCode() (+19 more)
 
 ### Community 153 - "clerk-server-stub.ts"
 Cohesion: 0.20
@@ -909,10 +945,6 @@ Nodes (6): chatCompletion(), ChatTurn, client(), flattenPrompt(), LLM_MODEL, nor
 Cohesion: 0.54
 Nodes (7): bad(), c(), code_of(), host_of(), info(), pass(), migration-smoke.sh script
 
-### Community 168 - "restyle/route.ts"
-Cohesion: 0.22
-Nodes (16): Change, chunks(), dynamic, fetchAll(), GET(), maxDuration, OutfitRow, POST() (+8 more)
-
 ### Community 169 - "Roadmap"
 Cohesion: 0.29
 Nodes (6): A task, Roadmap, Rules, Statuses, The owner's page, The "Waiting on the owner" card
@@ -920,6 +952,10 @@ Nodes (6): A task, Roadmap, Rules, Statuses, The owner's page, The "Waiting on t
 ### Community 170 - "site-screens/setup.sh"
 Cohesion: 0.40
 Nodes (4): ADMIN_SCREENS_DIR, ADMIN_SCREENS_PORT, NEXT_PUBLIC_POSTHOG_KEY, setup.sh script
+
+### Community 171 - "StyleKeyword"
+Cohesion: 0.17
+Nodes (13): DEFAULT_COLOR_GROUPS, filtersFromParams(), PAGE_SIZE, PieceFilters, DEFAULT_CATEGORY_GROUPS, ALIASES, asSeason(), matchesSeasons() (+5 more)
 
 ### Community 172 - "Checks"
 Cohesion: 0.33
@@ -931,7 +967,7 @@ Nodes (5): 0002. Почта остаётся на Resend, Варианты, Ко
 
 ### Community 174 - "price-sync/run.ts"
 Cohesion: 0.11
-Nodes (28): shopifyJsonUrl(), DueRow, emptyTally(), FreshRow, historyOf(), HistoryRow, HOST_SLOTS, hostOf() (+20 more)
+Nodes (27): Как работает, shopifyJsonUrl(), DueRow, emptyTally(), FreshRow, historyOf(), HistoryRow, HOST_SLOTS (+19 more)
 
 ### Community 175 - "looks/image/route.ts"
 Cohesion: 0.43
@@ -954,8 +990,8 @@ Cohesion: 0.53
 Nodes (5): EMBEDDING_DIMS, embedText(), embedTextOrThrow(), embedTextsOrThrow(), openaiClient()
 
 ### Community 180 - "check-fixes/tsconfig.json"
-Cohesion: 0.11
-Nodes (13): refreshed, Converted, RATES, compilerOptions, baseUrl, paths, extends, @/lib/server/fx (+5 more)
+Cohesion: 0.09
+Nodes (14): refreshed, pages, Converted, RATES, compilerOptions, baseUrl, paths, extends (+6 more)
 
 ### Community 181 - "Mockups and the design system"
 Cohesion: 0.40
@@ -993,13 +1029,17 @@ Nodes (10): args, DEFAULT, out, paths, PORT, PRERENDERED, PROXY, restart() (+2 m
 Cohesion: 0.40
 Nodes (4): 0004. Работа идёт через менеджера, Контекст, Последствия, Решение
 
-### Community 190 - "StyleSection.tsx"
-Cohesion: 0.06
-Nodes (64): Avatar(), ProfileInner(), ProfilePage(), SideNav(), TAB_TO_SECTION, useCurrentSection(), DICT, PLAQUE (+56 more)
+### Community 190 - "useDict"
+Cohesion: 0.09
+Nodes (43): Avatar(), ProfileInner(), ProfilePage(), SideNav(), TAB_TO_SECTION, useCurrentSection(), PLAQUE, PRIMARY (+35 more)
 
 ### Community 191 - "Техдокументация GOO"
 Cohesion: 0.33
 Nodes (6): Оглавление, Правила, Проверка в CI, Разделы, Техдокументация GOO, Шаблон страницы
+
+### Community 192 - "refund/page.tsx"
+Cohesion: 0.19
+Nodes (8): metadata, RefundDoc(), RefundPage(), SECTIONS, STRINGS_EN, RefundStrings, SECTIONS_UK, STRINGS_UK
 
 ### Community 193 - "bridge.js"
 Cohesion: 0.70
@@ -1008,6 +1048,10 @@ Nodes (4): ask(), onWorkerMessage(), retire(), tell()
 ### Community 194 - "0003. Статьи первые 2 месяца проверяет человек"
 Cohesion: 0.50
 Nodes (3): 0003. Статьи первые 2 месяца проверяет человек, Последствия, Решение
+
+### Community 195 - "user-scan.ts"
+Cohesion: 0.50
+Nodes (3): Entry, SCAN_TTL_MS, store
 
 ### Community 196 - "Состояние менеджеров"
 Cohesion: 0.50
@@ -1025,9 +1069,9 @@ Nodes (15): applyPick(), cancelPick(), commonLocale(), endSite(), hostOf(), keep
 Cohesion: 0.11
 Nodes (19): G2-16 · Отчёт по странам и запросам, G2-27 · Отдельные страницы под каждую функцию, G2-28 · Журнал: новый дизайн, G2-30 · Автопостинг статей в соцсети, G2-31 · Товарные карточки Google вверху выдачи, G2-32 · Языки: отдельные адреса и выбор по IP, G2-33 · Персональные письма «ты смотрел — посмотри ещё», G2-34 · Статьи о GOO на других сайтах (+11 more)
 
-### Community 201 - "stylist/candidates.ts"
-Cohesion: 0.22
-Nodes (12): cachedFacets(), CandidateRow, FACET_CACHE, finishCandidates(), MAX_POOL, POOL_FACTOR, poolParams(), facetScore() (+4 more)
+### Community 201 - "write-copy.ts"
+Cohesion: 0.10
+Nodes (38): brandKey(), buildCandidates(), Candidate, CandidatePool, GenerationBrief, NEUTRAL_NAMES, shuffled(), SLOT_SHOWN (+30 more)
 
 ### Community 202 - "Стенд скриншотов админки"
 Cohesion: 0.33
@@ -1038,8 +1082,8 @@ Cohesion: 0.24
 Nodes (3): _detect_bbox(), normalize(), Result
 
 ### Community 204 - "prod-check.mjs"
-Cohesion: 0.18
-Nodes (10): args, BASE, HEADERS, HERE, measure(), once(), PICK, picked (+2 more)
+Cohesion: 0.14
+Nodes (12): resolve(), tryFile(), args, BASE, HEADERS, HERE, measure(), once() (+4 more)
 
 ### Community 205 - "Этап 2. Новый вид и путь посетителя"
 Cohesion: 0.10
@@ -1049,13 +1093,17 @@ Nodes (20): G2-17 · Макеты GOO 2.0 одним пакетом, G2-18 · Г
 Cohesion: 0.33
 Nodes (5): Запуск, Имена, Как устроено, Ограничения, Стенд снимков публичного сайта
 
+### Community 207 - "model.ts"
+Cohesion: 0.13
+Nodes (20): base, catalogue, expect(), fakeModel(), G(), groups, id(), main() (+12 more)
+
 ### Community 208 - "sleep"
 Cohesion: 0.52
 Nodes (7): readyState(), restFor(), sleep(), snapshotPage(), waitForPage(), walkPiece(), withTimeout()
 
 ### Community 209 - "parser/types.ts"
-Cohesion: 0.09
-Nodes (31): chooseColour(), COLOUR_ORIGINS, ColourCandidate, ColourOrigin, isNotAColour(), isWeakColourOrigin(), key(), namesColour() (+23 more)
+Cohesion: 0.24
+Nodes (12): isWeakColourOrigin(), isObj(), isShopifyProduct(), mergeShopifyIntoRaw(), optionValues(), priceRange(), rawFromShopifyProduct(), ShopifyImage (+4 more)
 
 ### Community 210 - "Скорость базы: отчёт — 6 декабря 2026"
 Cohesion: 0.20
@@ -1065,16 +1113,20 @@ Nodes (9): Админка: что делает каждый экран, Огра
 Cohesion: 0.24
 Nodes (3): load_font_bytes(), main(), render()
 
-### Community 214 - "db-speed/check.mjs"
-Cohesion: 0.12
-Nodes (11): resolve(), tryFile(), args, byName, head, HERE, LABEL, LIMIT (+3 more)
+### Community 214 - "onboarding-check.mjs"
+Cohesion: 0.33
+Nodes (3): offSite, onSite, ROOT
 
 ### Community 215 - "7. Движение и анимация"
-Cohesion: 0.25
-Nodes (8): 7. Движение и анимация, Framer-motion: появление карточек, prefers-reduced-motion и другие системные настройки, Длительности, Классы `.animate-*` из `globals.css`, Кнопка «в понравившееся» по наведению, Кривые: токены в CSS, старый канон в JS, Отклик на нажатие
+Cohesion: 0.22
+Nodes (9): 7. Движение и анимация, Framer-motion: появление карточек, prefers-reduced-motion и другие системные настройки, Длительности, Классы `.animate-*` из `globals.css`, Кнопка «в понравившееся» по наведению, Кривые: токены в CSS, старый канон в JS, Оверлеи: `.ov-*` и `useOverlayPresence` (+1 more)
+
+### Community 216 - "ContactsContent.tsx"
+Cohesion: 0.24
+Nodes (10): ContactsContent(), DICT, Row(), ContactsPage(), metadata, OPERATOR, OPERATOR_EMAIL, OPERATOR_IBAN (+2 more)
 
 ### Community 217 - "Скорость базы: стенд замеров"
-Cohesion: 0.25
+Cohesion: 0.20
 Nodes (8): Где лежит, Замеры задач, Как проверить, Как работает, Переменные окружения, Подводные камни, Проверка скорости (G2-15), Скорость базы: стенд замеров
 
 ### Community 218 - "G2-08 · Макет: Prompts в Settings, бренды рядом с товарами"
@@ -1084,6 +1136,10 @@ Nodes (11): G2-08 · Макет: Prompts в Settings, бренды рядом с
 ### Community 219 - "db.sh"
 Cohesion: 0.40
 Nodes (5): as_pg(), PGDATABASE, PGHOST, PGUSER, db.sh script
+
+### Community 220 - "ConditionalSiteLayout.tsx"
+Cohesion: 0.15
+Nodes (20): ConditionalSiteLayout(), ConditionalSiteLayoutProps, PageSlot(), SiteLayout(), StylistDrawer, DICT, featureLinks(), Footer() (+12 more)
 
 ### Community 221 - "fake-postgrest.mjs"
 Cohesion: 0.18
@@ -1098,72 +1154,72 @@ Cohesion: 0.83
 Nodes (3): cat_(), post(), check.sh script
 
 ### Community 227 - "Вход и пользователи"
-Cohesion: 0.22
-Nodes (9): G2-24 · Регистрация и онбординг, Вход и пользователи, Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Таблицы (+1 more)
+Cohesion: 0.33
+Nodes (6): Вход и пользователи, Где лежит, Как проверить, Переменные окружения, Подводные камни, Таблицы
 
-### Community 228 - "rate-limit.ts"
-Cohesion: 0.06
-Nodes (42): G2-52 · База собирается из репозитория с нуля, buildEmbedText(), GET(), POST(), ProductRow, FILE_EXT, GET(), UserStats (+34 more)
+### Community 228 - "product-images.ts"
+Cohesion: 0.13
+Nodes (26): FILE_EXT, POST(), assertPublicUrl(), fetchPublicUrl(), ipv4Value(), ipv6Groups(), isBlockedDirectHost(), isBlockedIPv4() (+18 more)
 
 ### Community 229 - "3. Сетка, отступы, контейнеры"
 Cohesion: 0.25
 Nodes (8): 3. Сетка, отступы, контейнеры, Safe area, Z-index, Брейкпоинты, Вертикальный ритм, Главная (G2-18), Контейнер страницы, Сетки карточек
 
 ### Community 230 - "Полный справочник"
-Cohesion: 0.17
-Nodes (12): 10. Чеклист для нового элемента, 1. Токены — единственный источник цвета, 4. Радиусы, границы, поверхности, 6. Кнопки: особый случай, 8. Тёмная тема, Жёсткое правило цвета, Зачем `--*-overlay-*` и когда их брать, Одно правило для новых кнопок (+4 more)
+Cohesion: 0.14
+Nodes (14): 10. Чеклист для нового элемента, 4. Радиусы, границы, поверхности, 6. Кнопки: особый случай, 8. Тёмная тема, Дизайн-система, Как проверить, Как работает, Одно правило для новых кнопок (+6 more)
 
 ### Community 231 - "money-text.ts"
-Cohesion: 0.21
-Nodes (11): alternation(), CODE, CODES, currencyOf(), escape(), localizeMoney(), MONEY, NUM (+3 more)
+Cohesion: 0.13
+Nodes (21): applyFormat(), CurrencyContext, CurrencyContextValue, CurrencyProvider(), RateCache, CURRENCIES, CurrencyCode, CurrencyInfo (+13 more)
+
+### Community 232 - "1. Токены — единственный источник цвета"
+Cohesion: 0.67
+Nodes (3): 1. Токены — единственный источник цвета, Жёсткое правило цвета, Зачем `--*-overlay-*` и когда их брать
 
 ### Community 233 - "setup-db.sh"
 Cohesion: 0.29
 Nodes (7): as_pg(), PGDATABASE, PGHOST, PGUSER, setup-db.sh script, SUPABASE_REST_URL, SUPABASE_SERVICE_ROLE_KEY
 
 ### Community 234 - "Navigation.tsx"
-Cohesion: 0.09
-Nodes (35): 12.13 Заметки, Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Публичный сайт, BagEmpty() (+27 more)
+Cohesion: 0.11
+Nodes (24): Где лежит, Как проверить, Как работает, Переменные окружения, Подводные камни, Публичный сайт, BagRow(), CartRow() (+16 more)
 
 ### Community 235 - "look/[id]/page.tsx"
-Cohesion: 0.24
-Nodes (12): dynamic, generateMetadata(), lookHeading(), Props, ResolvedLook, resolveLook(), SharedLookPage(), SLOT_PRIORITY (+4 more)
+Cohesion: 0.26
+Nodes (11): dynamic, generateMetadata(), lookHeading(), Props, ResolvedLook, resolveLook(), SharedLookPage(), SLOT_PRIORITY (+3 more)
 
 ### Community 236 - "Сверка цен с магазинами"
-Cohesion: 0.15
-Nodes (13): Где лежит, Зачем, Как проверить, Как работает, Плановые задачи, Подводные камни, Сверка цен с магазинами, Таблицы (+5 more)
+Cohesion: 0.18
+Nodes (11): Где лежит, Зачем, Как проверить, Плановые задачи, Подводные камни, Сверка цен с магазинами, Таблицы, dynamic (+3 more)
 
 ### Community 237 - "plans.ts"
-Cohesion: 0.14
-Nodes (30): G2-49 · Оплата: продление по счёту доводится до конца, describe(), GET(), PaidPlanId, POST(), realPlanRunning(), POST(), POST() (+22 more)
+Cohesion: 0.18
+Nodes (19): describe(), GET(), PaidPlanId, POST(), realPlanRunning(), POST(), BILLING_CCY, planPriceMinor() (+11 more)
 
 ### Community 240 - "Карта репозитория"
 Cohesion: 0.25
 Nodes (8): `scripts/`, `src/`, Где что искать, Как запустить локально, Карта репозитория, Команды, Корень, Стек
 
 ### Community 241 - "admin/stats/route.ts"
-Cohesion: 0.06
-Nodes (57): AuditRow, GET(), GET(), GET(), HistoryRow, dynamic, GET(), CATALOGUE_ACTIONS (+49 more)
-
-### Community 242 - "Каталог и товары"
-Cohesion: 0.33
-Nodes (6): Где лежит, Как проверить, Каталог и товары, Переменные окружения, Таблицы, Экраны админки
+Cohesion: 0.07
+Nodes (43): CATALOGUE_ACTIONS, CatalogueRead, Count, countOf(), CustomersRead, dynamic, GET(), growth() (+35 more)
 
 ### Community 245 - "11. Найденные расхождения"
 Cohesion: 0.33
 Nodes (6): 11. Найденные расхождения, High, Low, Medium, Новые расхождения (сверка 2026-09-26), processFile()
 
 ### Community 246 - "outfit-landing.ts"
-Cohesion: 0.16
-Nodes (21): generateMetadata(), load, OutfitStylePage(), Props, revalidate, LandingShell(), Props, ShellProps (+13 more)
+Cohesion: 0.17
+Nodes (18): load, Props, revalidate, LandingShell(), Props, ShellProps, Breadcrumbs(), Crumb (+10 more)
 
 ### Community 247 - "write.ts"
-Cohesion: 0.18
-Nodes (15): G2-29 · Статьи на автомате, минимум 5 в месяц, ANSWER_SCHEMA, ChatClient, costUsd(), expandRequest(), fillPrompt(), fixRequest(), MAX_CALLS (+7 more)
+Cohesion: 0.20
+Nodes (14): G2-29 · Статьи на автомате, минимум 5 в месяц, ANSWER_SCHEMA, ChatClient, costUsd(), expandRequest(), fillPrompt(), fixRequest(), MAX_CALLS (+6 more)
 
 ### Community 248 - "parse-page.ts"
-Cohesion: 0.16
-Nodes (18): G2-73: цвет и бренд по правилам магазина — до и после, Итог, Как мерили, Подводные камни, Сбор товаров: скрипты или локальная нейросеть (замер G2-36), Что видно по ошибкам, aiExtract(), AiExtractResult (+10 more)
+Cohesion: 0.22
+Nodes (9): Вебхуки и стуки, Где лежит, Как проверить, Переменные окружения, Плановые задачи, Подводные камни, Подписка банка: правила, Подписки и оплата (+1 more)
 
 ### Community 249 - "opengraph-image.tsx"
 Cohesion: 0.33
@@ -1175,15 +1231,7 @@ Nodes (5): 2. Типографика, Базовый текст, Класс `.la
 
 ### Community 252 - "WelcomeWizard.tsx"
 Cohesion: 0.07
-Nodes (39): Где лежит, Как проверить, Как работает, Онбординг новичка, Подводные камни, Таблицы, metadata, WelcomePage() (+31 more)
-
-### Community 253 - "onboarding-check.mjs"
-Cohesion: 0.33
-Nodes (3): offSite, onSite, ROOT
-
-### Community 254 - "next"
-Cohesion: 0.04
-Nodes (19): next, metadata, metadata, metadata, metadata, metadata, metadata, metadata (+11 more)
+Nodes (44): Где лежит, Как проверить, Как работает, Онбординг новичка, Подводные камни, Таблицы, metadata, WelcomePage() (+36 more)
 
 ### Community 255 - "paths"
 Cohesion: 0.29
@@ -1193,25 +1241,29 @@ Nodes (7): compilerOptions, baseUrl, paths, @clerk/nextjs/server, @/lib/server/b
 Cohesion: 0.33
 Nodes (6): Где лежит, Как проверить, Образы и AI, Переменные окружения, Подводные камни, Таблицы
 
+### Community 260 - "blog-auto/products.ts"
+Cohesion: 0.18
+Nodes (14): failedTwice, next, none, main(), dup(), fail(), ArticleProduct, liveRetailer() (+6 more)
+
 ## Knowledge Gaps
 - **18 isolated node(s):** `ADMIN_SCREENS_DIR`, `ADMIN_SCREENS_PORT`, `NEXT_PUBLIC_POSTHOG_KEY`, `PGDATABASE`, `PGHOST` (+13 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2235 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2237 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `next` to `CartPanel.tsx`, `chat/route.ts`, `mono-subscriptions.ts`, `package.json`, `outfit/[id]/page.tsx`, `server/fx.ts`, `getOpenAIKey`, `products/[id]/page.tsx`, `report-bug/route.ts`, `goo-studio/blog/page.tsx`, `requireAdmin`, `builder/page.tsx`, `subscriptions/page.tsx`, `subscriptions.ts`, `Product`, `retailer-domains.ts`, `parser/fetch.ts`, `product-bg-color/route.ts`, `outfits/page.tsx`, `blog-auto/run.ts`, `ProductClient.tsx`, `api/products/[id]/route.ts`, `export-images/route.ts`, `collect/route.ts`, `product-bg-color/route.ts`, `restyle/route.ts`, `collect/page.tsx`, `cookie/page.tsx`, `PlansView.tsx`, `looks/image/route.ts`, `CookieConsentBanner.tsx`, `sitemap-page/page.tsx`, `deploy-check/check.mjs`, `analytics-report.ts`, `seo.ts`, `categories/route.ts`, `StyleSection.tsx`, `useT`, `email/page.tsx`, `next`, `locale-context.tsx`, `ai-outfits/run.ts`, `users/[id]/route.ts`, `blog/[slug]/page.tsx`, `db.ts`, `FeatureView.tsx`, `BrowseClient.tsx`, `dependencies`, `useOverlayPresence`, `config/route.ts`, `app/page.tsx`, `btn`, `rate-limit.ts`, `shopify.ts`, `react`, `plans.ts`, `Navigation.tsx`, `look/[id]/page.tsx`, `Сверка цен с магазинами`, `plans.ts`, `MyLooksPanel.tsx`, `SubscribeView.tsx`, `admin/stats/route.ts`, `AnalyticsTracker.tsx`, `outfit-landing.ts`, `opengraph-image.tsx`, `prompt-defaults.ts`, `WelcomeWizard.tsx`, `catalogue/query.ts`, `removed-products.ts`?**
-  _High betweenness centrality (0.197) - this node is a cross-community bridge._
+- **Why does `next` connect `requireAdmin` to `CartPanel.tsx`, `chat/route.ts`, `mono-subscriptions.ts`, `package.json`, `outfit/[id]/page.tsx`, `products/[id]/page.tsx`, `getOpenAIKey`, `goo-studio/blog/page.tsx`, `landing.ts`, `subscriptions/page.tsx`, `subscriptions.ts`, `Product`, `retailer-domains.ts`, `outfits/page.tsx`, `blog-auto/run.ts`, `api/products/[id]/route.ts`, `export-images/route.ts`, `collect/route.ts`, `ConfirmDialog.tsx`, `health-alerts.ts`, `collect/page.tsx`, `MyLooksPanel.tsx`, `cookie/page.tsx`, `blog-auto/products.ts`, `PlansView.tsx`, `CookieConsentBanner.tsx`, `sitemap-page/page.tsx`, `analytics-report.ts`, `seo.ts`, `RecentlyViewed.tsx`, `categories/route.ts`, `removed-products.ts`, `useT`, `email/page.tsx`, `next`, `locale-context.tsx`, `ai-outfits/run.ts`, `stylist-history.ts`, `users/[id]/route.ts`, `blog/[slug]/page.tsx`, `terms/page.tsx`, `image.ts`, `FeatureView.tsx`, `dependencies`, `_view.tsx`, `useOverlayPresence`, `config/route.ts`, `btn`, `react`, `shopify.ts`, `lib/types.ts`, `SubscribeView.tsx`, `AnalyticsTracker.tsx`, `privacy/page.tsx`, `CookieSettings.tsx`, `outfit-image.ts`, `catalogue/query.ts`, `server/fx.ts`, `report-bug/route.ts`, `catalogue-profile.ts`, `likes/route.ts`, `looks/image/route.ts`, `deploy-check/check.mjs`, `useDict`, `refund/page.tsx`, `ContactsContent.tsx`, `ConditionalSiteLayout.tsx`, `product-images.ts`, `Navigation.tsx`, `look/[id]/page.tsx`, `Сверка цен с магазинами`, `plans.ts`, `brands/layout.tsx`, `categories/layout.tsx`, `admin/stats/route.ts`, `email/layout.tsx`, `parser/layout.tsx`, `prompts/layout.tsx`, `outfit-landing.ts`, `opengraph-image.tsx`, `retailers/layout.tsx`, `WelcomeWizard.tsx`, `waitlist/layout.tsx`, `blog/layout.tsx`, `activity/layout.tsx`, `analytics/layout.tsx`, `outfits/layout.tsx`, `collect/layout.tsx`, `settings/layout.tsx`, `subscriptions/layout.tsx`, `users/layout.tsx`?**
+  _High betweenness centrality (0.216) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `requireAdmin()` (e.g. with `Как работает` and `Подводные камни`) actually correct?**
   _`requireAdmin()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `ADMIN_SCREENS_DIR`, `ADMIN_SCREENS_PORT`, `NEXT_PUBLIC_POSTHOG_KEY` to the rest of the system?**
   _18 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `CartPanel.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.10122448979591837 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `CartPanel.tsx`, `package.json`, `outfit/[id]/page.tsx`, `products/[id]/page.tsx`, `goo-studio/blog/page.tsx`, `builder/page.tsx`, `subscriptions/page.tsx`, `Product`, `Gender`, `users/page.tsx`, `outfits/page.tsx`, `ProductClient.tsx`, `retailers/page.tsx`, `product-bg-color/route.ts`, `collect/page.tsx`, `cookie/page.tsx`, `PlansView.tsx`, `CookieConsentBanner.tsx`, `sitemap-page/page.tsx`, `AdminProductsPage`, `seo.ts`, `report/page.tsx`, `RecentlyViewed.tsx`, `categories/route.ts`, `StyleSection.tsx`, `likes-context.tsx`, `useT`, `locale-context.tsx`, `clerk-stub.tsx`, `blog/[slug]/page.tsx`, `FeatureView.tsx`, `BrowseClient.tsx`, `dependencies`, `btn`, `plans.ts`, `Navigation.tsx`, `look/[id]/page.tsx`, `MyLooksPanel.tsx`, `SubscribeView.tsx`, `AnalyticsTracker.tsx`, `outfit-landing.ts`, `catalogue/query.ts`, `WelcomeWizard.tsx`, `next`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _Cohesion score 0.1202020202020202 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `btn` to `CartPanel.tsx`, `package.json`, `outfit/[id]/page.tsx`, `activity/layout.tsx`, `analytics/layout.tsx`, `outfits/layout.tsx`, `collect/layout.tsx`, `goo-studio/blog/page.tsx`, `products/[id]/page.tsx`, `requireAdmin`, `landing.ts`, `builder/page.tsx`, `settings/layout.tsx`, `subscriptions/layout.tsx`, `users/layout.tsx`, `subscriptions/page.tsx`, `Product`, `Gender`, `users/page.tsx`, `outfits/page.tsx`, `product-bg-color/route.ts`, `retailers/page.tsx`, `ConfirmDialog.tsx`, `collect/page.tsx`, `MyLooksPanel.tsx`, `blog-auto/products.ts`, `PlansView.tsx`, `product-images.ts`, `CookieConsentBanner.tsx`, `sitemap-page/page.tsx`, `seo.ts`, `report/page.tsx`, `categories/route.ts`, `useDict`, `likes-context.tsx`, `useT`, `locale-context.tsx`, `clerk-stub.tsx`, `blog/[slug]/page.tsx`, `terms/page.tsx`, `image.ts`, `FeatureView.tsx`, `BrowseClient.tsx`, `dependencies`, `ConditionalSiteLayout.tsx`, `_view.tsx`, `react`, `money-text.ts`, `Navigation.tsx`, `look/[id]/page.tsx`, `lib/types.ts`, `brands/layout.tsx`, `categories/layout.tsx`, `SubscribeView.tsx`, `AnalyticsTracker.tsx`, `email/layout.tsx`, `parser/layout.tsx`, `prompts/layout.tsx`, `outfit-landing.ts`, `CookieSettings.tsx`, `retailers/layout.tsx`, `WelcomeWizard.tsx`, `waitlist/layout.tsx`, `blog/layout.tsx`, `removed-products.ts`?**
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useT()` (e.g. with `Как работает` and `Языки`) actually correct?**
   _`useT()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `chat/route.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08585858585858586 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08309178743961353 - nodes in this community are weakly interconnected._
