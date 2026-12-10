@@ -10,7 +10,7 @@ import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { useLocale } from "@/lib/context/locale-context";
-import { itemPriceRange, priceRangeText, storeCountText } from "@/lib/price";
+import { itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
@@ -68,7 +68,6 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   const shown = useMemo(() => displayedProduct(product, { variant: activeVariant }), [product, activeVariant]);
 
   const displayName     = shown.name;
-  const displayPriceMin = shown.priceMin;
   const displayPriceMax = shown.priceMax;
   const linkHref        = `/product/${activeVariant ? activeVariant.id : product.id}`;
 
@@ -97,10 +96,10 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
   // The price every page shows for this piece (lib/price, G2-82): its stores'
   // own prices. A colour variant is another row whose stores the card does not
-  // carry, so it keeps that row's catalogue price.
-  const range = activeVariant
+  // carry, so it keeps that row's catalogue price (docs/wiki/known-issues.md).
+  const range = activeVariant && activeVariant.id !== product.id
     ? {
-        min: { amount: displayPriceMin, currency: product.currency },
+        min: piecePrice(product, activeVariant, toUsd),
         max: { amount: displayPriceMax, currency: product.currency },
       }
     : itemPriceRange(product, toUsd);

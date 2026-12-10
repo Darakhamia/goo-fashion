@@ -9,7 +9,8 @@ import { useLikes } from "@/lib/context/likes-context";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { useAuth } from "@/lib/context/auth-context";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
+import { piecePrice, totalUsd } from "@/lib/price";
 import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/components/upgrade/UpgradeModal";
 import { StylePicker, type GenerationStyle } from "@/components/look/StylePicker";
 import { LookDetailsFields, type LookDetails } from "@/components/look/LookDetailsFields";
@@ -293,7 +294,14 @@ export default function BuilderPage() {
   const { likedProducts, toggleProductLike } = useLikes();
   const { addManyToCart } = useCart();
   const { isLoggedIn, signUp } = useAuth();
-  const { formatPrice, convertToUsd } = useCurrency();
+  const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
+  // What one piece costs on every page (lib/price, G2-82): its stores' own
+  // price; a colour variant keeps its row's catalogue price.
+  const priceText = (product: Product, variant?: ProductSwatch | null) => {
+    const offer = piecePrice(product, variant, toUsd);
+    return formatPrice(offer.amount, offer.currency);
+  };
   const { isOpen: stylistOpen, toggle: toggleStylist, close: closeStylist, open: openStylist } = useStylist();
   // The onboarding wizard's question for the stylist (G2-24): `?ask=` opens the
   // stylist with it in the input, ready to send.
@@ -370,12 +378,11 @@ export default function BuilderPage() {
   [selection]);
 
   // Normalize each product to USD so the total is consistent across mixed currencies
-  const totalPrice = useMemo(() =>
-    Object.values(selection).reduce(
-      (sum, p) => sum + (p ? convertToUsd((p as Product).priceMin, (p as Product).currency || "USD") : 0),
-      0,
-    ),
-  [selection, convertToUsd]);
+  // The same pieces at the same prices the bag gets from "Shop the look".
+  const totalPrice = useMemo(
+    () => totalUsd(Object.values(selection).filter(Boolean) as Product[], toUsd),
+    [selection, toUsd],
+  );
 
   const selectedCount = Object.values(selection).filter(Boolean).length;
   const lookGender: Gender = lookGenderPick ?? genderOfPieces(Object.values(selection).map((p) => p?.gender));
@@ -685,7 +692,7 @@ export default function BuilderPage() {
   const shopTheLook = () => {
     const pieces = Object.values(selection).filter(Boolean) as Product[];
     if (pieces.length === 0) return;
-    addManyToCart(pieces.map(p => toCartItem(p)));
+    addManyToCart(pieces.map(p => toCartItem(p, {}, toUsd)));
     setShopAdded(true);
     setTimeout(() => setShopAdded(false), 2000);
   };
@@ -1715,7 +1722,7 @@ export default function BuilderPage() {
                           <div className="px-3 pt-3 pb-3.5">
                             <p className="text-[13px] font-semibold text-[var(--foreground)] truncate leading-snug">{product.brand}</p>
                             <p className="text-[11px] text-[var(--foreground-muted)] truncate mt-0.5 leading-snug">{shown.name}</p>
-                            <p className="text-[12px] font-medium text-[var(--foreground)] mt-1.5">{formatPrice(shown.priceMin, product.currency)}</p>
+                            <p className="text-[12px] font-medium text-[var(--foreground)] mt-1.5">{priceText(product, shownVariant)}</p>
                             {hasVariants && (() => {
                               const variants = product.variants!;
                               const MAX = 5;
@@ -1903,7 +1910,7 @@ export default function BuilderPage() {
                         <>
                           <p className="text-[12px] font-semibold text-[var(--foreground)] leading-snug line-clamp-2">{shown!.name}</p>
                           <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5">{picked.brand}</p>
-                          <p className="text-[13px] font-bold text-[var(--foreground)] mt-1">{formatPrice(shown!.priceMin, picked.currency)}</p>
+                          <p className="text-[13px] font-bold text-[var(--foreground)] mt-1">{priceText(picked, activeVariant)}</p>
                           {/* Variant colour swatches (separate products) */}
                           {(picked.variants?.length ?? 0) > 1 && (() => {
                             const variants = picked.variants!;
@@ -2486,7 +2493,7 @@ export default function BuilderPage() {
                         {/* Info */}
                         <div className="px-2.5 pt-2 pb-2.5">
                           <p className="text-[12px] font-semibold text-[var(--foreground)] truncate leading-snug">{product.brand}</p>
-                          <p className="text-[12px] text-[var(--foreground-muted)] leading-snug">{formatPrice(shown.priceMin, product.currency)}</p>
+                          <p className="text-[12px] text-[var(--foreground-muted)] leading-snug">{priceText(product, shownVariant)}</p>
                         </div>
                       </div>
                     );
@@ -3029,7 +3036,7 @@ export default function BuilderPage() {
                   <p className="text-[13px] text-[var(--foreground-muted)]">{slotProduct.brand}</p>
                   <h2 id="builder-colour-title" className="mt-0.5 text-[16px] font-semibold text-[var(--foreground)]">{slotProduct.name}</h2>
                   <div className="mt-1 flex items-center gap-2">
-                    <p className="text-[14px] font-semibold text-[var(--foreground)]">{formatPrice(slotProduct.priceMin, slotProduct.currency)}</p>
+                    <p className="text-[14px] font-semibold text-[var(--foreground)]">{priceText(slotProduct)}</p>
                     {activeLabel && (
                       <span className="h-7 px-3 inline-flex items-center rounded-full bg-[var(--fg-overlay-08)] text-[12px] text-[var(--foreground)]">{activeLabel}</span>
                     )}

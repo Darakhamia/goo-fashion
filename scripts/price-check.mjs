@@ -45,6 +45,17 @@ check("range → cheapest and dearest store", same(range, { min: { amount: 80, c
 const lone = p.itemPriceRange(tee);
 check("one store → both ends the same offer", same(lone.min, lone.max));
 
+// ── piecePrice / totalUsd ────────────────────────────────────────────────────
+check("no variant → itemPrice", same(p.piecePrice({ id: "a", ...tee }, null), { amount: 49, currency: "EUR" }));
+check("variant that is the row itself → itemPrice", same(p.piecePrice({ id: "a", ...tee }, { id: "a", priceMin: 1 }), { amount: 49, currency: "EUR" }));
+check("other colour row → its catalogue price", same(p.piecePrice({ id: "a", ...tee }, { id: "b", priceMin: 60 }), { amount: 60, currency: "USD" }));
+const inUsd = (a, c) => (c === "USD" ? a : toUsd(a, c));
+const total = p.totalUsd([tee, { priceMin: 100, currency: "USD", retailers: [] }], inUsd);
+check("total adds each piece's itemPrice in dollars", Math.abs(total - (49 / 0.9 + 100)) < 1e-9);
+const both = p.totalUsdRange([{ priceMin: 1, priceMax: 2, currency: "USD", retailers: [{ price: 10, currency: "USD" }, { price: 30, currency: "USD" }] }, { priceMin: 5, currency: "USD" }], inUsd);
+check("total range: cheapest and dearest store of each piece", both.min === 15 && both.max === 35);
+check("unconvertible piece adds nothing", p.totalUsd([{ priceMin: 5, currency: "XYZ" }], inUsd) === 0);
+
 // ── priceRangeText ──────────────────────────────────────────────────────────
 check("equal ends → one price", p.priceRangeText("$2,854", "$2,854") === "$2,854");
 check("different ends → range", p.priceRangeText("$916", "$1,319") === "$916–$1,319");

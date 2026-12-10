@@ -100,6 +100,48 @@ export function itemPrice(item: PricedItem, toUsd?: ToUsd): Offer {
   return cheapest(item.retailers ?? [], { amount: item.priceMin, currency: code(item.currency) }, toUsd);
 }
 
+/**
+ * What a card shows once a colour may have been picked. A colour variant is
+ * another product row whose stores the card does not carry, so it keeps that
+ * row's catalogue price (`docs/wiki/known-issues.md`); the piece itself shows
+ * `itemPrice`.
+ */
+export function piecePrice(
+  item: PricedItem & { id?: string },
+  variant?: { id: string; priceMin: number } | null,
+  toUsd?: ToUsd,
+): Offer {
+  if (variant && variant.id !== item.id) return { amount: variant.priceMin, currency: code(item.currency) };
+  return itemPrice(item, toUsd);
+}
+
+/**
+ * The sum of several pieces in dollars, each taken at `itemPrice` — so a total
+ * adds up the very rows printed under it. `inUsd` converts an offer; a currency
+ * it cannot convert adds nothing rather than a hryvnia figure read as dollars.
+ */
+export function totalUsd(
+  items: PricedItem[],
+  inUsd: (amount: number, currency: string) => number | null,
+): number {
+  return totalUsdRange(items, inUsd).min;
+}
+
+/** `totalUsd` for both ends: the cheapest store of every piece, and the dearest. */
+export function totalUsdRange(
+  items: (PricedItem & { priceMax?: number })[],
+  inUsd: (amount: number, currency: string) => number | null,
+): { min: number; max: number } {
+  let min = 0;
+  let max = 0;
+  for (const item of items) {
+    const range = itemPriceRange(item, inUsd);
+    min += inUsd(range.min.amount, range.min.currency) ?? 0;
+    max += inUsd(range.max.amount, range.max.currency) ?? 0;
+  }
+  return { min, max };
+}
+
 /** Both ends of what one piece costs across its stores, each in its store's currency. */
 export function itemPriceRange(item: PricedItem & { priceMax?: number }, toUsd?: ToUsd): { min: Offer; max: Offer } {
   const own = code(item.currency);

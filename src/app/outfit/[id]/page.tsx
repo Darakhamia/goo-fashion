@@ -8,6 +8,7 @@ import OutfitCollage from "@/components/outfit/OutfitCollage";
 import OutfitActions from "@/components/outfit/OutfitActions";
 import OutfitLikeButton from "@/components/outfit/OutfitLikeButton";
 import OutfitPieces from "@/components/outfit/OutfitPieces";
+import OutfitTotal from "@/components/outfit/OutfitTotal";
 import RecordRecentView from "@/components/RecordRecentView";
 import RecentlyViewed from "@/components/product/RecentlyViewed";
 import { ClampedHeading, ClampedDescription } from "@/components/ui/ClampedText";
@@ -18,7 +19,6 @@ import { seasonsLabel } from "@/lib/seasons";
 import { genderLabel, outfitGenderOf } from "@/lib/outfit-gender";
 import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
 import { styleLabel } from "@/lib/style-keywords";
-import Price from "@/components/ui/Price";
 import JsonLd from "@/components/seo/JsonLd";
 import {
   DEFAULT_OG_IMAGE,
@@ -194,14 +194,8 @@ export default async function OutfitDetailPage({ params }: Props) {
                     Total
                   </p>
                   <p className="text-2xl font-bold text-[var(--foreground)]">
-                    <Price amount={outfit.totalPriceMin} />
-                    {/* Ends that print the same are one price, not "$2,854 — $2,854". */}
-                    {Math.round(outfit.totalPriceMax) > Math.round(outfit.totalPriceMin) && (
-                      <span className="text-base text-[var(--foreground-muted)]">
-                        {" "}
-                        — <Price amount={outfit.totalPriceMax} />
-                      </span>
-                    )}
+                    {/* The sum of the piece rows below; one price when both ends print the same. */}
+                    <OutfitTotal items={outfit.items} storedMin={outfit.totalPriceMin} storedMax={outfit.totalPriceMax} />
                   </p>
                 </div>
                 <div>

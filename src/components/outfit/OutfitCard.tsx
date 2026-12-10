@@ -4,11 +4,10 @@ import Link from "next/link";
 import Image from "@/components/ui/Image";
 import { motion } from "framer-motion";
 import { useMoneyText } from "@/components/ui/MoneyText";
-import { priceRangeText } from "@/lib/price";
+import { useOutfitTotalText } from "./OutfitTotal";
 import { Outfit } from "@/lib/types";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
-import { useCurrency } from "@/lib/context/currency-context";
 import OutfitCollage from "./OutfitCollage";
 import { outfitDisplayName } from "@/lib/seo";
 import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
@@ -46,7 +45,6 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
   const kind = outfitKind(outfit);
   const { isOutfitLiked, toggleOutfitLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
-  const { formatPrice } = useCurrency();
   const liked = isOutfitLiked(outfit.id);
   const pieceCount = outfit.items.length;
   // The name as the studio has it (lib/seo). A price typed into the name reads
@@ -59,11 +57,9 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
     toggleOutfitLike(outfit.id);
   };
 
-  // Both ends print the same for most looks: one price then, not "$2,854–$2,854".
-  const priceText = priceRangeText(
-    formatPrice(outfit.totalPriceMin, outfit.currency),
-    formatPrice(outfit.totalPriceMax, outfit.currency),
-  );
+  // The same total as the outfit page: the sum of the piece rows (G2-82); one
+  // price when both ends print the same, not "$2,854–$2,854".
+  const priceText = useOutfitTotalText(outfit.items, outfit.totalPriceMin, outfit.totalPriceMax).text;
 
   if (size) {
     const small = size === "small";

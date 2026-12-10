@@ -139,7 +139,7 @@ Anthropic в коде нет: SDK убран в сентябре 2026, `ANTHROPI
 | My looks | `src/app/saved/page.tsx`, `src/components/look/MyLooksPanel.tsx` |
 | Страница образа по ссылке | `src/app/look/[id]/page.tsx` |
 | Очередь, ссылка, Suggest, скачать фото | `src/app/api/looks/` (`submit`, `pending`, `approve`, `reject`, `share`, `copy`, `image`) |
-| Образ в каталог: цены и запись строки | `src/lib/server/look-outfit.ts` |
+| Образ в каталог: цены и запись строки (сумма — из цен магазинов вещей, `totalUsdRange`, G2-82) | `src/lib/server/look-outfit.ts` |
 | Образы каталога: чтение, правка, удаление | `src/app/api/outfits/` |
 | Картинка образа | `src/app/api/generate-outfit/route.ts`, `src/lib/server/outfit-image.ts` |
 | Генератор образов | `src/lib/server/ai-outfits/`, `src/app/api/admin/ai-outfits/route.ts`, `src/app/goo-studio/outfits/ai-generator.tsx` |

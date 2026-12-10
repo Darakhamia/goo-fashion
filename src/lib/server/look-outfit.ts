@@ -10,7 +10,8 @@
  */
 import { supabase } from "@/lib/supabase";
 import { getProductsByIds, OPTIONAL_OUTFIT_COLUMNS } from "@/lib/data/db";
-import { toUsd } from "@/lib/server/fx";
+import { usdRates } from "@/lib/server/fx";
+import { totalUsdRange } from "@/lib/price";
 import { writeRowDroppingUnknown } from "@/lib/server/write-row";
 import { genderOfPieces } from "@/lib/outfit-gender";
 import type { Gender } from "@/lib/types";
@@ -37,7 +38,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
  *
  * The price is the catalogue's, not the look's: a look's `totalPrice` comes
  * from the browser that saved it, and an outfit published on it would
- * advertise whatever number arrived. Summed in dollars, as the builder does.
+ * advertise whatever number arrived. Summed in dollars, as the builder does,
+ * from the same per-piece prices (`totalUsdRange`).
  */
 export async function priceLook(pieces: LookPiece[]): Promise<PricedLook | { error: string }> {
   const ids = pieces
@@ -55,13 +57,16 @@ export async function priceLook(pieces: LookPiece[]): Promise<PricedLook | { err
     };
   }
 
-  const inUsd = async (amount: number, currency: string) => (await toUsd(amount, currency || "USD"))?.usd ?? amount;
-  let totalPriceMin = 0;
-  let totalPriceMax = 0;
-  for (const p of products) {
-    totalPriceMin += await inUsd(p.priceMin, p.currency);
-    totalPriceMax += await inUsd(p.priceMax, p.currency);
-  }
+  // Each piece at the price its page and the bag show (lib/price, G2-82): its
+  // stores' own prices, converted today. The catalogue's price_min was
+  // converted on its import day and drifts from them by a few per cent.
+  const { rates } = await usdRates();
+  const inUsd = (amount: number, currency: string) => {
+    if (currency === "USD") return amount;
+    const rate = rates[currency];
+    return rate && rate > 0 ? amount / rate : null;
+  };
+  const { min: totalPriceMin, max: totalPriceMax } = totalUsdRange(products, inUsd);
   return {
     items,
     totalPriceMin: cents(totalPriceMin),
