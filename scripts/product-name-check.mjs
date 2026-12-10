@@ -18,14 +18,14 @@ const check = (name, ok, extra = "") => {
 
 // ── 30 real names: before → after ──────────────────────────────────────────
 const CATALOGUE = [
-  {"name": "M-MILI083C-C68", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots"},
-  {"name": "M-994-C19", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots"},
-  {"name": "M-WALL106N-C15", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots"},
-  {"name": "M-724-C1", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["NEGROLILA"], "expect": "Black Boots"},
-  {"name": "W-TSHIRT26CEV-C8", "brand": "New Rock", "category": "tops", "subcategory": "T-Shirts", "colors": [""], "expect": "T-Shirt"},
-  {"name": "M-BACKBAG07-S3", "brand": "New Rock", "category": "bags", "subcategory": "Bags", "colors": ["Grey"], "expect": "Grey Bag"},
-  {"name": "UTFOA30A", "brand": "New Balance", "category": "footwear", "subcategory": "Sneakers", "colors": ["black"], "expect": "Black Sneakers"},
-  {"name": "RC56 (URC562L1)", "brand": "New Balance", "category": "footwear", "subcategory": "Sneakers", "colors": ["black"], "expect": "Black Sneakers"},
+  {"name": "M-MILI083C-C68", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots M-MILI083C-C68"},
+  {"name": "M-994-C19", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots M-994-C19"},
+  {"name": "M-WALL106N-C15", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots M-WALL106N-C15"},
+  {"name": "M-724-C1", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["NEGROLILA"], "expect": "Black Boots M-724-C1"},
+  {"name": "W-TSHIRT26CEV-C8", "brand": "New Rock", "category": "tops", "subcategory": "T-Shirts", "colors": [""], "expect": "T-Shirt W-TSHIRT26CEV-C8"},
+  {"name": "M-BACKBAG07-S3", "brand": "New Rock", "category": "bags", "subcategory": "Bags", "colors": ["Grey"], "expect": "Grey Bag M-BACKBAG07-S3"},
+  {"name": "UTFOA30A", "brand": "New Balance", "category": "footwear", "subcategory": "Sneakers", "colors": ["black"], "expect": "Black Sneakers UTFOA30A"},
+  {"name": "RC56 (URC562L1)", "brand": "New Balance", "category": "footwear", "subcategory": "Sneakers", "colors": ["black"], "expect": "Black Sneakers RC56 (URC562L1)"},
   {"name": "adidas Adistar Control 5 x Hardies 'Aurora Ruby Maroon'", "brand": "Adidas", "category": "footwear", "subcategory": "Sneakers", "colors": ["Aurora Ruby"], "expect": "Adistar Control 5 x Hardies 'Aurora Ruby Maroon'"},
   {"name": "adidas Samba OG 'Snakeskin Pack'", "brand": "Adidas", "category": "footwear", "subcategory": "Sneakers", "colors": ["Grey"], "expect": "Samba OG 'Snakeskin Pack'"},
   {"name": "Fear of God Essentials Classic Sweatshort 'Jet Black'", "brand": "Fear of God", "category": "shorts", "subcategory": "Shorts", "colors": ["Black"], "expect": "Essentials Classic Sweatshort 'Jet Black'"},
@@ -66,10 +66,12 @@ check("only a colourway after the brand → whole name",
   displayProductName({ name: "Nike 'Black'", brand: "Nike" }) === "Nike 'Black'");
 check("code without a kind stays a code",
   displayProductName({ name: "M-994-C19", brand: "New Rock" }) === "M-994-C19");
-check("code without a plain colour → the kind alone",
-  displayProductName({ name: "M-994-C19", brand: "New Rock", subcategory: "Boots", colors: ["NEGROROJOClosure"] }) === "Black Boots");
+check("Spanish colour glued to a word → plain colour, code kept",
+  displayProductName({ name: "M-994-C19", brand: "New Rock", subcategory: "Boots", colors: ["NEGROROJOClosure"] }) === "Black Boots M-994-C19");
+check("code without a plain colour → the kind and the code",
+  displayProductName({ name: "M-994-C19", brand: "New Rock", subcategory: "Boots", colors: ["Zebra"] }) === "Boots M-994-C19");
 check("no subcategory → the category noun",
-  displayProductName({ name: "M-994-C19", brand: "New Rock", category: "footwear", colors: ["Grey"] }) === "Grey Shoes");
+  displayProductName({ name: "M-994-C19", brand: "New Rock", category: "footwear", colors: ["Grey"] }) === "Grey Shoes M-994-C19");
 check("single capitals word is left alone", displayProductName({ name: "BAPE", brand: "A Bathing Ape" }) === "BAPE");
 check("model numbers are not codes", !isArticleCode("P-6000") && !isArticleCode("Gel-NYC") && !isArticleCode("990v6"));
 check("real words beside a code are a name", !isArticleCode("V5C TEE WHITE"));

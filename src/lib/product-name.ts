@@ -208,8 +208,8 @@ function kindOf(source: NameSource): string {
  * - The brand at the start goes: "adidas Samba OG" → "Samba OG".
  * - A name in capitals is put in title case; the brand's words and
  *   abbreviations keep their spelling: "TOM FORD SLIM T BELT" → "Slim T Belt".
- * - An article number becomes colour and kind: "M-MILI083C-C68" (black boots)
- *   → "Black Boots".
+ * - An article number gets colour and kind in front, the code stays at the
+ *   end: "M-MILI083C-C68" (black boots) → "Black Boots M-MILI083C-C68".
  * - A bare kind word gets the colour: "Shirt" (blue) → "Blue Shirt"; a bare
  *   model name gets the kind: "Palermo" (sneakers) → "Palermo Sneakers".
  *
@@ -222,9 +222,11 @@ export function displayProductName(source: NameSource): string {
   const brand = (source.brand ?? "").trim();
 
   if (isArticleCode(original)) {
-    const built = [plainColour(source.colors), kindOf(source)].filter(Boolean).join(" ");
     // Without a kind there is nothing to say instead of the code.
-    return kindOf(source) ? built : original;
+    if (!kindOf(source)) return original;
+    // The code stays at the end: it tells apart dozens of "Black Boots" from
+    // one brand, and it is what people search for ("New Rock M-994").
+    return [plainColour(source.colors), kindOf(source), original].filter(Boolean).join(" ");
   }
 
   let name = withoutBrand(original, brand);

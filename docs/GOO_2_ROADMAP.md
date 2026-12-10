@@ -1143,15 +1143,15 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: текст, не вид — макет не нужен. Данные в базе не менять (это не перевод G2-04). Твои файлы: новая функция в `src/lib/`, места показа названия. `src/app/browse/` — G2-91, `src/lib/analytics/` — G2-92: не трогать. Список «до → после» на 30 названиях положить в блок. Wiki — `catalog.md`.
-- Сделано 10.12 (исполнитель G2-93): функция `displayProductName` (`src/lib/product-name.ts`), база не меняется. Прогон по всему каталогу прода (14 315 товаров): изменено 7 034 названия; после неё не осталось ни одного названия КАПСОМ и ни одного артикула. Бренд в начале остаётся только у 174 коллабораций («Nike x Off-White …») и там, где после бренда одно число («Air Jordan 7») — так читается лучше. Одно слово-модель получает подкатегорию («Palermo Sneakers»), а не «бренд + подкатегория + цвет»: модель — то, что ищут. Бренд в само название не добавляется — он везде стоит строкой рядом, в `<title>` его ставит шаблон G2-47. Применена: карточка, конструктор, страница товара (заголовок, крошки, подписи фото, `<title>`, описание), корзина (и старые корзины из браузера), образ (состав, коллаж, страница сохранённого образа). Админка и разметка `Product` для Google — исходное название. Проверка — `npm run name:check` в CI. 30 реальных названий, до → после:
-  - New Rock: «M-MILI083C-C68» → «Black Boots»
-  - New Rock: «M-994-C19» → «Black Boots»
-  - New Rock: «M-WALL106N-C15» → «Black Boots»
-  - New Rock: «M-724-C1» → «Black Boots»
-  - New Rock: «W-TSHIRT26CEV-C8» → «T-Shirt»
-  - New Rock: «M-BACKBAG07-S3» → «Grey Bag»
-  - New Balance: «UTFOA30A» → «Black Sneakers»
-  - New Balance: «RC56 (URC562L1)» → «Black Sneakers»
+- Сделано 10.12 (исполнитель G2-93): функция `displayProductName` (`src/lib/product-name.ts`), база не меняется. Прогон по всему каталогу прода (14 315 товаров): изменено 7 034 названия; после неё не осталось ни одного названия КАПСОМ и ни одного названия из одного артикула. Бренд в начале остаётся только у 174 коллабораций («Nike x Off-White …») и там, где после бренда одно число («Air Jordan 7») — так читается лучше. Одно слово-модель получает подкатегорию («Palermo Sneakers»), а не «бренд + подкатегория + цвет»: модель — то, что ищут. Бренд в само название не добавляется — он везде стоит строкой рядом, в `<title>` его ставит шаблон G2-47. Применена: карточка, конструктор, страница товара (заголовок, крошки, подписи фото, `<title>`, описание), корзина (и старые корзины из браузера), образ (состав, коллаж, страница сохранённого образа). Админка и разметка `Product` для Google — исходное название. Проверка — `npm run name:check` в CI. 30 реальных названий, до → после:
+  - New Rock: «M-MILI083C-C68» → «Black Boots M-MILI083C-C68»
+  - New Rock: «M-994-C19» → «Black Boots M-994-C19»
+  - New Rock: «M-WALL106N-C15» → «Black Boots M-WALL106N-C15»
+  - New Rock: «M-724-C1» → «Black Boots M-724-C1»
+  - New Rock: «W-TSHIRT26CEV-C8» → «T-Shirt W-TSHIRT26CEV-C8»
+  - New Rock: «M-BACKBAG07-S3» → «Grey Bag M-BACKBAG07-S3»
+  - New Balance: «UTFOA30A» → «Black Sneakers UTFOA30A»
+  - New Balance: «RC56 (URC562L1)» → «Black Sneakers RC56 (URC562L1)»
   - Adidas: «adidas Adistar Control 5 x Hardies 'Aurora Ruby Maroon'» → «Adistar Control 5 x Hardies 'Aurora Ruby Maroon'»
   - Adidas: «adidas Samba OG 'Snakeskin Pack'» → «Samba OG 'Snakeskin Pack'»
   - Fear of God: «Fear of God Essentials Classic Sweatshort 'Jet Black'» → «Essentials Classic Sweatshort 'Jet Black'»
@@ -1175,6 +1175,7 @@
   - Havaianas: «Top» → «Top Sandals»
   - Gramicci: «Loose Tapered Pant» → «Loose Tapered Pant»
 - Ревью менеджера Дамира 10.12: артикулы New Rock превращаются в одинаковые «Black Boots» — десятки разных ботинок с одним названием на витрине и в `<title>` (дубли в Google, люди ищут именно «New Rock M-994»). Для названий-артикулов оставлять код модели в конце: «Black Boots M-994-C19» (на карточке можно мельче, в `<title>` и на странице товара — обязательно). Остальное хорошо. Исправь, влей master, точку.
+- Исправлено 10.12 (исполнитель G2-93): код модели остаётся в конце названия-артикула везде — карточка, страница товара, `<title>`, корзина, образ: «M-994-C19» → «Black Boots M-994-C19». Размер шрифта на карточке не менялся (это вид — нужен макет). Список выше и `npm run name:check` обновлены.
 
 
 ### G2-94 · `/api/products` без параметров отдаёт весь каталог (20 МБ)
