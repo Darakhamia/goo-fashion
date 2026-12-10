@@ -21,6 +21,7 @@ import { cheapestOffer } from "@/lib/server/fx";
 import { loadCategoryTree } from "@/lib/server/category-tree";
 import { groupForProduct, resolveSubcategory } from "@/lib/categories";
 import { categoryPath, subcategoryPath } from "@/lib/landing-paths";
+import { displayProductName } from "@/lib/product-name";
 
 // ISR: a product page is served from cache and regenerated at most every five
 // minutes — it was rendered from the database on every visit.
@@ -79,7 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       // Fall back to the site-wide branded card when the product has no photo,
       // so shared links always render with an image.
       images: product.imageUrl
-        ? [{ url: product.imageUrl, alt: product.name }]
+        ? [{ url: product.imageUrl, alt: displayProductName(product) }]
         : [DEFAULT_OG_IMAGE],
     },
   };
@@ -120,7 +121,8 @@ export default async function ProductDetailPage({ params }: Props) {
     { name: "Browse", url: absoluteUrl("/browse") },
     ...(group ? [{ name: group.label, url: absoluteUrl(categoryPath(group.id)) }] : []),
     ...(group && subcategory ? [{ name: subcategory, url: absoluteUrl(subcategoryPath(group.id, subcategory)) }] : []),
-    { name: product.name },
+    // The last crumb as the page shows it (G2-93).
+    { name: displayProductName(product) },
   ]);
 
   return (

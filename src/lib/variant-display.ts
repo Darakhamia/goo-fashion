@@ -1,4 +1,5 @@
 import type { Product, ProductSwatch } from "@/lib/types";
+import { displayProductName } from "@/lib/product-name";
 
 /**
  * What a card should actually show for a product, once a colour has been picked.
@@ -12,6 +13,7 @@ import type { Product, ProductSwatch } from "@/lib/types";
  * to answer the same question, and they were each answering part of it.
  */
 export interface DisplayedProduct {
+  /** As the shop window shows it (G2-93, `displayProductName`), not as stored. */
   name: string;
   priceMin: number;
   priceMax: number;
@@ -48,7 +50,11 @@ export function displayedProduct(
     : fallback(product.images, product.imageUrl);
 
   return {
-    name: variant?.name ?? product.name,
+    name: displayProductName({
+      ...product,
+      name: variant?.name ?? product.name,
+      colors: variant?.colorName ? [variant.colorName] : product.colors,
+    }),
     priceMin: variant?.priceMin ?? product.priceMin,
     priceMax: variant?.priceMax ?? product.priceMax,
     images,

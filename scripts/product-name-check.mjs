@@ -1,0 +1,84 @@
+// Checks the storefront product name (G2-93) in plain Node:
+//
+//   npm run name:check
+//
+// src/lib/product-name.ts is loaded as is (Node strips the types). The 30 names
+// below are real catalogue rows (prod, 10.12.2026) with what the shop window
+// shows for them. Exits 1 if any check failed, after printing every result.
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const { displayProductName, isArticleCode } = await import(path.join(ROOT, "src/lib/product-name.ts"));
+
+let failed = 0;
+const check = (name, ok, extra = "") => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${extra}`);
+  if (!ok) failed++;
+};
+
+// ── 30 real names: before → after ──────────────────────────────────────────
+const CATALOGUE = [
+  {"name": "M-MILI083C-C68", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots M-MILI083C-C68"},
+  {"name": "M-994-C19", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots M-994-C19"},
+  {"name": "M-WALL106N-C15", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["Black"], "expect": "Black Boots M-WALL106N-C15"},
+  {"name": "M-724-C1", "brand": "New Rock", "category": "footwear", "subcategory": "Boots", "colors": ["NEGROLILA"], "expect": "Black Boots M-724-C1"},
+  {"name": "W-TSHIRT26CEV-C8", "brand": "New Rock", "category": "tops", "subcategory": "T-Shirts", "colors": [""], "expect": "T-Shirt W-TSHIRT26CEV-C8"},
+  {"name": "M-BACKBAG07-S3", "brand": "New Rock", "category": "bags", "subcategory": "Bags", "colors": ["Grey"], "expect": "Grey Bag M-BACKBAG07-S3"},
+  {"name": "UTFOA30A", "brand": "New Balance", "category": "footwear", "subcategory": "Sneakers", "colors": ["black"], "expect": "Black Sneakers UTFOA30A"},
+  {"name": "RC56 (URC562L1)", "brand": "New Balance", "category": "footwear", "subcategory": "Sneakers", "colors": ["black"], "expect": "Black Sneakers RC56 (URC562L1)"},
+  {"name": "adidas Adistar Control 5 x Hardies 'Aurora Ruby Maroon'", "brand": "Adidas", "category": "footwear", "subcategory": "Sneakers", "colors": ["Aurora Ruby"], "expect": "Adistar Control 5 x Hardies 'Aurora Ruby Maroon'"},
+  {"name": "adidas Samba OG 'Snakeskin Pack'", "brand": "Adidas", "category": "footwear", "subcategory": "Sneakers", "colors": ["Grey"], "expect": "Samba OG 'Snakeskin Pack'"},
+  {"name": "Fear of God Essentials Classic Sweatshort 'Jet Black'", "brand": "Fear of God", "category": "shorts", "subcategory": "Shorts", "colors": ["Black"], "expect": "Essentials Classic Sweatshort 'Jet Black'"},
+  {"name": "Nike x Off-White Fleece Hoodie 'Black'", "brand": "Nike", "category": "tops", "subcategory": "Hoodies", "colors": ["Black"], "expect": "Nike x Off-White Fleece Hoodie 'Black'"},
+  {"name": "Hellstar Long Sleeve | Skeleton Graphic", "brand": "Hellstar", "category": "tops", "subcategory": "Long Sleeves", "colors": ["Black"], "expect": "Long Sleeve | Skeleton Graphic"},
+  {"name": "Asics Novablast 4 GS 'Cool Grey Bright Sunstone'", "brand": "ASICS", "category": "footwear", "subcategory": "Sneakers", "colors": ["Cool Grey"], "expect": "Novablast 4 GS 'Cool Grey Bright Sunstone'"},
+  {"name": "SHORT POLO DRESS WITH PLASTRON", "brand": "TOM FORD", "category": "dresses", "subcategory": "Dresses", "colors": ["ECRU"], "expect": "Short Polo Dress with Plastron"},
+  {"name": "NUBUCK SLIM T REVERSIBLE BELT", "brand": "TOM FORD", "category": "accessories", "subcategory": "Belts", "colors": ["OLIVE BROWN"], "expect": "Nubuck Slim T Reversible Belt"},
+  {"name": "ESSENTIAL LONGSLEEVE TEE WHITE", "brand": "COLD CULTURE", "category": "tops", "subcategory": "Long Sleeves", "colors": [""], "expect": "Essential Longsleeve Tee White"},
+  {"name": "KICK MY TEETH IN, SO WHAT? T-SHIRT", "brand": "Enfants Riches Déprimés", "category": "tops", "subcategory": "T-Shirts", "colors": ["Brown"], "expect": "Kick My Teeth in, So What? T-Shirt"},
+  {"name": "ROSEMARY’S DOCTOR LINED RAGLAN CREWNECK", "brand": "Enfants Riches Déprimés", "category": "tops", "subcategory": "Sweatshirts", "colors": ["Black"], "expect": "Rosemary’s Doctor Lined Raglan Crewneck"},
+  {"name": "BASEBALL DOUBLE SLEEVE TEE WHITE/RED", "brand": "COLD CULTURE", "category": "tops", "subcategory": "T-Shirts", "colors": ["White"], "expect": "Baseball Double Sleeve Tee White/Red"},
+  {"name": "JR FOLKS POLO WHITE", "brand": "COLD CULTURE", "category": "tops", "subcategory": "Polo Shirts", "colors": [""], "expect": "JR Folks Polo White"},
+  {"name": "SHARP GRAIN DE POUDRE TAILORED STRAIGHT BOYFRIEND PANTS", "brand": "TOM FORD", "category": "bottoms", "subcategory": "Pants", "colors": ["BLACK"], "expect": "Sharp Grain de Poudre Tailored Straight Boyfriend Pants"},
+  {"name": "V5C TEE WHITE", "brand": "COLD CULTURE", "category": "tops", "subcategory": "T-Shirts", "colors": [""], "expect": "V5C Tee White"},
+  {"name": "Shirt", "brand": "Marni", "category": "shirts", "subcategory": "Shirts", "colors": ["blue"], "expect": "Blue Shirt"},
+  {"name": "Jacket", "brand": "Marni", "category": "outerwear", "subcategory": "Jackets", "colors": ["black"], "expect": "Black Jacket"},
+  {"name": "T-Shirt", "brand": "Marni", "category": "tops", "subcategory": "T-Shirts", "colors": ["white"], "expect": "White T-Shirt"},
+  {"name": "Palermo", "brand": "PUMA", "category": "footwear", "subcategory": "Sneakers", "colors": ["Rose Mauve-Dark Crimson"], "expect": "Palermo Sneakers"},
+  {"name": "Gel-NYC", "brand": "ASICS SportStyle", "category": "footwear", "subcategory": "Sneakers", "colors": ["beige"], "expect": "Gel-NYC Sneakers"},
+  {"name": "Top", "brand": "Havaianas", "category": "footwear", "subcategory": "Sandals", "colors": ["blue"], "expect": "Top Sandals"},
+  {"name": "Loose Tapered Pant", "brand": "Gramicci", "category": "bottoms", "subcategory": "Pants", "colors": ["black"], "expect": "Loose Tapered Pant"},
+];
+
+for (const { expect, ...source } of CATALOGUE) {
+  const got = displayProductName(source);
+  check(`${source.brand} · ${source.name} → ${expect}`, got === expect, got === expect ? "" : `  (got: ${got})`);
+  // Showing a shown name again changes nothing: the bag keeps names it was given.
+  const again = displayProductName({ ...source, name: got });
+  check(`  stable: ${expect}`, again === got, again === got ? "" : `  (got: ${again})`);
+}
+
+// ── Edges ──────────────────────────────────────────────────────────────────
+check("empty name stays empty", displayProductName({ name: "  ", brand: "Nike" }) === "");
+check("brand must end at a word: Nikesh keeps its name",
+  displayProductName({ name: "Nikesh Shirt Dress", brand: "Nike" }) === "Nikesh Shirt Dress");
+check("only a colourway after the brand → whole name",
+  displayProductName({ name: "Nike 'Black'", brand: "Nike" }) === "Nike 'Black'");
+check("code without a kind stays a code",
+  displayProductName({ name: "M-994-C19", brand: "New Rock" }) === "M-994-C19");
+check("Spanish colour glued to a word → plain colour, code kept",
+  displayProductName({ name: "M-994-C19", brand: "New Rock", subcategory: "Boots", colors: ["NEGROROJOClosure"] }) === "Black Boots M-994-C19");
+check("code without a plain colour → the kind and the code",
+  displayProductName({ name: "M-994-C19", brand: "New Rock", subcategory: "Boots", colors: ["Zebra"] }) === "Boots M-994-C19");
+check("no subcategory → the category noun",
+  displayProductName({ name: "M-994-C19", brand: "New Rock", category: "footwear", colors: ["Grey"] }) === "Grey Shoes M-994-C19");
+check("single capitals word is left alone", displayProductName({ name: "BAPE", brand: "A Bathing Ape" }) === "BAPE");
+check("model numbers are not codes", !isArticleCode("P-6000") && !isArticleCode("Gel-NYC") && !isArticleCode("990v6"));
+check("real words beside a code are a name", !isArticleCode("V5C TEE WHITE"));
+check("article numbers are codes", isArticleCode("M-MILI083CCT-C122") && isArticleCode("UTFOA30A") && isArticleCode("RC56 (URC562L1)"));
+
+if (failed) {
+  console.log(`\n${failed} check(s) failed`);
+  process.exit(1);
+}
+console.log("\nall checks passed");

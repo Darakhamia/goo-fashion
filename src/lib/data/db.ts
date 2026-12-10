@@ -19,6 +19,7 @@ import { writeRowDroppingUnknown, type WriteError } from "@/lib/server/write-row
 import { normalizeStyleKeywords } from "@/lib/style-keywords";
 import { legacySeason, normalizeSeasons, seasonsFromRow } from "@/lib/seasons";
 import { genderOfPieces, normalizeGender } from "@/lib/outfit-gender";
+import { displayProductName } from "@/lib/product-name";
 
 /**
  * The store name a visitor reads for each link, fixed at read time; stored
@@ -1204,7 +1205,12 @@ async function enrichSharedLookPieces(
     return {
       slot,
       productId,
-      name: (!anonymous && typeof p.name === "string" && p.name ? p.name : product?.name) ?? slot,
+      // As the shop window shows it (G2-93); looks saved before it hold the raw name.
+      name: (() => {
+        const raw = (!anonymous && typeof p.name === "string" && p.name ? p.name : product?.name) ?? slot;
+        const row = variant ?? product;
+        return row ? displayProductName({ ...row, name: raw }) : raw;
+      })(),
       imageUrl: (ownImage || product?.imageUrl) ?? null,
       brand: product?.brand ?? null,
       priceMin: product?.priceMin ?? null,

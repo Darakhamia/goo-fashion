@@ -61,6 +61,11 @@ jobs:
       - name: Price rules
         run: npm run price:check
 
+      # Название товара на витрине (G2-93): без повтора бренда, КАПСА и
+      # артикулов — 30 реальных названий из каталога, src/lib/product-name.ts.
+      - name: Product names
+        run: npm run name:check
+
       # Своя аналитика (G2-92): каждое объявленное событие кто-то шлёт,
       # страна по часовому поясу (Europe/Kyiv и старое Europe/Kiev).
       - name: Analytics events

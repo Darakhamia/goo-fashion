@@ -1,6 +1,7 @@
 import type { Product, Retailer } from "@/lib/types";
 import type { CartRetailer } from "@/lib/context/cart-context";
 import { itemPrice, type ToUsd } from "@/lib/price";
+import { displayProductName } from "@/lib/product-name";
 
 /**
  * The stores a cart row offers, official first — that is the one "open all"
@@ -37,7 +38,13 @@ export function toCartItem(
     : itemPrice(product, toUsd);
   return {
     id: overrides.id ?? product.id,
-    name: overrides.name ?? product.name,
+    // The bag shows the name the card showed (G2-93); it has no subcategory
+    // to build one from later.
+    name: displayProductName({
+      ...product,
+      name: overrides.name ?? product.name,
+      colors: overrides.color ? [overrides.color] : product.colors,
+    }),
     brand: product.brand,
     imageUrl: overrides.imageUrl ?? product.imageUrl,
     price: offer.amount,

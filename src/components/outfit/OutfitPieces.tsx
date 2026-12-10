@@ -8,6 +8,7 @@ import type { OutfitItem } from "@/lib/types";
 import { useToUsd } from "@/lib/context/currency-context";
 import { useLocale } from "@/lib/context/locale-context";
 import { itemPrice, storeCountText } from "@/lib/price";
+import { displayProductName } from "@/lib/product-name";
 
 /** Rows shown before the list has to be opened. */
 const COLLAPSED_COUNT = 3;
@@ -38,6 +39,8 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
         {visible.map(({ product }) => {
           // The price the card and the product page show (lib/price, G2-82).
           const offer = itemPrice(product, toUsd);
+          // As the shop window shows it (G2-93).
+          const name = displayProductName(product);
           return (
             <Link
               key={product.id}
@@ -47,7 +50,7 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
               <div className="w-12 h-12 shrink-0 overflow-hidden relative bg-white md:bg-[var(--surface)] rounded-[10px] md:rounded-lg">
                 <Image
                   src={product.imageUrl}
-                  alt={product.name}
+                  alt={name}
                   fill
                   className="object-cover"
                   sizes="48px"
@@ -57,7 +60,7 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
                 <p className="max-md:truncate text-[12px] md:text-[9px] md:tracking-[0.16em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] md:mb-0.5">
                   {product.brand}
                 </p>
-                <p className="text-sm max-md:font-medium text-[var(--foreground)] truncate">{product.name}</p>
+                <p className="text-sm max-md:font-medium text-[var(--foreground)] truncate">{name}</p>
               </div>
               <div className="text-right shrink-0">
                 <p className="text-sm max-md:font-semibold text-[var(--foreground)]">

@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import type { Outfit, Product } from "@/lib/types";
 import { CURRENCIES, DISPLAY_FALLBACK_RATES, currencyInfo, withCurrencySymbol } from "@/lib/currency";
 import { seasonsPhrase } from "@/lib/seasons";
+import { displayProductName } from "@/lib/product-name";
 
 /** Canonical site origin — always the non-www apex domain. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
@@ -277,17 +278,20 @@ export function productOfferLabel(product: Product, lowestPrice: string): string
  * In results the price is what sets one listing of a piece apart from the
  * next. The root layout's title template adds the site name (`fittedTitle`).
  *
- * The brand is named only when the name doesn't already carry it ("adidas
- * Originals Gazelle"). When all three run past what a results page shows, the
+ * The name is the one the page shows (`displayProductName`, G2-93), which
+ * drops a leading brand; the brand is named only when the name still carries
+ * it (a collaboration: "Nike x Off-White Hoodie"). When all three run past what a results page shows, the
  * price goes ahead of the brand: a cut then lands on the brand, which the
  * result's address and description still name, and not on the price.
  */
 export function productTitle(product: Product, lowestPrice: string): string {
   const offer = productOfferLabel(product, lowestPrice);
-  const brand = product.name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : product.brand;
-  if (!brand) return `${product.name} — ${offer}`;
-  const brandFirst = `${product.name} — ${brand} — ${offer}`;
-  return brandFirst.length <= TITLE_MAX ? brandFirst : `${product.name} — ${offer} — ${brand}`;
+  // The name the page shows (G2-93): "Black Boots", not "M-994-C19".
+  const name = displayProductName(product);
+  const brand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : product.brand;
+  if (!brand) return `${name} — ${offer}`;
+  const brandFirst = `${name} — ${brand} — ${offer}`;
+  return brandFirst.length <= TITLE_MAX ? brandFirst : `${name} — ${offer} — ${brand}`;
 }
 
 /**
@@ -303,9 +307,10 @@ export function productMetaDescription(product: Product, lowestPrice: string): s
     return clipText(`${offer[0].toUpperCase()}${offer.slice(1)}. ${own}`);
   }
   const color = plainColor(product);
-  const byBrand = product.name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : ` by ${product.brand}`;
-  const inColor = color && !product.name.toLowerCase().includes(color.toLowerCase()) ? ` in ${color.toLowerCase()}` : "";
-  return clipText(`${product.name}${byBrand}${inColor}, ${offer}. Compare prices and buy from the original retailer on GOO.`);
+  const name = displayProductName(product);
+  const byBrand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : ` by ${product.brand}`;
+  const inColor = color && !name.toLowerCase().includes(color.toLowerCase()) ? ` in ${color.toLowerCase()}` : "";
+  return clipText(`${name}${byBrand}${inColor}, ${offer}. Compare prices and buy from the original retailer on GOO.`);
 }
 
 // ── Product styling copy (thin-affiliate mitigation) ─────────────────────────
