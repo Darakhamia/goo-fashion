@@ -3,9 +3,19 @@
 // in, and lists every console error and uncaught exception. Then opens Saved
 // and Profile and checks they land on our own /login with the way back.
 //
-//   NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs [--base=https://goo-fashion.com]
+// On each page it also counts what the guest downloaded from Clerk. The core
+// (clerk.browser.js, ~90 KB) says whether the visitor is signed in; the window
+// code (ui-common, vendors, framework… ~215 KB) loads only when a sign-in or
+// sign-up window opens (G2-103, docs/wiki/auth-users.md). A page that loads it
+// for a guest fails.
 //
-// Exits 1 on any console error or a wrong redirect. Read-only: it only loads pages.
+//   NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs [--base=https://goo-fashion.com] [--map=127.0.0.1]
+//
+// --map serves the base host from that address (a local `next start` behind
+// HTTPS on :443), as in guest-signup-check.mjs.
+//
+// Exits 1 on any console error, Clerk window code or a wrong redirect.
+// Read-only: it only loads pages.
 import { createRequire } from "node:module";
 
 // The preinstalled Playwright lives outside the project (NODE_PATH); only
@@ -16,23 +26,35 @@ const opt = Object.fromEntries(
   process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => a.slice(2).split("=")),
 );
 const BASE = (opt.base || "https://goo-fashion.com").replace(/\/$/, "");
+const HOST = new URL(BASE).hostname;
+const CONTEXT = { ignoreHTTPSErrors: Boolean(opt.map) };
+// Clerk JS files other than its entry are its window code: lazy chunks named
+// `<chunk>_clerk.browser_<hash>_<version>.js` on Clerk's host.
+const CLERK_UI_CHUNK = /\/npm\/@clerk\/clerk-js@[^/]+\/dist\/[^/]+_clerk\.browser_[^/]+\.js$/;
 const SETTLE_MS = 4000;
 
 /** First link on `path` whose address starts with `prefix`. */
 async function firstLink(browser, path, prefix) {
-  const page = await browser.newPage();
+  const context = await browser.newContext(CONTEXT);
+  const page = await context.newPage();
   await page.goto(BASE + path, { waitUntil: "load", timeout: 60000 });
   const href = await page.$$eval(
     "a[href]",
     (as, p) => as.map((a) => a.getAttribute("href")).find((h) => h && h.startsWith(p) && h.length > p.length),
     prefix,
   );
-  await page.close();
+  await context.close();
   return href;
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  const browser = await chromium.launch({
+    ...(opt.map && {
+      args: [`--host-resolver-rules=MAP ${HOST} ${opt.map}`],
+      ...(proxy && { proxy: { server: proxy, bypass: HOST } }),
+    }),
+  });
   let failed = 0;
 
   const product = await firstLink(browser, "/browse", "/product/");
@@ -45,9 +67,16 @@ async function firstLink(browser, path, prefix) {
 
   for (const path of pages) {
     // A new context each time: no cookies, no storage, like a first visit.
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const context = await browser.newContext({ ...CONTEXT, viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     const errors = [];
+    const clerk = [];
+    page.on("requestfinished", async (r) => {
+      const url = r.url();
+      if (!new URL(url).hostname.includes("clerk")) return;
+      const sizes = await r.sizes().catch(() => null);
+      clerk.push({ url, bytes: sizes ? sizes.responseBodySize + sizes.responseHeadersSize : 0 });
+    });
     page.on("pageerror", (e) => errors.push(`exception: ${e.message}`));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.goto(BASE + path, { waitUntil: "load", timeout: 60000 });
@@ -55,14 +84,19 @@ async function firstLink(browser, path, prefix) {
     await page.waitForTimeout(SETTLE_MS);
     await page.mouse.wheel(0, 20000);
     await page.waitForTimeout(SETTLE_MS);
-    console.log(`${path}: ${errors.length} console error(s)`);
+    const ui = clerk.filter((c) => CLERK_UI_CHUNK.test(new URL(c.url).pathname));
+    const kb = (list) => Math.round(list.reduce((n, c) => n + c.bytes, 0) / 1024);
+    console.log(
+      `${path}: ${errors.length} console error(s); Clerk ${kb(clerk)} KB in ${clerk.length} request(s), window code ${kb(ui)} KB`,
+    );
     for (const e of errors) console.log(`  - ${e.slice(0, 300)}`);
-    failed += errors.length;
+    for (const c of ui) console.log(`  - Clerk window code for a guest: ${c.url}`);
+    failed += errors.length + ui.length;
     await context.close();
   }
 
   for (const path of ["/saved", "/profile"]) {
-    const context = await browser.newContext();
+    const context = await browser.newContext(CONTEXT);
     const page = await context.newPage();
     await page.goto(BASE + path, { waitUntil: "domcontentloaded", timeout: 60000 });
     const url = new URL(page.url());

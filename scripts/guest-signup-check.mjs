@@ -11,7 +11,7 @@
 //      button opens the window with "Sign up to keep chatting".
 //
 //   NODE_PATH=$(npm root -g) node scripts/guest-signup-check.mjs \
-//     [--base=https://goo-fashion.com] [--map=127.0.0.1] [--shots=dir] [--look=outerwear=p-001]
+//     [--base=https://goo-fashion.com] [--map=127.0.0.1] [--shots=dir] [--look=outerwear=<piece id>]
 //
 // --map serves the base host from that address instead (a local `next start`
 // behind HTTPS on :443): Clerk's production instance only answers its own site,
@@ -35,9 +35,11 @@ const opt = Object.fromEntries(
 );
 const BASE = (opt.base || "https://goo-fashion.com").replace(/\/$/, "");
 const HOST = new URL(BASE).hostname;
-// A look in the address: one slot=piece pair. The default piece is in the demo
-// catalogue a build without a database falls back to.
-const LOOK = opt.look || "outerwear=p-001";
+// A look in the address: one slot=piece pair. By default the first piece in
+// /browse, so the check works on any catalogue: production's and the demo one a
+// build without a database falls back to. The builder takes any piece in any
+// slot.
+let LOOK = opt.look || "";
 const VIEWPORTS = { phone: { width: 390, height: 844 }, laptop: { width: 1280, height: 800 } };
 const THEMES = ["dark", "light"];
 // What the window's card should be filled with: `--surface` of each theme.
@@ -106,6 +108,11 @@ async function shot(page, name) {
       // 1. The heart on a piece.
       await page.goto(`${BASE}/browse`, { waitUntil: "load", timeout: 60000 });
       await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30000 });
+      if (!LOOK) {
+        const href = await page.locator('a[href^="/product/"]').first().getAttribute("href");
+        LOOK = `outerwear=${encodeURIComponent(href.slice("/product/".length))}`;
+        console.log(`  (builder look: ${LOOK})`);
+      }
       await page.locator('button[aria-label="Sign in to save item"]:visible').first().click();
       let w = await readWindow(page);
       check(w.subtitle === "Sign up to save this piece", `heart → "${w.subtitle}"`);

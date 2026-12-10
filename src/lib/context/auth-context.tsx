@@ -6,6 +6,7 @@ import { coercePlan, type PlanId } from "@/lib/plans";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useTheme } from "@/lib/context/theme-context";
 import { useLocale } from "@/lib/context/locale-context";
+import { holdClerkUi, releaseClerkUi } from "@/components/auth/clerk-ui-gate";
 import {
   modalAppearance,
   setSignUpReasonLine,
@@ -52,6 +53,10 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { user: clerkUser, isLoaded } = useUser();
   const clerk = useClerk();
+  // Clerk's window code (~215 KB) waits until a window opens; until then a
+  // guest loads only the part that says who is signed in (G2-103). Here, in
+  // render, so it is in place before ClerkProvider's own effect asks for it.
+  holdClerkUi(clerk);
   const { signOut, openSignIn, openSignUp } = clerk;
   const { theme } = useTheme();
   const { locale } = useLocale();
@@ -81,12 +86,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Sign-in itself is handled by Clerk's UI components; this opens the Clerk
   // modal for places that need to ask a signed-out visitor to sign in.
   const login = () => {
+    releaseClerkUi(clerk);
     openSignIn({ appearance: modalAppearance(theme) });
   };
 
   // The line is set before the window opens and replaced on every call, so a
   // window opened for another reason (or none) never shows a stale one.
   const signUp = (reason?: SignUpReason) => {
+    releaseClerkUi(clerk);
     void setSignUpReasonLine(clerk, reason ? signUpReasonLine(reason, locale) : undefined).then(() =>
       openSignUp({ appearance: modalAppearance(theme) }),
     );
