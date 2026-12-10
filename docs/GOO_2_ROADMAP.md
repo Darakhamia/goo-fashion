@@ -992,6 +992,12 @@
   - Что сделано: `ProductImage` при ошибке пробует исходный адрес, затем тот же адрес мимо оптимизатора, затем показывает заглушку (`--surface` и значок рамки) — пустой плитки больше нет. Сетки посетителя (каталог, Browse, конструктор, стилист, категории и бренды, «Похожие», «New in») пропускают товары без рабочего фото; чужие фото проверяются в фоне раз в 6 часов (`photo-check.ts`, только 404/410). Имя магазина: правило из Studio → Retailers, иначе понятное имя домена, при чтении; база не менялась.
   - Таблица имён (было → стало, число строк магазинов): Ralphlauren → Ralph Lauren (959), Coldcultureworldwide → Cold Culture (1163), Tomfordfashion → Tom Ford (564), Goat → GOAT (2609), Racerworldwide → Racer Worldwide (125), Houseofblanks → House of Blanks (1), Hm → H&M (1). Без изменений: New Rock, SSENSE, Solebox, Farfetch, Burberry, Purple Brand, Hoodrich, Hellstar, Scuffers, Sneakersnstuff, Enfants Riches Déprimés, Amiri.
   - Проверка: `node scripts/catalog-photos/check.js https://goo-fashion.com/c/tops` — сейчас 96 плиток, без фото 0, отказов картинок 0 (оптимизатор в этот проход не сбоил). После деплоя прогнать ещё раз. Корзина хранит имя магазина на момент добавления: старые вещи в корзине покажут старое имя, пока их не добавят заново.
+- Ревью менеджера Дамира 10.12 (независимый агент; блокеров нет, исправить до слияния):
+  1. `src/lib/server/landing.ts:352-360` — после `visibleProducts()` вещь подменяется главной вещью цветовой группы из нефильтрованных `answer.siblings`: если у главной нет фото, на посадочной снова пустая плитка (и теряется `withCoverPhoto`). Фильтровать `siblings` до `groupVariants` или не подменять на вещь без фото.
+  2. `src/lib/data/db.ts:795-811, 855` (`withFullVariantGroups` в «You may also like») — та же ошибка, то же исправление.
+  3. Мелочь: `hasPhoto` не смотрит `colorImages` — товар только с фото по цветам скроется. Учесть.
+  4. Мелочь: `retailer-domains.ts` — `cache`/`loading` на `globalThis`, чтобы `invalidateRetailerRules()` из админки чистил копию витрины.
+
 
 ### G2-86 · /sitemap-page весит 23 МБ
 - Зачем: проход сайта 10.12. HTML-карта сайта перечисляет все ≈ 14 300 товаров и 43 образа на одной странице — 23 МБ, браузер еле открывает.
