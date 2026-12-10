@@ -11,12 +11,20 @@
  * Only a 404 or 410 counts as gone. A timeout, a 403 or a 5xx says nothing
  * about the photo, so such a piece stays visible and is checked again later.
  */
+import { Resolver } from "node:dns/promises";
 import { shouldOptimizeImage } from "@/lib/image";
 
 /** How long one answer is trusted. */
 const CHECK_TTL_MS = 6 * 60 * 60 * 1000;
-/** Photos checked at once, so a check never floods one shop. */
-const CONCURRENCY = 6;
+/**
+ * One photo at a time. Each request starts with a DNS lookup, and Node runs
+ * those on its small shared thread pool (4 threads): six at once against hosts
+ * that answer slowly held every other request of the server for 3.5 s (the
+ * speed check of G2-85's first version). A check is not in a hurry.
+ */
+const CONCURRENCY = 1;
+/** The first check waits until the server has settled after a read. */
+const START_DELAY_MS = 30_000;
 const TIMEOUT_MS = 8_000;
 
 type PhotoState = { gone: boolean; at: number };
@@ -35,12 +43,37 @@ export function isPhotoGone(url: string): boolean {
   return store().states.get(url)?.gone === true;
 }
 
-/** Outside photos: on a shop's host, not ours (lib/image's own hosts). */
+/**
+ * Outside photos: on a shop's host, not ours (lib/image's own hosts), and a
+ * host that can exist on the internet ("https://store/x.jpg" cannot).
+ */
 function isOutside(url: string): boolean {
-  return /^https?:\/\//.test(url) && !shouldOptimizeImage(url);
+  if (!/^https?:\/\//.test(url) || shouldOptimizeImage(url)) return false;
+  try {
+    const host = new URL(url).hostname;
+    return host.includes(".") && host !== "localhost" && !/^[\d.]+$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a host resolves, asked of c-ares (`Resolver`), which does not use the
+ * thread pool; `fetch` then finds the answer quickly. A host that does not
+ * resolve in time is not asked at all.
+ */
+const resolver = new Resolver({ timeout: 3_000, tries: 1 });
+async function resolves(host: string): Promise<boolean> {
+  try {
+    const [v4, v6] = await Promise.allSettled([resolver.resolve4(host), resolver.resolve6(host)]);
+    return (v4.status === "fulfilled" && v4.value.length > 0) || (v6.status === "fulfilled" && v6.value.length > 0);
+  } catch {
+    return false;
+  }
 }
 
 async function check(url: string): Promise<PhotoState | null> {
+  if (!(await resolves(new URL(url).hostname))) return null;
   const ask = async (method: "HEAD" | "GET") => {
     const res = await fetch(url, {
       method,
@@ -94,8 +127,12 @@ export function checkOutsidePhotos(urls: Iterable<string>, onChange?: () => void
       s.states.set(url, answer);
     }
   };
-  void Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker)).finally(() => {
-    s.running = false;
-    if (changed) onChange?.();
-  });
+  const timer = setTimeout(() => {
+    void Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker)).finally(() => {
+      s.running = false;
+      if (changed) onChange?.();
+    });
+  }, START_DELAY_MS);
+  // Never what keeps the process alive (a build, a script).
+  timer.unref?.();
 }
