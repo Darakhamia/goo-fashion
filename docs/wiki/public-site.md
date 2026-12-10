@@ -1,6 +1,6 @@
-<!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
+<!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs src/app/outfit/ src/components/outfit/OutfitPieces.tsx -->
 # Публичный сайт
-Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87
+Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87, G2-98
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -13,6 +13,8 @@
 **Подсказка «AI Stylist»** под кнопкой в шапке на компьютере — только на главной и до первого закрытия (`ai-tooltip-dismissed` в `localStorage`). На других страницах под шапкой поиск конструктора или хлебные крошки, подсказка их закрывала (G2-80). Снимки — `shots/g2-80/`.
 
 **Шапка и меню на телефоне** (G2-19, по макету «Все экраны GOO 2.0»). Одна шапка на всех страницах сайта: плоская полоса во всю ширину вместо прежней «таблетки», 56 px на телефоне и 64 px на компьютере. На компьютере — GOO, разделы Browse, Builder, Journal, Plans по центру (текущий подсвечен линией снизу), справа «AI Stylist», корзина, лайки и профиль с меню (валюта, тема, настройки, выход). На телефоне — GOO, AI, корзина и кнопка меню; профиль и лайки — в нижнем меню (`MobileBottomNav`). Меню на телефоне (`MobileMenu.tsx`) — разделы, 12 категорий плитками, «All brands A–Z» и «What GOO can do» — ссылки на `/ai-stylist`, `/look-builder`, `/look-images` (G2-21, названия как в подвале); гостю ещё вход и регистрация. 12 плиток берутся из дерева категорий (`/api/categories`) по кругу, по одной из каждой группы, пока не наберётся 12; дерево запрашивается только при первом открытии меню. Меню закрывается крестиком, Escape и переходом на другую страницу. Вид и размеры — [design-system.md](design-system.md), §12.3. Снимки — `shots/g2-19/`.
+
+**Клавиатура и экранные дикторы (G2-101).** Первое нажатие Tab на любой странице с шапкой — ссылка «Skip to content» («Перейти до змісту»). Она спрятана и появляется таблеткой в левом верхнем углу, только пока на ней фокус. По Enter фокус уходит на `<main id="main-content">`, мимо шапки (`ConditionalSiteLayout.tsx`: там же стоит `<main>`, поэтому ссылка живёт в нём, а не в `layout.tsx`). Панели ведёт хук `useDialogFocus` (`src/lib/hooks/useDialogFocus.ts`). При открытии фокус уходит внутрь, Tab и Shift+Tab ходят по кругу внутри, Escape закрывает. После закрытия фокус возвращается на кнопку, которая открыла панель. Так работают корзина (лист на телефоне и панель на компьютере), фильтры каталога (лист и боковая панель), листы и окна конструктора (фильтры, цвет, «Save look»). Меню телефона и колонка фильтров конструктора на компьютере фокус берут и возвращают, но Tab не держат: рядом с ними остаются кнопки шапки и каталог. Фокус не возвращается, если посетитель ушёл на другую страницу или сам кликнул в другое место. Карточка конструктора на компьютере — не `div role="button"`, а обычный блок. Внутри него лежит своя кнопка с именем «Add …» / «…, in your look». Кнопка накрывает карточку ради кольца фокуса, клики мыши проходят сквозь неё, «сердечко» и цвета — соседи, а не дети. Галерея товара на телефоне берёт фокус Tab и листается стрелками, Home и End; счётчик «2 / 5» читается диктором. Проверка — `scripts/site-screens/keyboard.js`.
 
 **Сверка HTML с браузером (гидратация, G2-69).** Сервер присылает готовый HTML, потом React в браузере «оживляет» его и ждёт, что первая отрисовка совпадёт с HTML один в один. Не совпало — ошибка React #418, страница рисуется заново целиком: медленнее, может мигнуть. До G2-69 так было примерно на каждом пятом открытии любой страницы. Причин было две, обе зависят от того, что успело скачаться:
 
@@ -44,6 +46,7 @@
 - Весь каталог для этого не читается (G2-57, миграция `042`). База отдаёт «грани»: сколько товаров у каждого сочетания бренд × категория × подкатегория (`goo_landing_facets`). Из них код по тем же правилам, что раньше (адреса, линии брендов, дерево категорий), считает все числа, список страниц для `/brands` и `sitemap.xml` и ссылки внизу страницы. Сама страница просит у базы только свои товары и цифры для текста вверху (`goo_landing_page`): у бренда — все товары, у категории — 96 новых. Без `042` всё считается из всего каталога, как раньше.
 - Меньше 6 товаров — страница открывается, но закрыта от Google (`noindex`) и не идёт в `sitemap.xml`. На странице категории — не больше 96 товаров.
 - Линия бренда входит в страницу родителя: товары «adidas Originals» видны и на странице adidas (Давид, 2026-10-11). Список таких линий — `BRAND_LINES`.
+- Диапазон цен во вводном тексте («priced from $X to $Y») берётся только из настоящих цен — от $5 (G2-98, миграция `050`, `priceRange`): ошибки импорта вроде «$2» у Goat в текст не попадают. Подробно — [seo.md](seo.md).
 - Образы по стилю собирает `outfit-landing.ts` по тем же правилам.
 
 **Метаданные.** Корень задаёт адрес сайта, шаблон заголовка «… | GOO Fashion», тип карточки для соцсетей и коды подтверждения для Google и Bing. Свой canonical, заголовок и описание каждая страница задаёт сама через `pageMetadata` из `src/lib/seo.ts`.
@@ -60,6 +63,8 @@
 
 **Сообщить о баге** (только для команды). Кнопка «Bug» видна после захода на любую страницу с `?internal=true`. Флаг запоминается в браузере. Форма `/report` открыта только команде — тем же людям, что админка (`ADMIN_USER_IDS` или флаг isAdmin в Clerk; проверка в `src/app/report/layout.tsx`). Гостя она отправляет на вход, вошедшего не из команды — на обычную 404, так что чужой не видит ни формы, ни имён (G2-87). `POST /api/report-bug` принимает отчёт тоже только от команды (иначе 403) и отправляет отчёт письмом админам — тем же путём и тем же людям, что оповещения о поломках ([email.md](email.md)). В письме: приоритет, раздел, страница, кто прислал (имя и почта из аккаунта Clerk — списка имён в форме больше нет), текст; скриншот — вложением. OpenAI не вызывается (решение Давида 06.12, G2-53). Защита от потока писем: не больше 5 отчётов в час на человека и 30 в час на всех, текст до 4000 знаков, скриншот до 3,5 МБ. Лимит считает Upstash, если он настроен, и всегда — память процесса сайта, поэтому работает и без Upstash; после перезапуска сайта счёт начинается заново. Письмо не ушло — форма показывает ошибку, отчёт целиком остаётся в логе сервера строкой `[billing-alert] …`.
 
+**Страница образа** `/outfit/[id]`. Список «Pieces in this outfit» (`OutfitPieces.tsx`) у образа из 4 и больше вещей показывает первые три, остальные открывает кнопка «Show N more». Свёрнутые строки прячутся стилем (`hidden`), а не убираются из разметки: в HTML с сервера ссылка `<a href="/product/…">` есть на каждую вещь, и поисковик проходит с образа на все его товары (G2-99). До G2-99 с сервера приходили только три ссылки, в 39 из 43 образов остальные вещи были только в JSON-LD. Строки стоят в `flex flex-col gap-2`, а не `space-y-2`: спрятанная строка не оставляет лишнего отступа.
+
 **Загрузка картинок** `POST /api/upload` — только для админов: обложка образа из редактора Outfits. Кладёт JPEG, PNG, WebP или AVIF до 10 МБ в публичную корзину Storage `outfit-images`.
 
 **Проверка живости** `GET /api/health` — отвечает 200 без базы и внешних сервисов. Нужна healthcheck Coolify (проверке, что контейнер жив).
@@ -70,6 +75,7 @@
 |---|---|
 | Общая рамка, метаданные, коды Google/Bing | `src/app/layout.tsx` |
 | Шапка/подвал или без них | `src/components/layout/ConditionalSiteLayout.tsx` |
+| Фокус панелей: войти, держать, Escape, вернуть | `src/lib/hooks/useDialogFocus.ts` |
 | «Ещё идёт сверка с HTML?» | `src/lib/hooks/useHydrated.ts` |
 | Проверка #418 на живом сайте | `scripts/hydration-check.mjs` |
 | Адреса посадочных | `src/lib/landing-paths.ts` |
@@ -78,6 +84,7 @@
 | Данные ФОП | `src/lib/legal-entity.ts` |
 | Корзина: магазины, шаг покупки, строки панели | `src/lib/cart-item.ts`, `src/components/cart/CartPanel.tsx`; хранение — `src/lib/context/cart-context.tsx` |
 | Картинки | `src/lib/image.ts` |
+| Страница образа, список вещей | `src/app/outfit/[id]/page.tsx`, `src/components/outfit/OutfitPieces.tsx` |
 | Баг-репорт | `src/app/report/`, `src/app/api/report-bug/route.ts`, `src/components/internal/BugReportButton.tsx` |
 
 ## Переменные окружения
@@ -98,8 +105,10 @@
 - `/sitemap.xml` — оглавление из четырёх файлов, каждый `/sitemap/<часть>.xml` открывается и не пустой. `/manifest.webmanifest` открывается. Картинка из тега `og:image` главной открывается.
 - Посадочная с 5 товарами: в исходнике `noindex`, в `/sitemap/brands.xml` её нет.
 - `curl -I https://goo-fashion.com/api/health` — 200.
+- Образ: число разных ссылок `/product/…` в HTML равно числу вещей (`numberOfItems` в JSON-LD): `curl -s <адрес образа> | grep -o 'href="/product/[^"]*"' | sort -u | wc -l` (G2-99).
 - Корзина: три вещи, «Open all» с блокировкой окон — одна вкладка и подсказка; с разрешёнными окнами — три.
 - У гостя 0 ошибок в консоли на главной, `/browse`, товаре и статье, Saved и Profile ведут на наш `/login`: `NODE_PATH=$(npm root -g) node scripts/guest-console-check.mjs`, код выхода 0 ([auth-users.md](auth-users.md), G2-80).
+- Клавиатура (G2-101): `bash scripts/site-screens/setup.sh`, затем `NODE_PATH=<папка стенда>/pw/node_modules node scripts/site-screens/keyboard.js --theme=light` (и `dark`). Проверяет «Skip to content», корзину, меню, фильтры, конструктор и галерею на 390 и 1280, плюс axe на `/builder`, товаре и открытой корзине: нет critical и serious, кроме контраста. Код выхода 0.
 - Нет #418: `NODE_PATH=$(npm root -g) node scripts/hydration-check.mjs` — по 20 открытий главной, каталога и конструктора в чистом браузере, код выхода 0. Для другого адреса — `--base=`, для других страниц — пути в конце. Ошибка зависит от скорости сети, поэтому одно открытие ничего не доказывает. Локально она почти не видна: всё качается мгновенно, а Clerk без настоящего ключа не грузится.
 
 ## Подводные камни
@@ -107,5 +116,6 @@
 - Что-то, чего сервер не знает (вход, `localStorage`, ширина окна, время), не рисовать в первой отрисовке: брать через `useHydrated()`, `useSyncExternalStore` с серверным значением или эффект. Иначе снова #418 — и не всегда, а только когда сеть «удачно» медленная.
 - Клиентский кусок страницы прямо внутри HTML-элемента общей рамки — тот же сбой, что был с `<main>`. Новый общий элемент вокруг `{children}` — через компонент-прослойку, как `PageSlot`.
 - Форма `/report` всегда тёмная, цвета вписаны в код, а не через переменные темы. Видит её только команда, перекраска — отдельной задачей.
+- Новая панель или лист: `useDialogFocus(open, { containers: [ref], onEscape })`, а не свой обработчик Escape. Если у панели два корня (телефон и компьютер), передать оба ref: хук берёт тот, что на экране. Свой Escape внутри панели (меню магазинов в корзине) вызывает `preventDefault`, и панель его пропускает.
 - Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `src/lib/server/sitemap-sections.ts`.
 - Включён ли healthcheck в Coolify на проде — не проверено.

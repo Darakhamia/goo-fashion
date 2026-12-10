@@ -9,6 +9,7 @@ import { useCurrency, CURRENCIES } from "@/lib/context/currency-context";
 import { SignedIn as ClerkSignedIn, SignedOut as ClerkSignedOut, useClerk, useUser } from "@clerk/nextjs";
 import { useStylist } from "@/lib/context/stylist-context";
 import { useTheme } from "@/lib/context/theme-context";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { useHydrated } from "@/lib/hooks/useHydrated";
@@ -218,6 +219,7 @@ export default function Navigation() {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
   const menuOv = useOverlayPresence(menuOpen);
+  const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = () => setMenuPath(null);
 
   useEffect(() => {
@@ -252,15 +254,9 @@ export default function Navigation() {
   // Lock background scroll while the cart drawer or logout modal is open
   useScrollLock(cartOpen || logoutConfirmOpen || menuOpen);
 
-  // The phone menu closes on Escape, like the sheets.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setMenuPath(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  // The phone menu closes on Escape, like the sheets. It stays non-modal for
+  // Tab: the header's buttons above it (bag, close) remain reachable.
+  useDialogFocus(menuOpen, { containers: [menuRef], onEscape: () => setMenuPath(null), trap: false });
 
   // Close the bag on click/tap outside (pointerdown fires reliably on touch).
   // Only one of the two roots is on screen; a tap inside either one stays.
@@ -275,17 +271,15 @@ export default function Navigation() {
     return () => document.removeEventListener("pointerdown", handler);
   }, [cartOpen]);
 
-  // The phone sheet takes focus and closes on Escape, like the other sheets
-  // (docs/wiki/design-system.md §12.7). An open store menu inside uses the key first.
-  useEffect(() => {
-    if (!cartOpen || !window.matchMedia("(max-width: 767px)").matches) return;
-    bagCloseRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setCartOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [cartOpen]);
+  // The bag — the phone sheet and the desktop drawer alike — takes focus, keeps
+  // Tab inside, closes on Escape and gives focus back to the button that opened
+  // it (docs/wiki/design-system.md §12.7, G2-101). An open store menu inside
+  // uses the key first.
+  useDialogFocus(cartOpen, {
+    containers: [bagSheetRef, cartDrawerRef],
+    initialFocus: bagCloseRef,
+    onEscape: () => setCartOpen(false),
+  });
 
   // Close profile dropdown on click/tap outside
   useEffect(() => {
@@ -608,6 +602,7 @@ export default function Navigation() {
       {menuOv.rendered && (
         <MobileMenu
           id="site-menu"
+          ref={menuRef}
           links={navLinks}
           className={menuOv.cls("ov-scrim")}
           onTransitionEnd={menuOv.onTransitionEnd}

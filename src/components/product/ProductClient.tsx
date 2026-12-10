@@ -7,7 +7,7 @@ import type { ColorGroup, Outfit, Product, ProductSwatch } from "@/lib/types";
 import { primaryColorGroup } from "@/lib/color-groups";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { useLocale } from "@/lib/context/locale-context";
-import { storeCountText } from "@/lib/price";
+import { NO_PRICE_TEXT, isRealPrice, storeCountText } from "@/lib/price";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCart } from "@/lib/context/cart-context";
@@ -65,6 +65,13 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const inBag = isInCart(product.id);
   const toggleBag = () => (inBag ? removeFromCart(product.id) : addToCart(toCartItem(product, {}, toUsd)));
   const storeCount = product.retailers.length;
+  // "From $X", or — when no store has a real price — say so instead of "$0" (G2-98).
+  const fromText = lowestPrice > 0 ? `From ${formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}` : NO_PRICE_TEXT;
+  // A store's row: its price when real, the note otherwise; real prices first, cheapest on top.
+  const realPrice = (r: { price: number; currency?: string }) => isRealPrice(r.price, r.currency, toUsd);
+  const storeRows = [...product.retailers].sort(
+    (a, b) => Number(realPrice(b)) - Number(realPrice(a)) || a.price - b.price,
+  );
   const defaultColor = useMemo(() => {
     if (!product.colorImages) return null;
     return product.colors.find((c) => (product.colorImages![c]?.length ?? 0) > 0) ?? null;
@@ -188,14 +195,33 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               place of the thumbnail rail; only light controls sit on the photo
               (docs/wiki/design-system.md §12.6, mockup v1 «Б · Товар»). */}
           <div className="md:hidden relative rounded-3xl overflow-hidden bg-white" style={photoBackdrop(product.bgColor)}>
+            {/* Reachable by keyboard (G2-101): Tab lands on the strip, the arrow
+                keys and Home/End turn the photos one at a time. */}
             <div
               ref={slidesRef}
+              tabIndex={0}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={`${shownName} photos`}
               onScroll={(e) => {
                 const el = e.currentTarget;
                 const i = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
                 if (i !== slide) setSlide(i);
               }}
-              className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar"
+              onKeyDown={(e) => {
+                const last = Math.max(displayImages.length - 1, 0);
+                const to =
+                  e.key === "ArrowRight" ? Math.min(slide + 1, last)
+                  : e.key === "ArrowLeft" ? Math.max(slide - 1, 0)
+                  : e.key === "Home" ? 0
+                  : e.key === "End" ? last
+                  : null;
+                if (to === null) return;
+                e.preventDefault();
+                const el = e.currentTarget;
+                el.scrollTo({ left: to * el.clientWidth, behavior: "smooth" });
+              }}
+              className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar rounded-3xl! outline-offset-[-3px]!"
             >
               {(displayImages.length ? displayImages : [""]).map((img, i) => (
                 <div key={`${img}-${i}`} className="relative w-full shrink-0 snap-center aspect-[3/4]">
@@ -233,7 +259,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </span>
             </button>
             {displayImages.length > 1 && (
-              <span className="absolute bottom-3 right-3 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-medium text-black tabular-nums">
+              <span aria-live="polite" className="absolute bottom-3 right-3 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-medium text-black tabular-nums">
                 {slide + 1} / {displayImages.length}
               </span>
             )}
@@ -408,7 +434,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           {/* Price — phones read it in the buy bar */}
           <div className="hidden md:block mb-8 pb-8 border-b border-[var(--border)]">
             <p className="text-2xl font-bold text-[var(--foreground)]">
-              From {formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}
+              {fromText}
             </p>
             <p className="text-xs text-[var(--foreground-muted)] mt-1">
               Price varies by retailer · All prices include tax
@@ -534,8 +560,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {/* Phones: one plaque of rows — the whole row is the link
                   (docs/wiki/design-system.md §12.11, mockup v1 «Б · Где купить»). */}
               <div className="md:hidden rounded-2xl bg-[var(--surface)] overflow-hidden">
-                {[...product.retailers]
-                  .sort((a, b) => a.price - b.price)
+                {storeRows
                   .map((retailer, i) => {
                     const soldOut = retailer.availability === "sold out";
                     const note = [
@@ -571,8 +596,12 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                           </span>
                         </span>
                         <span className="shrink-0 text-right">
-                          <span className="block text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(retailer.price, retailer.currency)}</span>
-                          {i === 0 && <span className="block text-[11px] font-medium text-[var(--foreground)]">Best price</span>}
+                          {realPrice(retailer) ? (
+                            <span className="block text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(retailer.price, retailer.currency)}</span>
+                          ) : (
+                            <span className="block text-[12px] text-[var(--foreground-muted)]">{NO_PRICE_TEXT}</span>
+                          )}
+                          {i === 0 && realPrice(retailer) && <span className="block text-[11px] font-medium text-[var(--foreground)]">Best price</span>}
                         </span>
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-[var(--foreground-muted)]">
                           <path d="M9 6l6 6-6 6" />
@@ -583,8 +612,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </div>
 
               <div className="hidden md:block space-y-2">
-                {[...product.retailers]
-                  .sort((a, b) => a.price - b.price)
+                {storeRows
                   .map((retailer, i) => {
                     const libraryLogo = retailerLogos[retailer.name.trim().toLowerCase()] ?? null;
                     return (
@@ -602,7 +630,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="text-sm text-[var(--foreground)] truncate">{retailer.name}</p>
-                            {i === 0 && (
+                            {i === 0 && realPrice(retailer) && (
                               <span className="shrink-0 text-[8px] tracking-[0.14em] uppercase font-medium text-[var(--foreground)] bg-[var(--fg-overlay-08)] rounded-full px-2 py-0.5">
                                 Best
                               </span>
@@ -649,9 +677,13 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                                 : "bg-[var(--foreground-subtle)]"
                             }`} />
                           </div>
-                          <p className="text-base font-medium text-[var(--foreground)] mt-0.5">
-                            {formatPrice(retailer.price, retailer.currency)}
-                          </p>
+                          {realPrice(retailer) ? (
+                            <p className="text-base font-medium text-[var(--foreground)] mt-0.5">
+                              {formatPrice(retailer.price, retailer.currency)}
+                            </p>
+                          ) : (
+                            <p className="text-sm text-[var(--foreground-muted)] mt-0.5">{NO_PRICE_TEXT}</p>
+                          )}
                         </div>
 
                         {/* Outlined CTA — reads as a button without competing with the page */}
@@ -751,7 +783,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
       <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
         <div className="flex-1 min-w-0">
           <p className="truncate text-[15px] font-semibold text-[var(--foreground)]">
-            From {formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}
+            {fromText}
           </p>
           {storeCount > 0 && (
             <p className="text-[12px] text-[var(--foreground-muted)]">{storeCountText(storeCount, locale)}</p>

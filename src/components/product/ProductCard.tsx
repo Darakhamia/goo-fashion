@@ -10,7 +10,7 @@ import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { useLocale } from "@/lib/context/locale-context";
-import { itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
+import { NO_PRICE_TEXT, hasPrice, itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
@@ -108,10 +108,13 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
         max: { amount: displayPriceMax, currency: product.currency },
       }
     : itemPriceRange(product, toUsd);
-  const priceText = priceRangeText(
-    formatPrice(range.min.amount, range.min.currency),
-    formatPrice(range.max.amount, range.max.currency),
-  );
+  // A piece with no real price says so instead of "$0" (G2-98).
+  const priceText = hasPrice(range.min)
+    ? priceRangeText(
+        formatPrice(range.min.amount, range.min.currency),
+        formatPrice(range.max.amount, range.max.currency),
+      )
+    : NO_PRICE_TEXT;
 
   if (size) {
     const small = size === "small";

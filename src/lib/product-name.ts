@@ -112,6 +112,53 @@ function withoutBrand(name: string, brand: string): string {
   return rest;
 }
 
+// ── The store's tails ───────────────────────────────────────────────────────
+
+/** A fit note that is not part of the name: "The Iconic Oxford Shirt - All Fits". */
+const FIT_TAIL = /\s+[-–—]\s+all fits$/i;
+
+/** Words a store adds after its own name: "HellStar Clothing", "Burberry Official". */
+const STORE_WORDS = new Set(["", "clothing", "official", "officialstore", "officialsite", "store", "shop", "online", "onlinestore"]);
+
+/**
+ * Whether a tail after " | " or " - " is the store talking about itself, not
+ * the piece: it says "official" ("Burberry® Official"), or it is the brand
+ * with at most a store word ("HellStar Clothing"). A tail that only names a
+ * material or a line — "Polartec® 200", "GORE-TEX™ Pro", "Nike SB",
+ * "Nike x Stussy" — is part of the name, and so is who it is for ("- Men").
+ */
+function isStoreTail(tail: string, brand: string): boolean {
+  if (/\bofficial\b/i.test(tail)) return true;
+  const b = bare(brand);
+  const t = bare(tail);
+  return !!b && t.startsWith(b) && STORE_WORDS.has(t.slice(b.length));
+}
+
+/**
+ * The name without what the store's page title added to it (G2-98):
+ * "Check Trousers in Knight - Men | Burberry® Official" → "Check Trousers in
+ * Knight - Men", "Hellstar Ept Shirt Cream - HellStar Clothing" → "Hellstar
+ * Ept Shirt Cream". Who the piece is for stays: "Tee - Men" and "Tee - Women"
+ * are two pieces. A " | " that is left is part of the name ("Long Sleeve |
+ * Heaven On Earth", a print's name) and reads as a dash: a page title already
+ * uses "|" to separate the site.
+ */
+export function withoutStoreTails(name: string, brand: string): string {
+  let out = name;
+  for (let i = 0; i < 4; i++) {
+    const before = out;
+    const pipe = /\s*\|\s*([^|]*)$/.exec(out);
+    if (pipe && pipe.index > 0 && isStoreTail(pipe[1], brand)) out = out.slice(0, pipe.index);
+    const dash = /\s+[-–—]\s+([^-–—]+)$/.exec(out);
+    if (dash && dash.index > 0 && isStoreTail(dash[1], brand) && bare(dash[1]) !== bare(out.slice(0, dash.index))) {
+      out = out.slice(0, dash.index);
+    }
+    out = out.replace(FIT_TAIL, "").trim();
+    if (out === before) break;
+  }
+  return (out || name).replace(/\s+\|\s+/g, " – ").replace(/\u200b/g, "").trim();
+}
+
 // ── Article numbers and bare words ──────────────────────────────────────────
 
 /**
@@ -205,6 +252,7 @@ function kindOf(source: NameSource): string {
 /**
  * The product's name as the shop window shows it, beside its brand.
  *
+ * - The store's tails go (G2-98): "… - Women | Burberry® Official" → "… - Women".
  * - The brand at the start goes: "adidas Samba OG" → "Samba OG".
  * - A name in capitals is put in title case; the brand's words and
  *   abbreviations keep their spelling: "TOM FORD SLIM T BELT" → "Slim T Belt".
@@ -229,7 +277,7 @@ export function displayProductName(source: NameSource): string {
     return [plainColour(source.colors), kindOf(source), original].filter(Boolean).join(" ");
   }
 
-  let name = withoutBrand(original, brand);
+  let name = withoutBrand(withoutStoreTails(original, brand), brand);
   // Two words or more: a single capitals word is as likely a model ("BAPE") as shouting.
   if (isAllCaps(name) && /\s/.test(name) && name.replace(/[^\p{L}]/gu, "").length > 3) name = fromCapitals(name, brand);
 

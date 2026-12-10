@@ -14,6 +14,7 @@ import { useLikes } from "@/lib/context/likes-context";
 import { track } from "@/lib/analytics/track";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
 import { DEFAULT_COLOR_GROUPS, FILTER_PARAM_NAMES, PAGE_SIZE, filtersFromParams, paramsFromFilters, piecesQuery, splitSubcategories, type SortOption, type View } from "./query";
 import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup } from "@/lib/categories";
@@ -260,16 +261,15 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const { isLoaded: authLoaded, isSignedIn } = useUser();
   const guestLikes = likedOnly && authLoaded && !isSignedIn;
 
-  useEffect(() => {
-    if (filtersOpen) sheetCloseRef.current?.focus({ preventScroll: true });
-  }, [filtersOpen]);
-
-  useEffect(() => {
-    if (!filtersOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") setFiltersOpen(false); };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [filtersOpen]);
+  const sheetRef = useRef<HTMLElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  // Phone sheet or desktop drawer: focus goes in, stays in, Escape closes, and
+  // focus returns to the Filters button (G2-101).
+  useDialogFocus(filtersOpen, {
+    containers: [sheetRef, sidebarRef],
+    initialFocus: sheetCloseRef,
+    onEscape: () => setFiltersOpen(false),
+  });
 
   // Lock background scroll while the filter sidebar is open
   useScrollLock(filtersOpen);
@@ -1155,6 +1155,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     <div className="md:hidden">
       <div aria-hidden="true" className={sheetOv.cls("ov-scrim fixed inset-0 z-50 bg-black/60 backdrop-blur-sm")} onClick={closeSheet} />
       <section
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="browse-sheet-title"
@@ -1403,6 +1404,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           {filtersOpen && (
             <motion.div
               key="filter-sidebar"
+              ref={sidebarRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filter & sort"
               initial={{ x: -280, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -280, opacity: 0 }}
@@ -1414,6 +1419,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]">Filter &amp; sort</p>
                 <motion.button
                   onClick={() => setFiltersOpen(false)}
+                  aria-label="Close filters"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                   className="p-1.5 -mr-1.5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
