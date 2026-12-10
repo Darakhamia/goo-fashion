@@ -5,10 +5,10 @@
  */
 import type { Metadata } from "next";
 import type { Outfit, Product } from "@/lib/types";
-import { CURRENCIES, DISPLAY_FALLBACK_RATES, currencyInfo, fallbackToUsd, withCurrencySymbol } from "@/lib/currency";
+import { CURRENCIES, DISPLAY_FALLBACK_RATES, applyFormat, currencyInfo, fallbackToUsd, ratesToUsd, withCurrencySymbol } from "@/lib/currency";
 import { seasonsPhrase } from "@/lib/seasons";
 import { displayProductName } from "@/lib/product-name";
-import { isRealPrice } from "@/lib/price";
+import { isRealPrice, totalUsdRange } from "@/lib/price";
 
 /** Canonical site origin — always the non-www apex domain. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
@@ -155,11 +155,11 @@ export interface OutfitSeo {
  * sentence from its brands and price, and only in the meta tags, where a search
  * snippet needs some text — the page itself shows nothing in its place.
  */
-export function buildOutfitSeo(outfit: Outfit): OutfitSeo {
+export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): OutfitSeo {
   const brands = [...new Set(outfit.items.map((i) => i.product?.brand).filter(Boolean))] as string[];
   const style = outfit.styleKeywords?.[0];
   const pieces = outfit.items.length;
-  const price = formatMetaPrice(outfit.totalPriceMin, outfit.currency);
+  const price = outfitTotalLabel(outfit, rates);
   const seasons = outfit.seasons ?? [];
 
   const heading = outfitDisplayName(outfit);
@@ -180,6 +180,21 @@ export function buildOutfitSeo(outfit: Outfit): OutfitSeo {
       ).slice(0, 160);
 
   return { heading, title, description };
+}
+
+/**
+ * The low end of an outfit's total as its page's "Total" prints it (G2-107):
+ * the sum of its pieces' cheapest stores (`totalUsdRange`, lib/price, as
+ * `OutfitTotal` adds them), with `rates` — the table the page is rendered with
+ * (`storefrontRates`). The stored total was summed on the day the look was
+ * published and drifted: "from $1,033" in the title over a $1,016 total. With
+ * no pieces the stored total stands, as on the page.
+ */
+export function outfitTotalLabel(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): string {
+  const usd = outfit.items.length
+    ? totalUsdRange(outfit.items.map((it) => it.product), ratesToUsd(rates)).min
+    : outfit.totalPriceMin;
+  return applyFormat(usd, "USD", rates);
 }
 
 // ── Colour variants ─────────────────────────────────────────────────────────
@@ -302,7 +317,9 @@ function cutAtWord(text: string, max: number): string {
  */
 export function productTitle(product: Product, lowestPrice: string | null): string {
   const name = displayProductName(product);
-  const brand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : product.brand;
+  const own = (product.brand ?? "").trim();
+  // No brand on record names none — no empty part between dashes (G2-107).
+  const brand = !own || name.toLowerCase().includes(own.toLowerCase()) ? "" : own;
   const full = productOfferLabel(product, lowestPrice);
   const short = lowestPrice ? ((product.retailers?.length ?? 0) === 1 ? lowestPrice : `from ${lowestPrice}`) : "";
   const join = (n: string, offer: string) => [n, brand, offer].filter(Boolean).join(" — ");
@@ -334,7 +351,8 @@ export function productMetaDescription(product: Product, lowestPrice: string | n
   }
   const color = plainColor(product);
   const name = displayProductName(product);
-  const byBrand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : ` by ${product.brand}`;
+  const brand = (product.brand ?? "").trim();
+  const byBrand = !brand || name.toLowerCase().includes(brand.toLowerCase()) ? "" : ` by ${brand}`;
   const inColor = color && !name.toLowerCase().includes(color.toLowerCase()) ? ` in ${color.toLowerCase()}` : "";
   return clipText(`${name}${byBrand}${inColor}${offer ? `, ${offer}` : ""}. Compare prices and buy from the original retailer on GOO.`);
 }
@@ -433,17 +451,25 @@ function availabilityUrl(a?: string): string {
  * A currency the storefront has no rate for keeps its own amount and code: the
  * page cannot show it in dollars either, and the markup should not invent one.
  */
-function displayedPrice(amount: number, currency?: string): { price: number; priceCurrency: string } {
+function displayedPrice(
+  amount: number,
+  currency?: string,
+  rates: Record<string, number> = DISPLAY_FALLBACK_RATES,
+): { price: number; priceCurrency: string } {
   const code = normalizeCurrencyCode(currency);
   if (code === "USD") return { price: Math.round(amount), priceCurrency: "USD" };
-  const rate = DISPLAY_FALLBACK_RATES[code];
+  const rate = rates[code];
   if (!rate || rate <= 0) return { price: Number(amount.toFixed(2)), priceCurrency: code };
   return { price: Math.round(amount / rate), priceCurrency: "USD" };
 }
 
-/** `displayedPrice` as text, the way the page prints it: "$250". */
-export function displayedPriceLabel(amount: number, currency?: string): string {
-  const { price, priceCurrency } = displayedPrice(amount, currency);
+/**
+ * `displayedPrice` as text, the way the page prints it: "$250". A product or
+ * outfit page passes `rates` — the table it is rendered with
+ * (`storefrontRates`, G2-107); without them the fallback table is used.
+ */
+export function displayedPriceLabel(amount: number, currency?: string, rates?: Record<string, number>): string {
+  const { price, priceCurrency } = displayedPrice(amount, currency, rates);
   return formatMetaPrice(price, priceCurrency);
 }
 
@@ -462,7 +488,7 @@ function quotable(amount: number, currency?: string): boolean {
  * there is no real price to quote: the page then says "Price on the store's
  * site", and markup with "price: 0" would contradict it (G2-98).
  */
-function buildOffers(product: Product, productUrl: string): Record<string, unknown> | undefined {
+function buildOffers(product: Product, productUrl: string, rates?: Record<string, number>): Record<string, unknown> | undefined {
   const all = product.retailers ?? [];
   const retailers = all.filter((r) => quotable(r.price, r.currency ?? product.currency));
 
@@ -470,7 +496,7 @@ function buildOffers(product: Product, productUrl: string): Record<string, unkno
     if (!quotable(product.priceMin, product.currency)) return undefined;
     return {
       "@type": "Offer",
-      ...displayedPrice(product.priceMin, product.currency),
+      ...displayedPrice(product.priceMin, product.currency, rates),
       availability: "https://schema.org/InStock",
       url: productUrl,
     };
@@ -478,7 +504,7 @@ function buildOffers(product: Product, productUrl: string): Record<string, unkno
 
   const offers = retailers.map((r) => ({
     "@type": "Offer",
-    ...displayedPrice(r.price, r.currency ?? product.currency),
+    ...displayedPrice(r.price, r.currency ?? product.currency, rates),
     availability: availabilityUrl(r.availability),
     url: r.url || productUrl,
     seller: { "@type": "Organization", name: r.name },
@@ -513,7 +539,11 @@ function itemCondition(product: Product): string | undefined {
   return undefined;
 }
 
-export function productJsonLd(product: Product): Record<string, unknown> {
+/**
+ * `rates`: the table the page prints its prices with (`storefrontRates`), so
+ * the offers state the dollars the page shows (G2-107).
+ */
+export function productJsonLd(product: Product, rates?: Record<string, number>): Record<string, unknown> {
   const url = absoluteUrl(`/product/${product.id}`);
   const images = product.images?.length
     ? product.images
@@ -522,7 +552,9 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       : undefined;
   const color = plainColor(product);
   const condition = itemCondition(product);
-  const offers = buildOffers(product, url);
+  const offers = buildOffers(product, url, rates);
+  // A product imported without a brand names none, rather than "" (G2-107).
+  const brand = (product.brand ?? "").trim();
   if (offers && condition) {
     const list = (offers.offers as Record<string, unknown>[] | undefined) ?? [offers];
     for (const offer of list) offer.itemCondition = condition;
@@ -532,7 +564,7 @@ export function productJsonLd(product: Product): Record<string, unknown> {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    brand: { "@type": "Brand", name: product.brand },
+    ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(images ? { image: images } : {}),
     ...(product.description ? { description: product.description } : {}),
     ...(product.category ? { category: product.category } : {}),

@@ -113,6 +113,27 @@ export async function usdRates(): Promise<UsdRates> {
   return inFlight;
 }
 
+/** The currencies the storefront's switcher can show, besides the dollar. */
+const STOREFRONT_CODES = ["EUR", "GBP", "UAH", "CZK", "JPY", "TRY"];
+
+/**
+ * The rate table every shown price is converted with (G2-107): the root layout
+ * hands it to the browser as the starting rates, /api/exchange-rates serves it
+ * to the browser afterwards, and a product's or an outfit's title, description
+ * and JSON-LD convert with it. One table, so the page and its head agree. Live
+ * when the provider answers, the fallback numbers otherwise.
+ */
+export async function storefrontRates(): Promise<{ rates: Record<string, number>; live: boolean }> {
+  const { rates, live } = await usdRates();
+  const table = live ? rates : FALLBACK_RATES;
+  return {
+    rates: Object.fromEntries(
+      STOREFRONT_CODES.map((c) => [c, table[c]]).filter(([, v]) => typeof v === "number"),
+    ),
+    live,
+  };
+}
+
 export interface Converted {
   /** The amount in dollars, to the cent. */
   usd: number;
