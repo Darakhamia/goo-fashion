@@ -68,6 +68,9 @@ export default function ProductImage({ src, ...rest }: ProductImageProps) {
       key={`${stage}:${current}`}
       src={current}
       unoptimized={rest.unoptimized || stage === 2}
+      // A preloaded photo is one the visitor sees first (the first row on
+      // Browse): it also goes ahead of other images in the browser's queue.
+      fetchPriority={rest.fetchPriority ?? (rest.preload ? "high" : undefined)}
       onError={() => setStage(next())}
     />
   );

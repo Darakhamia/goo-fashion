@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ next.config.ts supabase/migrations/050_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей)
+Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -11,13 +11,21 @@
 
 - Название — то, что показывает страница (`displayProductName`, G2-93, [catalog.md](catalog.md)): без бренда в начале, без КАПСА, перед артикулом — цвет и подкатегория, код остаётся («Black Boots M-994-C19 — New Rock — from …»). То же название идёт в описание, в последнюю крошку разметки и в подпись картинки Open Graph. В разметке `Product` — исходное название.
 - Бренд не повторяется, если он уже есть в названии (у коллабораций: «Nike x Off-White …»).
-- Если всё вместе длиннее 60 знаков, цена встаёт перед брендом. Тогда Google обрежет бренд, а не цену.
-- Один магазин: `$95 at 1 store`. Магазинов нет: `from $110`.
+- Порядок всегда один: название — бренд — цена (G2-98). Раньше длинный заголовок ставил цену перед брендом, и у соседних товаров порядок прыгал.
+- Весь `<title>` не длиннее 65 знаков (`PRODUCT_TITLE_MAX`). Если не влезает, сначала уходит число магазинов (`from $120`), потом название режется по слову с «…»; слишком длинный бренд тоже режется по слову. Цена не режется никогда. На 14 315 товарах прода 10.12 — ни одного длиннее 65.
+- Один магазин: `$95 at 1 store`. Магазинов нет: `from $110`. Нет настоящей цены — цены в заголовке нет.
 - Хвост `| GOO Fashion` добавляется, только если влезает в 60 знаков (`fittedTitle`).
 
 **Описание товара** (`productMetaDescription`). Начинается с цены и числа магазинов: `From $120 at 3 stores. …`. Дальше идёт текст самого товара. Если текста нет или это дежурная фраза магазина, строка собирается из названия, бренда и цвета.
 
 **Цена** в заголовке и описании та же, что напечатана на странице: самая низкая среди магазинов, в долларах (`cheapestOffer`, `displayedPriceLabel`). Число магазинов тоже как на странице: все магазины товара.
+
+**Ненастоящая цена не показывается** (G2-98). Цена меньше $5 (`MIN_REAL_PRICE_USD`, `isRealPrice` в `src/lib/price.ts`) — это ошибка импорта: Goat присылает «€1.407» вместо €1 407, магазин без цены приходит как 0. Самые дешёвые настоящие вещи каталога — брелоки за $12. Такая цена:
+- не попадает в разметку `Offer` (`buildOffers`): магазин с ней пропускается; если настоящей цены нет ни у одного магазина и у самого товара — `offers` в разметке нет совсем (Google иначе видит «price: 0» против текста страницы);
+- не выигрывает «From» на странице, в карточке и в корзине (`cheapest`); в строке магазина вместо «$0» — «Price on the store's site», такой магазин стоит последним и не получает «Best price»;
+- не попадает в текст категории и бренда «priced from $X to $Y»: миграция `050` (и `051` для страниц `?page=N`) берёт края диапазона только из `price_min >= 5`, а `priceRange` в `landing.ts` не пишет диапазон, если нижний край всё же ненастоящий.
+
+База не меняется: сами цены чинит импорт и сверка (G2-74). Список товаров без настоящей цены на 10.12 — в блоке G2-98 роадмапа.
 
 **Каталог `/browse`** (`indexingFor`).
 
@@ -40,7 +48,7 @@
 - Под сеткой — ряд номеров страниц, как в каталоге `/browse`, но обычными ссылками `<a href>` с `rel="prev"`/`rel="next"`: робот по ним доходит до каждой вещи.
 - Текст наверху (число вещей, цены, магазины) — по всем вещам бренда, на каждой странице одинаковый.
 - `?page=N` сервер отдаёт со страницы `…/page/N` (правило `rewrites` в `next.config.ts`). Так каждая страница кешируется на 5 минут, как первая; если читать `searchParams`, страница собиралась бы заново на каждый заход. Сам адрес `…/page/N` тоже открывается, но canonical у него — `?page=N`.
-- Вещи страницы даёт база: `goo_landing_page_part(…, p_limit, p_offset)` (миграция `050`). Порядок — дата, название, `id`: страницы не теряют и не повторяют вещи. Без миграции страница N берёт первые 96·N вещей старой функцией и отрезает лишние — верно, только тяжелее.
+- Вещи страницы даёт база: `goo_landing_page_part(…, p_limit, p_offset)` (миграция `051`). Порядок — дата, название, `id`: страницы не теряют и не повторяют вещи. Без миграции страница N берёт первые 96·N вещей старой функцией и отрезает лишние — верно, только тяжелее.
 
 С G2-91 каталог сам пишет все фильтры в адрес (`q`, `cat`, `subcat`, `color`, `brand`, `max`, `sort` и другие, список — [catalog.md](catalog.md)), так что такие адреса появляются при каждом выборе фильтра и в ссылках, которыми делятся. Правило то же: любой параметр, кроме `view`, — `noindex, follow`. Повторяющиеся параметры (`brand=A&brand=B`) сервер читает все, а не первый.
 

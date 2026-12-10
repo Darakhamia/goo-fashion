@@ -27,6 +27,8 @@ import {
   subcategoryPath,
 } from "@/lib/landing-paths";
 import { displayedPriceLabel } from "@/lib/seo";
+import { isRealPrice } from "@/lib/price";
+import { fallbackToUsd } from "@/lib/currency";
 import { pluralUk } from "@/lib/i18n/locale";
 import { ukCategory } from "@/lib/i18n/catalog-uk";
 import type { Product } from "@/lib/types";
@@ -355,7 +357,7 @@ type PageAnswer = {
  * Page `pageNo` of a landing with its products — `LANDING_MAX_PRODUCTS` of
  * them, newest first, as the page shows them — and the numbers its text
  * quotes, over all it covers. One request (goo_landing_page_part, migration
- * 050); `undefined` past the last page.
+ * 051); `undefined` past the last page.
  */
 async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefined> {
   if (pageNo > page.pages) return undefined;
@@ -370,7 +372,7 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
     callDbFunction<PageAnswer>("goo_landing_page_part", { ...args, p_limit: limit, p_offset: offset }),
     loadRetailerRules(),
   ]);
-  // A database without migration 050: the first pages up to this one, this one cut off in Node.
+  // A database without migration 051: the first pages up to this one, this one cut off in Node.
   if (!answer) {
     answer = await callDbFunction<PageAnswer>("goo_landing_page", { ...args, p_limit: offset + limit });
     if (answer) answer = { ...answer, products: answer.products.slice(offset) };
@@ -423,7 +425,7 @@ function withProductsFrom(page: Landing, catalogue: Product[], pageNo: number): 
       (!brands || brands.has(p.brand)) &&
       (!pairs || pairs.has(JSON.stringify([p.category, p.subcategory ?? null]))),
   );
-  const priced = all.filter((p) => p.priceMin > 0);
+  const priced = all.filter((p) => isRealPrice(p.priceMin, p.currency, fallbackToUsd));
   const low = priced.length ? priced.reduce((a, b) => (a.priceMin <= b.priceMin ? a : b)) : undefined;
   const high = priced.length
     ? priced.reduce((a, b) => ((a.priceMax || a.priceMin) >= (b.priceMax || b.priceMin) ? a : b))
@@ -553,6 +555,9 @@ function top(counts: Map<string, number>, n: number): string[] {
 /** Lowest and highest price, as the page prints prices. */
 function priceRange(stats: LandingStats): { from: string; to: string } | undefined {
   if (!stats.low || !stats.high) return undefined;
+  // A misread "$2" is not where the page's prices start (G2-98); migration 050
+  // keeps it out of the numbers, this keeps it out of the text until it runs.
+  if (!isRealPrice(stats.low[0], stats.low[1], fallbackToUsd)) return undefined;
   return {
     from: displayedPriceLabel(stats.low[0], stats.low[1]),
     to: displayedPriceLabel(stats.high[0], stats.high[1]),

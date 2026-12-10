@@ -56,6 +56,23 @@ const both = p.totalUsdRange([{ priceMin: 1, priceMax: 2, currency: "USD", retai
 check("total range: cheapest and dearest store of each piece", both.min === 15 && both.max === 35);
 check("unconvertible piece adds nothing", p.totalUsd([{ priceMin: 5, currency: "XYZ" }], inUsd) === 0);
 
+// ── Prices that are not real (G2-98) ────────────────────────────────────────
+// Goat's "€1.407" is €1,407 read as 1.407; a store without a price sends 0.
+check("0 is not a price", !p.isRealPrice(0, "USD"));
+check("€1.407 is not a price", !p.isRealPrice(1.407, "EUR"));
+check("$4.99 is not a price", !p.isRealPrice(4.99, "USD"));
+check("$12 keychain is a price", p.isRealPrice(12, "USD"));
+check("₴300 is judged in dollars with a rate", !p.isRealPrice(150, "UAH", toUsd) && p.isRealPrice(300, "UAH", toUsd));
+check("₴150 without a rate is let through", p.isRealPrice(150, "UAH"));
+const arc = { priceMin: 457.05, currency: "USD", retailers: [{ price: 0, currency: "USD" }] };
+check("store at 0 → catalogue price", same(p.itemPrice(arc), { amount: 457.05, currency: "USD" }));
+const goat = { priceMin: 1.58, currency: "USD", retailers: [{ price: 1.407, currency: "EUR" }] };
+check("misread store and catalogue price → no price", !p.hasPrice(p.itemPrice(goat)));
+check("no price → range has none either", same(p.itemPriceRange(goat), { min: { amount: 0, currency: "USD" }, max: { amount: 0, currency: "USD" } }));
+const mixedBad = { priceMin: 300, currency: "USD", retailers: [{ price: 2.5, currency: "USD" }, { price: 310, currency: "USD" }] };
+check("$2.50 next to $310 → $310 wins", same(p.itemPrice(mixedBad), { amount: 310, currency: "USD" }));
+check("total skips a piece with no price", p.totalUsd([goat, { priceMin: 100, currency: "USD" }], inUsd) === 100);
+
 // ── priceRangeText ──────────────────────────────────────────────────────────
 check("equal ends → one price", p.priceRangeText("$2,854", "$2,854") === "$2,854");
 check("different ends → range", p.priceRangeText("$916", "$1,319") === "$916–$1,319");

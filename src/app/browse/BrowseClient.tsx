@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useContext, type ReactNode } from "react";
+import { motion, AnimatePresence, PresenceContext } from "framer-motion";
 import OutfitCard from "@/components/outfit/OutfitCard";
 import ProductCard from "@/components/product/ProductCard";
 import type { ColorGroup, Gender, Outfit, Product, ProductSwatch, Season, StyleKeyword } from "@/lib/types";
@@ -14,6 +14,7 @@ import { useLikes } from "@/lib/context/likes-context";
 import { track } from "@/lib/analytics/track";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
 import { DEFAULT_COLOR_GROUPS, FILTER_PARAM_NAMES, PAGE_SIZE, filtersFromParams, paramsFromFilters, piecesQuery, splitSubcategories, type SortOption, type View } from "./query";
 import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup } from "@/lib/categories";
@@ -260,16 +261,15 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const { isLoaded: authLoaded, isSignedIn } = useUser();
   const guestLikes = likedOnly && authLoaded && !isSignedIn;
 
-  useEffect(() => {
-    if (filtersOpen) sheetCloseRef.current?.focus({ preventScroll: true });
-  }, [filtersOpen]);
-
-  useEffect(() => {
-    if (!filtersOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") setFiltersOpen(false); };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [filtersOpen]);
+  const sheetRef = useRef<HTMLElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  // Phone sheet or desktop drawer: focus goes in, stays in, Escape closes, and
+  // focus returns to the Filters button (G2-101).
+  useDialogFocus(filtersOpen, {
+    containers: [sheetRef, sidebarRef],
+    initialFocus: sheetCloseRef,
+    onEscape: () => setFiltersOpen(false),
+  });
 
   // Lock background scroll while the filter sidebar is open
   useScrollLock(filtersOpen);
@@ -1155,6 +1155,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     <div className="md:hidden">
       <div aria-hidden="true" className={sheetOv.cls("ov-scrim fixed inset-0 z-50 bg-black/60 backdrop-blur-sm")} onClick={closeSheet} />
       <section
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="browse-sheet-title"
@@ -1403,6 +1404,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           {filtersOpen && (
             <motion.div
               key="filter-sidebar"
+              ref={sidebarRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filter & sort"
               initial={{ x: -280, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -280, opacity: 0 }}
@@ -1414,6 +1419,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]">Filter &amp; sort</p>
                 <motion.button
                   onClick={() => setFiltersOpen(false)}
+                  aria-label="Close filters"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                   className="p-1.5 -mr-1.5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
@@ -1812,7 +1818,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
 
             {/* Product / Outfit grid */}
-            <AnimatePresence mode="wait">
+            {/* `initial={false}`: the grid and the cards in the server's HTML are
+                drawn as they are. With the entry animation they were sent at
+                opacity 0 and blurred, and a slow phone showed nothing until
+                framer-motion ran (12 s on Fast 3G, G2-102). */}
+            <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={view}
               initial={instantGrid ? false : { opacity: 0, y: 8 }}
@@ -1827,6 +1837,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <PiecesSkeleton size={cardSize} />
               ) : view === "outfits" ? (
                 filteredOutfits.length > 0 ? (
+                  <AnimateLaterCards>
                   <motion.div
                     className={`${PIECES_GRID[cardSize]} stagger-children`}
                     variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
@@ -1842,6 +1853,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       </motion.div>
                     ))}
                   </motion.div>
+                  </AnimateLaterCards>
                 ) : (
                   <CatalogEmpty
                     noun="outfits"
@@ -1855,21 +1867,23 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   />
                 )
               ) : pagedItems.length > 0 ? (
+                <AnimateLaterCards>
                 <motion.div
                   className={`${PIECES_GRID[cardSize]} stagger-children`}
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
                   initial={instantGrid ? false : "hidden"}
                   animate="show"
                 >
-                  {pagedItems.map(({ product, forcedVariant, key }) => (
+                  {pagedItems.map(({ product, forcedVariant, key }, i) => (
                     <motion.div
                       key={key}
                       variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                     >
-                      <ProductCard product={product} initialVariant={forcedVariant} size={cardSize} />
+                      <ProductCard product={product} initialVariant={forcedVariant} size={cardSize} priority={i < FIRST_ROW[cardSize]} />
                     </motion.div>
                   ))}
                 </motion.div>
+                </AnimateLaterCards>
               ) : (
                 <CatalogEmpty
                   noun="pieces"
@@ -2004,6 +2018,31 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
     </div>
   );
+}
+
+/**
+ * Cards whose photo is fetched first, without waiting for layout: the first
+ * row on the widest grid (a phone's first two rows). One of them is the
+ * largest image on screen, the page's LCP.
+ */
+const FIRST_ROW: Record<CardSize, number> = { large: 4, small: 7 };
+
+/**
+ * Lets cards added after the first paint fade in (Show more, a new filter,
+ * a list fetched in the browser) while the ones already in the server's HTML
+ * stay as they were drawn. `AnimatePresence initial={false}` holds for the
+ * whole life of the grid it wraps, so once the page is hydrated this hands the
+ * cards a presence context that allows the entry animation again. A grid that
+ * mounts on a view switch animates as before.
+ */
+function AnimateLaterCards({ children }: { children: ReactNode }) {
+  const parent = useContext(PresenceContext);
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const value = useMemo(
+    () => (parent && hydrated ? { ...parent, initial: undefined } : parent),
+    [parent, hydrated],
+  );
+  return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>;
 }
 
 /** The grid per card size (G2-20), pieces and outfits alike (G2-21): large is

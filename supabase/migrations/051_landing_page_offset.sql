@@ -1,7 +1,8 @@
--- 050_landing_page_offset.sql — G2-97: a landing page's products, one page at a time.
+-- 051_landing_page_offset.sql — G2-97: a landing page's products, one page at a time.
 --
 -- What: goo_landing_page_part(p_brands, p_pairs, p_limit, p_offset) — the same
--- answer as goo_landing_page from 042, but its products start at p_offset.
+-- answer as goo_landing_page (042, with 050's real-price range: price_min >= 5),
+-- but its products start at p_offset.
 -- goo_landing_page(3 args) stays, now a call of the new one with offset 0.
 -- The order gains `id` as the last tie-break, so the pages split the products
 -- the same way on every request: none twice, none left out.
@@ -51,9 +52,9 @@ as $$
       from products m
       where m.variant_group_id in (select variant_group_id from sent where variant_group_id is not null)
     ), '[]'::jsonb),
-    'low', (select jsonb_build_array(price_min, currency) from page where price_min > 0
+    'low', (select jsonb_build_array(price_min, currency) from page where price_min >= 5
             order by price_min, created_at desc, name limit 1),
-    'high', (select jsonb_build_array(coalesce(nullif(price_max, 0), price_min), currency) from page where price_min > 0
+    'high', (select jsonb_build_array(coalesce(nullif(price_max, 0), price_min), currency) from page where price_min >= 5
              order by coalesce(nullif(price_max, 0), price_min) desc, created_at desc, name limit 1),
     'cover', (select jsonb_build_object('name', name, 'imageUrl', image_url) from page
               where coalesce(image_url, '') <> '' order by created_at desc, name limit 1),
