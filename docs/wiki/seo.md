@@ -1,14 +1,6 @@
 <!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-<<<<<<< HEAD
-Сверено с кодом: 2026-12-10, коммит 30afb14
-=======
-<<<<<<< HEAD
-Сверено с кодом: 2026-12-10, G2-80
-=======
-Сверено с кодом: 2026-12-10, G2-84
->>>>>>> origin/master
->>>>>>> origin/master
+Сверено с кодом: 2026-12-10, G2-80, G2-84
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
