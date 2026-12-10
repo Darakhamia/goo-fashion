@@ -3,9 +3,12 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "@/components/ui/Image";
-import JournalCard, { JournalMeta, formatJournalDate } from "@/components/blog/JournalCard";
+import JournalCard, { JournalDate, JournalMeta } from "@/components/blog/JournalCard";
 import type { BlogPost } from "@/lib/types";
 import { blogCategoryRank } from "@/lib/blog-categories";
+import { defineDict, pluralUk } from "@/lib/i18n/locale";
+import { ukBlogCategory } from "@/lib/i18n/catalog-uk";
+import { useDict, useLocale } from "@/lib/context/locale-context";
 
 /**
  * The Journal's feed and its filters.
@@ -59,7 +62,34 @@ const chipCls = (active: boolean) =>
   }`;
 const countCls = "ml-1.5 opacity-60";
 
+const dict = defineDict({
+  en: {
+    all: "All",
+    year: "Year",
+    posts: (n: number) => `${n} ${n === 1 ? "post" : "posts"}`,
+    clear: "Clear filters",
+    readStory: "Read the story →",
+    moreStories: "More stories",
+    emptyTitle: "Nothing here yet",
+    emptyText: "No posts match this combination of filters.",
+    clearAll: "Clear all filters",
+  },
+  uk: {
+    all: "Усі",
+    year: "Рік",
+    posts: (n: number) => `${n} ${pluralUk(n, "допис", "дописи", "дописів")}`,
+    clear: "Скинути фільтри",
+    readStory: "Читати →",
+    moreStories: "Більше історій",
+    emptyTitle: "Тут поки нічого",
+    emptyText: "Немає дописів для такого поєднання фільтрів.",
+    clearAll: "Скинути всі фільтри",
+  },
+});
+
 export default function JournalFeed({ posts }: Props) {
+  const t = useDict(dict);
+  const uk = useLocale().locale === "uk";
   // The URL seeds the filter; once the reader touches a chip their pick takes
   // over and the URL becomes an output rather than an input.
   const fromUrl = useSyncExternalStore(noopSubscribe, readUrlFilter, noUrlFilter);
@@ -137,7 +167,7 @@ export default function JournalFeed({ posts }: Props) {
         {/* One scrolling row of chips on a phone (§12.1 п. 6), wrapped on a laptop. */}
         <div className="flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:no-scrollbar max-md:-mx-4 max-md:px-4 max-md:py-1 max-md:gap-1.5">
           <button onClick={() => pickCategory(ALL)} aria-pressed={category === ALL} className={chipCls(category === ALL)}>
-            All
+            {t.all}
             <span className={countCls}>{posts.length}</span>
           </button>
           {categories.map((c) => (
@@ -147,7 +177,7 @@ export default function JournalFeed({ posts }: Props) {
               aria-pressed={category === c.name}
               className={chipCls(category === c.name)}
             >
-              {c.name}
+              {uk ? ukBlogCategory(c.name) : c.name}
               <span className={countCls}>{c.count}</span>
             </button>
           ))}
@@ -157,9 +187,9 @@ export default function JournalFeed({ posts }: Props) {
             once there is something to choose between. */}
         {years.length > 1 && (
           <div className="mt-2 flex flex-wrap items-center gap-2 max-md:mt-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:no-scrollbar max-md:-mx-4 max-md:px-4 max-md:py-1 max-md:gap-1.5">
-            <span className="shrink-0 mr-1 text-[13px] text-[var(--foreground-muted)]">Year</span>
+            <span className="shrink-0 mr-1 text-[13px] text-[var(--foreground-muted)]">{t.year}</span>
             <button onClick={() => pickYear(ALL)} aria-pressed={year === ALL} className={chipCls(year === ALL)}>
-              All
+              {t.all}
             </button>
             {years.map((y) => (
               <button
@@ -177,9 +207,9 @@ export default function JournalFeed({ posts }: Props) {
 
         {isFiltered && (
           <p className="mt-3 text-[13px] text-[var(--foreground-muted)]">
-            {filtered.length} {filtered.length === 1 ? "post" : "posts"}
+            {t.posts(filtered.length)}
             <button onClick={clearFilters} className="ml-3 text-[var(--foreground)] link-underline">
-              Clear filters
+              {t.clear}
             </button>
           </p>
         )}
@@ -217,8 +247,8 @@ export default function JournalFeed({ posts }: Props) {
               </p>
             )}
             <div className="mt-6 flex items-center gap-4 max-md:mt-3">
-              <span className="text-[13px] text-[var(--foreground-subtle)]">{formatJournalDate(featured.publishedAt)}</span>
-              <span className="text-[14px] font-semibold text-[var(--foreground)] max-md:hidden">Read the story →</span>
+              <span className="text-[13px] text-[var(--foreground-subtle)]"><JournalDate iso={featured.publishedAt} /></span>
+              <span className="text-[14px] font-semibold text-[var(--foreground)] max-md:hidden">{t.readStory}</span>
             </div>
           </div>
         </Link>
@@ -229,7 +259,7 @@ export default function JournalFeed({ posts }: Props) {
         <>
           {featured && (
             <h2 className="mb-5 text-[20px] font-semibold tracking-[-0.01em] text-[var(--foreground)] max-md:mb-4">
-              More stories
+              {t.moreStories}
             </h2>
           )}
           {/* Phone: one column; tablet: two; laptop and wider: three. */}
@@ -243,12 +273,12 @@ export default function JournalFeed({ posts }: Props) {
 
       {filtered.length === 0 && (
         <div className="py-24 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)] max-md:py-12 max-md:px-6 max-md:border-0">
-          <p className="text-xl font-semibold text-[var(--foreground)] mb-2 max-md:text-[19px]">Nothing here yet</p>
+          <p className="text-xl font-semibold text-[var(--foreground)] mb-2 max-md:text-[19px]">{t.emptyTitle}</p>
           <p className="text-sm text-[var(--foreground-muted)] mb-4 max-md:text-[14px]">
-            No posts match this combination of filters.
+            {t.emptyText}
           </p>
           <button onClick={clearFilters} className="text-xs text-[var(--foreground)] link-underline max-md:h-11 max-md:px-5 max-md:rounded-full max-md:bg-[var(--foreground)] max-md:text-[var(--background)] max-md:text-[15px] max-md:font-semibold max-md:no-underline">
-            Clear all filters
+            {t.clearAll}
           </button>
         </div>
       )}

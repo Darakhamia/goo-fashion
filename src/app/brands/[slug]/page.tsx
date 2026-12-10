@@ -50,9 +50,10 @@ export default async function BrandPage({ params }: Props) {
       page={page}
       copy={copy}
       eyebrow="Brand"
+      eyebrowUk="Бренд"
       crumbs={[
-        { label: "Home", href: "/" },
-        { label: "Brands", href: "/brands" },
+        { label: "Home", labelUk: "Головна", href: "/" },
+        { label: "Brands", labelUk: "Бренди", href: "/brands" },
         // A line sits under its brand: Brands / adidas / adidas Originals.
         ...(page.parent ? [{ label: page.parent.name, href: page.parent.path }] : []),
         { label: page.name },

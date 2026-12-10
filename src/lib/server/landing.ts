@@ -26,6 +26,8 @@ import {
   subcategoryPath,
 } from "@/lib/landing-paths";
 import { displayedPriceLabel } from "@/lib/seo";
+import { pluralUk } from "@/lib/i18n/locale";
+import { ukCategory } from "@/lib/i18n/catalog-uk";
 import type { Product } from "@/lib/types";
 
 /** Fewer products than this and the page is kept out of the index: too thin to rank, too thin to be worth landing on. */
@@ -38,6 +40,8 @@ export type LandingKind = "brand" | "category" | "subcategory" | "brand-subcateg
 
 export interface LandingLink {
   name: string;
+  /** The name in Ukrainian, when it differs: a category's, not a brand's (G2-84). */
+  nameUk?: string;
   path: string;
   count: number;
 }
@@ -512,6 +516,27 @@ export interface LandingCopy {
   title: string;
   heading: string;
   intro: string;
+  /** Heading and paragraph for the Ukrainian version of the page (G2-84); the title stays English, as the server renders. */
+  uk?: { heading: string; intro: string };
+}
+
+/** `listPhrase` in Ukrainian: "a, b і c", "a, b, c та інші". */
+export function listPhraseUk(names: string[], others?: string): string {
+  if (others) return `${names.join(", ")} та ${others}`;
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} і ${names[names.length - 1]}`;
+}
+
+const piecesUk = (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`;
+
+/** A category label in Ukrainian, lowercase for the middle of a sentence. */
+const kindUk = (label: string) => ukCategory(label).toLowerCase();
+
+/** The Ukrainian page heading: a brand's name stays, a category's is translated. */
+export function landingHeadingUk(page: Pick<Landing, "kind" | "name" | "parent" | "facet">): string {
+  if (page.kind === "brand") return page.name;
+  if (page.kind === "brand-subcategory" && page.parent && page.facet) return `${ukCategory(page.facet.label)} ${page.parent.name}`;
+  return ukCategory(page.name);
 }
 
 /**
@@ -532,17 +557,33 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
   const genders = top(new Map([...stats.genders].filter(([g]) => g !== "unisex")), 2);
   const forWhom = genders.length === 2 ? " for men and women" : genders.length === 1 ? ` for ${genders[0]}` : "";
 
+  const pricesUk = range ? (range.from === range.to ? ` за ${range.from}` : `, ціни від ${range.from} до ${range.to}`) : "";
+  const storeBitUk = stores.length ? ` Продають ${listPhraseUk(stores, moreStores ? "інші" : undefined)}.` : "";
+  const genderUk = (g: string) => (g === "men" ? "чоловіків" : g === "women" ? "жінок" : g);
+  const forWhomUk = genders.length === 2 ? " для чоловіків і жінок" : genders.length === 1 ? ` для ${genderUk(genders[0])}` : "";
+  const compareUk = " Порівнюйте ціни в магазинах і купуйте в оригінального продавця.";
+  const heading = landingHeadingUk(page);
+
   if (page.kind === "brand") {
     const kinds = top(tally(facets, (f) => resolveSubcategory(f.category, subOf(f), tree)?.toLowerCase() ?? f.category), 3);
     const kindTitle = kinds.slice(0, 2).map((k) => k.replace(/\b\w/g, (c) => c.toUpperCase()));
     const lines = page.lines?.length ? `, including ${listPhrase(page.lines.map((l) => l.name))}` : "";
     const lineOf = page.parent ? ` — a line of ${page.parent.name}` : "";
+    const kindsUk = kinds.map(kindUk);
     return {
       title: kindTitle.length ? `${name} ${listPhrase(kindTitle).replace(" and ", " & ")}` : name,
       heading: name,
       intro:
         `${n} ${name} ${n === 1 ? "piece" : "pieces"}${lineOf}${lines}${kinds.length ? `, mostly ${listPhrase(kinds)}` : ""}${forWhom}${prices}.` +
         `${storeBit} Compare prices across stores, see how to wear each piece and buy from the original retailer.`,
+      uk: {
+        heading,
+        intro:
+          `${piecesUk(n)} ${name}${page.parent ? ` — лінія ${page.parent.name}` : ""}` +
+          `${page.lines?.length ? `, зокрема ${listPhraseUk(page.lines.map((l) => l.name))}` : ""}` +
+          `${kindsUk.length ? `, здебільшого ${listPhraseUk(kindsUk)}` : ""}${forWhomUk}${pricesUk}.` +
+          `${storeBitUk} Порівнюйте ціни в магазинах, дивіться, з чим носити кожну річ, і купуйте в оригінального продавця.`,
+      },
     };
   }
 
@@ -553,6 +594,10 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
       intro:
         `${n} ${page.parent.name} ${page.facet.label.toLowerCase()}${forWhom}${prices}.` +
         `${storeBit} Compare prices across stores and buy from the original retailer.`,
+      uk: {
+        heading,
+        intro: `${piecesUk(n)} ${page.parent.name}: ${kindUk(page.facet.label)}${forWhomUk}${pricesUk}.${storeBitUk}${compareUk}`,
+      },
     };
   }
 
@@ -567,6 +612,12 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
     intro:
       `${n} ${n === 1 ? "piece" : "pieces"} of ${what}${parentBit}${forWhom}${brands.length ? ` from ${listPhrase(brands, moreBrands)}` : ""}${prices}.` +
       `${storeBit} Compare prices across stores and buy from the original retailer.`,
+    uk: {
+      heading,
+      intro:
+        `${piecesUk(n)} у категорії «${ukCategory(name)}»${page.parent ? ` (${kindUk(page.parent.name)})` : ""}${forWhomUk}` +
+        `${brands.length ? ` від ${listPhraseUk(brands, moreBrands ? "інших" : undefined)}` : ""}${pricesUk}.${storeBitUk}${compareUk}`,
+    },
   };
 }
 
@@ -575,29 +626,46 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
  * makes; a category's subcategories and its biggest brands; a subcategory's
  * neighbours and the brands that make it.
  */
-export async function relatedLinks(page: Landing): Promise<{ title: string; links: LandingLink[] }[]> {
+export interface RelatedSection {
+  title: string;
+  /** The title in Ukrainian (G2-84). */
+  titleUk: string;
+  links: LandingLink[];
+}
+
+export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
   const { facets, tree } = await loadLandingCatalog();
   const brands = brandGroups(facets);
-  const sections: { title: string; links: LandingLink[] }[] = [];
+  const sections: RelatedSection[] = [];
 
   if (page.kind === "brand" || page.kind === "brand-subcategory") {
     const brandSlug = landingSlug(page.kind === "brand" ? page.name : (page.parent?.name ?? ""));
     const g = brands.get(brandSlug);
     if (!g) return sections;
-    if (page.kind === "brand" && g.lines.length) sections.push({ title: "Lines", links: g.lines });
+    if (page.kind === "brand" && g.lines.length) sections.push({ title: "Lines", titleUk: "Лінії", links: g.lines });
     const subs = subcategoriesOf(g.facets, tree)
       .filter((s) => s.label !== page.facet?.label)
-      .map((s) => ({ name: s.label, path: brandSubcategoryPath(g.name, s.label), count: s.count }));
+      .map((s) => ({ name: s.label, nameUk: ukCategory(s.label), path: brandSubcategoryPath(g.name, s.label), count: s.count }));
     if (subs.length) {
-      sections.push({ title: page.kind === "brand" ? "Shop by category" : `More from ${g.name}`, links: subs });
+      sections.push({
+        title: page.kind === "brand" ? "Shop by category" : `More from ${g.name}`,
+        titleUk: page.kind === "brand" ? "За категоріями" : `Більше від ${g.name}`,
+        links: subs,
+      });
     }
     if (page.kind === "brand-subcategory" && page.facet) {
       const all = facets.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === page.facet!.label);
       sections.push({
         title: "See also",
+        titleUk: "Дивіться також",
         links: [
-          { name: `All ${page.facet.label.toLowerCase()}`, path: subcategoryPath(page.facet.groupId, page.facet.label), count: sum(all) },
-          { name: `All ${g.name}`, path: brandPath(g.name), count: g.count },
+          {
+            name: `All ${page.facet.label.toLowerCase()}`,
+            nameUk: `Усі ${kindUk(page.facet.label)}`,
+            path: subcategoryPath(page.facet.groupId, page.facet.label),
+            count: sum(all),
+          },
+          { name: `All ${g.name}`, nameUk: `Усе від ${g.name}`, path: brandPath(g.name), count: g.count },
         ],
       });
     }
@@ -608,16 +676,19 @@ export async function relatedLinks(page: Landing): Promise<{ title: string; link
   if (group && page.kind === "category") {
     const subs = subcategoriesOf(page.facets, tree).map((s) => ({
       name: s.label,
+      nameUk: ukCategory(s.label),
       path: subcategoryPath(group.id, s.label),
       count: s.count,
     }));
-    if (subs.length) sections.push({ title: `${group.label} by type`, links: subs });
+    if (subs.length) sections.push({ title: `${group.label} by type`, titleUk: `${ukCategory(group.label)}: за типом`, links: subs });
   }
   if (group && page.kind === "subcategory") {
     const siblings = subcategoriesOf(facets.filter((f) => inGroup(f, group, tree)), tree)
       .filter((s) => s.label !== page.name)
-      .map((s) => ({ name: s.label, path: subcategoryPath(group.id, s.label), count: s.count }));
-    if (siblings.length) sections.push({ title: `More ${group.label.toLowerCase()}`, links: siblings });
+      .map((s) => ({ name: s.label, nameUk: ukCategory(s.label), path: subcategoryPath(group.id, s.label), count: s.count }));
+    if (siblings.length) {
+      sections.push({ title: `More ${group.label.toLowerCase()}`, titleUk: `Більше: ${kindUk(group.label)}`, links: siblings });
+    }
   }
 
   // Brands of this page's products: on a subcategory, straight to that brand's
@@ -635,6 +706,6 @@ export async function relatedLinks(page: Landing): Promise<{ title: string; link
     })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, 12);
-  if (brandLinks.length) sections.push({ title: "Brands", links: brandLinks });
+  if (brandLinks.length) sections.push({ title: "Brands", titleUk: "Бренди", links: brandLinks });
   return sections;
 }

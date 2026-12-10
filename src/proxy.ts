@@ -45,8 +45,22 @@ const clerk = clerkMiddleware(async (auth, req: NextRequest) => {
     }
   }
 
+  // A guest on Saved or Profile goes to our own /login, not to Clerk's hosted
+  // sign-in on another domain (G2-80). The same answer serves the router's
+  // prefetch of these links: a redirect within the site, so the browser no
+  // longer logs a CORS error for every page that shows them. The return
+  // address is a path, so the server's internal host never leaks into it.
   if (isProtectedRoute(req)) {
-    await auth.protect();
+    const { userId } = await auth();
+    if (!userId) {
+      // `_rsc` is the router's cache key on a prefetch, not part of the page.
+      const back = new URLSearchParams(req.nextUrl.search);
+      back.delete("_rsc");
+      const query = back.toString();
+      const loginUrl = new URL("/login", req.url);
+      loginUrl.searchParams.set("redirect_url", req.nextUrl.pathname + (query ? `?${query}` : ""));
+      return NextResponse.redirect(loginUrl);
+    }
   }
 });
 
