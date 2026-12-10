@@ -1,7 +1,10 @@
 import Link from "next/link";
+import ByLocale from "@/components/i18n/ByLocale";
 
 export interface Crumb {
   label: string;
+  /** The label in Ukrainian, when it differs (G2-84). */
+  labelUk?: string;
   /** Omitted for the final crumb — the page you are already on. */
   href?: string;
 }
@@ -57,14 +60,14 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
                 title={isLast ? item.label : undefined}
                 aria-current={isLast ? "page" : undefined}
               >
-                {item.label}
+                {item.labelUk ? <ByLocale en={item.label} uk={item.labelUk} /> : item.label}
               </span>
             ) : (
               <Link
                 href={item.href}
                 className="shrink-0 hover:text-[var(--foreground)] transition-colors duration-200"
               >
-                {item.label}
+                {item.labelUk ? <ByLocale en={item.label} uk={item.labelUk} /> : item.label}
               </Link>
             )}
           </span>
