@@ -4,6 +4,16 @@ import { createContext, useContext } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { coercePlan, type PlanId } from "@/lib/plans";
 import { useHydrated } from "@/lib/hooks/useHydrated";
+import { useTheme } from "@/lib/context/theme-context";
+import { useLocale } from "@/lib/context/locale-context";
+import {
+  modalAppearance,
+  setSignUpReasonLine,
+  signUpReasonLine,
+  type SignUpReason,
+} from "@/components/auth/clerk-appearance";
+
+export type { SignUpReason };
 
 export interface AuthUser {
   id: string;
@@ -22,8 +32,11 @@ interface AuthContextValue {
    * The key actions — a like, "Save look" — ask a guest for this, not for
    * sign-in: most guests have no account yet (G2-24). The new account is then
    * sent on to the onboarding wizard by OnboardingGate.
+   *
+   * `reason` puts one line in the window saying what the account is for
+   * ("Sign up to save this piece", G2-90). The window follows the site theme.
    */
-  signUp: () => void;
+  signUp: (reason?: SignUpReason) => void;
   logout: () => void;
   isLoggedIn: boolean;
 }
@@ -38,7 +51,10 @@ const AuthContext = createContext<AuthContextValue>({
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { user: clerkUser, isLoaded } = useUser();
-  const { signOut, openSignIn, openSignUp } = useClerk();
+  const clerk = useClerk();
+  const { signOut, openSignIn, openSignUp } = clerk;
+  const { theme } = useTheme();
+  const { locale } = useLocale();
   // Signed out until hydration is over, as on the server: Clerk can load
   // before React hydrates, and a first render that already knows the user
   // would not match the server HTML (#418, G2-69).
@@ -65,11 +81,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Sign-in itself is handled by Clerk's UI components; this opens the Clerk
   // modal for places that need to ask a signed-out visitor to sign in.
   const login = () => {
-    openSignIn();
+    openSignIn({ appearance: modalAppearance(theme) });
   };
 
-  const signUp = () => {
-    openSignUp();
+  // The line is set before the window opens and replaced on every call, so a
+  // window opened for another reason (or none) never shows a stale one.
+  const signUp = (reason?: SignUpReason) => {
+    void setSignUpReasonLine(clerk, reason ? signUpReasonLine(reason, locale) : undefined).then(() =>
+      openSignUp({ appearance: modalAppearance(theme) }),
+    );
   };
 
   const logout = () => {

@@ -36,7 +36,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   const liked = isProductLiked(product.id);
 
   const handleLike = () => {
-    if (!isLoggedIn) { signUp(); return; }
+    if (!isLoggedIn) { signUp("save-piece"); return; }
     toggleProductLike(product.id);
   };
 

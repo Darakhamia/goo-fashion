@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { cardsByIds, firstCards } from "@/lib/catalogue/fetch-pieces";
 import { useCurrency } from "@/lib/context/currency-context";
+import { useAuth } from "@/lib/context/auth-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
 import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
 
@@ -39,6 +40,8 @@ interface ChatMessage {
   text: string;
   suggestions?: Product[];
   isError?: true;
+  /** A guest's daily limit: the bubble carries a sign-up button (G2-90). */
+  askSignUp?: true;
 }
 
 // ── Text helpers ──────────────────────────────────────────────────────────────
@@ -291,6 +294,7 @@ export function StylistDrawer({
   const [chatLoading, setChatLoading] = useState(false);
   const [view, setView] = useState<"chat" | "history">("chat");
   const { formatPrice } = useCurrency();
+  const { isLoggedIn, signUp } = useAuth();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -402,8 +406,10 @@ export function StylistDrawer({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Only an account has a count to show; a guest's limit comes with each chat
+  // reply, so the stylist opening for a guest makes no request here (G2-90).
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !isLoggedIn) return;
     fetch("/api/stylist/usage")
       .then(r => r.ok ? r.json() : null)
       .then(data => {
@@ -412,7 +418,7 @@ export function StylistDrawer({
         if (data.limit !== undefined) setDailyLimit(data.limit as number | null);
       })
       .catch(() => {});
-  }, [isOpen]);
+  }, [isOpen, isLoggedIn]);
   const chipsRef = useRef<HTMLDivElement>(null);
   const chipsDrag = useRef({ active: false, startX: 0, scrollLeft: 0 });
 
@@ -604,6 +610,7 @@ export function StylistDrawer({
           role: "assistant",
           text: json.error ?? "You've reached your daily message limit. Upgrade for more.",
           isError: true,
+          ...(!isLoggedIn && { askSignUp: true as const }),
         }]);
         if (json.remaining !== undefined) setRemaining(json.remaining as number);
         return;
@@ -902,6 +909,19 @@ export function StylistDrawer({
                     ? renderMarkdown(cleanReplyText(msg.text))
                     : msg.text}
                 </div>
+
+                {/* A guest out of free messages: the way on is an account (G2-90).
+                    Phone — the primary pill of §12.9 at strip height; desktop —
+                    the compact primary of §5.3. */}
+                {msg.askSignUp && !isLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => signUp("chat")}
+                    className="h-11 px-5 rounded-full text-[15px] font-semibold md:h-9 md:px-4 md:rounded-xl md:text-[11px] md:tracking-[0.1em] md:uppercase bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 transition-opacity"
+                  >
+                    Sign up or sign in
+                  </button>
+                )}
 
                 {/* Suggestion strip */}
                 {msg.role === "assistant" && msg.suggestions && msg.suggestions.length > 0 && (
