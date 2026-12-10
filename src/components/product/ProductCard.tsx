@@ -73,6 +73,10 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   // As the shop window shows it (G2-93, via displayedProduct): no brand again,
   // no capitals, no article number.
   const displayName     = shown.name;
+  // A product can come in with no brand (G2-107): then no brand line, no
+  // empty <h3>, and no "by " with nothing after it.
+  const brand           = (product.brand ?? "").trim();
+  const photoAlt        = brand ? `${displayName} by ${brand}` : displayName;
   const displayPriceMax = shown.priceMax;
   const linkHref        = `/product/${activeVariant ? activeVariant.id : product.id}`;
 
@@ -146,7 +150,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             names the piece for screen readers only. */}
         <Link
           href={linkHref}
-          aria-label={small ? `${product.brand}, ${displayName}, ${priceText}` : undefined}
+          aria-label={small ? [brand, displayName, priceText].filter(Boolean).join(", ") : undefined}
           className="block"
         >
           <div
@@ -169,7 +173,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                 >
                   {(i === 0 || loadRest) && <CroppedImage
                     src={src}
-                    alt={`${displayName} by ${product.brand}`}
+                    alt={photoAlt}
                     cropData={activeVariant ? undefined : product.cropData}
                     priority={priority && i === 0}
                     sizes={small
@@ -217,9 +221,9 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
         {!small && (
           <Link href={linkHref} className="block px-0.5 pt-2.5 md:pt-3">
-            {showBrand && (
+            {showBrand && brand && (
               <h3 className="text-[13px] md:text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">
-                {product.brand}
+                {brand}
               </h3>
             )}
             <p className="text-[13px] md:text-[14px] text-[var(--foreground-muted)] line-clamp-2 leading-snug">
@@ -269,7 +273,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
               >
                 {(i === 0 || loadRest) && <CroppedImage
                   src={src}
-                  alt={`${displayName} by ${product.brand}`}
+                  alt={photoAlt}
                   cropData={activeVariant ? undefined : product.cropData}
                   priority={priority && i === 0}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
@@ -351,9 +355,9 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
       {/* Info */}
       <Link href={linkHref} className="block px-3 pt-2.5 pb-3 md:px-5 md:pt-4 md:pb-5">
-        {showBrand && (
+        {showBrand && brand && (
           <h3 className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
-            {product.brand}
+            {brand}
           </h3>
         )}
         <p className="text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug">

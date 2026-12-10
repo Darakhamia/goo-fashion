@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара)
+Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -19,6 +19,19 @@
 **Описание товара** (`productMetaDescription`). Начинается с цены и числа магазинов: `From $120 at 3 stores. …`. Дальше идёт текст самого товара. Если текста нет или это дежурная фраза магазина, строка собирается из названия, бренда и цвета.
 
 **Цена** в заголовке и описании та же, что напечатана на странице: самая низкая среди магазинов, в долларах (`cheapestOffer`, `displayedPriceLabel`). Число магазинов тоже как на странице: все магазины товара.
+
+**Один курс для всего** (G2-107). Цену магазина в евро или фунтах переводят в доллары по одной таблице курсов — `storefrontRates()` в `src/lib/server/fx.ts`. Живые курсы раз в час; если источник курсов не отвечает за 3 секунды — запасные числа (`DISPLAY_FALLBACK_RATES` в `src/lib/currency.ts`, одна таблица и для сервера, и для браузера). Образ без настоящей цены не пишет «from $0» в заголовке и описании. Эту таблицу:
+- корневой `layout.tsx` отдаёт браузеру как стартовые курсы (`CurrencyProvider initialRates`), поэтому первый HTML страницы печатает цены по ней;
+- `/api/exchange-rates` отдаёт браузеру после загрузки — ту же самую;
+- страница товара берёт для `<title>`, описания и JSON-LD (`displayedPriceLabel(…, rates)`, `productJsonLd(product, rates)`), страница образа — для `<title>` и описания (`buildOutfitSeo(outfit, rates)`).
+
+Формула печати одна — `applyFormat` в `src/lib/currency.ts`, её зовут и браузер (`formatPrice`), и сервер. Цена образа в заголовке — не сохранённая при публикации сумма, а та же сумма вещей, что «Total» на странице (`outfitTotalLabel` = `totalUsdRange` из `src/lib/price.ts`, как `OutfitTotal`).
+
+Почему так: до 10.12 заголовок считал евро по запасному курсу 0.85, а страница после загрузки — по живому (0.919): «$53 at 1 store» в выдаче и «From $49» на странице. У образа заголовок брал сумму на день публикации: «from $3,394» в выдаче, «$3,349» на странице. Если браузер не достал курсы, он остаётся на тех, с которыми отрисована страница, а не на запасных.
+
+Проверка: `node scripts/price-agree-check.mjs` — 10 товаров и 5 образов из sitemap прода; у каждого цена в `<title>`, описании, JSON-LD, на странице без JavaScript (что читает робот) и после загрузки курсов (что видит человек). Замер до правки 10.12: сошлись 2 из 15.
+
+**Товар без бренда** (G2-107). Бренда в заголовке и описании нет, лишних « — » тоже; в JSON-LD нет `brand`; карточка не выводит пустой `<h3>`, подпись фото — просто название. На проде 10.12 таких два из 14 318: `3dd33713-…` (магазин Ralph Lauren) и `9d37d119-…` (Burberry). Данные не менялись.
 
 **Ненастоящая цена не показывается** (G2-98). Цена меньше $5 (`MIN_REAL_PRICE_USD`, `isRealPrice` в `src/lib/price.ts`) — это ошибка импорта: Goat присылает «€1.407» вместо €1 407, магазин без цены приходит как 0. Самые дешёвые настоящие вещи каталога — брелоки за $12. Такая цена:
 - не попадает в разметку `Offer` (`buildOffers`): магазин с ней пропускается; если настоящей цены нет ни у одного магазина и у самого товара — `offers` в разметке нет совсем (Google иначе видит «price: 0» против текста страницы);

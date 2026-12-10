@@ -17,20 +17,22 @@
  * shopper can ask to *see* złoty, and refusing to convert what we cannot
  * display is how a wrong number gets into the catalogue.
  *
- * `src/lib/context/currency-context.tsx` keeps its own copy of the fallback
- * numbers. That is deliberate rather than a duplicate to clean up: it is a
- * browser file, offline when this route is what it cannot reach.
+ * The fallback numbers for the storefront's currencies come from
+ * `DISPLAY_FALLBACK_RATES` (lib/currency), the browser's table too: one set of
+ * numbers, so a page rendered while the provider is down prints what the
+ * browser would (G2-107).
  */
 
 import { cheapest, type Offer } from "@/lib/price";
-import { fallbackToUsd } from "@/lib/currency";
+import { DISPLAY_FALLBACK_RATES, fallbackToUsd } from "@/lib/currency";
 
 /** How long a fetched table is reused before asking again. */
 const TTL_MS = 3_600_000;
 
 /** Rates to fall back on, USD base, when the provider is unreachable. */
 export const FALLBACK_RATES: Record<string, number> = {
-  EUR: 0.85, GBP: 0.74, UAH: 41, CZK: 21, JPY: 157, TRY: 45,
+  // EUR, GBP, UAH, CZK, JPY, TRY: the one table the browser has too (G2-107).
+  ...DISPLAY_FALLBACK_RATES,
   PLN: 3.6, SEK: 9.5, NOK: 10.2, DKK: 6.4, CHF: 0.8, CAD: 1.37,
   AUD: 1.5, NZD: 1.65, RUB: 80, INR: 88, CNY: 7.1, KRW: 1380,
   HKD: 7.8, SGD: 1.28, AED: 3.67, BRL: 5.4, MXN: 18.5, ILS: 3.3,
@@ -62,6 +64,9 @@ async function fetchRates(): Promise<UsdRates> {
   try {
     const res = await fetch("https://open.er-api.com/v6/latest/USD", {
       next: { revalidate: 3600 },
+      // The root layout waits for this on every page (G2-107): a provider that
+      // hangs must not hold the site — after 3 s the fallback table is used.
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) throw new Error(String(res.status));
     const data = (await res.json()) as {
@@ -111,6 +116,27 @@ export async function usdRates(): Promise<UsdRates> {
     });
 
   return inFlight;
+}
+
+/** The currencies the storefront's switcher can show, besides the dollar. */
+const STOREFRONT_CODES = ["EUR", "GBP", "UAH", "CZK", "JPY", "TRY"];
+
+/**
+ * The rate table every shown price is converted with (G2-107): the root layout
+ * hands it to the browser as the starting rates, /api/exchange-rates serves it
+ * to the browser afterwards, and a product's or an outfit's title, description
+ * and JSON-LD convert with it. One table, so the page and its head agree. Live
+ * when the provider answers, the fallback numbers otherwise.
+ */
+export async function storefrontRates(): Promise<{ rates: Record<string, number>; live: boolean }> {
+  const { rates, live } = await usdRates();
+  const table = live ? rates : FALLBACK_RATES;
+  return {
+    rates: Object.fromEntries(
+      STOREFRONT_CODES.map((c) => [c, table[c]]).filter(([, v]) => typeof v === "number"),
+    ),
+    live,
+  };
 }
 
 export interface Converted {

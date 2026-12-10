@@ -8,6 +8,7 @@ import { AuthProvider } from "@/lib/context/auth-context";
 import { ThemeProvider } from "@/lib/context/theme-context";
 import { CartProvider } from "@/lib/context/cart-context";
 import { CurrencyProvider } from "@/lib/context/currency-context";
+import { storefrontRates } from "@/lib/server/fx";
 import { LocaleProvider } from "@/lib/context/locale-context";
 import ConditionalSiteLayout from "@/components/layout/ConditionalSiteLayout";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
@@ -79,11 +80,13 @@ export const viewport: Viewport = {
 // so the build succeeds when the real key isn't present in the build environment.
 const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "pk_test_Y2xlcmsuZXhhbXBsZS5jb20k";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Every page prints prices with the table its title and markup use (G2-107).
+  const { rates } = await storefrontRates();
   return (
     <ClerkProvider publishableKey={clerkKey}>
       <html
@@ -111,7 +114,7 @@ export default function RootLayout({
               <AuthProvider>
                 <LikesProvider>
                   <CartProvider>
-                    <CurrencyProvider>
+                    <CurrencyProvider initialRates={rates}>
                       <ConditionalSiteLayout>{children}</ConditionalSiteLayout>
                       <AnalyticsTracker />
                       {/* useSearchParams requires a Suspense boundary */}
