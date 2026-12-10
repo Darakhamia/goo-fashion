@@ -28,6 +28,7 @@ import { brandPath, categoryPath, landingSlug, subcategoryPath } from "@/lib/lan
 import { photoBackdrop } from "@/lib/image";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { RETAILER_LINK_REL } from "@/lib/stores";
+import { displayProductName } from "@/lib/product-name";
 
 interface Props {
   product: Product;
@@ -122,6 +123,10 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
     active?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [activeIdx]);
 
+  // The name as the shop window shows it (G2-93): no brand again, no capitals,
+  // no article number. The row keeps what the store sent.
+  const shownName = useMemo(() => displayProductName(product), [product]);
+
   // Home / Browse / Category / Subcategory / Gender / Colour / Brand / Name.
   // Category, subcategory and brand lead to their landing pages — the
   // pages that rank for "timberland boots"; gender and colour, which have none,
@@ -150,9 +155,9 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
     // dropped rather than filled with something that leads nowhere.
     if (colour) items.push({ label: colour.name, href: q({ color: colour.name }) });
     if (landingSlug(product.brand ?? "")) items.push({ label: product.brand, href: brandPath(product.brand) });
-    items.push({ label: product.name });
+    items.push({ label: shownName });
     return items;
-  }, [product, categoryGroups, colorGroups]);
+  }, [product, shownName, categoryGroups, colorGroups]);
 
   // Unique, data-derived styling copy so the page isn't a thin duplicate of the
   // source catalog feed.
@@ -197,7 +202,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   {img && (
                     <Image
                       src={img}
-                      alt={i === 0 ? `${product.name} by ${product.brand}` : `${product.name} ${i + 1}`}
+                      alt={i === 0 ? `${shownName} by ${product.brand}` : `${shownName} ${i + 1}`}
                       fill
                       priority={i === 0}
                       sizes="(max-width: 768px) 100vw, 480px"
@@ -266,7 +271,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   }`}
                   style={photoBackdrop(product.bgColor)}
                 >
-                  <Image src={img} alt={`${product.name} ${i + 1}`} fill sizes="80px" className="object-contain" />
+                  <Image src={img} alt={`${shownName} ${i + 1}`} fill sizes="80px" className="object-contain" />
                 </button>
               ))}
             </div>
@@ -287,7 +292,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {mainImage ? (
                 <Image
                   src={mainImage}
-                  alt={`${product.name} by ${product.brand}`}
+                  alt={`${shownName} by ${product.brand}`}
                   fill
                   priority
                   sizes="(max-width: 768px) 100vw, 480px"
@@ -343,7 +348,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
             {/* Any `tracking-` class turns off the size-based tracking rule in
                 globals.css, so desktop's −0.015em is spelled out here. */}
             <ClampedHeading
-              text={product.name}
+              text={shownName}
               label="product name"
               className="text-[22px] md:text-4xl font-semibold md:font-bold tracking-[-0.01em] md:tracking-[-0.015em] text-[var(--foreground)] leading-tight"
             />

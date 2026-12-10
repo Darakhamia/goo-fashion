@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { displayProductName } from "@/lib/product-name";
 
 /** One place a piece can be bought, as the cart keeps it. */
 export interface CartRetailer {
@@ -56,8 +57,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (stored) setCartItems(JSON.parse(stored));
+      if (stored) {
+        // A bag saved before G2-93 holds the store's raw names; tidy them the
+        // way the card does (brand repeat, capitals). Newer rows are already tidy.
+        const items = (JSON.parse(stored) as CartItem[]).map((item) => ({
+          ...item,
+          name: displayProductName({ name: item.name ?? "", brand: item.brand, colors: item.color ? [item.color] : [] }),
+        }));
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCartItems(items);
+      }
     } catch {}
     // Set in the same effect as the read, so a consumer never sees a rendered
     // frame where the cart is both "hydrated" and still empty.

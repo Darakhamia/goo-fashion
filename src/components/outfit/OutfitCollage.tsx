@@ -1,5 +1,6 @@
 import Image from "@/components/ui/Image";
 import { Outfit, OutfitItem } from "@/lib/types";
+import { displayProductName } from "@/lib/product-name";
 
 interface Props {
   outfit: Outfit;
@@ -44,7 +45,7 @@ export default function OutfitCollage({
     <div key={i} className="relative overflow-hidden flex-1 bg-white">
       <Image
         src={itemImageUrl(f)}
-        alt={f.product.name}
+        alt={displayProductName(f.product)}
         fill
         className={`object-contain ${pad}`}
         priority={priority && i === 0}
@@ -56,7 +57,7 @@ export default function OutfitCollage({
   if (n === 1) {
     return (
       <div className="absolute inset-0 bg-white">
-        <Image src={itemImageUrl(frames[0])} alt={frames[0].product.name} fill className="object-contain p-3" priority={priority} sizes={sizes} />
+        <Image src={itemImageUrl(frames[0])} alt={displayProductName(frames[0].product)} fill className="object-contain p-3" priority={priority} sizes={sizes} />
       </div>
     );
   }
@@ -76,7 +77,7 @@ export default function OutfitCollage({
           {frames.slice(0, 2).map((f, i) => cell(f, i))}
         </div>
         <div className="relative overflow-hidden bg-white" style={{ flex: "0 0 40%" }}>
-          <Image src={itemImageUrl(frames[2])} alt={frames[2].product.name} fill className="object-contain p-2" sizes={sizes} />
+          <Image src={itemImageUrl(frames[2])} alt={displayProductName(frames[2].product)} fill className="object-contain p-2" sizes={sizes} />
         </div>
       </div>
     );
@@ -118,7 +119,7 @@ export default function OutfitCollage({
         {frames.slice(2, 5).map((f, i) => cell(f, i + 2, "p-2"))}
       </div>
       <div className="relative overflow-hidden bg-white" style={{ flex: "0 0 27%" }}>
-        <Image src={itemImageUrl(frames[5])} alt={frames[5].product.name} fill className="object-contain p-2" sizes={sizes} />
+        <Image src={itemImageUrl(frames[5])} alt={displayProductName(frames[5].product)} fill className="object-contain p-2" sizes={sizes} />
       </div>
     </div>
   );

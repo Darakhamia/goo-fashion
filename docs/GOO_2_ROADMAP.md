@@ -1,5 +1,5 @@
 # Роадмап GOO 2.0 — большое обновление
-Обновлено: 2026-12-10 · Готово: 39 из 87 (45 %)
+Обновлено: 2026-12-10 · Готово: 39 из 96 (41 %)
 
 Источник — ревью команды 5 декабря 2026: `docs/TEAM_REVIEW_2026-12-05.md`. Цель — к концу февраля 2027 выпустить обновлённый GOO: сайт понятен за несколько секунд, посетитель доходит до первого образа, трафик растёт сам (статьи, языки, письма), админка лёгкая и быстрая.
 
@@ -1117,6 +1117,37 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 10.12: текст, не вид — макет не нужен. Данные в базе не менять (это не перевод G2-04). Твои файлы: новая функция в `src/lib/`, места показа названия. `src/app/browse/` — G2-91, `src/lib/analytics/` — G2-92: не трогать. Список «до → после» на 30 названиях положить в блок. Wiki — `catalog.md`.
+- Сделано 10.12 (исполнитель G2-93): функция `displayProductName` (`src/lib/product-name.ts`), база не меняется. Прогон по всему каталогу прода (14 315 товаров): изменено 7 034 названия; после неё не осталось ни одного названия КАПСОМ и ни одного артикула. Бренд в начале остаётся только у 174 коллабораций («Nike x Off-White …») и там, где после бренда одно число («Air Jordan 7») — так читается лучше. Одно слово-модель получает подкатегорию («Palermo Sneakers»), а не «бренд + подкатегория + цвет»: модель — то, что ищут. Бренд в само название не добавляется — он везде стоит строкой рядом, в `<title>` его ставит шаблон G2-47. Применена: карточка, конструктор, страница товара (заголовок, крошки, подписи фото, `<title>`, описание), корзина (и старые корзины из браузера), образ (состав, коллаж, страница сохранённого образа). Админка и разметка `Product` для Google — исходное название. Проверка — `npm run name:check` в CI. 30 реальных названий, до → после:
+  - New Rock: «M-MILI083C-C68» → «Black Boots»
+  - New Rock: «M-994-C19» → «Black Boots»
+  - New Rock: «M-WALL106N-C15» → «Black Boots»
+  - New Rock: «M-724-C1» → «Black Boots»
+  - New Rock: «W-TSHIRT26CEV-C8» → «T-Shirt»
+  - New Rock: «M-BACKBAG07-S3» → «Grey Bag»
+  - New Balance: «UTFOA30A» → «Black Sneakers»
+  - New Balance: «RC56 (URC562L1)» → «Black Sneakers»
+  - Adidas: «adidas Adistar Control 5 x Hardies 'Aurora Ruby Maroon'» → «Adistar Control 5 x Hardies 'Aurora Ruby Maroon'»
+  - Adidas: «adidas Samba OG 'Snakeskin Pack'» → «Samba OG 'Snakeskin Pack'»
+  - Fear of God: «Fear of God Essentials Classic Sweatshort 'Jet Black'» → «Essentials Classic Sweatshort 'Jet Black'»
+  - Nike: «Nike x Off-White Fleece Hoodie 'Black'» → «Nike x Off-White Fleece Hoodie 'Black'»
+  - Hellstar: «Hellstar Long Sleeve | Skeleton Graphic» → «Long Sleeve | Skeleton Graphic»
+  - ASICS: «Asics Novablast 4 GS 'Cool Grey Bright Sunstone'» → «Novablast 4 GS 'Cool Grey Bright Sunstone'»
+  - TOM FORD: «SHORT POLO DRESS WITH PLASTRON» → «Short Polo Dress with Plastron»
+  - TOM FORD: «NUBUCK SLIM T REVERSIBLE BELT» → «Nubuck Slim T Reversible Belt»
+  - COLD CULTURE: «ESSENTIAL LONGSLEEVE TEE WHITE» → «Essential Longsleeve Tee White»
+  - Enfants Riches Déprimés: «KICK MY TEETH IN, SO WHAT? T-SHIRT» → «Kick My Teeth in, So What? T-Shirt»
+  - Enfants Riches Déprimés: «ROSEMARY’S DOCTOR LINED RAGLAN CREWNECK» → «Rosemary’s Doctor Lined Raglan Crewneck»
+  - COLD CULTURE: «BASEBALL DOUBLE SLEEVE TEE WHITE/RED» → «Baseball Double Sleeve Tee White/Red»
+  - COLD CULTURE: «JR FOLKS POLO WHITE» → «JR Folks Polo White»
+  - TOM FORD: «SHARP GRAIN DE POUDRE TAILORED STRAIGHT BOYFRIEND PANTS» → «Sharp Grain de Poudre Tailored Straight Boyfriend Pants»
+  - COLD CULTURE: «V5C TEE WHITE» → «V5C Tee White»
+  - Marni: «Shirt» → «Blue Shirt»
+  - Marni: «Jacket» → «Black Jacket»
+  - Marni: «T-Shirt» → «White T-Shirt»
+  - PUMA: «Palermo» → «Palermo Sneakers»
+  - ASICS SportStyle: «Gel-NYC» → «Gel-NYC Sneakers»
+  - Havaianas: «Top» → «Top Sandals»
+  - Gramicci: «Loose Tapered Pant» → «Loose Tapered Pant»
 
 ### G2-94 · `/api/products` без параметров отдаёт весь каталог (20 МБ)
 - Зачем: проверка 10.12. `GET /api/products` без `ids` отдаёт весь сгруппированный каталог — 20 МБ за ~2,7 с, а `?limit=20` молча игнорируется. Сайт этим ответом не пользуется (страницы ходят в `/api/products/list`), зато его может дёргать кто угодно — лишняя нагрузка и выгрузка каталога одним запросом. Зовут его только `scripts/blog-auto-topics.ts`, `scripts/migration-smoke.sh` и `docs/wiki/shots/*/check.sh`; комментарии в маршруте про «builder и stylist drawer» устарели, моки `scripts/site-screens/shoot.js` для `/api/products` на `/browse` больше не работают.

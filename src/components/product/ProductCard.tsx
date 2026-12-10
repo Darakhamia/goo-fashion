@@ -67,6 +67,8 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   // product row, so its name, price and photos all come with it.
   const shown = useMemo(() => displayedProduct(product, { variant: activeVariant }), [product, activeVariant]);
 
+  // As the shop window shows it (G2-93, via displayedProduct): no brand again,
+  // no capitals, no article number.
   const displayName     = shown.name;
   const displayPriceMax = shown.priceMax;
   const linkHref        = `/product/${activeVariant ? activeVariant.id : product.id}`;
@@ -148,7 +150,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                 >
                   <CroppedImage
                     src={src}
-                    alt={`${product.name} by ${product.brand}`}
+                    alt={`${displayName} by ${product.brand}`}
                     cropData={activeVariant ? undefined : product.cropData}
                     sizes={small
                       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
@@ -250,7 +252,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
               >
                 <CroppedImage
                   src={src}
-                  alt={`${product.name} by ${product.brand}`}
+                  alt={`${displayName} by ${product.brand}`}
                   cropData={activeVariant ? undefined : product.cropData}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 />
