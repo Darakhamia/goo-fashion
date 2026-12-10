@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/plans.ts src/lib/billing-cron.ts src/lib/server/require-plan.ts src/lib/server/billing-terms.ts src/lib/server/monobank.ts src/lib/server/mono-subscriptions.ts src/lib/server/subscriptions.ts src/lib/server/invoice-payments.ts src/app/api/billing/ src/app/api/admin/billing-test/ src/app/api/admin/subscriptions/ src/app/plans/ src/components/upgrade/ src/app/api/user/usage/ src/lib/server/image-usage.ts src/app/subscribe/ src/app/goo-studio/subscriptions/ scripts/billing-check/ supabase/migrations/028_monobank_subscriptions.sql supabase/migrations/029_subscription_billing_interval.sql supabase/migrations/040_billing_rls.sql supabase/migrations/046_outfit_image_usage.sql supabase/migrations/048_free_first_outfit_image.sql -->
 # Подписки и оплата
-Сверено с кодом: 2026-12-07, G2-25
+Сверено с кодом: 2026-12-10, G2-81
 
 ## Как работает
 
@@ -22,6 +22,8 @@
 **Что осталось** — `GET /api/user/usage` (только вошедшему): тариф, сообщения стилисту за сегодня (UTC) и картинки за месяц — лимит, сколько потрачено (`null`, если база не ответила) и когда обновится. На Free ещё `freeImage.available` — осталась ли бесплатная первая картинка (`null`, если база не ответила). Его читают плитки лимитов на `/plans`; ответ хранится вместе с id пользователя, поэтому после выхода или смены аккаунта во вкладке старые цифры не показываются.
 
 **Страница `/plans`** (макет «Тарифы А»). Сверху у вошедшего три плитки той же ширины, что карточки: тариф, картинки, сообщения. Ниже — раскрытые карточки тарифов с пояснением каждой строки, пример картинки образа (свежий опубликованный образ с картинкой, `getLatestOutfits`), частые вопросы. Сама страница серверная (`page.tsx`, пересборка раз в час) и передаёт цены в гривнах из `PLAN_PRICE_UAH`, поэтому `MONOBANK_PRICE_*` на ней видны; всё, на что нажимают, — в `PlansView.tsx`.
+
+**Страница `/subscribe`** (шаг оплаты, G2-81). Название, цена и список «что входит» берутся из `plans.ts` — те же строки, что заголовки карточек на `/plans`: картинки образа в месяц (`IMAGE_MONTHLY_LIMITS`), сообщения стилисту в день (`STYLIST_DAILY_LIMITS`, у Premium — «без дневного лимита») и «всё бесплатное». Скорость, качество, память и эксклюзивные стили не обещаются. Как и `/plans`, страница серверная (`page.tsx`, пересборка раз в час) и передаёт цены в гривнах из `PLAN_PRICE_UAH`, поэтому цена на кнопке совпадает с той, что спишет checkout, даже если её поменяли через `MONOBANK_PRICE_*`. Всё остальное — в `SubscribeView.tsx`. На телефоне у страницы нет минимальной высоты экрана, поэтому подвал идёт сразу за текстом. Снимки до/после — `shots/g2-81/`.
 
 - Free получает каждый, кто вошёл и не платил. На странице `/plans` его нет.
 - Деньги списываются только в гривнах: monobank не умеет брать доллары. Цифры в долларах — для витрины.
