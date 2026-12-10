@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
-import ByLocale from "@/components/i18n/ByLocale";
+import { useLocale } from "@/lib/context/locale-context";
 
 export interface Crumb {
   label: string;
   /** The label in Ukrainian, when it differs (G2-84). */
   labelUk?: string;
+  /** A name — a brand, a product, an outfit — kept as written in every language. */
+  name?: boolean;
   /** Omitted for the final crumb — the page you are already on. */
   href?: string;
 }
@@ -26,16 +30,18 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   const lastIndex = items.length - 1;
   const foldFrom = Math.max(1, lastIndex - 1);
   const hasFolded = items.length > 2;
+  const uk = useLocale().locale === "uk";
+  const text = (item: Crumb) => (uk && item.labelUk ? item.labelUk : item.label);
 
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={uk ? "Навігація" : "Breadcrumb"}
       className="pt-8 flex items-center gap-3 overflow-hidden whitespace-nowrap text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]"
     >
       {hasFolded && (
         <Link
           href="/browse"
-          aria-label="Browse the catalog"
+          aria-label={uk ? "До каталогу" : "Browse the catalog"}
           className="shrink-0 flex sm:hidden hover:text-[var(--foreground)] transition-colors duration-200"
         >
           …
@@ -57,17 +63,19 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
             {isLast || !item.href ? (
               <span
                 className={isLast ? "min-w-0 truncate text-[var(--foreground)]" : "shrink-0"}
-                title={isLast ? item.label : undefined}
+                title={isLast ? text(item) : undefined}
                 aria-current={isLast ? "page" : undefined}
+                translate={item.name ? "no" : undefined}
               >
-                {item.labelUk ? <ByLocale en={item.label} uk={item.labelUk} /> : item.label}
+                {text(item)}
               </span>
             ) : (
               <Link
                 href={item.href}
                 className="shrink-0 hover:text-[var(--foreground)] transition-colors duration-200"
+                translate={item.name ? "no" : undefined}
               >
-                {item.labelUk ? <ByLocale en={item.label} uk={item.labelUk} /> : item.label}
+                {text(item)}
               </Link>
             )}
           </span>

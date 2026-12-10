@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs src/app/outfit/ src/components/outfit/OutfitPieces.tsx -->
 # Публичный сайт
-Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87, G2-97, G2-98
+Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87, G2-97, G2-98, G2-105
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -38,7 +38,7 @@
 | `/report` | Форма бага для команды | не индексируется |
 | 404, ошибка | `not-found.tsx`, `error.tsx` | — |
 
-Страницы брендов и категорий и 404 переводятся на украинский в браузере (G2-84): крошки, заголовки, вводный текст (сервер пишет его на двух языках, `landingCopy` → `uk`), разделы ссылок, названия категорий. Заголовок вкладки и описание для Google остаются английскими. Подробнее — [i18n.md](i18n.md).
+Каталог `/browse`, страницы товара и образа и карточки тоже переводятся (G2-105), проверка — `scripts/uk-pages-check.mjs`. Страницы брендов и категорий и 404 переводятся на украинский в браузере (G2-84): крошки, заголовки, вводный текст (сервер пишет его на двух языках, `landingCopy` → `uk`), разделы ссылок, названия категорий. Заголовок вкладки и описание для Google остаются английскими. Подробнее — [i18n.md](i18n.md).
 
 **Посадочные страницы** (страницы, куда приводит поиск). Это бренды, категории, подкатегории и образы по стилю (`/outfits/[style]`, сама страница — в [looks-ai.md](looks-ai.md)). Адреса строит `landing-paths.ts`: имя превращается в латиницу через дефис, «Hoodies & Sweatshirts» → `hoodies-and-sweatshirts`. Файл без импортов, поэтому сервер и браузер собирают адреса одинаково.
 

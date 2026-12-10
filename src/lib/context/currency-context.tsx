@@ -14,6 +14,8 @@ import {
   type CurrencyCode,
 } from "@/lib/currency";
 import type { ToUsd } from "@/lib/price";
+import { useLocale } from "@/lib/context/locale-context";
+import type { Locale } from "@/lib/i18n/locale";
 
 // ── Supported currencies ───────────────────────────────────────────────────
 // The table lives in lib/currency, where the server's meta prices read it too;
@@ -24,11 +26,13 @@ export { CURRENCIES, type CurrencyCode, type CurrencyInfo } from "@/lib/currency
 // amount     – price in sourceCurrency (default "USD")
 // currency   – target display currency
 // rates      – USD-based rates: rates["GBP"] = 0.74 means 1 USD = 0.74 GBP
+// locale     – the site's language: "$1,016" in English, "$1 016" in Ukrainian (G2-105)
 export function applyFormat(
   amount: number,
   currency: CurrencyCode,
   rates: Record<string, number>,
   sourceCurrency = "USD",
+  locale: Locale = "en",
 ): string {
   const info = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
 
@@ -43,7 +47,7 @@ export function applyFormat(
   // Step 2: convert USD → target
   const rate = currency === "USD" ? 1 : (rates[currency] ?? 1);
   const value = Math.round(usdAmount * rate);
-  const numStr = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
+  const numStr = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits: 0 }).format(value);
   return withCurrencySymbol(numStr, info);
 }
 
@@ -82,6 +86,7 @@ const CurrencyContext = createContext<CurrencyContextValue>({
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>("USD");
   const [rates, setRates]           = useState<Record<string, number>>(FALLBACK_RATES);
+  const { locale } = useLocale();
 
   // Restore saved currency preference
   useEffect(() => {
@@ -146,8 +151,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const formatPrice = useCallback(
     (amount: number, sourceCurrency?: string) =>
-      applyFormat(amount, currency, rates, sourceCurrency ?? "USD"),
-    [currency, rates],
+      applyFormat(amount, currency, rates, sourceCurrency ?? "USD", locale),
+    [currency, rates, locale],
   );
 
   return (

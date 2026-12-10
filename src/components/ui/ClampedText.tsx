@@ -2,6 +2,15 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useMoneyText } from "@/components/ui/MoneyText";
+import { useLocale } from "@/lib/context/locale-context";
+
+/** What the toggle opens, in Ukrainian, for its screen-reader label (G2-105). */
+const LABEL_UK: Record<string, string> = {
+  name: "назву",
+  "product name": "назву товару",
+  "outfit name": "назву образу",
+  description: "опис",
+};
 
 /**
  * Drives a "clamped until you open it" block: whether it is expanded, and
@@ -57,12 +66,18 @@ function Toggle({
   label: string;
   className?: string;
 }) {
+  const uk = useLocale().locale === "uk";
+  const ukLabel = LABEL_UK[label] ?? label;
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={expanded}
-      aria-label={expanded ? `Hide full ${label}` : `Show full ${label}`}
+      aria-label={
+        uk
+          ? expanded ? `Згорнути ${ukLabel}` : `Показати ${ukLabel} повністю`
+          : expanded ? `Hide full ${label}` : `Show full ${label}`
+      }
       className={`shrink-0 w-7 h-7 flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--foreground-muted)] transition-colors duration-200 ${className}`}
     >
       <ToggleChevron expanded={expanded} />
@@ -106,6 +121,7 @@ export function ClampedHeading({
     <div className="flex items-start gap-3">
       <h1
         ref={ref}
+        translate="no"
         onClick={() => { if (!expanded && overflows) setExpanded(true); }}
         className={`flex-1 min-w-0 ${expanded ? "" : CLAMP_CLASS[lines]} ${
           !expanded && overflows ? "cursor-pointer" : ""
@@ -158,6 +174,7 @@ export function ClampedDescription({
       >
         <p
           ref={ref}
+          translate="no"
           className={`text-sm text-[var(--foreground-muted)] leading-[1.6] ${
             expanded ? "" : veiled ? "max-h-[2.8rem] overflow-hidden" : CLAMP_CLASS[lines]
           } ${className}`}
