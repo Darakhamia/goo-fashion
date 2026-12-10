@@ -12,7 +12,9 @@
  * and Clerk JS answers that call by mounting its UI to pass the props on.
  *
  * Here that call is held back until the first window or Clerk component opens.
- * Held props are kept (the latest of each key) and passed on at that moment, so
+ * Held props are kept (the latest `appearance` and the latest `options`, each
+ * replaced whole — Clerk JS lays `options` over its load options on every call
+ * anyway) and passed on at that moment, so
  * the UI gets the same props as before, only later. They carry nothing the
  * core does not already have: no appearance on our provider, and the options
  * it was loaded with.

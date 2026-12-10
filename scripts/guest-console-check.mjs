@@ -73,7 +73,8 @@ async function firstLink(browser, path, prefix) {
     const clerk = [];
     page.on("requestfinished", async (r) => {
       const url = r.url();
-      if (!new URL(url).hostname.includes("clerk")) return;
+      // Clerk's own host for this site (clerk.<domain>), not its image CDN or telemetry.
+      if (!new URL(url).hostname.startsWith("clerk.")) return;
       const sizes = await r.sizes().catch(() => null);
       clerk.push({ url, bytes: sizes ? sizes.responseBodySize + sizes.responseHeadersSize : 0 });
     });
