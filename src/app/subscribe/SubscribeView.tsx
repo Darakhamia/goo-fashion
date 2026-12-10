@@ -6,6 +6,7 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import { IMAGE_MONTHLY_LIMITS, PAID_PLAN_IDS, PLANS, STYLIST_DAILY_LIMITS, type PlanId } from "@/lib/plans";
 import { defineDict } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
+import { track } from "@/lib/analytics/track";
 import { StylistPersonalizationModal, type StylistPersonalization } from "@/components/stylist/StylistPersonalizationModal";
 
 /*
@@ -155,6 +156,7 @@ function SubscribeInner({ pricesUah }: { pricesUah: Record<PaidPlan, number> }) 
 
   // ── Kick off checkout: create a monobank invoice and redirect to its page ──
   const handleSubscribe = async () => {
+    track("subscribe_click", { plan: planId, signedIn: Boolean(isSignedIn) });
     if (!isSignedIn) {
       router.push(`/login?redirect_url=${encodeURIComponent(`/subscribe?plan=${planId}`)}`);
       return;
@@ -197,6 +199,7 @@ function SubscribeInner({ pricesUah }: { pricesUah: Record<PaidPlan, number> }) 
       // effect path and reflects a webhook that may have already landed.
       await user.reload();
       if (unlocked()) {
+        track("plan_upgrade", { plan: planId });
         setSuccess(true);
         setShowPersonalization(true);
         return;
@@ -208,6 +211,7 @@ function SubscribeInner({ pricesUah }: { pricesUah: Record<PaidPlan, number> }) 
         if (tick % 6 === 0) await syncWithBank();
         await user.reload();
         if (unlocked()) {
+          track("plan_upgrade", { plan: planId });
           setVerifying(false);
           setSuccess(true);
           setShowPersonalization(true);

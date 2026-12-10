@@ -14,6 +14,8 @@ const user = {
   // The public /profile reads and saves the style profile here (scripts/site-screens).
   unsafeMetadata: {},
   update: async () => {},
+  // /subscribe reloads the user after the bank's page (scripts/site-screens/analytics-events.js).
+  reload: async () => {},
 };
 
 export function ClerkProvider({ children }: { children: ReactNode; publishableKey?: string }) {

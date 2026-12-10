@@ -8,6 +8,7 @@ import { useCurrency } from "@/lib/context/currency-context";
 import { useAuth } from "@/lib/context/auth-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
 import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
+import { track } from "@/lib/analytics/track";
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
@@ -317,6 +318,8 @@ export function StylistDrawer({
   // Materialised lazily: until the user drags, the window simply renders at the
   // position the docked panel used to occupy.
   const winRect = isWindow ? rect ?? defaultRect() : null;
+
+  useEffect(() => { if (isOpen) track("stylist_open", { surface }); }, [isOpen, surface]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");

@@ -24,7 +24,7 @@
 
 **Первая картинка бесплатно** (Давид 07.12): одна на аккаунт, без тарифа Basic. Как считается — [billing.md](billing.md). Мастер узнаёт, осталась ли она, из `GET /api/user/usage` (`freeImage.available`) и пишет на кнопке «Draw it free». Если бесплатная уже потрачена и тарифа нет, образ сохраняется коллажем, а мастер предлагает Basic. Бесплатная работает и в билдере: это просто первая картинка аккаунта.
 
-**Воронка.** Мастер шлёт события `save_outfit`, `generate_start`, `generate_success`, `generate_error` с `source: "welcome"` (`src/lib/analytics/track.ts`). Отправку тех же событий из билдера делает G2-13.
+**Воронка.** Мастер шлёт события `save_outfit`, `generate_start`, `generate_success`, `generate_error` с `source: "welcome"` (`src/lib/analytics/track.ts`). Билдер и «Мои образы» шлют те же события со своим `source` (G2-92, [analytics.md](analytics.md)).
 
 **Шаг 2: регистрация на ключевых действиях.** Лайк вещи или образа и «Save look» у гостя открывают окно регистрации, а не входа. После регистрации лайки гостя переезжают в аккаунт, а мастер открывается сам. Подробно — [auth-users.md](auth-users.md).
 
