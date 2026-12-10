@@ -161,7 +161,8 @@
 ## Где лежит
 
 - `src/lib/seo.ts`: все помощники для заголовков, описаний и разметки.
-- `src/lib/server/fx.ts`: `cheapestOffer` — самая дешёвая цена среди магазинов. Цены магазинов в разных валютах сравниваются в долларах.
+- `src/lib/server/fx.ts`: `cheapestOffer` — самая дешёвая цена среди магазинов. Цены магазинов в разных валютах сравниваются в долларах. Сама функция выбора — `cheapest` из `src/lib/price.ts`: её же зовут карточка, образ и корзина, поэтому цена везде одна (G2-82, [catalog.md](catalog.md)).
+- «How to wear it» на странице товара — `buildStylingNotes` в `src/lib/seo.ts`. Категория в тексте стоит в единственном числе («A minimal top from Cos», «An oversized pair of jeans…»), а не «A tops piece» (G2-82, таблица `PIECE_NOUN`).
 - `src/app/product/[id]/page.tsx`: метаданные товара.
 - `src/app/browse/page.tsx`: правила индексации каталога.
 - `src/app/robots.ts`: что роботу нельзя даже открывать.
