@@ -1448,9 +1448,9 @@
     "semantic_hash": ""
   },
   "src/components/outfit/OutfitPieces.tsx": {
-    "mtime": 1796937567.7957067,
-    "seen": 1796937577.7983396,
-    "ast_hash": "51d438a1c8da43fee511537b72bb2fbd",
+    "mtime": 1796938710.7717748,
+    "seen": 1796938715.1359692,
+    "ast_hash": "91a3e6c338b0656818cb9f296c7b75bc",
     "semantic_hash": ""
   },
   "src/components/ui/Image.tsx": {
@@ -2930,9 +2930,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1796937567.8837068,
-    "seen": 1796937577.803302,
-    "ast_hash": "d5200dbf0db7766896b86596d1b7b5df",
+    "mtime": 1796938710.8157747,
+    "seen": 1796938715.1433122,
+    "ast_hash": "026017862e7bd5cfcde7d261efd3fcd0",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -2942,9 +2942,9 @@
     "semantic_hash": ""
   },
   "docs/goo2-roadmap.html": {
-    "mtime": 1796937567.8837068,
-    "seen": 1796937577.8034768,
-    "ast_hash": "d91d5aac8a924c43f97eb9893eaa0162",
+    "mtime": 1796938710.8197746,
+    "seen": 1796938715.1435606,
+    "ast_hash": "be7391f7be6c030d2e50e692faa8b336",
     "semantic_hash": ""
   },
   ".claude/skills/project-manager/SKILL.md": {
@@ -3002,9 +3002,9 @@
     "semantic_hash": ""
   },
   "docs/handoff.md": {
-    "mtime": 1796937567.8837068,
-    "seen": 1796937577.8034785,
-    "ast_hash": "533af4729c7abb307df3370f80a863b4",
+    "mtime": 1796938710.8197746,
+    "seen": 1796938715.1435637,
+    "ast_hash": "32cc9895f1c0f656d1f1e9784f62318e",
     "semantic_hash": ""
   },
   "docs/managers/david.html": {
@@ -3062,9 +3062,9 @@
     "semantic_hash": ""
   },
   "docs/managers/damir.html": {
-    "mtime": 1796937567.8837068,
-    "seen": 1796937577.8034806,
-    "ast_hash": "347f6e76b8cb3acb7177a1087709aaad",
+    "mtime": 1796938710.8197746,
+    "seen": 1796938715.1435664,
+    "ast_hash": "b916dcdff33bb6810c28855199837305",
     "semantic_hash": ""
   },
   "docs/wiki/journal.md": {
@@ -3254,9 +3254,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1796937567.7797067,
-    "seen": 1796937577.8040226,
-    "ast_hash": "238c6f22ed3a46ec9f7c7587dc523e76",
+    "mtime": 1796938710.7717748,
+    "seen": 1796938715.1443763,
+    "ast_hash": "4bf39377f6b27130f2e8a431e9571ea6",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
