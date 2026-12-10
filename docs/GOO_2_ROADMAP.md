@@ -1174,6 +1174,8 @@
   - ASICS SportStyle: «Gel-NYC» → «Gel-NYC Sneakers»
   - Havaianas: «Top» → «Top Sandals»
   - Gramicci: «Loose Tapered Pant» → «Loose Tapered Pant»
+- Ревью менеджера Дамира 10.12: артикулы New Rock превращаются в одинаковые «Black Boots» — десятки разных ботинок с одним названием на витрине и в `<title>` (дубли в Google, люди ищут именно «New Rock M-994»). Для названий-артикулов оставлять код модели в конце: «Black Boots M-994-C19» (на карточке можно мельче, в `<title>` и на странице товара — обязательно). Остальное хорошо. Исправь, влей master, точку.
+
 
 ### G2-94 · `/api/products` без параметров отдаёт весь каталог (20 МБ)
 - Зачем: проверка 10.12. `GET /api/products` без `ids` отдаёт весь сгруппированный каталог — 20 МБ за ~2,7 с, а `?limit=20` молча игнорируется. Сайт этим ответом не пользуется (страницы ходят в `/api/products/list`), зато его может дёргать кто угодно — лишняя нагрузка и выгрузка каталога одним запросом. Зовут его только `scripts/blog-auto-topics.ts`, `scripts/migration-smoke.sh` и `docs/wiki/shots/*/check.sh`; комментарии в маршруте про «builder и stylist drawer» устарели, моки `scripts/site-screens/shoot.js` для `/api/products` на `/browse` больше не работают.
