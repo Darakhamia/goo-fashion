@@ -8,8 +8,8 @@
  *
  * No model and no key. Each request goes through the chat route's own steps
  * (stylist/intent, stylist/request, stylist_candidates in a real Postgres,
- * stylist/candidates) twice: "before" — the list as the stylist got it until
- * now; "after" — with the colour, season, occasion and style of the request.
+ * stylist/candidates) twice: "before" — the list as the stylist got it
+ * before G2-39 (words, categories, gender, budget only); "after" — with the colour, season, occasion and style of the request.
  *
  * The model is a stand-in that does what the prompt asks and nothing smarter:
  * for a single item it takes the first four pieces of the requested categories
@@ -31,7 +31,7 @@ import { execFileSync } from "node:child_process";
 import { readStylistIntent } from "../../src/lib/server/stylist/intent";
 import { augmentQuery, candidateParams, requestText, wantsFullLook, type CandidateParams } from "../../src/lib/server/stylist/request";
 import { readRequestFacets } from "../../src/lib/server/stylist/facets";
-import { finishCandidates, poolParams } from "../../src/lib/server/stylist/candidates";
+import { finishCandidates, hasColour, poolParams } from "../../src/lib/server/stylist/candidates";
 import { STANDARD_COLORS } from "../../src/lib/catalogue/standard-colors";
 
 const DIR = process.env.STYLIST_EVAL_DIR ?? "/tmp/goo-stylist-eval";
@@ -98,7 +98,8 @@ const num = (n: number | null) => (n === null ? "null::numeric" : String(n));
 function stylistCandidates(p: CandidateParams): Row[] {
   const sql = `select coalesce(json_agg(t), '[]') from stylist_candidates(
     ${lit(p.query_text)}, ${p.match_count}, ${arr(p.filter_categories)}, ${arr(p.prefer_subcategories)},
-    ${num(p.max_price_usd)}, ${p.filter_gender ? lit(p.filter_gender) : "null::text"}, ${p.per_category}, ${p.per_brand}) t`;
+    ${num(p.max_price_usd)}, ${p.filter_gender ? lit(p.filter_gender) : "null::text"}, ${p.per_category}, ${p.per_brand}${
+      hasColour(p) ? `, ${arr(p.prefer_color_groups ?? null)}, ${arr(p.avoid_color_groups ?? null)}` : ""}) t`;
   const out = execFileSync("psql", ["-h", "localhost", "-p", PGPORT, "-U", "postgres", "-At", "-c", sql], {
     encoding: "utf8",
     maxBuffer: 64 << 20,

@@ -18,7 +18,7 @@ import {
   type ProductFacets,
   type RequestFacets,
 } from "@/lib/server/stylist/facets";
-import { finishCandidates, poolParams } from "@/lib/server/stylist/candidates";
+import { finishCandidates, hasColour, poolParams, withoutColour } from "@/lib/server/stylist/candidates";
 import { EMPTY_STYLE_PREFERENCES, sanitizeStylePreferences, styleProfileLines, type StylePreferences } from "@/lib/style-profile";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -445,7 +445,14 @@ async function findCandidates(
   const pool = poolParams(params, wanted);
   const debug: Record<string, unknown> = { path: "stylist_candidates", params: pool, intent, wanted };
 
-  const { data, error } = await supabase.rpc("stylist_candidates", pool);
+  let { data, error } = await supabase.rpc("stylist_candidates", pool);
+  // Before migration 049 the function has no colour arguments: ask again
+  // without them rather than drop to the older search.
+  if (error && hasColour(pool)) {
+    console.warn("[stylist/chat] stylist_candidates without colour (049 not applied?):", error.message);
+    debug.colourInDb = false;
+    ({ data, error } = await supabase.rpc("stylist_candidates", withoutColour(pool)));
+  }
   if (error) {
     console.warn("[stylist/chat] stylist_candidates failed, using the older search:", error.message);
     return null;
