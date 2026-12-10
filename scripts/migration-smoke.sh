@@ -82,7 +82,9 @@ esac
 
 echo
 echo "Каталог"
-prods=$(c "$BASE/api/products" | grep -o '"retailers"' | wc -l | tr -d ' ')
+# Одна страница; число товаров — в заголовке X-Total-Count (G2-94).
+prods=$(c "$BASE/api/products?limit=1" -D - -o /dev/null | tr -d '\r' | awk 'tolower($1)=="x-total-count:"{print $2}')
+prods=${prods:-0}
 if [ "$prods" -ge "$EXPECT_PRODUCTS" ]; then
   pass "/api/products -> $prods товаров (ожидалось >= $EXPECT_PRODUCTS)"
 else
