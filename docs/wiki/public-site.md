@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs -->
 # Публичный сайт
-Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87
+Сверено с кодом: 2026-12-10, G2-80, G2-84, G2-86, G2-87, G2-98
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -44,6 +44,7 @@
 - Весь каталог для этого не читается (G2-57, миграция `042`). База отдаёт «грани»: сколько товаров у каждого сочетания бренд × категория × подкатегория (`goo_landing_facets`). Из них код по тем же правилам, что раньше (адреса, линии брендов, дерево категорий), считает все числа, список страниц для `/brands` и `sitemap.xml` и ссылки внизу страницы. Сама страница просит у базы только свои товары и цифры для текста вверху (`goo_landing_page`): у бренда — все товары, у категории — 96 новых. Без `042` всё считается из всего каталога, как раньше.
 - Меньше 6 товаров — страница открывается, но закрыта от Google (`noindex`) и не идёт в `sitemap.xml`. На странице категории — не больше 96 товаров.
 - Линия бренда входит в страницу родителя: товары «adidas Originals» видны и на странице adidas (Давид, 2026-10-11). Список таких линий — `BRAND_LINES`.
+- Диапазон цен во вводном тексте («priced from $X to $Y») берётся только из настоящих цен — от $5 (G2-98, миграция `050`, `priceRange`): ошибки импорта вроде «$2» у Goat в текст не попадают. Подробно — [seo.md](seo.md).
 - Образы по стилю собирает `outfit-landing.ts` по тем же правилам.
 
 **Метаданные.** Корень задаёт адрес сайта, шаблон заголовка «… | GOO Fashion», тип карточки для соцсетей и коды подтверждения для Google и Bing. Свой canonical, заголовок и описание каждая страница задаёт сама через `pageMetadata` из `src/lib/seo.ts`.
