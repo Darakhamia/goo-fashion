@@ -211,18 +211,18 @@ const PANEL_GRAIN = "radial-gradient(circle, var(--fg-overlay-05) 1px, transpare
 const PITCH = [
   {
     number: "01",
-    title: "Generate outfits instantly",
-    body: "Describe a vibe — the AI composes a full look and renders it.",
+    title: "Generate outfits with AI",
+    body: "Describe a vibe — the AI composes a full look from real products.",
   },
   {
     number: "02",
     title: "Build it by hand",
-    body: "Drag pieces from 50+ brands into a single look in the builder.",
+    body: "Drag pieces from hundreds of brands into a single look in the builder.",
   },
   {
     number: "03",
     title: "See it before you buy",
-    body: "Every outfit rendered on a mannequin or as a flat-lay, not imagined.",
+    body: "An AI-drawn picture of the outfit, on a mannequin or as a flat-lay, in about a minute.",
   },
 ];
 
