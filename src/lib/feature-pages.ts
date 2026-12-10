@@ -81,8 +81,9 @@ export const FEATURE_DICT = defineDict({
     } as Record<FeatureId, string>,
     // Example panels
     stylistName: "GOO stylist",
-    stylistAsk: "Something for a cold evening out, under $400 for the lot?",
-    stylistAnswer: (name: string) => `Here is a look that works: ${name}. Each piece links to the store that sells it.`,
+    // The budget comes from the example look's own sum (G2-83), so the answer always keeps to it.
+    stylistAsk: (budget?: number) => (budget ? `A whole look for an evening out, up to $${budget} for the lot?` : "A whole look for an evening out?"),
+    stylistAnswer: (name: string, sum: number) => `Here is a look that works: ${name}, $${sum} for the lot. Each piece links to the store that sells it.`,
     stylistInput: "Ask your stylist…",
     builderTotal: "Total",
     builderFrom: (n: number, shown: number) => (n > shown ? `${shown} of ${n} pieces shown` : `${n} pieces`),
@@ -99,7 +100,7 @@ export const FEATURE_DICT = defineDict({
         points: [
           "Only real pieces — nothing it suggests is made up",
           "Keeps to your budget, colour, season and occasion",
-          `${STYLIST_DAILY_LIMITS.free} messages a day free, ${paidStylist} on Basic, Pro and Premium`,
+          `${STYLIST_DAILY_LIMITS.free} messages a day with a free account, ${paidStylist} on Basic, Pro and Premium`,
         ],
         cta: "Ask the stylist",
         secondary: { label: "See plans", href: "/plans" },
@@ -110,7 +111,7 @@ export const FEATURE_DICT = defineDict({
           { title: "Buy", text: "Open a piece, compare its stores and buy it in the original shop. Or take the look to the builder." },
         ],
         faq: [
-          { q: "Is the AI stylist free?", a: `Yes. Without a plan you get ${STYLIST_DAILY_LIMITS.free} messages a day. Basic, Pro and Premium give ${paidStylist} a day. The count starts again every day at 00:00 UTC.` },
+          { q: "Is the AI stylist free?", a: `Yes, with a free account: sign in and you get ${STYLIST_DAILY_LIMITS.free} messages a day without a plan. Basic, Pro and Premium give ${paidStylist} a day. The count starts again every day at 00:00 UTC.` },
           { q: "Where do the pieces come from?", a: "From the GOO catalog — clothes, shoes and bags from many stores. The stylist only suggests pieces that are in it, so every link opens a real product." },
           { q: "Does it remember our chat?", a: "If you are signed in, your chats are saved and you can open them again later. Without signing in, the chat lives only in this tab." },
           { q: "Which languages does it speak?", a: "It answers in the language you write in — English, Ukrainian and others." },
@@ -182,8 +183,8 @@ export const FEATURE_DICT = defineDict({
       "look-images": "Побачте весь образ однією картинкою.",
     } as Record<FeatureId, string>,
     stylistName: "Стиліст GOO",
-    stylistAsk: "Щось на холодний вечір, усе разом до $400?",
-    stylistAnswer: (name: string) => `Ось образ, який підійде: ${name}. Кожна річ веде в магазин, де її продають.`,
+    stylistAsk: (budget?: number) => (budget ? `Повний образ на вечір, усе разом до $${budget}?` : "Повний образ на вечір?"),
+    stylistAnswer: (name: string, sum: number) => `Ось образ, який підійде: ${name}, усе разом $${sum}. Кожна річ веде в магазин, де її продають.`,
     stylistInput: "Запитайте стиліста…",
     builderTotal: "Разом",
     builderFrom: (n: number, shown: number) => (n > shown ? `показано ${shown} з ${n} речей` : `речей: ${n}`),
@@ -200,7 +201,7 @@ export const FEATURE_DICT = defineDict({
         points: [
           "Лише справжні речі — нічого вигаданого",
           "Тримається вашого бюджету, кольору, сезону й приводу",
-          `${STYLIST_DAILY_LIMITS.free} повідомлень на день безкоштовно, ${paidStylistUk} на Basic, Pro і Premium`,
+          `${STYLIST_DAILY_LIMITS.free} повідомлень на день з безкоштовним акаунтом, ${paidStylistUk} на Basic, Pro і Premium`,
         ],
         cta: "Запитати стиліста",
         secondary: { label: "Тарифи", href: "/plans" },
@@ -211,7 +212,7 @@ export const FEATURE_DICT = defineDict({
           { title: "Купіть", text: "Відкрийте річ, порівняйте магазини й купіть в оригінальному. Або перенесіть образ у конструктор." },
         ],
         faq: [
-          { q: "AI-стиліст безкоштовний?", a: `Так. Без тарифу — ${STYLIST_DAILY_LIMITS.free} повідомлень на день. Basic, Pro і Premium дають ${paidStylistUk} на день. Лічильник оновлюється щодня о 00:00 UTC.` },
+          { q: "AI-стиліст безкоштовний?", a: `Так, з безкоштовним акаунтом: увійдіть, і без тарифу у вас ${STYLIST_DAILY_LIMITS.free} повідомлень на день. Basic, Pro і Premium дають ${paidStylistUk} на день. Лічильник оновлюється щодня о 00:00 UTC.` },
           { q: "Звідки речі?", a: "З каталогу GOO — одяг, взуття й сумки з багатьох магазинів. Стиліст радить лише те, що є в каталозі, тож кожне посилання веде на справжній товар." },
           { q: "Він пам’ятає нашу розмову?", a: "Якщо ви увійшли, чати зберігаються, і їх можна відкрити пізніше. Без входу чат живе лише в цій вкладці." },
           { q: "Якими мовами він говорить?", a: "Тією, якою пишете ви, — українською, англійською та іншими." },
