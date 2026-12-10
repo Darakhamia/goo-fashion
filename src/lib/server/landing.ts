@@ -12,7 +12,8 @@
  * has enough of them to be worth one (`LANDING_MIN_PRODUCTS`).
  */
 import { cache } from "react";
-import { dbToProduct, groupVariants, normalizeRetailers, readAllProducts } from "@/lib/data/db";
+import { dbToProduct, groupVariants, normalizeRetailers, readAllProducts, visibleProducts } from "@/lib/data/db";
+import { loadRetailerRules } from "@/lib/server/retailer-domains";
 import type { DbProduct } from "@/lib/supabase";
 import { callDbFunction } from "@/lib/server/db-function";
 import { groupForProduct, resolveSubcategory, type CategoryGroup } from "@/lib/categories";
@@ -337,20 +338,25 @@ async function withProducts(page: Landing): Promise<Landing> {
   const { fallback } = await loadLandingCatalog();
   if (fallback) return withProductsFrom(page, fallback, limit);
 
-  const answer = await callDbFunction<PageAnswer>("goo_landing_page", {
-    p_brands: page.selection.brands ?? null,
-    p_pairs: page.selection.pairs ?? null,
-    p_limit: limit,
-  });
+  // The rules name the stores the page's text and cards quote (normalizeRetailers).
+  const [answer] = await Promise.all([
+    callDbFunction<PageAnswer>("goo_landing_page", {
+      p_brands: page.selection.brands ?? null,
+      p_pairs: page.selection.pairs ?? null,
+      p_limit: limit,
+    }),
+    loadRetailerRules(),
+  ]);
   if (!answer) throw new Error("goo_landing_page is not in the database");
 
   // A product of a colour group carries every colour, as on the storefront.
   const byGroup = new Map<string, Product>();
-  for (const p of groupVariants(answer.siblings.map(dbToProduct))) {
+  // Only colours with a photo, or a primary without one brings the white tile back.
+  for (const p of groupVariants(visibleProducts(answer.siblings.map(dbToProduct)))) {
     if (p.variantGroupId) byGroup.set(p.variantGroupId, p);
   }
-  const products = answer.products
-    .map(dbToProduct)
+  // A piece without a photo is a white tile (G2-85): left out of the grid.
+  const products = visibleProducts(answer.products.map(dbToProduct))
     .map((p) => (p.variantGroupId && byGroup.get(p.variantGroupId)) || p)
     .sort(newestFirst);
 

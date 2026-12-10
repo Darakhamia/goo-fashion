@@ -193,6 +193,7 @@
 - `src/lib/server/sitemap-sections.ts`, `src/lib/server/sitemap-products.ts`: что входит в sitemap и в какой его файл. Товары — один на группу цветов. `src/app/sitemap.ts` отдаёт файлы, `src/app/sitemap-index.xml/route.ts` — оглавление `/sitemap.xml` (G2-70).
 - `src/app/sitemap-page/`: карта сайта для людей; `products.ts` — порядок товаров и деление на страницы.
 - `src/lib/server/landing.ts`: `LANDING_MIN_PRODUCTS` — с какого числа вещей бренд или категория идёт в индекс.
+- `src/lib/server/landing.ts`: сетка страницы пропускает товары без рабочего фото, а число вещей в тексте и `LANDING_MIN_PRODUCTS` считает база по всем товарам (G2-85, [catalog.md](catalog.md)). Разница — единицы товаров.
 - `src/lib/server/landing.ts`: `landingCopy` пишет текст страницы и по-украински (`uk`, G2-84), но в HTML для Google, в `title`, `description` и разметке остаётся английский.
 - `src/lib/server/removed-products.ts`, `src/proxy.ts`: куда ведёт адрес удалённого товара.
 

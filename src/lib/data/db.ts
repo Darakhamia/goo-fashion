@@ -12,25 +12,48 @@ import { supabase, isSupabaseConfigured, type DbBlogPost, type DbOutfit, type Db
 import { products as staticProducts } from "./products";
 import { outfits as staticOutfits } from "./outfits";
 import { blogPosts as staticBlogPosts } from "./blog";
-import { storeNameFromUrl, isOfficialStore } from "@/lib/server/product-fields";
+import { storeNameFromUrl, isOfficialStore, rawStoreGuess } from "@/lib/server/product-fields";
+import { cachedRetailerRules, loadRetailerRules, retailerRuleFor } from "@/lib/server/retailer-domains";
+import { checkOutsidePhotos, isPhotoGone } from "./photo-check";
 import { writeRowDroppingUnknown, type WriteError } from "@/lib/server/write-row";
 import { normalizeStyleKeywords } from "@/lib/style-keywords";
 import { legacySeason, normalizeSeasons, seasonsFromRow } from "@/lib/seasons";
 import { genderOfPieces, normalizeGender } from "@/lib/outfit-gender";
 
-// Older imports stored the *brand* as the store name (so "Where to buy" rows
-// read e.g. "Supreme" instead of "Farfetch"). Correct those at read time:
-// only when a retailer's name matches the brand AND its link resolves to a
-// real, different store — leaving genuine official-store rows untouched.
+/**
+ * The store name a visitor reads for each link, fixed at read time; stored
+ * rows are not changed.
+ *
+ * 1. A retailer rule (Studio → retailer domains) names the shop: the admin's
+ *    word outranks whatever the import stored.
+ * 2. A name the old fallback made from the host ("Ralphlauren",
+ *    "Tomfordfashion") becomes the readable one ("Ralph Lauren", "Tom Ford" —
+ *    `storeNameFromUrl`).
+ * 3. Older imports stored the *brand* as the store name (so "Where to buy" rows
+ *    read e.g. "Supreme" instead of "Farfetch"): replaced when the link
+ *    resolves to a real, different store — genuine official-store rows stay.
+ */
 export function normalizeRetailers(
   retailers: Product["retailers"],
   brand: string,
 ): Product["retailers"] {
+  if (!Array.isArray(retailers)) return [];
   const slug = (s: string) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const brandSlug = slug(brand);
-  if (!brandSlug || !Array.isArray(retailers)) return retailers ?? [];
+  const rules = cachedRetailerRules();
   return retailers.map((r) => {
-    if (!r?.url || slug(r.name) !== brandSlug) return r;
+    if (!r?.url) return r;
+    const rule = rules && retailerRuleFor(r.url, rules);
+    if (rule?.name) {
+      return rule.name === r.name && rule.isOfficial === r.isOfficial
+        ? r
+        : { ...r, name: rule.name, isOfficial: rule.isOfficial };
+    }
+    if (r.name && r.name === rawStoreGuess(r.url)) {
+      const readable = storeNameFromUrl(r.url, "");
+      if (readable && readable !== "Store" && readable !== r.name) r = { ...r, name: readable };
+    }
+    if (!brandSlug || slug(r.name) !== brandSlug) return r;
     // A row that says it *is* the brand's own shop is entitled to carry the
     // brand's name — that is what an official store is. The comment above has
     // always promised to leave those alone; the code never checked the flag, so
@@ -47,6 +70,39 @@ export function normalizeRetailers(
     if (!derived || derived === "Store" || slug(derived) === brandSlug) return r;
     return { ...r, name: derived, isOfficial: isOfficialStore(r.url, brand) };
   });
+}
+
+/** A photo URL a card can show: an address, and not one found gone (photo-check). */
+function usablePhoto(u: unknown): u is string {
+  return typeof u === "string" && /^(https?:\/\/|\/)/.test(u.trim()) && !isPhotoGone(u);
+}
+
+/**
+ * Whether a product has a photo to show. A piece without one is a white tile
+ * in every grid (G2-85), so visitor-facing lists leave it out; the admin's
+ * lists keep it, since that is where it gets one.
+ */
+export function hasPhoto(p: Pick<Product, "imageUrl" | "images" | "colorImages">): boolean {
+  return usablePhoto(p.imageUrl) || allPhotos(p).some(usablePhoto);
+}
+
+/** Its gallery, then its per-colour photos. */
+function allPhotos(p: Pick<Product, "images" | "colorImages">): unknown[] {
+  return [...(p.images ?? []), ...Object.values(p.colorImages ?? {}).flat()];
+}
+
+/** When the cover photo is missing or gone, the first one that works stands in. */
+function withCoverPhoto(p: Product): Product {
+  if (usablePhoto(p.imageUrl)) return p;
+  const first = allPhotos(p).find(usablePhoto);
+  return first
+    ? { ...p, imageUrl: first, images: (p.images ?? []).filter((u) => !isPhotoGone(u)) }
+    : p;
+}
+
+/** The visitor's version of a list: only pieces with a photo, each with a cover. */
+export function visibleProducts(list: Product[]): Product[] {
+  return list.filter(hasPhoto).map(withCoverPhoto);
 }
 
 function isWithinLastWeek(dateStr?: string): boolean {
@@ -254,6 +310,10 @@ export async function selectProducts(
   // Supabase query builders are thenable rather than real Promises.
   run: (columns: string) => PromiseLike<ReadResult>,
 ): Promise<ReadResult> {
+  // Store names are resolved against the retailer rules as rows are mapped
+  // (normalizeRetailers), which cannot wait; the rules load alongside the read
+  // and are cached for a minute.
+  const rulesReady = loadRetailerRules();
   for (;;) {
     // The list this attempt asked for, not the shared one: a read running
     // alongside may have dropped the same column meanwhile, and looking for it
@@ -262,7 +322,10 @@ export async function selectProducts(
     const columns = productReadColumns;
     const result = await run(columns.join(","));
     const { error } = result;
-    if (!error || !UNKNOWN_READ_COLUMN_CODES.has(error.code ?? "")) return result;
+    if (!error || !UNKNOWN_READ_COLUMN_CODES.has(error.code ?? "")) {
+      await rulesReady;
+      return result;
+    }
 
     const missing = columns.find(
       (c) => OPTIONAL_READ_COLUMNS.has(c) && new RegExp(`\\b${c}\\b`).test(error.message),
@@ -380,7 +443,7 @@ export async function readAllProducts(
  */
 export async function readStorefrontCatalogue(): Promise<StorefrontCatalogue> {
   if (!isSupabaseConfigured || !supabase) {
-    groupedStatic ??= featuredOrder(groupVariants(staticProducts));
+    groupedStatic ??= featuredOrder(groupVariants(visibleProducts(staticProducts)));
     return { products: groupedStatic, error: null, version: 1 };
   }
   const s = store();
@@ -388,7 +451,19 @@ export async function readStorefrontCatalogue(): Promise<StorefrontCatalogue> {
   if (!s.catalogue || now - s.catalogue.at > CATALOGUE_TTL_MS) {
     const read: CatalogueRead = readProductRows().then(({ rows, error }) => {
       if (error) return { products: [] as Product[], error, version: 0 };
-      const products = featuredOrder(groupVariants(rows.map(dbToProduct)));
+      const all = rows.map(dbToProduct);
+      const products = featuredOrder(groupVariants(visibleProducts(all)));
+      const hidden = all.length - all.filter(hasPhoto).length;
+      if (hidden > 0 && hidden !== s.hiddenWithoutPhoto) {
+        console.warn(`[db] ${hidden} products have no photo and are hidden from the storefront.`);
+      }
+      s.hiddenWithoutPhoto = hidden;
+      // Shops delete photos; the next read after this check leaves out the
+      // pieces whose only photo is gone.
+      checkOutsidePhotos(
+        all.flatMap((p) => [p.imageUrl, ...(p.images ?? [])]),
+        invalidateCatalogue,
+      );
       // The same content read again keeps its version; anything that can move
       // a card — a piece added, removed, edited, repriced, no longer new —
       // makes a new one.
@@ -485,6 +560,8 @@ type CatalogueStore = {
   /** The content the current version stands for, and that version. */
   fingerprint: string;
   version: number;
+  /** Rows left out of the last read for want of a photo (G2-85). */
+  hiddenWithoutPhoto?: number;
 };
 const STORE_KEY = Symbol.for("goo.catalogue");
 function store(): CatalogueStore {
@@ -733,7 +810,9 @@ async function withFullVariantGroups(list: Product[]): Promise<Product[]> {
     return list;
   }
   const byGroup = new Map<string, Product>();
-  for (const p of groupVariants(((data ?? []) as DbProduct[]).map(dbToProduct))) {
+  // Only colours with a photo: a group's primary without one would bring the
+  // white tile back (G2-85).
+  for (const p of groupVariants(visibleProducts(((data ?? []) as DbProduct[]).map(dbToProduct)))) {
     if (p.variantGroupId) byGroup.set(p.variantGroupId, p);
   }
   return list.map((p) => (p.variantGroupId && byGroup.get(p.variantGroupId)) || p);
@@ -754,7 +833,7 @@ export async function getRelatedProducts(product: Product, limit = 4): Promise<P
     p.id === product.id || (!!product.variantGroupId && p.variantGroupId === product.variantGroupId);
 
   if (!isSupabaseConfigured || !supabase) {
-    return staticProducts.filter((p) => p.category === product.category && !isSelf(p)).slice(0, limit);
+    return visibleProducts(staticProducts).filter((p) => p.category === product.category && !isSelf(p)).slice(0, limit);
   }
 
   const groupId = product.variantGroupId;
@@ -779,7 +858,7 @@ export async function getRelatedProducts(product: Product, limit = 4): Promise<P
     return [];
   }
 
-  const pool = groupVariants(((data ?? []) as DbProduct[]).map(dbToProduct)).filter((p) => !isSelf(p));
+  const pool = groupVariants(visibleProducts(((data ?? []) as DbProduct[]).map(dbToProduct))).filter((p) => !isSelf(p));
   return withFullVariantGroups(shuffleArray(pool).slice(0, limit));
 }
 
@@ -1664,7 +1743,7 @@ export async function getNewInProducts(limit: number): Promise<Product[]> {
     return out;
   };
   if (!isSupabaseConfigured || !supabase) {
-    return pick([...staticProducts].sort((a, b) => Number(b.isNew) - Number(a.isNew)));
+    return pick(visibleProducts([...staticProducts]).sort((a, b) => Number(b.isNew) - Number(a.isNew)));
   }
   const { data, error } = await selectProducts((columns) =>
     supabase!
@@ -1678,7 +1757,7 @@ export async function getNewInProducts(limit: number): Promise<Product[]> {
     console.error("[db] getNewInProducts:", error.message);
     return [];
   }
-  return pick(((data ?? []) as DbProduct[]).map(dbToProduct));
+  return pick(visibleProducts(((data ?? []) as DbProduct[]).map(dbToProduct)));
 }
 
 /** How many pieces and brands the catalogue has — the homepage's one-line summary. */
