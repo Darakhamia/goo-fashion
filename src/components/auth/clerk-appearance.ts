@@ -126,8 +126,13 @@ export const ELEMENTS = {
   // It only takes with `!` (Clerk's 14px won before). Phones: a 50px field on
   // the page, framed by a ring that turns to the foreground on focus; `!` on the
   // radius and outline also beats the global `:focus-visible` (2px radius).
+  // Dark theme, every width (G2-109): Clerk paints its own 7–11 % ring over the
+  // field, and on #0A0A0A that frame all but vanished. The field gets the
+  // Google button's ring instead — `--auth-ring`, `--foreground-subtle` here,
+  // 3.9:1 — and the foreground on focus. `[.dark_&]` outranks the `max-md:`
+  // ring, so phones take it too; the light theme keeps its frame untouched.
   formFieldInput:
-    "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-base md:text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] shadow-none outline-none focus:border-[var(--border-strong)] transition-colors max-md:h-[50px]! max-md:max-h-none! max-md:rounded-[14px]! max-md:px-3.5! max-md:py-0! max-md:text-base! max-md:bg-transparent! max-md:shadow-[inset_0_0_0_1px_var(--border-strong)]! max-md:focus:shadow-[inset_0_0_0_1px_var(--foreground)]! max-md:outline-none!",
+    "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-base md:text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] shadow-none outline-none focus:border-[var(--border-strong)] transition-colors max-md:h-[50px]! max-md:max-h-none! max-md:rounded-[14px]! max-md:px-3.5! max-md:py-0! max-md:text-base! max-md:bg-transparent! max-md:shadow-[inset_0_0_0_1px_var(--border-strong)]! max-md:focus:shadow-[inset_0_0_0_1px_var(--foreground)]! max-md:outline-none! [.dark_&]:border-0! [.dark_&]:shadow-[inset_0_0_0_1px_var(--auth-ring)]! [.dark_&]:focus:shadow-[inset_0_0_0_1px_var(--foreground)]!",
   // The eye in the password field: a 24px icon, its tap area taken to 32px by
   // an invisible `::after` (G2-106) so the field keeps its look. Clerk already
   // places the button absolutely, so the `::after` sits on it — no `relative`
