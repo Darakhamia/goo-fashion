@@ -9,7 +9,9 @@ const OPTIONS: { id: Locale; label: string }[] = [
 ];
 
 // Spoken names, in the language the page is in (G2-106): a Ukrainian page
-// says «Англійська», not "English". The visible EN / UA stay as they are.
+// says «Англійська», not "English". The visible EN / UA stay as they are, and
+// the spoken name starts with them («UA, Українська»): voice control users say
+// what they see (WCAG 2.5.3, G2-119).
 const NAMES: Record<Locale, { group: string; names: Record<Locale, string> }> = {
   en: { group: "Language", names: { en: "English", uk: "Ukrainian" } },
   uk: { group: "Мова", names: { en: "Англійська", uk: "Українська" } },
@@ -36,7 +38,7 @@ export default function LanguageSwitch({ touch = false, className = "" }: { touc
             key={o.id}
             type="button"
             aria-pressed={active}
-            aria-label={spoken.names[o.id]}
+            aria-label={`${o.label}, ${spoken.names[o.id]}`}
             onClick={() => setLocale(o.id)}
             className={`shrink-0 rounded-full font-medium uppercase transition-colors duration-200 ${
               touch ? "min-h-11 px-5 text-[12px] tracking-[0.14em]" : "px-4 py-1.5 text-[10px] tracking-[0.16em]"

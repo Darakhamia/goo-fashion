@@ -416,7 +416,7 @@ try {
       }
       // The AI stylist, opened from the header (G2-114): the chat, then its history.
       if (key === "stylist") {
-        const open = page.locator("button[aria-label='Відкрити AI-стиліста']:visible, button[aria-label='Open AI Stylist']:visible").first();
+        const open = page.locator("header button[aria-label='AI-стиліст: відкрити']:visible, header button[aria-label='Open AI Stylist']:visible").first();
         if (await open.count()) {
           await open.click();
           await page.waitForSelector("[role='dialog'] input", { timeout: 15000 }).catch(() => {});

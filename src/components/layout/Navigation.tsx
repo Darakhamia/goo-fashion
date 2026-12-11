@@ -122,7 +122,11 @@ const DICT = defineDict({
     stylistShort: "AI Stylist",
     stylistHint: "Personal outfit picks and ideas powered by AI",
     openBag: "Open bag",
+    // With a count on the button the spoken name holds the same digits, so
+    // voice control finds it by what is on screen (WCAG 2.5.3, G2-119).
+    openBagCount: (shown: string) => `Open bag, ${shown} ${shown === "1" ? "item" : "items"}`,
     openLikes: "Open your likes",
+    openLikesCount: (shown: string) => `Open your likes, ${shown} new`,
     profileMenu: "Profile menu",
     currency: "Currency",
     myProfile: "My profile",
@@ -152,7 +156,9 @@ const DICT = defineDict({
     mainNav: "Головне меню",
     openMenu: "Відкрити меню",
     closeMenu: "Закрити меню",
-    openStylist: "Відкрити AI-стиліста",
+    // Starts with the visible «AI-стиліст» (WCAG 2.5.3, G2-119): «Відкрити
+    // AI-стиліста» declines the word, and voice control no longer matched it.
+    openStylist: "AI-стиліст: відкрити",
     dismiss: "Закрити",
     stylistTitle: "AI-стиліст",
     // Tablets (768–1023 px): the Ukrainian words are longer and the full
@@ -160,7 +166,9 @@ const DICT = defineDict({
     stylistShort: "AI",
     stylistHint: "Персональні добірки та ідеї образів від AI",
     openBag: "Відкрити кошик",
+    openBagCount: (shown: string) => `Відкрити кошик, ${shown} ${shown === "9+" ? "товарів" : pluralUk(Number(shown), "товар", "товари", "товарів")}`,
     openLikes: "Відкрити вподобане",
+    openLikesCount: (shown: string) => `Відкрити вподобане, ${shown} нових`,
     profileMenu: "Меню профілю",
     currency: "Валюта",
     myProfile: "Мій профіль",
@@ -248,6 +256,9 @@ export default function Navigation() {
   const isLikes = pathname === "/saved";
 
   const cartCount = cartItems.length;
+  // What the count badges show, and the spoken names that contain it (G2-119).
+  const cartShown = cartCount > 9 ? "9+" : String(cartCount);
+  const bagName = cartCount > 0 ? t.openBagCount(cartShown) : t.openBag;
   const cartTotalUsd = cartItems.reduce(
     (sum, item) => sum + convertToUsd(item.price, item.currency || "USD"),
     0,
@@ -404,19 +415,19 @@ export default function Navigation() {
           {/* Bag */}
           <button
             onClick={() => setCartOpen(true)}
-            aria-label={t.openBag}
+            aria-label={bagName}
             data-bag-button
             className={`${ICON_BTN} ${cartOpen ? "bg-[var(--fg-overlay-08)]" : ""}`}
           >
             <BagIcon />
-            {cartCount > 0 && <span className={COUNT_BADGE}>{cartCount > 9 ? "9+" : cartCount}</span>}
+            {cartCount > 0 && <span className={COUNT_BADGE}>{cartShown}</span>}
           </button>
 
           {/* Likes — the one place every hearted piece and outfit lives. */}
           <SignedIn>
             <Link
               href="/saved"
-              aria-label={t.openLikes}
+              aria-label={unseenCount > 0 ? t.openLikesCount(unseenCount > 9 ? "9+" : String(unseenCount)) : t.openLikes}
               aria-current={isLikes ? "page" : undefined}
               className={`${ICON_BTN} ${isLikes ? "bg-[var(--fg-overlay-08)]" : ""}`}
             >
@@ -581,7 +592,7 @@ export default function Navigation() {
             }`}>
             AI
           </button>
-          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={t.openBag} data-bag-button
+          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={bagName} data-bag-button
             className="relative w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -589,7 +600,7 @@ export default function Navigation() {
             </svg>
             {cartCount > 0 && (
               <span className="absolute top-2 right-[7px] min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[9px] font-bold leading-[15px] text-center">
-                {cartCount > 9 ? "9+" : cartCount}
+                {cartShown}
               </span>
             )}
           </button>

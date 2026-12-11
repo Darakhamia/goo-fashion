@@ -7,7 +7,10 @@
 //   - the builder's filter close button has a name, its cards nest no buttons;
 //   - the phone product gallery takes focus and turns with the arrow keys;
 //   - axe on /builder, a product and the open bag: no critical or serious
-//     finding except colour contrast (that one is G2-100).
+//     finding except colour contrast (that one is G2-100);
+//   - G2-119: on the home page, /browse, a product and the open phone menu, in
+//     en and uk, with a count on the bag, no "label-content-name-mismatch":
+//     every spoken name holds the text on screen (WCAG 2.5.3).
 // Run setup.sh first (it starts the site on :3200), then:
 //   NODE_PATH=<work>/pw/node_modules node scripts/site-screens/keyboard.js [--theme=light|dark]
 // Exits 1 on any failed check.
@@ -36,16 +39,17 @@ const ok = (cond, what, extra = "") => {
   if (!cond) failed++;
 };
 
-async function open(browser, vp, url, { bag = false } = {}) {
+async function open(browser, vp, url, { bag = false, lang = "en" } = {}) {
   const ctx = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: THEME });
-  await ctx.addInitScript(([theme, bagItems]) => {
+  await ctx.addInitScript(([theme, bagItems, lang]) => {
     try {
+      localStorage.setItem("goo-lang", lang);
       localStorage.setItem("goo-cookie-consent", "declined");
       localStorage.setItem("goo-theme", theme);
       localStorage.setItem("goo-onboarding-seen", "1");
       if (bagItems) localStorage.setItem("goo-cart", JSON.stringify(bagItems));
     } catch {}
-  }, [THEME, bag ? BAG : null]);
+  }, [THEME, bag ? BAG : null, lang]);
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.request().resourceType() === "image"
     ? r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#c9c3b8"/></svg>' })
     : r.fulfill({ status: 204, body: "" }));
@@ -91,16 +95,18 @@ async function panelRoundTrip(page, name, opener, panel, { trap = true, tabs = 2
   ok(back, `${name}: focus returns to the opener`, await focused(page));
 }
 
-async function axe(page, name) {
-  await page.addScriptTag({ path: AXE });
-  const res = await page.evaluate(async () => {
+async function axe(page, name, only = null) {
+  if (!(await page.evaluate(() => typeof window.axe !== "undefined"))) await page.addScriptTag({ path: AXE });
+  const res = await page.evaluate(async (only) => {
     // eslint-disable-next-line no-undef
-    const r = await axe.run(document, { resultTypes: ["violations"] });
+    const r = await axe.run(document, only
+      ? { runOnly: { type: "rule", values: [only] }, resultTypes: ["violations"] }
+      : { resultTypes: ["violations"], rules: { "label-content-name-mismatch": { enabled: true } } });
     return r.violations
       .filter((v) => (v.impact === "critical" || v.impact === "serious") && v.id !== "color-contrast")
       .map((v) => `${v.id} (${v.impact}) ×${v.nodes.length}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
-  });
-  ok(res.length === 0, `axe ${name}: 0 critical/serious besides contrast`, res.join("; "));
+  }, only);
+  ok(res.length === 0, `axe ${name}: 0 ${only || "critical/serious besides contrast"}`, res.join("; "));
 }
 
 (async () => {
@@ -122,17 +128,17 @@ async function axe(page, name) {
   // The bag.
   {
     const { ctx, page } = await open(browser, "laptop", "/", { bag: true });
-    await panelRoundTrip(page, "laptop bag", 'header button[aria-label="Open bag"]', '[role="dialog"][aria-label="Bag"]');
-    await page.locator('header button[aria-label="Open bag"]').filter({ visible: true }).first().click();
+    await panelRoundTrip(page, "laptop bag", 'header button[aria-label^="Open bag"]', '[role="dialog"][aria-label="Bag"]');
+    await page.locator('header button[aria-label^="Open bag"]').filter({ visible: true }).first().click();
     await page.waitForTimeout(450);
     await axe(page, "open bag (laptop)");
     await ctx.close();
   }
   {
     const { ctx, page } = await open(browser, "phone", "/", { bag: true });
-    await panelRoundTrip(page, "phone bag", 'header button[aria-label="Open bag"]', 'section[aria-labelledby="bag-sheet-title"]');
+    await panelRoundTrip(page, "phone bag", 'header button[aria-label^="Open bag"]', 'section[aria-labelledby="bag-sheet-title"]');
     await panelRoundTrip(page, "phone menu", 'header button[aria-controls="site-menu"]', "#site-menu", { trap: false });
-    await page.locator('header button[aria-label="Open bag"]').filter({ visible: true }).first().click();
+    await page.locator('header button[aria-label^="Open bag"]').filter({ visible: true }).first().click();
     await page.waitForTimeout(450);
     await axe(page, "open bag (phone)");
     await ctx.close();
@@ -210,6 +216,22 @@ async function axe(page, name) {
   {
     const { ctx, page } = await open(browser, "laptop", "/product/p-001");
     await axe(page, "product (laptop)");
+    await ctx.close();
+  }
+
+  // G2-119: spoken names hold the visible text — en and uk, a count on the bag.
+  for (const lang of ["en", "uk"]) {
+    for (const vp of ["laptop", "phone"]) {
+      for (const url of ["/", "/browse", "/product/p-001"]) {
+        const { ctx, page } = await open(browser, vp, url, { bag: true, lang });
+        await axe(page, `${url} (${vp}, ${lang})`, "label-content-name-mismatch");
+        await ctx.close();
+      }
+    }
+    const { ctx, page } = await open(browser, "phone", "/", { bag: true, lang });
+    await page.locator('header button[aria-controls="site-menu"]').click();
+    await page.waitForTimeout(600);
+    await axe(page, `phone menu (${lang})`, "label-content-name-mismatch");
     await ctx.close();
   }
 
