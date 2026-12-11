@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей)
+Сверено с кодом: 2026-12-11 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -234,6 +234,7 @@
 - `src/lib/server/landing.ts`: `LANDING_MIN_PRODUCTS` — с какого числа вещей бренд или категория идёт в индекс.
 - `src/lib/server/landing.ts`: сетка страницы пропускает товары без рабочего фото, а число вещей в тексте и `LANDING_MIN_PRODUCTS` считает база по всем товарам (G2-85, [catalog.md](catalog.md)). Разница — единицы товаров.
 - `src/lib/server/landing.ts`: `landingCopy` пишет текст страницы и по-украински (`uk`, G2-84), но в HTML для Google, в `title`, `description` и разметке остаётся английский.
+- Товар, образ и `LandingView` переводятся на украинский только в браузере (G2-105): сервер отдаёт английский HTML, `title`, `description` и JSON-LD не меняются. Подписи для дикторов на серверных страницах (`Pages`, `Next page`, разделы ссылок) — скрытым текстом через `ByLocale` и `aria-labelledby`, а не `aria-label`.
 - `src/lib/server/removed-products.ts`, `src/proxy.ts`: куда ведёт адрес удалённого товара.
 
 ## Как проверить
