@@ -13,6 +13,7 @@
     "onboarding:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/onboarding-check.mjs",
     "price:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/price-check.mjs",
     "name:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/product-name-check.mjs",
+    "category:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./scripts/category-check/load.mjs scripts/category-check/check.mjs",
     "analytics:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/analytics-check.mjs"
   },
   "dependencies": {

@@ -337,6 +337,10 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "longsleeve", "long sleeve", "long sleeve tee", "long sleeve t shirt", "long sleeved t shirt",
     "long sleeved tee", "ls tee", "l s tee", "l s t shirt", "ls t shirt", "l s top", "longsleeve tee",
     "long sleeve top",
+    // A thermal is a long-sleeve waffle top; "thermal jacket" (a puffer) is the
+    // longer term at the same place and still wins. Stüssy and GV Gallery
+    // thermals named nothing else and fell to Accessories (G2-113).
+    "thermal", "thermal top", "thermal shirt", "waffle thermal", "base layer", "baselayer",
     "лонгслив", "лонгслів", "футболк с длинн рукав",
   ]),
   g("tshirt", "tops", ["T-Shirts"], [
@@ -355,7 +359,7 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "боди!", "боді!",
   ]),
   g("bralette", "tops", ["Bralettes", "Crop Tops"], [
-    "bralette", "bralet", "bra top", "sports bra",
+    "bralette", "bralet", "bra top", "sports bra", "sport bra",
     "бралет", "бра топ", "спортивн бра", "спортивн топ-бра",
   ]),
   g("crop-top", "tops", ["Crop Tops"], [
@@ -484,6 +488,7 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "shift dress", "sheath dress", "bodycon dress", "cocktail dress", "evening dress", "gown",
     "ball gown", "evening gown", "sundress", "sun dress", "tea dress", "smock dress", "pinafore",
     "pinafore dress", "polo dress", "hoodie dress", "sweatshirt dress", "corset dress", "frock",
+    "minidress", "mididress", "maxidress",
     "kaftan", "caftan", "cheongsam", "qipao", "prairie dress", "babydoll dress", "tunic dress", "robe longue",
     "vestido", "kleid",
     "плать", "сукн", "сарафан", "платье-рубашк", "платье-комбинаци", "платье-футболк", "вечерн плать",
@@ -491,7 +496,8 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
   g("jumpsuit", "jumpsuits", ["Jumpsuits"], [
     "jumpsuit", "playsuit", "romper", "boilersuit", "boiler suit", "coverall", "coveralls",
     "flight suit", "catsuit", "unitard", "overalls", "overall", "dungarees", "dungaree", "bib overalls",
-    "bib pants", "onesie", "siren suit", "utility suit", "work suit",
+    "bib pants", "onesie", "siren suit", "utility suit", "work suit", "ski suit", "snowsuit", "snow suit",
+    "лыжн костюм", "горнолыжн костюм",
     "комбинезон", "полукомбинезон", "ромпер", "комбинезон джинсов", "комбінезон",
   ]),
 
@@ -507,7 +513,7 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "blazer mid", "blazer low", "cortez", "pegasus", "vomero", "p 6000", "shox", "air rift",
     "air huarache", "killshot", "zoom vomero", "air presto", "presto", "tailwind",
     "samba", "gazelle", "superstar", "stan smith", "forum low", "forum 84", "forum mid", "campus 00s",
-    "campus 80s", "spezial",
+    "campus 80s", "spezial", "t mac", "adistar",
     "handball spezial", "sl 72", "sl72", "ozweego", "nmd", "ultraboost", "ultra boost", "adizero",
     "yeezy boost", "yeezy 350", "yeezy 700", "foam runner", "taekwondo",
     /\bnew balance\s*\d{3,4}[a-z0-9]*\b/, /\bnb\s*\d{3,4}\b/, "2002r", "1906r", "9060", "990v6",
@@ -615,7 +621,7 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "рюкзак", "ранец", "наплечн рюкзак",
   ]),
   g("tote", "bags", ["Tote Bags", "Bags"], [
-    "tote", "tote bag", "shopper", "shopper bag", "shopping bag", "market bag", "beach bag",
+    "tote", "tote bag", "totebag", "shopper", "shopper bag", "shopping bag", "market bag", "beach bag",
     "canvas tote", "book tote", "carryall",
     "тоут", "шоппер", "шопер", "сумка-тоут", "сумка-шоппер", "сумк шоппер",
   ]),
@@ -628,7 +634,7 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "сумк седл", "сумк-багет", "сумк хобо", "сумк-мешок", "сумочк",
   ]),
   g("belt-bag", "bags", ["Belt Bags", "Bags"], [
-    "belt bag", "waist bag", "bum bag", "fanny pack", "hip bag", "hip pack", "waist pack", "chest bag",
+    "belt bag", "waist bag", "bum bag", "bumbag", "fanny pack", "hip bag", "hip pack", "waist pack", "chest bag",
     "chest rig", "sling pack",
     "поясн сумк", "сумк на пояс", "бананк", "нагрудн сумк",
   ]),
@@ -680,7 +686,8 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "toque", "bucket hat", "fisherman hat", "boonie", "boonie hat", "sun hat", "straw hat", "fedora",
     "trilby", "panama hat", "panama", "boater", "bowler", "beret", "balaclava", "ski mask", "earflap",
     "trapper hat", "ushanka", "headband", "visor", "sun visor", "cowboy hat", "cloche", "bonnet",
-    "durag", "do rag", "headwrap", "kufi", "casquette", "chapeau", "cappello", "gorra", "sombrero",
+    // '47 names its caps by model: "MLB New York Yankees Base Runner '47 Clean Up".
+    "clean up", "durag", "do rag", "headwrap", "kufi", "casquette", "chapeau", "cappello", "gorra", "sombrero",
     "шапк", "шапка-бини", "бини", "бейсболк", "кепк", "кепи", "панам", "берет", "балаклав", "федора",
     "шляп", "капелюх", "картуз", "ушанк", "повязк на голов", "козырёк", "снэпбэк", "тракер",
   ]),
@@ -700,7 +707,9 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
   ]),
   g("jewellery", "accessories", ["Jewelry"], [
     "jewellery", "jewelry", "necklace", "chain necklace", "pendant", "bracelet", "bangle", "cuff bracelet",
-    "earring", "earrings", "hoops", "hoop earrings", "studs", "ring", "rings", "signet ring", "brooch",
+    // "Studs" alone is as often a football boot or a model name ("Future Cat
+    // Studs", "STUDS SHORT") as earrings: weak, so the page's trail decides.
+    "earring", "earrings", "hoops", "hoop earrings", "~studs", "stud earrings", "ring", "rings", "signet ring", "brooch",
     "pin badge", "anklet", "choker",
     "украшени", "цепочк", "подвеск", "кулон", "браслет", "серьг", "сережк", "кольц", "перстень",
     "брошь", "брошк", "чокер", "прикраси", "намисто",
@@ -711,7 +720,8 @@ export const GARMENT_TYPES: readonly GarmentType[] = [
     "кошел", "портмоне", "картхолдер", "визитниц", "брелок", "обложк для паспорт", "гаманець",
   ]),
   g("tie", "accessories", ["Ties"], [
-    "tie", "necktie", "bow tie", "bowtie", "cravat", "ascot", "pocket square", "cufflinks", "cufflink",
+    // A tie, not a tie detail: "Tie Back Racer Vest", "Tie-Front Blouse".
+    /\btie\b(?! (?:back|front|waist|dye|detail|up|strap|neck|sleeve|side)\b)/, "necktie", "bow tie", "bowtie", "cravat", "ascot", "pocket square", "cufflinks", "cufflink",
     "tie clip", "tie bar",
     "галстук", "бабочк", "запонк", "платок нагрудн", "краватк",
   ]),
@@ -829,16 +839,48 @@ const GENERIC_TYPES = new Set([
 /**
  * Where an English title stops describing the piece and starts listing what
  * comes with it: "Skater Jeans/Shorts with “Dagger” Keychain" is shorts, not a
- * keychain, though the keychain is the last noun.
+ * keychain, though the keychain is the last noun. "in" opens the colour the
+ * way Burberry writes it: "Puffer Jacket in Black watch check" is a jacket,
+ * not a watch (G2-113).
  */
-const ATTACHMENT = / (?:with|w|featuring|feat|incl|including|plus) /;
+const ATTACHMENT = / (?:with|w|featuring|feat|incl|including|plus|in) /;
+
+/** A title's part before a subtitle bar, or undefined when it has none. */
+function beforeBar(text: string): string | undefined {
+  const parts = (text ?? "").split(/\s[|｜]\s/);
+  return parts.length > 1 && parts[0].trim() ? parts[0] : undefined;
+}
 
 /**
+ * A title without its nicknames in quotes: "Air Jordan 6 Retro 'Cap and Gown'"
+ * is a sneaker, "Gorham Jacket 'Polo Black'" a jacket, "Air Max 1 'Steve
+ * Harrington'" a sneaker and no Harrington — the quoted word, being last, was
+ * read as the head (G2-113). An apostrophe inside a word ("Women's") or one
+ * with no closing mate ("'47 Clean Up") opens no quote.
+ */
+function withoutNicknames(text: string): string {
+  return (text ?? "").replace(/(^|\s)(['"‘“«])[^'"‘’“”«»]*?['"’”»](?=\s|$|[,.)])/gu, "$1");
+}/**
  * What garment a title names, or undefined when it names none this dictionary
  * knows.
  */
 export function matchGarment(text: string): GarmentMatch | undefined {
-  const all = hitsIn(text);
+  // A subtitle after a bar decorates the piece: "Black Hellstar Hoodie | Biker
+  // Graphic" is a hoodie with a biker print, not a biker jacket (G2-113). The
+  // part before the bar decides when it names a garment of its own — but only
+  // a generic word there lets the subtitle say which kind: "Hellstar Shirt |
+  // Graphic Tee" is a tee.
+  const titled = beforeBar(text);
+  if (titled) {
+    const m = matchGarment(titled);
+    if (m && !m.weak && !GENERIC_TYPES.has(m.type.id)) return m;
+  }
+
+  // The title without its nicknames, when that still names a garment.
+  const plain = withoutNicknames(text);
+  const plainHits = plain !== text ? hitsIn(plain) : [];
+  if (plainHits.length) text = plain;
+  const all = plainHits.length ? plainHits : hitsIn(text);
   if (!all.length) return undefined;
 
   const strong = all.filter((h) => !h.term.weak);

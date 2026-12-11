@@ -48,6 +48,7 @@
 | Раздел | Страница |
 |---|---|
 | Каталог и товары | [catalog.md](catalog.md) |
+| Вещи не в своих категориях: причины, подсчёт, предложение (G2-113) | [category-audit.md](category-audit.md) |
 | Сбор товаров: парсер и расширение | [collect.md](collect.md) |
 | Сбор товаров: замер «скрипты или локальная модель» (G2-36) | [collect-compare.md](collect-compare.md) |
 | Сверка цен с магазинами | [price-sync.md](price-sync.md) |

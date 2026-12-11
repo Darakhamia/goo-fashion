@@ -224,6 +224,13 @@ export interface ParsedProduct {
    * implied.
    */
   subcategory?: string;
+  /**
+   * What the page sells when it is not something the catalogue files — make-up,
+   * a candle, underwear (`notCatalogueKind`). Set only when the name names no
+   * garment; the collect route skips such a page with this as the reason,
+   * instead of letting `category` fall back to "accessories" (G2-113).
+   */
+  notCatalogue?: string;
   gender?: Gender;
   description: string;
   imageUrl: string;

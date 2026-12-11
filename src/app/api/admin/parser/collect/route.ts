@@ -432,6 +432,16 @@ export async function POST(req: Request) {
         reason: parsed.aiError ?? "No product data on the page",
         usedAi,
       };
+    } else if (product.notCatalogue) {
+      // Make-up, a candle, an underwear pack: the tree has no place for it, and
+      // filing it anyway put it under Accessories (G2-113).
+      result = {
+        url,
+        status: "skipped",
+        reason: `not something the catalogue sells (${product.notCatalogue})`,
+        name: product.name,
+        usedAi,
+      };
     } else if (dryRun) {
       result = { url, status: "skipped", reason: "Dry run", name: product.name, usedAi };
     } else {
