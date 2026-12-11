@@ -172,7 +172,7 @@ const DICT = defineDict({
     items: (n: number) => `${n} ${pluralUk(n, "товар", "товари", "товарів")}`,
     pieces: (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`,
     bagEmpty: "Кошик порожній",
-    bagEmptyHint: "Зберіть образ у конструкторі й натисніть\u00a0«Shop the Look», щоб додати речі сюди.",
+    bagEmptyHint: "Зберіть образ у конструкторі й натисніть\u00a0«Купити образ», щоб додати речі сюди.",
     total: (n: number) => `Разом (${n} ${pluralUk(n, "товар", "товари", "товарів")})`,
     viewBag: "Відкрити кошик повністю",
     signOutTitle: "Вийти?",
@@ -395,6 +395,7 @@ export default function Navigation() {
           <button
             onClick={() => setCartOpen(true)}
             aria-label={t.openBag}
+            data-bag-button
             className={`${ICON_BTN} ${cartOpen ? "bg-[var(--fg-overlay-08)]" : ""}`}
           >
             <BagIcon />
@@ -570,7 +571,7 @@ export default function Navigation() {
             }`}>
             AI
           </button>
-          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={t.openBag}
+          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={t.openBag} data-bag-button
             className="relative w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1 12H7L6 8Z" />

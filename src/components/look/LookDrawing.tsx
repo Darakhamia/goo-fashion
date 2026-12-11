@@ -1,4 +1,6 @@
 "use client";
+import { useDict } from "@/lib/context/locale-context";
+import { LOOK } from "@/lib/i18n/look";
 
 import { generationStyleLabel, type GenerationStyle } from "@/lib/look-generation";
 
@@ -16,11 +18,13 @@ import { generationStyleLabel, type GenerationStyle } from "@/lib/look-generatio
  * phone's save sheet: the sweep and the bar, no words.
  */
 export function LookDrawing({ style, compact = false }: { style?: GenerationStyle | null; compact?: boolean }) {
+  const t = useDict(LOOK);
+  const styleName = style ? t.style[style] ?? generationStyleLabel(style) : "";
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label={`Drawing the photo${style ? `: ${generationStyleLabel(style)}` : ""}`}
+      aria-label={t.drawingLabel(styleName)}
       className="absolute inset-0 z-20 overflow-hidden bg-[var(--bg-overlay-90)] backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 animate-fade-in"
     >
       {/* Indeterminate bar along the top edge. */}
@@ -44,10 +48,10 @@ export function LookDrawing({ style, compact = false }: { style?: GenerationStyl
       {!compact && (
         <div className="relative text-center px-6">
           <p className="text-[14px] md:text-[12px] font-semibold md:font-medium md:uppercase md:tracking-[0.14em] text-[var(--foreground)]">
-            Drawing your look…
+            {t.drawingTitle}
           </p>
           <p className="mt-1 text-[12px] md:text-[11px] text-[var(--foreground-muted)]">
-            {style ? `${generationStyleLabel(style)} · ` : ""}10–30 seconds
+            {styleName ? `${styleName} · ` : ""}{t.seconds}
           </p>
         </div>
       )}

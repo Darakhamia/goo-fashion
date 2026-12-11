@@ -1,4 +1,6 @@
 "use client";
+import { useDict } from "@/lib/context/locale-context";
+import { LOOK } from "@/lib/i18n/look";
 
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -39,6 +41,7 @@ export function LookPhotoMenu({
   /** Where the button sits on the photo. */
   className?: string;
 }) {
+  const t = useDict(LOOK);
   const item =
     "w-full flex items-center gap-2.5 px-4 py-3 md:py-2.5 text-left text-[14px] md:text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface)] disabled:opacity-40 transition-colors";
   return (
@@ -46,7 +49,7 @@ export function LookPhotoMenu({
       <button
         type="button"
         onClick={() => onOpenChange(!open)}
-        aria-label="Photo actions"
+        aria-label={t.photoActions}
         aria-expanded={open}
         className="w-11 h-11 md:w-9 md:h-9 rounded-full bg-[var(--background)]/85 backdrop-blur-sm flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--background)] transition-colors"
       >
@@ -67,11 +70,11 @@ export function LookPhotoMenu({
             >
               {hasImage && onDownload && (
                 <button type="button" onClick={onDownload} disabled={!!busy} className={item}>
-                  {busy === "download" ? "Downloading…" : "Download image"}
+                  {busy === "download" ? t.downloading : t.download}
                 </button>
               )}
               <button type="button" onClick={onRegenerate} disabled={!!busy} className={item}>
-                {busy === "regenerate" ? "Drawing…" : hasImage ? "Regenerate photo" : "Generate photo"}
+                {busy === "regenerate" ? t.drawing : hasImage ? t.regenerate : t.generatePhoto}
               </button>
               {error ? (
                 <p role="alert" className="px-4 pt-2 pb-1 text-[11px] md:text-[10px] leading-snug text-red-500">
@@ -79,7 +82,7 @@ export function LookPhotoMenu({
                 </p>
               ) : (
                 <p className="px-4 pt-2 pb-1 text-[11px] md:text-[10px] leading-snug text-[var(--foreground-subtle)]">
-                  Choose how it is shot — mannequin, flat lay, on you, or no photo.
+                  {t.menuHint}
                 </p>
               )}
             </motion.div>

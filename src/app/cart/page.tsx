@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency } from "@/lib/context/currency-context";
-import { BagEmpty, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBar, cartTotalUsd, resetOpened, useCartStores } from "@/components/cart/CartPanel";
+import { useDict } from "@/lib/context/locale-context";
+import { BagEmpty, CART, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBar, cartTotalUsd, resetOpened, useCartStores } from "@/components/cart/CartPanel";
 
 /**
  * The bag by store (G2-22, Давид 06.12 — вариант А): each store is a numbered
@@ -13,6 +14,7 @@ import { BagEmpty, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBar, car
  * next one. Phone recipes: docs/wiki/design-system.md §12.
  */
 export default function CartPage() {
+  const t = useDict(CART);
   const { cartItems, hydrated, removeFromCart, clearCart } = useCart();
   const { formatPrice, convertToUsd } = useCurrency();
 
@@ -26,11 +28,11 @@ export default function CartPage() {
       <div className="max-w-[1440px] mx-auto px-3 md:px-12">
         <div className="px-1 pt-5 mb-4 md:px-0 md:pt-16 md:mb-10">
           <p className="hidden md:block text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mb-3">
-            Bag
+            {t.pageEyebrow}
           </p>
           {/* Desktop keeps the -0.015em the size rule gave text-4xl (§12.13, tracking trap). */}
           <h1 className="text-2xl font-semibold tracking-[-0.015em] md:text-5xl md:font-black md:uppercase text-[var(--foreground)]">
-            Your bag
+            {t.pageTitle}
           </h1>
         </div>
 
@@ -50,13 +52,13 @@ export default function CartPage() {
             <BagEmpty />
           </div>
           <div className="hidden md:block py-20 px-8 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)] mb-24">
-            <p className="text-2xl font-bold text-[var(--foreground)] mb-2">Your bag is empty</p>
+            <p className="text-2xl font-bold text-[var(--foreground)] mb-2">{t.emptyTitle}</p>
             <p className="text-sm text-[var(--foreground-muted)] mb-8">
-              Build an outfit in the builder and add the look here, or pick pieces one by one.
+              {t.emptyText}
             </p>
             <Link href="/browse"
               className="inline-block text-xs tracking-[0.14em] uppercase font-medium text-[var(--background)] bg-[var(--foreground)] px-8 py-4 rounded-xl hover:opacity-80 transition-opacity duration-200">
-              Browse the catalog
+              {t.browseCatalog}
             </Link>
           </div>
           </>
@@ -68,21 +70,21 @@ export default function CartPage() {
             <StoreGroupsPhone items={rows} onRemove={removeFromCart} />
             <div className="rounded-2xl bg-[var(--surface)] px-4 py-4">
               <div className="flex items-baseline justify-between">
-                <span className="text-[14px] text-[var(--foreground-muted)]">Total · {count} {count === 1 ? "piece" : "pieces"}</span>
+                <span className="text-[14px] text-[var(--foreground-muted)]">{t.totalPieces(count)}</span>
                 <span className="text-[18px] font-semibold text-[var(--foreground)]">{formatPrice(total)}</span>
               </div>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--foreground-muted)]">
-                Each piece is bought on the brand&rsquo;s own store — prices and shipping are theirs.
+                {t.shipping}
               </p>
             </div>
             <div className="flex gap-2">
               <Link href="/browse"
                 className="flex-1 h-12 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[15px] font-medium text-[var(--foreground)]">
-                Keep shopping
+                {t.keepShopping}
               </Link>
               <button onClick={clearAll}
                 className="flex-1 h-12 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[15px] font-medium text-[var(--foreground)]">
-                Clear bag
+                {t.clearBag}
               </button>
             </div>
           </div>
@@ -95,21 +97,21 @@ export default function CartPage() {
               <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
                 <div className="flex items-center justify-between">
                   <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">
-                    Total ({count} {count === 1 ? "item" : "items"})
+                    {t.totalItems(count)}
                   </p>
                   <p className="text-[22px] font-bold text-[var(--foreground)]">{formatPrice(total)}</p>
                 </div>
                 <p className="text-[11px] text-[var(--foreground-muted)] leading-relaxed mt-2">
-                  Each piece is bought on the brand&rsquo;s own store — prices and shipping are theirs.
+                  {t.shipping}
                 </p>
                 <div className="flex items-center gap-2 mt-4">
                   <Link href="/browse"
                     className="flex-1 h-10 rounded-xl border border-[var(--border)] flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
-                    Keep shopping
+                    {t.keepShopping}
                   </Link>
                   <button onClick={clearAll}
                     className="flex-1 h-10 rounded-xl border border-[var(--border)] flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
-                    Clear bag
+                    {t.clearBag}
                   </button>
                 </div>
               </div>

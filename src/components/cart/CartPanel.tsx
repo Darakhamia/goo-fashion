@@ -7,10 +7,104 @@ import type { CartItem, CartRetailer } from "@/lib/context/cart-context";
 import type { Product } from "@/lib/types";
 import { toCartRetailers } from "@/lib/cart-item";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
-import { NO_PRICE_TEXT, isRealPrice } from "@/lib/price";
+import { isRealPrice } from "@/lib/price";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 import { track } from "@/lib/analytics/track";
+import { defineDict, pluralUk } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+import { SHOP } from "@/lib/i18n/shop";
+
+/**
+ * The bag's words (G2-112): the header's bag (drawer and phone sheet) and the
+ * `/cart` page. Store, brand and piece names stay as the store wrote them and
+ * are marked `translate="no"`.
+ */
+export const CART = defineDict({
+  en: {
+    store: "Store",
+    openOn: (name: string, store: string) => `Open ${name} on ${store}`,
+    openAgainOn: (name: string, store: string) => `Open again ${name} on ${store}`,
+    chooseStore: (name: string) => `Choose a store for ${name}`,
+    stores: (n: number) => `${n} ${n === 1 ? "store" : "stores"}`,
+    official: "Official",
+    remove: (name: string) => `Remove ${name} from bag`,
+    emptyTitle: "Your bag is empty",
+    emptyText: "Build an outfit in the builder and add the look here, or pick pieces one by one.",
+    browse: "Browse the catalogue",
+    noStoreGroup: "No store link yet",
+    openStore: (store: string) => `Open ${store}`,
+    openStoreOf: (store: string, i: number, n: number) => `Open ${store} · ${i} of ${n}`,
+    of: (i: number, n: number) => `${i} of ${n}`,
+    progress: (done: number, total: number) => `${done} of ${total} ${total === 1 ? "store" : "stores"} opened`,
+    pieces: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`,
+    opened: "opened",
+    notOpened: "not opened yet",
+    pickOnGoo: "Open the piece on GOO to pick a store",
+    pickOnGooShort: "Open on GOO to pick a store",
+    findStore: "Find a store",
+    openedButton: "Opened",
+    open: "Open",
+    buyStep: "Buy step",
+    noLinks: "None of these pieces has a store link yet. Open each one on GOO to pick a store.",
+    allOpen: "Every store is open in its tab",
+    startOver: "Start over",
+    newTab: "Each store opens in a new tab. Buy there, come back here for the next one.",
+    total: "Total",
+    allOpenedStartOver: "All stores opened · Start over",
+    next: "Next:",
+    // The /cart page
+    pageEyebrow: "Bag",
+    pageTitle: "Your bag",
+    totalPieces: (n: number) => `Total · ${n} ${n === 1 ? "piece" : "pieces"}`,
+    totalItems: (n: number) => `Total (${n} ${n === 1 ? "item" : "items"})`,
+    shipping: "Each piece is bought on the brand\u2019s own store — prices and shipping are theirs.",
+    keepShopping: "Keep shopping",
+    clearBag: "Clear bag",
+    browseCatalog: "Browse the catalog",
+  },
+  uk: {
+    store: "Магазин",
+    openOn: (name: string, store: string) => `Відкрити ${name} у ${store}`,
+    openAgainOn: (name: string, store: string) => `Відкрити ще раз ${name} у ${store}`,
+    chooseStore: (name: string) => `Обрати магазин для ${name}`,
+    stores: (n: number) => `${n} ${pluralUk(n, "магазин", "магазини", "магазинів")}`,
+    official: "Офіційний",
+    remove: (name: string) => `Прибрати ${name} з кошика`,
+    emptyTitle: "Кошик порожній",
+    emptyText: "Зберіть образ у конструкторі й додайте його сюди або оберіть речі по одній.",
+    browse: "Перейти до каталогу",
+    noStoreGroup: "Ще без посилання на магазин",
+    openStore: (store: string) => `Відкрити ${store}`,
+    openStoreOf: (store: string, i: number, n: number) => `Відкрити ${store} · ${i} з ${n}`,
+    of: (i: number, n: number) => `${i} з ${n}`,
+    progress: (done: number, total: number) => `Відкрито ${done} з ${total} ${pluralUk(total, "магазину", "магазинів", "магазинів")}`,
+    pieces: (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`,
+    opened: "відкрито",
+    notOpened: "ще не відкрито",
+    pickOnGoo: "Відкрийте річ на GOO, щоб обрати магазин",
+    pickOnGooShort: "Відкрийте на GOO, щоб обрати магазин",
+    findStore: "Знайти магазин",
+    openedButton: "Відкрито",
+    open: "Відкрити",
+    buyStep: "Покупка",
+    noLinks: "У цих речей ще немає посилань на магазини. Відкрийте кожну на GOO, щоб обрати магазин.",
+    allOpen: "Усі магазини відкриті у вкладках",
+    startOver: "Почати знову",
+    newTab: "Кожен магазин відкривається в новій вкладці. Купіть там і поверніться сюди по наступний.",
+    total: "Разом",
+    allOpenedStartOver: "Усі магазини відкрито · Почати знову",
+    next: "Далі:",
+    pageEyebrow: "Кошик",
+    pageTitle: "Ваш кошик",
+    totalPieces: (n: number) => `Разом · ${n} ${pluralUk(n, "річ", "речі", "речей")}`,
+    totalItems: (n: number) => `Разом (${n} ${pluralUk(n, "річ", "речі", "речей")})`,
+    shipping: "Кожну річ купують у магазині бренду — ціни й доставка там свої.",
+    keepShopping: "Продовжити покупки",
+    clearBag: "Очистити кошик",
+    browseCatalog: "Перейти до каталогу",
+  },
+});
 
 /* Inline SVG only — the project ships no icon library (docs/wiki/design-system.md §5.3). */
 
@@ -39,12 +133,12 @@ export function cartTotalUsd(items: CartItem[], convert: (amount: number, source
 }
 
 /** Readable name for a store, falling back to its domain when unnamed. */
-function storeLabel(store: CartRetailer) {
+function storeLabel(store: CartRetailer, fallback = "Store") {
   if (store.name?.trim()) return store.name.trim();
   try {
     return new URL(store.url).hostname.replace(/^www\./, "");
   } catch {
-    return "Store";
+    return fallback;
   }
 }
 
@@ -131,6 +225,7 @@ export function brandLine(item: CartItem) {
  * link and no menu in the way.
  */
 export function StoreLinks({ item, variant }: StoreLinksProps) {
+  const t = useDict(CART);
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
   const [storesOpen, setStoresOpen] = useState(false);
@@ -177,10 +272,10 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
         target="_blank"
         rel={RETAILER_LINK_REL}
         onClick={markOnOpen(item.id)}
-        aria-label={`Open ${item.name} on ${storeLabel(stores[0])}`}
+        aria-label={t.openOn(item.name, storeLabel(stores[0], t.store))}
         className={PILL}
       >
-        <span className="truncate">{storeLabel(stores[0])}</span>
+        <span className="truncate" translate="no">{storeLabel(stores[0], t.store)}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
           <path d="M8 16L16 8M9 8h7v7" />
         </svg>
@@ -191,7 +286,7 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
         target="_blank"
         rel={RETAILER_LINK_REL}
         onClick={markOnOpen(item.id)}
-        aria-label={`Open ${item.name} on ${storeLabel(stores[0])}`}
+        aria-label={t.openOn(item.name, storeLabel(stores[0], t.store))}
         className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors"
       >
         <ExternalLinkIcon />
@@ -207,11 +302,11 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
         <button
           ref={storeButtonRef}
           onClick={toggleStores}
-          aria-label={`Choose a store for ${item.name}`}
+          aria-label={t.chooseStore(item.name)}
           aria-expanded={storesOpen}
           className={PILL}
         >
-          {stores.length} stores
+          {t.stores(stores.length)}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
             className={`shrink-0 transition-transform ${storesOpen ? "rotate-180" : ""}`}>
             <path d="M6 9l6 6 6-6" />
@@ -221,7 +316,7 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
         <button
           ref={storeButtonRef}
           onClick={toggleStores}
-          aria-label={`Choose a store for ${item.name}`}
+          aria-label={t.chooseStore(item.name)}
           aria-expanded={storesOpen}
           className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
             storesOpen
@@ -250,7 +345,7 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
           <p className={pill
             ? "px-4 pt-3 pb-1 text-[13px] text-[var(--foreground-muted)]"
             : "px-3 pt-3 pb-2 text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]"}>
-            {stores.length} stores
+            {t.stores(stores.length)}
           </p>
           <ul>
             {stores.map((store) => (
@@ -264,12 +359,12 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
                   className={`flex items-center justify-between gap-3 ${pill ? "min-h-12 px-4 py-2" : "px-3 py-2.5"} hover:bg-[var(--fg-overlay-05)] transition-colors`}
                 >
                   <span className="min-w-0">
-                    <span className={`block ${pill ? "text-[15px]" : "text-[12px]"} font-medium text-[var(--foreground)] truncate`}>{storeLabel(store)}</span>
+                    <span className={`block ${pill ? "text-[15px]" : "text-[12px]"} font-medium text-[var(--foreground)] truncate`} translate="no">{storeLabel(store, t.store)}</span>
                     {store.isOfficial && (
                       <span className={pill
                         ? "block text-[12px] text-[var(--foreground-muted)]"
                         : "block text-[9px] tracking-[0.16em] uppercase text-[var(--foreground-subtle)] mt-0.5"}>
-                        Official
+                        {t.official}
                       </span>
                     )}
                   </span>
@@ -303,6 +398,8 @@ interface CartRowProps {
  * reachable on touch, where there is no hover to reveal it.
  */
 export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
+  const t = useDict(CART);
+  const shop = useDict(SHOP);
   const { formatPrice } = useCurrency();
 
   return (
@@ -314,16 +411,16 @@ export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
             className="w-full h-full object-contain p-1" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
-          <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{brandLine(item)}</p>
-          <p className="text-[13px] text-[var(--foreground)] mt-1.5">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</p>
+          <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1" translate="no">{item.name}</p>
+          <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate" translate="no">{brandLine(item)}</p>
+          <p className="text-[13px] text-[var(--foreground)] mt-1.5">{item.price > 0 ? formatPrice(item.price, item.currency) : shop.noPrice}</p>
         </div>
       </Link>
 
       <div className="flex items-center gap-0.5 shrink-0">
         <button
           onClick={() => onRemove(item.id)}
-          aria-label={`Remove ${item.name} from bag`}
+          aria-label={t.remove(item.name)}
           className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--foreground-subtle)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-[color,background-color,border-color,opacity] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
         >
           <CloseIcon size={11} />
@@ -341,6 +438,8 @@ export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
  * a hairline, not framed — the sheet or plaque around them is the frame.
  */
 export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
+  const t = useDict(CART);
+  const shop = useDict(SHOP);
   const { formatPrice } = useCurrency();
 
   return (
@@ -354,12 +453,12 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1.5">
           <Link href={`/product/${item.id}`} onClick={onNavigate} className="flex-1 min-w-0">
-            <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{brandLine(item)}</span>
-            <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate">{item.name}</span>
+            <span className="block text-[12px] text-[var(--foreground-muted)] truncate" translate="no">{brandLine(item)}</span>
+            <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate" translate="no">{item.name}</span>
           </Link>
           <button
             onClick={() => onRemove(item.id)}
-            aria-label={`Remove ${item.name} from bag`}
+            aria-label={t.remove(item.name)}
             className="-mt-2.5 -mr-2.5 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -368,7 +467,7 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
           </button>
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
-          <span className="text-[15px] font-semibold text-[var(--foreground)]">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</span>
+          <span className="text-[15px] font-semibold text-[var(--foreground)]">{item.price > 0 ? formatPrice(item.price, item.currency) : shop.noPrice}</span>
           <StoreLinks item={item} variant="pill" />
         </div>
       </div>
@@ -378,6 +477,7 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
 
 /** The empty bag on a phone (mockup v2 «Б · Корзина — пусто»); the page puts it on a plaque. */
 export function BagEmpty({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useDict(CART);
   return (
     <div className="flex flex-col items-center text-center">
       <span className="w-16 h-16 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[var(--foreground-muted)]">
@@ -386,13 +486,13 @@ export function BagEmpty({ onNavigate }: { onNavigate?: () => void }) {
           <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
         </svg>
       </span>
-      <h3 className="mt-[18px] text-[19px] font-semibold text-[var(--foreground)]">Your bag is empty</h3>
+      <h3 className="mt-[18px] text-[19px] font-semibold text-[var(--foreground)]">{t.emptyTitle}</h3>
       <p className="mt-1.5 text-[14px] leading-normal text-[var(--foreground-muted)]">
-        Build an outfit in the builder and add the look here, or pick pieces one by one.
+        {t.emptyText}
       </p>
       <Link href="/browse" onClick={onNavigate}
         className="mt-[22px] h-[46px] px-[22px] rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center text-[15px] font-semibold">
-        Browse the catalogue
+        {t.browse}
       </Link>
     </div>
   );
@@ -492,7 +592,8 @@ export function groupByStore(items: CartItem[]): StoreGroup[] {
     }
   }
   const out = [...groups.values()].map((g) => ({ ...g, label: g.label || g.key }));
-  if (loose.length) out.push({ key: "", label: "No store link yet", items: loose });
+  // The no-link group's label is the reader's language, put in where it is shown.
+  if (loose.length) out.push({ key: "", label: "", items: loose });
   return out;
 }
 
@@ -533,14 +634,12 @@ function StepMark({ n, done }: { n: number; done: boolean }) {
   );
 }
 
-/** "Open Zara", or "Open Zara · 2 of 3" while a store with several pieces is half done. */
-function nextLabel(group: StoreGroup, item: CartItem) {
-  if (group.items.length === 1) return `Open ${group.label}`;
-  return `Open ${group.label} · ${group.items.indexOf(item) + 1} of ${group.items.length}`;
-}
+type CartWords = typeof CART.en;
 
-function progressText(done: number, total: number) {
-  return `${done} of ${total} ${total === 1 ? "store" : "stores"} opened`;
+/** "Open Zara", or "Open Zara · 2 of 3" while a store with several pieces is half done. */
+function nextLabel(t: CartWords, group: StoreGroup, item: CartItem) {
+  if (group.items.length === 1) return t.openStore(group.label);
+  return t.openStoreOf(group.label, group.items.indexOf(item) + 1, group.items.length);
 }
 
 /** Segments, one per store, filled as stores are done. */
@@ -559,9 +658,13 @@ function ProgressSegments({ done, total }: { done: number; total: number }) {
  * window.open, so it is never blocked; it marks the piece as it opens.
  */
 function NextStoreLink({ group, item, className }: { group: StoreGroup; item: CartItem; className: string }) {
+  const t = useDict(CART);
   return (
     <a href={openTarget(item)} target="_blank" rel={RETAILER_LINK_REL} onClick={markOnOpen(item.id)} className={className}>
-      <span className="truncate">{nextLabel(group, item)}</span>
+      <span className="truncate">
+        {t.open} <span translate="no">{group.label}</span>
+        {group.items.length > 1 && ` · ${t.of(group.items.indexOf(item) + 1, group.items.length)}`}
+      </span>
       <ExternalLinkIcon size={14} />
     </a>
   );
@@ -578,6 +681,8 @@ interface StoreGroupsProps {
  * own "Open" link, so a store can also be done piece by piece, in any order.
  */
 export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
+  const t = useDict(CART);
+  const shop = useDict(SHOP);
   const { formatPrice, convertToUsd } = useCurrency();
   const { groups, isOpened, isDone } = useStoreRun(items);
 
@@ -592,11 +697,11 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
             <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border)]">
               {store ? <StepMark n={i + 1} done={done} /> : null}
               <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-semibold text-[var(--foreground)] truncate">{group.label}</p>
+                <p className="text-[15px] font-semibold text-[var(--foreground)] truncate" translate={store ? "no" : undefined}>{group.label || t.noStoreGroup}</p>
                 <p className="text-[12px] text-[var(--foreground-muted)]">
                   {store
-                    ? `${group.items.length} ${group.items.length === 1 ? "piece" : "pieces"} · ${done ? "opened" : "not opened yet"}`
-                    : "Open the piece on GOO to pick a store"}
+                    ? `${t.pieces(group.items.length)} · ${done ? t.opened : t.notOpened}`
+                    : t.pickOnGoo}
                 </p>
               </div>
               <p className="text-[14px] font-semibold text-[var(--foreground)] shrink-0">
@@ -614,14 +719,14 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                         <Image src={item.imageUrl} alt={item.name} width={56} height={56} className="w-full h-full object-contain p-1" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1">{item.name}</p>
-                        <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate">{brandLine(item)}</p>
-                        <p className="text-[13px] text-[var(--foreground)] mt-1">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</p>
+                        <p className="text-[14px] font-medium text-[var(--foreground)] leading-snug line-clamp-1" translate="no">{item.name}</p>
+                        <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mt-1 truncate" translate="no">{brandLine(item)}</p>
+                        <p className="text-[13px] text-[var(--foreground)] mt-1">{item.price > 0 ? formatPrice(item.price, item.currency) : shop.noPrice}</p>
                       </div>
                     </Link>
                     <button
                       onClick={() => onRemove(item.id)}
-                      aria-label={`Remove ${item.name} from bag`}
+                      aria-label={t.remove(item.name)}
                       className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-subtle)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-[color,background-color,opacity] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     >
                       <CloseIcon size={11} />
@@ -629,21 +734,21 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                     {!store ? (
                       <Link href={`/product/${item.id}`}
                         className="h-9 px-3.5 shrink-0 rounded-xl border border-[var(--border)] flex items-center text-[12px] font-medium text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
-                        Find a store
+                        {t.findStore}
                       </Link>
                     ) : <a
                       href={openTarget(item)}
                       target="_blank"
                       rel={RETAILER_LINK_REL}
                       onClick={markOnOpen(item.id)}
-                      aria-label={`${opened ? "Open again" : "Open"} ${item.name} on ${group.label}`}
+                      aria-label={opened ? t.openAgainOn(item.name, group.label) : t.openOn(item.name, group.label)}
                       className={`h-9 px-3.5 shrink-0 rounded-xl border flex items-center gap-1.5 text-[12px] font-medium transition-colors ${
                         opened
                           ? "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
                           : "border-[var(--border)] text-[var(--foreground)] hover:border-[var(--border-strong)]"
                       }`}
                     >
-                      {opened ? <><CheckIcon size={12} /> Opened</> : <>Open <ExternalLinkIcon size={12} /></>}
+                      {opened ? <><CheckIcon size={12} /> {t.openedButton}</> : <>{t.open} <ExternalLinkIcon size={12} /></>}
                     </a>}
                   </li>
                 );
@@ -661,6 +766,8 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
  * store's step and name over its pieces, divided by hairlines (§12.1 rule 3).
  */
 export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
+  const t = useDict(CART);
+  const shop = useDict(SHOP);
   const { formatPrice, convertToUsd } = useCurrency();
   const { groups, isOpened, isDone } = useStoreRun(items);
 
@@ -675,11 +782,11 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
             <div className="flex items-center gap-3 py-3">
               {store ? <StepMark n={i + 1} done={done} /> : null}
               <div className="flex-1 min-w-0">
-                <p className="text-[16px] font-semibold text-[var(--foreground)] truncate">{group.label}</p>
+                <p className="text-[16px] font-semibold text-[var(--foreground)] truncate" translate={store ? "no" : undefined}>{group.label || t.noStoreGroup}</p>
                 <p className="text-[13px] text-[var(--foreground-muted)]">
                   {store
-                    ? `${group.items.length} ${group.items.length === 1 ? "piece" : "pieces"} · ${formatPrice(cartTotalUsd(group.items, convertToUsd))}`
-                    : "Open on GOO to pick a store"}
+                    ? `${t.pieces(group.items.length)} · ${formatPrice(cartTotalUsd(group.items, convertToUsd))}`
+                    : t.pickOnGooShort}
                 </p>
               </div>
             </div>
@@ -695,12 +802,12 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start gap-1.5">
                         <Link href={`/product/${item.id}`} className="flex-1 min-w-0">
-                          <span className="block text-[12px] text-[var(--foreground-muted)] truncate">{brandLine(item)}</span>
-                          <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate">{item.name}</span>
+                          <span className="block text-[12px] text-[var(--foreground-muted)] truncate" translate="no">{brandLine(item)}</span>
+                          <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate" translate="no">{item.name}</span>
                         </Link>
                         <button
                           onClick={() => onRemove(item.id)}
-                          aria-label={`Remove ${item.name} from bag`}
+                          aria-label={t.remove(item.name)}
                           className="-mt-2.5 -mr-2.5 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
                         >
                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -709,19 +816,19 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                         </button>
                       </div>
                       <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <span className="text-[15px] font-semibold text-[var(--foreground)]">{item.price > 0 ? formatPrice(item.price, item.currency) : NO_PRICE_TEXT}</span>
+                        <span className="text-[15px] font-semibold text-[var(--foreground)]">{item.price > 0 ? formatPrice(item.price, item.currency) : shop.noPrice}</span>
                         {!store ? (
-                          <Link href={`/product/${item.id}`} className={PILL}>Find a store</Link>
+                          <Link href={`/product/${item.id}`} className={PILL}>{t.findStore}</Link>
                         ) : (
                           <a
                             href={openTarget(item)}
                             target="_blank"
                             rel={RETAILER_LINK_REL}
                             onClick={markOnOpen(item.id)}
-                            aria-label={`${opened ? "Open again" : "Open"} ${item.name} on ${group.label}`}
+                            aria-label={opened ? t.openAgainOn(item.name, group.label) : t.openOn(item.name, group.label)}
                             className={`${PILL} ${opened ? "bg-transparent text-[var(--foreground-muted)]" : ""}`}
                           >
-                            {opened ? <><CheckIcon size={12} /> Opened</> : <>Open <ExternalLinkIcon size={12} /></>}
+                            {opened ? <><CheckIcon size={12} /> {t.openedButton}</> : <>{t.open} <ExternalLinkIcon size={12} /></>}
                           </a>
                         )}
                       </div>
@@ -743,20 +850,21 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
  * open it says so and offers to start over.
  */
 export function OpenAllPanel({ items }: { items: CartItem[] }) {
+  const t = useDict(CART);
   const { stores, doneCount, nextGroup, nextItem } = useStoreRun(items);
   const total = stores.length;
 
   return (
     <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-      <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">Buy step</p>
+      <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">{t.buyStep}</p>
       {total === 0 ? (
         <p className="mt-2 text-[13px] text-[var(--foreground-muted)] leading-relaxed">
-          None of these pieces has a store link yet. Open each one on GOO to pick a store.
+          {t.noLinks}
         </p>
       ) : (
         <>
           <p className="mt-2 mb-3 text-[15px] font-semibold text-[var(--foreground)]" aria-live="polite">
-            {progressText(doneCount, total)}
+            {t.progress(doneCount, total)}
           </p>
           <ProgressSegments done={doneCount} total={total} />
           {nextGroup && nextItem ? (
@@ -768,15 +876,15 @@ export function OpenAllPanel({ items }: { items: CartItem[] }) {
           ) : (
             <div className="mt-4 flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--foreground)]">
-                <CheckIcon size={14} /> Every store is open in its tab
+                <CheckIcon size={14} /> {t.allOpen}
               </p>
               <button onClick={resetOpened} className="text-[12px] text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
-                Start over
+                {t.startOver}
               </button>
             </div>
           )}
           <p className="mt-3 text-[12px] text-[var(--foreground-muted)] leading-relaxed">
-            Each store opens in a new tab. Buy there, come back here for the next one.
+            {t.newTab}
           </p>
         </>
       )}
@@ -789,13 +897,14 @@ export function OpenAllPanel({ items }: { items: CartItem[] }) {
  * one pill for the next store.
  */
 export function BagCheckout({ items, total }: { items: CartItem[]; total: string }) {
+  const t = useDict(CART);
   const { stores, doneCount, nextGroup, nextItem } = useStoreRun(items);
 
   return (
     <div>
       <div className="flex items-baseline justify-between">
         <span className="text-[14px] text-[var(--foreground-muted)]" aria-live="polite">
-          {stores.length > 0 ? progressText(doneCount, stores.length) : "Total"}
+          {stores.length > 0 ? t.progress(doneCount, stores.length) : t.total}
         </span>
         <span className="text-[18px] font-semibold text-[var(--foreground)]">{total}</span>
       </div>
@@ -811,7 +920,7 @@ export function BagCheckout({ items, total }: { items: CartItem[]; total: string
       ) : stores.length > 0 ? (
         <button onClick={resetOpened}
           className="mt-3 w-full h-12 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center gap-2 text-[15px] font-medium text-[var(--foreground)]">
-          <CheckIcon size={14} /> All stores opened · Start over
+          <CheckIcon size={14} /> {t.allOpenedStartOver}
         </button>
       ) : null}
     </div>
@@ -824,6 +933,7 @@ export function BagCheckout({ items, total }: { items: CartItem[]; total: string
  * away (Давид 06.12). A floating panel, §12.2.
  */
 export function StoreRunBar({ items }: { items: CartItem[] }) {
+  const t = useDict(CART);
   const { stores, doneCount, nextGroup, nextItem } = useStoreRun(items);
   if (stores.length === 0) return null;
 
@@ -832,7 +942,7 @@ export function StoreRunBar({ items }: { items: CartItem[] }) {
       <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-semibold text-[var(--foreground)] truncate" aria-live="polite">
-            {progressText(doneCount, stores.length)}
+            {t.progress(doneCount, stores.length)}
           </p>
           <div className="mt-1.5"><ProgressSegments done={doneCount} total={stores.length} /></div>
         </div>
@@ -842,16 +952,16 @@ export function StoreRunBar({ items }: { items: CartItem[] }) {
             target="_blank"
             rel={RETAILER_LINK_REL}
             onClick={markOnOpen(nextItem.id)}
-            aria-label={nextLabel(nextGroup, nextItem)}
+            aria-label={nextLabel(t, nextGroup, nextItem)}
             className="h-11 max-w-[55%] px-4 shrink-0 rounded-full bg-[var(--foreground)] text-[var(--background)] flex items-center gap-1.5 text-[14px] font-semibold"
           >
-            <span className="truncate">Next: {nextGroup.label}</span>
+            <span className="truncate">{t.next} <span translate="no">{nextGroup.label}</span></span>
             <ExternalLinkIcon size={13} />
           </a>
         ) : (
           <button onClick={resetOpened}
             className="h-11 px-4 shrink-0 rounded-full bg-[var(--fg-overlay-08)] flex items-center gap-1.5 text-[14px] font-medium text-[var(--foreground)]">
-            <CheckIcon size={13} /> Start over
+            <CheckIcon size={13} /> {t.startOver}
           </button>
         )}
       </div>

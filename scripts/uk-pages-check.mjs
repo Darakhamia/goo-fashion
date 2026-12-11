@@ -21,8 +21,11 @@
  *   node scripts/uk-pages-check.mjs --only=product,outfit
  *
  * The product and outfit pages are the first ones `/browse` links to; the brand
- * page is the first brand on `/brands`. Exit code 1 when anything English is
- * found (with --lang=uk).
+ * page is the first brand on `/brands`. The look builder (G2-112) opens with
+ * the first three pieces of `/browse` in its top, bottom and shoes slots; the
+ * bag (`/cart`, and the header's bag opened over it) holds three pieces from
+ * two stores, put in the browser's storage before the page loads. Exit code 1
+ * when anything English is found (with --lang=uk).
  *
  * Needs Playwright (preinstalled in the cloud container; elsewhere
  * NODE_PATH=<dir with playwright-core>).
@@ -143,6 +146,24 @@ const PAGES = [
   ["brand", null],
   ["product", null],
   ["outfit", null],
+  ["builder", null],
+  ["cart", "/cart"],
+];
+
+// The bag for the /cart page (G2-112): three pieces, two of them from one
+// store, so the page shows the buy step with "1 of 2" and a next store. Names
+// and stores are data and marked as names on the page; only the words around
+// them are checked.
+const BAG_IMG = "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=90";
+const bagStore = (name, url) => ({ name, url, price: 45, currency: "USD", isOfficial: false });
+const BAG = [
+  { id: "uk-check-1", name: "Dri-Fit Tee", brand: "Nike", color: "Black", imageUrl: BAG_IMG, price: 45, currency: "USD",
+    retailerUrl: "https://www.solebox.com/tee-black", retailers: [bagStore("Solebox", "https://www.solebox.com/tee-black")] },
+  { id: "uk-check-2", name: "Logo Hoodie", brand: "Cold Culture", color: "Grey", imageUrl: BAG_IMG, price: 1250, currency: "USD",
+    retailerUrl: "https://coldculture.com/logo-hoodie",
+    retailers: [bagStore("Cold Culture", "https://coldculture.com/logo-hoodie"), bagStore("Solebox", "https://www.solebox.com/logo-hoodie")] },
+  { id: "uk-check-3", name: "Dri-Fit Tee", brand: "Nike", color: "White", imageUrl: BAG_IMG, price: 45, currency: "USD",
+    retailerUrl: "https://www.solebox.com/tee-white", retailers: [bagStore("Solebox", "https://www.solebox.com/tee-white")] },
 ];
 
 const browser = await pw.chromium.launch(executablePath ? { executablePath } : {});
@@ -154,12 +175,20 @@ try {
   const productHref = await firstHref(probe, "/browse", "a[href^='/product/']");
   const outfitHref = await firstHref(probe, "/browse?view=outfits", "a[href^='/outfit/']");
   const brandHref = await firstHref(probe, "/brands", "a[href^='/brands/']");
+  // Three pieces for the builder's slots, from the catalogue's first cards.
+  await probe.goto(`${BASE}/browse`, { waitUntil: "domcontentloaded" });
+  await probe.waitForSelector("a[href^='/product/']", { timeout: 30000 }).catch(() => {});
+  const pieceIds = await probe.$$eval("a[href^='/product/']", (as) => [...new Set(as.map((a) =>
+    (a.getAttribute("href") || "").replace(/^\/product\//, "").split(/[?#/]/)[0]).filter(Boolean))].slice(0, 3)).catch(() => []);
   await probe.close();
   await ctx.close();
   const urls = Object.fromEntries(PAGES.map(([k, u]) => [k, u]));
   urls.product = productHref;
   urls.outfit = outfitHref;
   urls.brand = brandHref;
+  urls.builder = pieceIds.length
+    ? `/builder?${["top", "bottom", "shoes"].slice(0, pieceIds.length).map((slot, i) => `${slot}=${pieceIds[i]}`).join("&")}`
+    : null;
 
   for (const width of [390, 1280]) {
     const context = await browser.newContext({
@@ -167,9 +196,16 @@ try {
       isMobile: width < 768,
       hasTouch: width < 768,
     });
-    await context.addInitScript((lang) => {
-      try { localStorage.setItem("goo-lang", lang); localStorage.setItem("goo-cookie-consent", "essential"); } catch {}
-    }, LANG);
+    await context.addInitScript(([lang, bag]) => {
+      try {
+        localStorage.setItem("goo-lang", lang);
+        localStorage.setItem("goo-cookie-consent", "essential");
+        localStorage.setItem("goo-cart", JSON.stringify(bag));
+      } catch {}
+    }, [LANG, BAG]);
+    // The bag's stores are not visited; their photos are stood in for.
+    await context.route(/images\.unsplash\.com/, (r) => r.fulfill({ status: 200, contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#c9c3b8"/></svg>' }));
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -195,6 +231,34 @@ try {
           }
           const panel = await page.evaluate(collect);
           items = items.concat(panel.map((i) => ({ ...i, where: `filters › ${i.where}` })));
+        }
+      }
+      // The builder's filters: the side panel at 1280, the sheet on a phone.
+      if (key === "builder") {
+        const button = page.locator("[data-builder-filters]:visible").first();
+        if (await button.count()) {
+          await button.click().catch(() => {});
+          await page.waitForTimeout(700);
+          const panel = await page.evaluate(collect);
+          items = items.concat(panel.map((i) => ({ ...i, where: `filters › ${i.where}` })));
+          await page.keyboard.press("Escape").catch(() => {});
+        }
+      }
+      // The header's bag, opened over /cart: the drawer at 1280, the sheet on a phone.
+      if (key === "cart") {
+        const bag = page.locator("[data-bag-button]:visible").first();
+        if (await bag.count()) {
+          await bag.click();
+          await page.waitForTimeout(700);
+          const sheet = await page.evaluate(() => {
+            const d = [...document.querySelectorAll("[role='dialog']")].filter((el) => el.getClientRects().length);
+            return d.length;
+          });
+          if (sheet) {
+            const panel = await page.evaluate(collect);
+            items = items.concat(panel.map((i) => ({ ...i, where: `bag › ${i.where}` })));
+          }
+          await page.keyboard.press("Escape").catch(() => {});
         }
       }
       const crashed = await page.evaluate(() => document.body.innerText.includes("Application error"));
