@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useDict } from "@/lib/context/locale-context";
+import { LOOK } from "@/lib/i18n/look";
 import { useBackdropDismiss } from "@/lib/use-backdrop-dismiss";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 
@@ -51,6 +53,7 @@ export function compressPhoto(file: File, maxPx = 1024): Promise<string> {
 }
 
 export function StylePicker({ open, onClose, title, collage, onCollage, onGenerate }: Props) {
+  const t = useDict(LOOK);
   const [tryonStep, setTryonStep] = useState(false);
   const [userPhotoDataUri, setUserPhotoDataUri] = useState<string | null>(null);
 
@@ -87,7 +90,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
               <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
                 <path d="M10 6H2M2 6L6 2M2 6L6 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span className="font-mono text-[10px] tracking-[0.18em] uppercase">Back</span>
+              <span className="font-mono text-[10px] tracking-[0.18em] uppercase">{t.back}</span>
             </button>
           ) : (
             <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-[var(--foreground-muted)]">
@@ -96,7 +99,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
           )}
           <button
             onClick={close}
-            aria-label="Close"
+            aria-label={t.close}
             className="text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
           >
             <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
@@ -132,7 +135,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                     </svg>
                   </button>
                 </div>
-                <p className="px-5 pb-2 font-mono text-[8px] text-[var(--foreground-subtle)] text-center tracking-[0.1em] uppercase">Or generate with AI</p>
+                <p className="px-5 pb-2 font-mono text-[8px] text-[var(--foreground-subtle)] text-center tracking-[0.1em] uppercase">{t.orGenerate}</p>
               </>
             )}
 
@@ -153,8 +156,8 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                   </svg>
                 </div>
                 <div className="text-center">
-                  <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground)] mb-0.5">Mannequin</p>
-                  <p className="font-mono text-[8px] text-[var(--foreground-subtle)]">Black studio</p>
+                  <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground)] mb-0.5">{t.style.mannequin}</p>
+                  <p className="font-mono text-[8px] text-[var(--foreground-subtle)]">{t.blackStudio}</p>
                 </div>
               </button>
 
@@ -172,8 +175,8 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                   </svg>
                 </div>
                 <div className="text-center">
-                  <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground)] mb-0.5">Flat lay</p>
-                  <p className="font-mono text-[8px] text-[var(--foreground-subtle)]">White studio</p>
+                  <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground)] mb-0.5">{t.style.flatlay}</p>
+                  <p className="font-mono text-[8px] text-[var(--foreground-subtle)]">{t.whiteStudio}</p>
                 </div>
               </button>
             </div>
@@ -193,10 +196,10 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                 </div>
                 <div className="text-left flex-1">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground)]">On You</p>
-                    <span className="font-mono text-[7px] tracking-[0.12em] uppercase px-1.5 py-0.5 bg-[var(--foreground)] text-[var(--background)]">New</span>
+                    <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground)]">{t.style.tryon}</p>
+                    <span className="font-mono text-[7px] tracking-[0.12em] uppercase px-1.5 py-0.5 bg-[var(--foreground)] text-[var(--background)]">{t.isNew}</span>
                   </div>
-                  <p className="font-mono text-[8px] text-[var(--foreground-subtle)]">Upload your photo · AI dresses you</p>
+                  <p className="font-mono text-[8px] text-[var(--foreground-subtle)]">{t.tryonHint}</p>
                 </div>
                 <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="text-[var(--foreground-subtle)] group-hover:text-[var(--foreground)] transition-colors shrink-0">
                   <path d="M2 6H10M10 6L6 2M10 6L6 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -205,7 +208,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
             </div>
 
             <p className="px-5 pb-4 font-mono text-[8px] text-[var(--foreground-subtle)] text-center">
-              Product images sent as references · 1K resolution · Nano Banana 2
+              {t.modelNote}
             </p>
           </>
         )}
@@ -214,7 +217,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
         {tryonStep && (
           <div className="p-5 flex flex-col gap-4">
             <p className="font-mono text-[9px] text-[var(--foreground-muted)] leading-relaxed">
-              Upload a full-body photo of yourself in a T-pose on a plain background. The AI will place you in a studio shot wearing the selected outfit.
+              {t.tryonIntro}
             </p>
 
             <label className="relative cursor-pointer">
@@ -231,9 +234,9 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
               {userPhotoDataUri ? (
                 <div className="relative w-full aspect-[3/4] overflow-hidden border border-[var(--foreground)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={userPhotoDataUri} alt="Your photo" className="w-full h-full object-cover" />
+                  <img src={userPhotoDataUri} alt={t.yourPhoto} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/0 hover:bg-black/30 transition-colors flex items-center justify-center">
-                    <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-white opacity-0 hover:opacity-100 transition-opacity">Change photo</p>
+                    <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-white opacity-0 hover:opacity-100 transition-opacity">{t.changePhoto}</p>
                   </div>
                 </div>
               ) : (
@@ -243,10 +246,10 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                     <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                   </svg>
                   <p className="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]">
-                    Click to upload
+                    {t.clickToUpload}
                   </p>
                   <p className="font-mono text-[8px] text-[var(--foreground-subtle)] text-center px-4">
-                    Full body · T-pose · plain background
+                    {t.photoRules}
                   </p>
                 </div>
               )}
@@ -266,7 +269,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                   : "bg-[var(--border)] text-[var(--foreground-subtle)] cursor-not-allowed"
               }`}
             >
-              Generate
+              {t.generate}
             </button>
           </div>
         )}
@@ -291,7 +294,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
             {tryonStep ? (
               <button
                 onClick={() => { setTryonStep(false); setUserPhotoDataUri(null); }}
-                aria-label="Back"
+                aria-label={t.back}
                 className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)]"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -302,11 +305,11 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
               <span className="w-3" />
             )}
             <h2 id="style-picker-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">
-              {tryonStep ? "On you" : title}
+              {tryonStep ? t.onYou : title}
             </h2>
             <button
               onClick={close}
-              aria-label="Close"
+              aria-label={t.close}
               className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -340,12 +343,12 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                 )}
 
                 <h3 className={`mb-2.5 text-[13px] text-[var(--foreground-muted)] ${collage ? "mt-5" : ""}`}>
-                  {collage ? "Or generate with AI" : "Generate with AI"}
+                  {collage ? t.orGenerate : t.generateWithAi}
                 </h3>
                 <div className="grid grid-cols-2 gap-2.5">
                   {([
-                    { style: "mannequin", name: "Mannequin", hint: "Black studio" },
-                    { style: "flatlay", name: "Flat lay", hint: "White studio" },
+                    { style: "mannequin", name: t.style.mannequin, hint: t.blackStudio },
+                    { style: "flatlay", name: t.style.flatlay, hint: t.whiteStudio },
                   ] as const).map(({ style, name, hint }) => (
                     <button
                       key={style}
@@ -392,10 +395,10 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-2">
-                      <span className="text-[14px] font-semibold text-[var(--foreground)]">On you</span>
-                      <span className="h-5 px-2 inline-flex items-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[11px] font-semibold">New</span>
+                      <span className="text-[14px] font-semibold text-[var(--foreground)]">{t.onYou}</span>
+                      <span className="h-5 px-2 inline-flex items-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[11px] font-semibold">{t.isNew}</span>
                     </span>
-                    <span className="block text-[12px] text-[var(--foreground-muted)]">Upload your photo · AI dresses you</span>
+                    <span className="block text-[12px] text-[var(--foreground-muted)]">{t.tryonHint}</span>
                   </span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-[var(--foreground-muted)]">
                     <path d="M9 6l6 6-6 6" />
@@ -403,13 +406,13 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                 </button>
 
                 <p className="mt-4 mb-1 text-center text-[12px] text-[var(--foreground-muted)]">
-                  Product images sent as references · 1K resolution · Nano Banana 2
+                  {t.modelNote}
                 </p>
               </>
             ) : (
               <div className="flex flex-col gap-4 pb-1">
                 <p className="text-[14px] leading-relaxed text-[var(--foreground-muted)]">
-                  Upload a full-body photo of yourself in a T-pose on a plain background. The AI will place you in a studio shot wearing the selected outfit.
+                  {t.tryonIntro}
                 </p>
                 <label className="relative block cursor-pointer">
                   <input
@@ -425,8 +428,8 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                   {userPhotoDataUri ? (
                     <span className="relative block w-full aspect-[3/4] overflow-hidden rounded-2xl">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={userPhotoDataUri} alt="Your photo" className="w-full h-full object-cover" />
-                      <span className="absolute left-3 bottom-3 h-8 px-3 inline-flex items-center rounded-full bg-white/85 text-[13px] text-black">Change photo</span>
+                      <img src={userPhotoDataUri} alt={t.yourPhoto} className="w-full h-full object-cover" />
+                      <span className="absolute left-3 bottom-3 h-8 px-3 inline-flex items-center rounded-full bg-white/85 text-[13px] text-black">{t.changePhoto}</span>
                     </span>
                   ) : (
                     <span className="w-full aspect-[3/4] rounded-2xl border border-dashed border-[var(--border-strong)] flex flex-col items-center justify-center gap-2 text-center px-6">
@@ -436,8 +439,8 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                           <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                         </svg>
                       </span>
-                      <span className="text-[15px] font-semibold text-[var(--foreground)]">Choose a photo</span>
-                      <span className="text-[13px] text-[var(--foreground-muted)]">Full body · T-pose · plain background</span>
+                      <span className="text-[15px] font-semibold text-[var(--foreground)]">{t.choosePhoto}</span>
+                      <span className="text-[13px] text-[var(--foreground-muted)]">{t.photoRules}</span>
                     </span>
                   )}
                 </label>
@@ -451,7 +454,7 @@ export function StylePicker({ open, onClose, title, collage, onCollage, onGenera
                   }}
                   className="w-full h-12 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold disabled:bg-[var(--fg-overlay-08)] disabled:text-[var(--foreground-muted)]"
                 >
-                  Generate
+                  {t.generate}
                 </button>
               </div>
             )}
