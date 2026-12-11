@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда)
+Сверено с кодом: 2026-12-10 (G2-80, G2-84; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -24,12 +24,20 @@
 - корневой `layout.tsx` отдаёт браузеру как стартовые курсы (`CurrencyProvider initialRates`), поэтому первый HTML страницы печатает цены по ней;
 - `/api/exchange-rates` отдаёт браузеру после загрузки — ту же самую;
 - страница товара берёт для `<title>`, описания и JSON-LD (`displayedPriceLabel(…, rates)`, `productJsonLd(product, rates)`), страница образа — для `<title>` и описания (`buildOutfitSeo(outfit, rates)`).
+- страницы категорий и брендов (`/c/*`, `/brands/*`) — для «priced from $X to $Y» в описании и первом абзаце (`landingPageCopy` в `landing.ts`, G2-108);
+- образы по стилю (`/outfits/*`) — для «complete looks from $X to $Y» (`outfitLandingPageCopy` в `outfit-landing.ts`): края диапазона — суммы вещей, как на карточке образа (`outfitTotalLabel`), а не сохранённые при публикации;
+- карточки «Shop this section» в статье (`src/app/blog/[slug]/page.tsx`): магазин выбирается как на странице товара (`cheapestOffer`), цена печатается по этой таблице.
+Новых запросов к источнику курсов это не добавляет: `storefrontRates()` кэширован на час, а корневой layout зовёт его на каждой странице.
 
 Формула печати одна — `applyFormat` в `src/lib/currency.ts`, её зовут и браузер (`formatPrice`), и сервер. Цена образа в заголовке — не сохранённая при публикации сумма, а та же сумма вещей, что «Total» на странице (`outfitTotalLabel` = `totalUsdRange` из `src/lib/price.ts`, как `OutfitTotal`).
 
 Почему так: до 10.12 заголовок считал евро по запасному курсу 0.85, а страница после загрузки — по живому (0.919): «$53 at 1 store» в выдаче и «From $49» на странице. У образа заголовок брал сумму на день публикации: «from $3,394» в выдаче, «$3,349» на странице. Если браузер не достал курсы, он остаётся на тех, с которыми отрисована страница, а не на запасных.
 
 Проверка: `node scripts/price-agree-check.mjs` — 10 товаров и 5 образов из sitemap прода; у каждого цена в `<title>`, описании, JSON-LD, на странице без JavaScript (что читает робот) и после загрузки курсов (что видит человек). Замер до правки 10.12: сошлись 2 из 15.
+
+С G2-108 тот же скрипт берёт ещё 5 страниц категорий и брендов, 3 страницы образов по стилю и 1 статью. У категории, бренда и стиля нижняя цена в описании и в первом абзаце должна быть ценой самой дешёвой карточки на странице (берутся только страницы, где все карточки на одном экране, без «следующей страницы»). У статьи цена каждой карточки «Shop this section» — цена в `<title>` её товара. Скрипт печатает и время ответа этих страниц (медиана), чтобы сравнить до и после. Замер до правки 11.12: категории и бренды 1 из 5, стили 0 из 3, статья 1 из 1; время — категории/бренды 764 мс, стили 190 мс, статья 546 мс.
+
+Ограничение: нижний край диапазона категории и бренда база выбирает по числу `price_min` без учёта валюты (`051`). На странице, где есть и доллары, и евро, «самая дешёвая» может оказаться не той вещью, что самая дешёвая карточка. Скрипт такую страницу покажет как FAIL.
 
 **Товар без бренда** (G2-107). Бренда в заголовке и описании нет, лишних « — » тоже; в JSON-LD нет `brand`; карточка не выводит пустой `<h3>`, подпись фото — просто название. На проде 10.12 таких два из 14 318: `3dd33713-…` (магазин Ralph Lauren) и `9d37d119-…` (Burberry). Данные не менялись.
 

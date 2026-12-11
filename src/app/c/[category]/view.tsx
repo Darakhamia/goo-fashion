@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import LandingView, { landingMetadata } from "@/components/landing/LandingView";
-import { categoryLanding, landingCopy, loadLandingCatalog, relatedLinks } from "@/lib/server/landing";
+import { categoryLanding, landingPageCopy, relatedLinks } from "@/lib/server/landing";
 import { ukCategory } from "@/lib/i18n/catalog-uk";
 
 /** `/c/footwear` and `/c/footwear?page=n` (G2-97). */
 const load = cache(async (groupId: string, n: number) => {
   const page = await categoryLanding(groupId, n);
   if (!page?.count) return undefined;
-  const { tree } = await loadLandingCatalog();
-  return { page, copy: landingCopy(page, tree) };
+  return { page, copy: await landingPageCopy(page) };
 });
 
 export async function categoryMetadata(category: string, n: number): Promise<Metadata> {
