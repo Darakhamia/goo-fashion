@@ -37,6 +37,11 @@ import { STYLE_KEYWORD_LIST, normalizeStyleKeywords, styleLabel } from "@/lib/st
 import ProductImage from "@/components/product/ProductImage";
 import Image from "@/components/ui/Image";
 import { track } from "@/lib/analytics/track";
+import { defineDict, pluralUk } from "@/lib/i18n/locale";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { ukCategory, ukColor, ukGender, ukStyle } from "@/lib/i18n/catalog-uk";
+import { LOOK } from "@/lib/i18n/look";
+import { formatCount } from "@/lib/price";
 
 // ── Slot definitions ─────────────────────────────────────────────────────────
 
@@ -62,6 +67,206 @@ const MOBILE_CHIPS: Array<{ label: string; value: string | null }> = [
   { label: "Shoes",       value: "shoes"       },
   { label: "Accessories", value: "accessories" },
 ];
+
+/**
+ * The builder's words (G2-112). Slot and chip names are looked up by their id,
+ * so the constants above keep the English the code filters by. Piece, brand
+ * and store names are the store's words and are marked `translate="no"`.
+ */
+const BUILDER = defineDict({
+  en: {
+    slot: { outerwear: "Outerwear", top: "Top", bottom: "Bottom", shoes: "Shoes", accessories: "Acc 1", accessories2: "Acc 2" } as Record<SlotId, string>,
+    chip: { all: "All", top: "Tops", outerwear: "Outerwear", bottom: "Bottoms", shoes: "Shoes", accessories: "Accessories", bags: "Bags", "new-in": "New In" } as Record<string, string>,
+    liked: "Liked",
+    filters: "Filters",
+    filter: "Filter",
+    closeFilters: "Close filters",
+    filtersOn: (n: number) => (n > 0 ? `Filters, ${n} on` : "Filters"),
+    myLikes: "My Liked Items",
+    category: "Category",
+    selected: (n: number) => `${n} selected`,
+    all: "All",
+    allOf: (group: string) => `All ${group.toLowerCase()}`,
+    viewAll: "View all",
+    style: "Style",
+    gender: "Gender",
+    colors: "Colors",
+    colour: "Colour",
+    designer: "Designer",
+    brand: "Brand",
+    price: "Price",
+    priceUpTo: "Price, up to",
+    maxPrice: "Maximum price",
+    showLess: "Show less",
+    showMore: (n: number) => `Show ${n} more`,
+    searchBrands: "Search brands…",
+    searchBrandsShort: "Search brands",
+    noBrands: "No brands found",
+    clearFilters: "Clear filters",
+    clear: "Clear",
+    search: "Search products, brands, or categories...",
+    sortBy: "Sort by",
+    sortShort: { featured: "Featured", "new-in": "New In", "price-asc": "Price ↑", "price-desc": "Price ↓" } as Record<string, string>,
+    sortLong: { featured: "Featured", "new-in": "New in", "price-asc": "Price: low to high", "price-desc": "Price: high to low" } as Record<string, string>,
+    noSaved: "No saved items",
+    noResultsFound: "No results found",
+    endOfCatalog: "End of catalog",
+    likeFirst: "Like some items first",
+    tryOther: "Try a different search",
+    thatsAll: "That's all we have",
+    inLook: (brand: string, name: string) => `${brand} ${name}, in your look`,
+    add: (brand: string, name: string) => `Add ${brand} ${name}`,
+    like: (liked: boolean): string => (liked ? "Unlike" : "Like"),
+    moreFailed: "Couldn't load more pieces. Check your connection.",
+    moreFailedShort: "Couldn't load more.",
+    loadFailed: "Couldn't load pieces. Check your connection.",
+    tryAgain: "Try again",
+    inThisLook: "In this look",
+    pieces: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`,
+    clickToAdd: "Click to add",
+    remove: (what: string) => `Remove ${what}`,
+    total: "Total",
+    copied: "Copied!",
+    shareLook: "Share look",
+    clearLook: "Clear look",
+    added: "Added ✓",
+    shop: "Shop",
+    shopTheLook: "Shop the look",
+    save: "Save",
+    saved: "Saved",
+    view: "View →",
+    back: "Back",
+    newLook: "New look",
+    openStylist: "Open AI Stylist",
+    emptyTitle: "Add pieces to build your look",
+    emptyText: "Tap any piece below, or ask the AI stylist to start one for you.",
+    clearAll: "Clear all",
+    loading: "Loading pieces",
+    noResults: "No results",
+    noPieces: "No pieces",
+    inBag: "In your bag · View bag",
+    lookPreview: "Look preview",
+    noneSelected: "No pieces selected",
+    namePlaceholder: "Name your look…",
+    drawing: "Drawing…",
+    saving: "Saving…",
+    retrySave: "Retry save",
+    saveLook: "Save look",
+    close: "Close",
+    saveFailed: "Couldn’t save the look. Try again.",
+    cancel: "Cancel",
+    inTotal: (summary: string) => `${summary} in total`,
+    showPieces: "Show pieces",
+    showCount: (n: string, count: number) => `Show ${n} ${count === 1 ? "piece" : "pieces"}`,
+    closeColour: "Close color picker",
+    regenerate: "Regenerate photo",
+    generate: "Generate photo",
+    withoutGeneration: "Without generation",
+    asCollage: "Show the pieces as a collage",
+    saveAsCollage: "Save as collage",
+    outfitName: (n: number) => `Outfit ${n}`,
+    myLook: "My Look",
+    generationFailed: "Generation failed. Try again.",
+    notStored: "The photo could not be stored permanently — regenerate it later if it disappears.",
+    networkError: "Network error. Check your connection.",
+  },
+  uk: {
+    slot: { outerwear: "Верхній одяг", top: "Верх", bottom: "Низ", shoes: "Взуття", accessories: "Аксесуар 1", accessories2: "Аксесуар 2" },
+    chip: { all: "Усі", top: "Верх", outerwear: "Верхній одяг", bottom: "Низ", shoes: "Взуття", accessories: "Аксесуари", bags: "Сумки", "new-in": "Новинки" },
+    liked: "Вподобане",
+    filters: "Фільтри",
+    filter: "Фільтри",
+    closeFilters: "Закрити фільтри",
+    filtersOn: (n: number) => (n > 0 ? `Фільтри, увімкнено ${n}` : "Фільтри"),
+    myLikes: "Моє вподобане",
+    category: "Категорія",
+    selected: (n: number) => `обрано ${n}`,
+    all: "Усі",
+    allOf: (group: string) => `Усі: ${group.toLowerCase()}`,
+    viewAll: "Усі",
+    style: "Стиль",
+    gender: "Для кого",
+    colors: "Кольори",
+    colour: "Колір",
+    designer: "Бренд",
+    brand: "Бренд",
+    price: "Ціна",
+    priceUpTo: "Ціна, до",
+    maxPrice: "Найвища ціна",
+    showLess: "Показати менше",
+    showMore: (n: number) => `Показати ще ${n}`,
+    searchBrands: "Пошук брендів…",
+    searchBrandsShort: "Пошук брендів",
+    noBrands: "Брендів не знайдено",
+    clearFilters: "Скинути фільтри",
+    clear: "Скинути",
+    search: "Пошук речей, брендів або категорій…",
+    sortBy: "Сортування",
+    sortShort: { featured: "Рекомендовані", "new-in": "Новинки", "price-asc": "Ціна ↑", "price-desc": "Ціна ↓" },
+    sortLong: { featured: "Рекомендовані", "new-in": "Новинки", "price-asc": "Ціна: від низької", "price-desc": "Ціна: від високої" },
+    noSaved: "Немає збережених речей",
+    noResultsFound: "Нічого не знайдено",
+    endOfCatalog: "Кінець каталогу",
+    likeFirst: "Спершу вподобайте кілька речей",
+    tryOther: "Спробуйте інший запит",
+    thatsAll: "Це все, що є",
+    inLook: (brand: string, name: string) => `${brand} ${name}, уже в образі`,
+    add: (brand: string, name: string) => `Додати ${brand} ${name}`,
+    like: (liked: boolean) => (liked ? "Прибрати з вподобань" : "Додати до вподобань"),
+    moreFailed: "Не вдалося завантажити ще речі. Перевірте з’єднання.",
+    moreFailedShort: "Не вдалося завантажити.",
+    loadFailed: "Не вдалося завантажити речі. Перевірте з’єднання.",
+    tryAgain: "Спробувати ще",
+    inThisLook: "У цьому образі",
+    pieces: (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`,
+    clickToAdd: "Натисніть, щоб додати",
+    remove: (what: string) => `Прибрати ${what}`,
+    total: "Разом",
+    copied: "Скопійовано!",
+    shareLook: "Поділитися",
+    clearLook: "Очистити",
+    added: "Додано ✓",
+    shop: "Купити",
+    shopTheLook: "Купити образ",
+    save: "Зберегти",
+    saved: "Збережено",
+    view: "Переглянути →",
+    back: "Назад",
+    newLook: "Новий образ",
+    openStylist: "Відкрити AI-стиліста",
+    emptyTitle: "Додайте речі, щоб зібрати образ",
+    emptyText: "Торкніться будь-якої речі нижче або попросіть AI-стиліста почати за вас.",
+    clearAll: "Очистити все",
+    loading: "Завантаження речей",
+    noResults: "Нічого не знайдено",
+    noPieces: "Немає речей",
+    inBag: "У кошику · Відкрити кошик",
+    lookPreview: "Попередній перегляд образу",
+    noneSelected: "Речі не обрано",
+    namePlaceholder: "Назвіть свій образ…",
+    drawing: "Малюємо…",
+    saving: "Зберігаємо…",
+    retrySave: "Зберегти ще раз",
+    saveLook: "Зберегти образ",
+    close: "Закрити",
+    saveFailed: "Не вдалося зберегти образ. Спробуйте ще раз.",
+    cancel: "Скасувати",
+    inTotal: (summary: string) => `${summary} разом`,
+    showPieces: "Показати речі",
+    showCount: (n: string, count: number) => `Показати ${n} ${pluralUk(count, "річ", "речі", "речей")}`,
+    closeColour: "Закрити вибір кольору",
+    regenerate: "Створити фото ще раз",
+    generate: "Створити фото",
+    withoutGeneration: "Без генерації",
+    asCollage: "Показати речі колажем",
+    saveAsCollage: "Зберегти колажем",
+    outfitName: (n: number) => `Образ ${n}`,
+    myLook: "Мій образ",
+    generationFailed: "Не вдалося створити фото. Спробуйте ще раз.",
+    notStored: "Фото не вдалося зберегти назавжди — створіть його ще раз, якщо воно зникне.",
+    networkError: "Помилка мережі. Перевірте з’єднання.",
+  },
+});
 
 // Icons for the category accordion. The tree itself is the shared one the
 // admin panel edits; only the artwork is keyed by group id here.
@@ -231,6 +436,17 @@ function CatalogCardImages({
 }
 
 export default function BuilderPage() {
+  const t = useDict(BUILDER);
+  const look = useDict(LOOK);
+  const { locale } = useLocale();
+  const uk = locale === "uk";
+  // Names of the catalogue's own words — categories, styles, genders, colours.
+  const cat = (label: string) => (uk ? ukCategory(label) : label);
+  const styleName = (st: string) => (uk ? ukStyle(st) : styleLabel(st));
+  const genderName = (g: string) => (uk ? ukGender(g) : g.charAt(0).toUpperCase() + g.slice(1));
+  const colorName = (name: string) => (uk ? ukColor(name) : name);
+  /** "$2,000" by the reader's grouping, like the cards' prices. */
+  const dollars = (n: number) => `$${formatCount(n, locale)}`;
   // The catalog's filter tree, as edited in the admin panel under Categories.
   const categoryTree = useCategoryTree();
   const categoryGroups = useMemo(
@@ -791,7 +1007,7 @@ export default function BuilderPage() {
         const outfit = {
           id: savedId,
           savedAt: new Date().toISOString(),
-          name: extra.name || `Outfit ${existing.length + 1}`,
+          name: extra.name || t.outfitName(existing.length + 1),
           ...(extra.description && { description: extra.description }),
           ...(extra.seasons?.length && { seasons: extra.seasons }),
           ...(extra.gender && { gender: extra.gender }),
@@ -828,7 +1044,7 @@ export default function BuilderPage() {
       const urlEditId = new URLSearchParams(window.location.search).get("editId");
       const existing = loadLocalLooks();
       const existingLook = urlEditId ? existing.find(o => o.id === urlEditId) : null;
-      setPendingLookName(existingLook?.name || `Outfit ${existing.length + 1}`);
+      setPendingLookName(existingLook?.name || t.outfitName(existing.length + 1));
       // A look opened from My looks keeps its words, styles and seasons; a new
       // one starts with the styles its pieces carry, as it was always saved.
       setLookDescription(existingLook?.description ?? "");
@@ -915,7 +1131,7 @@ export default function BuilderPage() {
     setSavingLook(true);
     setSaveFailed(false);
     const ok = await persistLook({
-      name: pendingLookName.trim() || "My Look",
+      name: pendingLookName.trim() || t.myLook,
       // Empty clears it: the dialog showed the look's description to edit.
       description: lookDescription.trim(),
       styleKeywords: normalizeStyleKeywords(lookStyles),
@@ -983,7 +1199,7 @@ export default function BuilderPage() {
       const json = await res.json();
       if (!res.ok) {
         track("generate_error", { source: "builder", reason: "failed" });
-        setGenerateError(json.error ?? "Generation failed. Try again.");
+        setGenerateError(json.error ?? t.generationFailed);
       } else {
         track("generate_success", { source: "builder", style });
         setGeneratedImage(json.imageUrl);
@@ -995,12 +1211,12 @@ export default function BuilderPage() {
         setSaved(true);
         // `persisted: false`: Replicate's temporary copy, gone within the hour.
         if (json.persisted === false) {
-          setGenerateError("The photo could not be stored permanently — regenerate it later if it disappears.");
+          setGenerateError(t.notStored);
         }
       }
     } catch {
       track("generate_error", { source: "builder", reason: "network" });
-      setGenerateError("Network error. Check your connection.");
+      setGenerateError(t.networkError);
     } finally {
       setGenerating(false);
       setDrawingStyle(null);
@@ -1036,10 +1252,10 @@ export default function BuilderPage() {
 
               {/* Header — h-[60px] aligns with center-panel search bar */}
               <div className="flex items-center justify-between px-5 h-[60px] border-b border-[var(--border)] shrink-0">
-                <p className="text-[11px] tracking-[0.18em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.3)" }}>Filters</p>
+                <p className="text-[11px] tracking-[0.18em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.3)" }}>{t.filters}</p>
                 <button
                   onClick={() => setFiltersOpen(false)}
-                  aria-label="Close filters"
+                  aria-label={t.closeFilters}
                   className="p-1.5 -mr-1.5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
@@ -1061,7 +1277,7 @@ export default function BuilderPage() {
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
                       <path d="M8 13.5C8 13.5 2 9.5 2 5.5C2 3.567 3.567 2 5.5 2C6.695 2 7.739 2.6 8.368 3.531C8.997 2.6 10.041 2 11.236 2C13.169 2 14.736 3.567 14.736 5.5C14.736 9.5 8 13.5 8 13.5Z" stroke="currentColor" strokeWidth="1.5" fill={likedOnly ? "currentColor" : "none"} />
                     </svg>
-                    <span className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>My Liked Items</span>
+                    <span className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.myLikes}</span>
                   </span>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${likedOnly ? "rotate-180" : ""}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1073,7 +1289,7 @@ export default function BuilderPage() {
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <button onClick={() => toggleSection("category")} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-                    Category{(selectedSubcategories.length > 0 || catalogCategory) && <span className="ml-2 text-[9px] font-semibold opacity-60">{selectedSubcategories.length === 1 ? `— ${selectedSubcategories[0]}` : selectedSubcategories.length > 1 ? `— ${selectedSubcategories.length} selected` : ""}</span>}
+                    {t.category}{(selectedSubcategories.length > 0 || catalogCategory) && <span className="ml-2 text-[9px] font-semibold opacity-60">{selectedSubcategories.length === 1 ? `— ${cat(selectedSubcategories[0])}` : selectedSubcategories.length > 1 ? `— ${t.selected(selectedSubcategories.length)}` : ""}</span>}
                   </p>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("category") ? "" : "rotate-180"}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1085,7 +1301,7 @@ export default function BuilderPage() {
                       onClick={() => { setCatalogCategory(null); setSelectedSubcategories([]); }}
                       className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
                     >
-                      <span className={`text-[14px] font-bold ${selectedSubcategories.length === 0 && !catalogCategory ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>All</span>
+                      <span className={`text-[14px] font-bold ${selectedSubcategories.length === 0 && !catalogCategory ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
                       {selectedSubcategories.length === 0 && !catalogCategory && (
                         <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
                           <path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1108,7 +1324,7 @@ export default function BuilderPage() {
                             className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
                           >
                             <span className={`shrink-0 text-base ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.icon}</span>
-                            <span className={`flex-1 text-left text-[14px] font-bold ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.label}</span>
+                            <span className={`flex-1 text-left text-[14px] font-bold ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{cat(group.label)}</span>
                             <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] opacity-50 transition-transform duration-200 ${grpOpen ? "rotate-180" : ""}`}>
                               <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
@@ -1126,7 +1342,7 @@ export default function BuilderPage() {
                                 }}
                                 className="w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors"
                               >
-                                <span className={`text-[13px] font-black tracking-wide uppercase ${grpViewAllChecked ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>View all</span>
+                                <span className={`text-[13px] font-black tracking-wide uppercase ${grpViewAllChecked ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.viewAll}</span>
                                 <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: grpViewAllChecked ? "var(--foreground)" : "transparent", borderColor: grpViewAllChecked ? "var(--foreground)" : "rgba(255,255,255,0.2)" }}>
                                   {grpViewAllChecked && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                                 </div>
@@ -1139,7 +1355,7 @@ export default function BuilderPage() {
                                     onClick={() => { setCatalogCategory(null); setSelectedSubcategories(prev => isChk ? prev.filter(l => l !== item.label) : [...prev, item.label]); }}
                                     className={`w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors ${isChk ? "bg-[var(--surface)]" : ""}`}
                                   >
-                                    <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{item.label}</span>
+                                    <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{cat(item.label)}</span>
                                     <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: isChk ? "var(--foreground)" : "transparent", borderColor: isChk ? "var(--foreground)" : "rgba(255,255,255,0.2)" }}>
                                       {isChk && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                                     </div>
@@ -1159,7 +1375,7 @@ export default function BuilderPage() {
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <button onClick={() => toggleSection("style")} aria-expanded={!collapsedSections.has("style")} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-                    Style{filterStyles.length > 0 && <span className="ml-2 text-[9px] font-semibold opacity-60 normal-case">— {filterStyles.length === 1 ? styleLabel(filterStyles[0]) : `${filterStyles.length} selected`}</span>}
+                    {t.style}{filterStyles.length > 0 && <span className="ml-2 text-[9px] font-semibold opacity-60 normal-case">— {filterStyles.length === 1 ? styleName(filterStyles[0]) : t.selected(filterStyles.length)}</span>}
                   </p>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("style") ? "" : "rotate-180"}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1171,7 +1387,7 @@ export default function BuilderPage() {
                       onClick={() => setFilterStyles([])}
                       className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
                     >
-                      <span className={`text-[14px] font-bold ${filterStyles.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>All</span>
+                      <span className={`text-[14px] font-bold ${filterStyles.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
                       {filterStyles.length === 0 && (
                         <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
                           <path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1187,7 +1403,7 @@ export default function BuilderPage() {
                           aria-pressed={isChk}
                           className="w-full flex items-center justify-between px-4 py-3.5 border-t border-[var(--border)] hover:bg-[var(--surface)] transition-colors"
                         >
-                          <span className={`text-[14px] font-bold ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{styleLabel(st)}</span>
+                          <span className={`text-[14px] font-bold ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{styleName(st)}</span>
                           <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: isChk ? "var(--foreground)" : "transparent", borderColor: isChk ? "var(--foreground)" : "var(--border-strong)" }}>
                             {isChk && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                           </div>
@@ -1202,7 +1418,7 @@ export default function BuilderPage() {
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <button onClick={() => setGenderDropOpen(v => !v)} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-                    Gender{selectedGender !== null && <span className="ml-2 text-[9px] font-semibold opacity-60 capitalize">— {selectedGender}</span>}
+                    {t.gender}{selectedGender !== null && <span className="ml-2 text-[9px] font-semibold opacity-60">— {genderName(selectedGender)}</span>}
                   </p>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${genderDropOpen ? "rotate-180" : ""}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1211,7 +1427,7 @@ export default function BuilderPage() {
                 {genderDropOpen && (
                   <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
                     {([null, "men", "women", "unisex"] as (typeof selectedGender)[]).map(g => {
-                      const label = g === null ? "All" : g.charAt(0).toUpperCase() + g.slice(1);
+                      const label = g === null ? t.all : genderName(g);
                       const isActive = selectedGender === g;
                       return (
                         <button
@@ -1235,7 +1451,7 @@ export default function BuilderPage() {
               {/* COLORS */}
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <button onClick={() => toggleSection("color")} className="w-full flex items-center justify-between group">
-                  <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>Colors</p>
+                  <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.colors}</p>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("color") ? "" : "rotate-180"}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
@@ -1247,7 +1463,7 @@ export default function BuilderPage() {
                     return (
                       <button
                         key={name}
-                        title={name}
+                        title={colorName(name)}
                         onClick={() => setSelectedColors(prev => isActive ? prev.filter(c => c !== name) : [...prev, name])}
                         className={`w-9 h-9 rounded-full cursor-pointer transition-[transform,opacity] ${isActive ? "scale-110" : "opacity-70 hover:opacity-100 hover:scale-105"}`}
                         style={{
@@ -1265,7 +1481,7 @@ export default function BuilderPage() {
                     onClick={() => setShowAllColors(v => !v)}
                     className="mt-2 text-[12px] font-semibold text-[var(--foreground)] opacity-50 hover:opacity-100 transition-opacity underline underline-offset-2"
                   >
-                    {showAllColors ? "Show less" : `Show ${availableColors.length - 6} more`}
+                    {showAllColors ? t.showLess : t.showMore(availableColors.length - 6)}
                   </button>
                 )}
                 </>)}
@@ -1275,7 +1491,7 @@ export default function BuilderPage() {
               {availableBrands.length > 0 && (
                 <div className="border-b border-[var(--border)] px-5 py-4">
                   <button onClick={() => toggleSection("brand")} className="w-full flex items-center justify-between group">
-                    <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>Designer</p>
+                    <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.designer}</p>
                     <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("brand") ? "" : "rotate-180"}`}>
                       <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -1287,7 +1503,7 @@ export default function BuilderPage() {
                       type="text"
                       value={brandSearch}
                       onChange={e => setBrandSearch(e.target.value)}
-                      placeholder="Search brands…"
+                      placeholder={t.searchBrands}
                       className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] outline-none focus:border-[var(--border-strong)] transition-colors"
                     />
                     {brandSearch && (
@@ -1314,7 +1530,7 @@ export default function BuilderPage() {
                             onClick={() => setSelectedBrands(prev => isActive ? prev.filter(b => b !== brand) : [...prev, brand])}
                             className="w-full flex items-center justify-between px-1 py-2.5 hover:bg-[var(--surface)] rounded-lg transition-colors"
                           >
-                            <span className={`text-[13px] truncate text-left font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-55"}`}>
+                            <span className={`text-[13px] truncate text-left font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-55"}`} translate="no">
                               {brand}
                             </span>
                             <div className="shrink-0 flex items-center justify-center border transition-colors ml-2" style={{ width: 18, height: 18, borderRadius: "50%", background: isActive ? "var(--foreground)" : "transparent", borderColor: isActive ? "var(--foreground)" : "var(--border-strong)" }}>
@@ -1324,7 +1540,7 @@ export default function BuilderPage() {
                         );
                       })}
                     {availableBrands.filter(b => !brandSearch || b.toLowerCase().includes(brandSearch.toLowerCase())).length === 0 && (
-                      <p className="px-1 py-2 text-[13px] text-[var(--foreground)] opacity-40">No brands found</p>
+                      <p className="px-1 py-2 text-[13px] text-[var(--foreground)] opacity-40">{t.noBrands}</p>
                     )}
                   </div>
                   {/* Show more brands */}
@@ -1334,8 +1550,8 @@ export default function BuilderPage() {
                       className="mt-2 text-[12px] font-semibold text-[var(--foreground)] opacity-50 hover:opacity-100 transition-opacity underline underline-offset-2"
                     >
                       {showAllBrands
-                        ? "Show less"
-                        : `Show ${availableBrands.filter(b => !brandSearch || b.toLowerCase().includes(brandSearch.toLowerCase())).length - 8} more`}
+                        ? t.showLess
+                        : t.showMore(availableBrands.filter(b => !brandSearch || b.toLowerCase().includes(brandSearch.toLowerCase())).length - 8)}
                     </button>
                   )}
                   </>)}
@@ -1346,7 +1562,7 @@ export default function BuilderPage() {
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <button onClick={() => toggleSection("price")} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-                    Price{maxPrice !== null && maxPrice < 2000 && <span className="ml-2 text-[10px] font-semibold opacity-60">{`— < $${maxPrice.toLocaleString()}`}</span>}
+                    {t.price}{maxPrice !== null && maxPrice < 2000 && <span className="ml-2 text-[10px] font-semibold opacity-60">{`— < ${dollars(maxPrice)}`}</span>}
                   </p>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("price") ? "" : "rotate-180"}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1357,7 +1573,7 @@ export default function BuilderPage() {
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[12px] font-semibold text-[var(--foreground)] opacity-40">$0</span>
                       <span className="text-[13px] font-bold text-[var(--foreground)]">
-                        {maxPrice !== null && maxPrice < 2000 ? `$${maxPrice.toLocaleString()}` : "$2,000+"}
+                        {maxPrice !== null && maxPrice < 2000 ? dollars(maxPrice) : `${dollars(2000)}+`}
                       </span>
                     </div>
                     <input
@@ -1375,7 +1591,7 @@ export default function BuilderPage() {
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {([
-                        { label: "All", max: null },
+                        { label: t.all, max: null },
                         { label: "< $200", max: 200 },
                         { label: "< $500", max: 500 },
                         { label: "< $1k", max: 1000 },
@@ -1405,7 +1621,7 @@ export default function BuilderPage() {
                     onClick={clearFilters}
                     className="w-full mt-3 py-2 rounded-lg border border-[var(--border-strong)] text-[10px] tracking-[0.12em] uppercase font-bold text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors"
                   >
-                    Clear filters
+                    {t.clearFilters}
                   </button>
                 </div>
               )}
@@ -1431,7 +1647,7 @@ export default function BuilderPage() {
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder="Search products, brands, or categories..."
+                  placeholder={t.search}
                   className="w-full h-10 bg-[var(--surface)] rounded-xl border border-[var(--border)] focus:border-[var(--border-strong)] outline-none pl-10 pr-8 text-sm text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] transition-colors"
                 />
                 {search && (
@@ -1449,6 +1665,7 @@ export default function BuilderPage() {
               {/* Filter pill — sits in front of the All chip, same size/shape as Browse */}
               <button
                 onClick={() => setFiltersOpen(v => !v)}
+                data-builder-filters
                 aria-expanded={filtersOpen}
                 aria-controls="builder-filters-panel"
                 className={`shrink-0 flex items-center gap-1.5 text-[10px] tracking-[0.12em] uppercase font-bold border rounded-full px-3.5 py-1.5 transition-colors duration-200 ${
@@ -1460,7 +1677,7 @@ export default function BuilderPage() {
                 <svg width="11" height="9" viewBox="0 0 13 10" fill="none">
                   <path d="M1 1.5H12M3 5H10M5 8.5H8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                 </svg>
-                Filter
+                {t.filter}
                 {activeFilterCount > 0 && (
                   <span className={`w-3.5 h-3.5 rounded-full text-[8px] font-bold flex items-center justify-center ${
                     filtersOpen
@@ -1483,7 +1700,7 @@ export default function BuilderPage() {
                       : "border border-[var(--border-strong)] text-[var(--foreground-muted)] hover:border-[var(--foreground)] hover:text-[var(--foreground)]"
                   }`}
                 >
-                  All
+                  {t.all}
                 </button>
 
                 {/* Liked chip — right after All */}
@@ -1498,7 +1715,7 @@ export default function BuilderPage() {
                   <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
                     <path d="M8 13.5C8 13.5 2 9.5 2 5.5C2 3.567 3.567 2 5.5 2C6.695 2 7.739 2.6 8.368 3.531C8.997 2.6 10.041 2 11.236 2C13.169 2 14.736 3.567 14.736 5.5C14.736 9.5 8 13.5 8 13.5Z" stroke="currentColor" strokeWidth="1.3" fill={likedOnly ? "currentColor" : "none"} />
                   </svg>
-                  Liked
+                  {t.liked}
                 </button>
 
                 {/* Values are SLOT ids (not bare categories) so filterByCategory
@@ -1534,7 +1751,7 @@ export default function BuilderPage() {
                           : "border border-[var(--border-strong)] text-[var(--foreground-muted)] hover:border-[var(--foreground)] hover:text-[var(--foreground)]"
                       }`}
                     >
-                      {label}
+                      {t.chip[value ?? "all"] ?? label}
                     </button>
                   );
                 })}
@@ -1551,10 +1768,7 @@ export default function BuilderPage() {
                         : "border-[var(--border-strong)] text-[var(--foreground-muted)] hover:border-[var(--foreground)] hover:text-[var(--foreground)]"
                     }`}
                   >
-                    {sortBy === "featured" && "Featured"}
-                    {sortBy === "new-in" && "New In"}
-                    {sortBy === "price-asc" && "Price ↑"}
-                    {sortBy === "price-desc" && "Price ↓"}
+                    {t.sortShort[sortBy]}
                     <svg width="8" height="8" viewBox="0 0 8 8" fill="none" className={`transition-transform duration-200 ${sortDropOpen ? "rotate-180" : ""}`}>
                       <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -1575,7 +1789,7 @@ export default function BuilderPage() {
                               : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)]"
                           }`}
                         >
-                          {opt.label}
+                          {t.sortShort[opt.value] ?? opt.label}
                         </button>
                       ))}
                     </div>
@@ -1597,10 +1811,10 @@ export default function BuilderPage() {
                   </div>
                   <div className="text-center space-y-1">
                     <p className="font-mono text-[9px] tracking-[0.18em] uppercase text-[var(--foreground-subtle)]">
-                      {likedOnly ? "No saved items" : search ? "No results found" : "End of catalog"}
+                      {likedOnly ? t.noSaved : search ? t.noResultsFound : t.endOfCatalog}
                     </p>
                     <p className="text-[11px] text-[var(--foreground-subtle)] opacity-60">
-                      {likedOnly ? "Like some items first" : search ? "Try a different search" : "That's all we have"}
+                      {likedOnly ? t.likeFirst : search ? t.tryOther : t.thatsAll}
                     </p>
                   </div>
                 </div>
@@ -1675,7 +1889,7 @@ export default function BuilderPage() {
                               Enter/Space reach the card's onClick by bubbling. */}
                           <button
                             type="button"
-                            aria-label={isSelected ? `${product.brand} ${shown.name}, in your look` : `Add ${product.brand} ${shown.name}`}
+                            aria-label={isSelected ? t.inLook(product.brand, shown.name) : t.add(product.brand, shown.name)}
                             aria-pressed={isSelected}
                             className="absolute inset-0 z-[1] rounded-xl! pointer-events-none outline-offset-[-3px]!"
                           />
@@ -1707,7 +1921,7 @@ export default function BuilderPage() {
                             <button
                               onClick={e => { e.stopPropagation(); toggleProductLike(product.id); }}
                               className={`absolute top-2 right-2 w-9 h-9 md:w-7 md:h-7 flex items-center justify-center bg-black/80 md:hover:bg-black backdrop-blur-sm rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 opacity-100 md:hover:scale-110 active:scale-[0.97]`}
-                              aria-label={likedProducts.includes(product.id) ? "Unlike" : "Like"}
+                              aria-label={t.like(likedProducts.includes(product.id))}
                             >
                               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="text-white">
                                 <path
@@ -1760,8 +1974,8 @@ export default function BuilderPage() {
                           </div>
                           {/* Info */}
                           <div className="px-3 pt-3 pb-3.5">
-                            <p className="text-[13px] font-semibold text-[var(--foreground)] truncate leading-snug">{product.brand}</p>
-                            <p className="text-[11px] text-[var(--foreground-muted)] truncate mt-0.5 leading-snug">{shown.name}</p>
+                            <p className="text-[13px] font-semibold text-[var(--foreground)] truncate leading-snug" translate="no">{product.brand}</p>
+                            <p className="text-[11px] text-[var(--foreground-muted)] truncate mt-0.5 leading-snug" translate="no">{shown.name}</p>
                             <p className="text-[12px] font-medium text-[var(--foreground)] mt-1.5">{priceText(product, shownVariant)}</p>
                             {hasVariants && (() => {
                               const variants = product.variants!;
@@ -1853,13 +2067,13 @@ export default function BuilderPage() {
               {gridCount < catalogTotal && <div ref={gridEndRef} aria-hidden="true" className="h-px" />}
               {catalogMoreFailed && (
                 <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
-                  <p className="text-[13px] text-[var(--foreground-muted)]">Couldn&apos;t load more pieces. Check your connection.</p>
+                  <p className="text-[13px] text-[var(--foreground-muted)]">{t.moreFailed}</p>
                   <button
                     type="button"
                     onClick={retryCatalog}
                     className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
                   >
-                    Try again
+                    {t.tryAgain}
                   </button>
                 </div>
               )}
@@ -1871,12 +2085,12 @@ export default function BuilderPage() {
 
             {/* Header row 1 — aligned with center-panel search bar (h-[60px]) */}
             <div className="px-6 h-[60px] shrink-0 flex items-center">
-              <p className="text-[10px] tracking-[0.18em] uppercase text-[var(--foreground-subtle)]">In this look</p>
+              <p className="text-[10px] tracking-[0.18em] uppercase text-[var(--foreground-subtle)]">{t.inThisLook}</p>
             </div>
             {/* Header row 2 — aligned with center-panel category chips (h-[50px]) */}
             <div className="px-6 h-[50px] shrink-0 border-b border-[var(--border)] flex items-center">
               <p className="text-2xl font-bold text-[var(--foreground)]">
-                {selectedCount > 0 ? `${selectedCount} piece${selectedCount !== 1 ? "s" : ""}` : "0 pieces"}
+                {t.pieces(selectedCount)}
               </p>
             </div>
 
@@ -1908,8 +2122,8 @@ export default function BuilderPage() {
                         <SlotIcon id={slot.id} size={18} />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[9px] tracking-[0.14em] uppercase font-medium text-[var(--foreground-subtle)] mb-1">{slot.label}</p>
-                        <p className="text-[11px] text-[var(--foreground-subtle)] italic">Click to add</p>
+                        <p className="text-[9px] tracking-[0.14em] uppercase font-medium text-[var(--foreground-subtle)] mb-1">{t.slot[slot.id]}</p>
+                        <p className="text-[11px] text-[var(--foreground-subtle)] italic">{t.clickToAdd}</p>
                       </div>
                     </button>
                   );
@@ -1937,7 +2151,7 @@ export default function BuilderPage() {
                     <button
                       onClick={e => clearSlot(slot.id, e)}
                       className="absolute top-2 right-2 w-7 h-7 md:w-5 md:h-5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:bg-[var(--foreground)] hover:text-[var(--background)] transition-colors"
-                      aria-label={`Remove ${slot.label}`}
+                      aria-label={t.remove(t.slot[slot.id])}
                     >
                       <svg width="8" height="8" viewBox="0 0 10 10" fill="none">
                         <path d="M2 2L8 8M8 2L2 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -1945,11 +2159,11 @@ export default function BuilderPage() {
                     </button>
                     {/* Info */}
                     <div className="min-w-0 flex-1 pr-4">
-                      <p className="text-[9px] tracking-[0.14em] uppercase font-medium text-[var(--foreground-subtle)] mb-1">{slot.label}</p>
+                      <p className="text-[9px] tracking-[0.14em] uppercase font-medium text-[var(--foreground-subtle)] mb-1">{t.slot[slot.id]}</p>
                       {picked ? (
                         <>
-                          <p className="text-[12px] font-semibold text-[var(--foreground)] leading-snug line-clamp-2">{shown!.name}</p>
-                          <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5">{picked.brand}</p>
+                          <p className="text-[12px] font-semibold text-[var(--foreground)] leading-snug line-clamp-2" translate="no">{shown!.name}</p>
+                          <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5" translate="no">{picked.brand}</p>
                           <p className="text-[13px] font-bold text-[var(--foreground)] mt-1">{priceText(picked, activeVariant)}</p>
                           {/* Variant colour swatches (separate products) */}
                           {(picked.variants?.length ?? 0) > 1 && (() => {
@@ -2065,7 +2279,7 @@ export default function BuilderPage() {
                           })()}
                         </>
                       ) : (
-                        <p className="text-[11px] text-[var(--foreground-subtle)] italic">Click to add</p>
+                        <p className="text-[11px] text-[var(--foreground-subtle)] italic">{t.clickToAdd}</p>
                       )}
                     </div>
                   </div>
@@ -2076,7 +2290,7 @@ export default function BuilderPage() {
             {/* Footer: Total + Share Look + Clear Look */}
             <div className="shrink-0 border-t border-[var(--border)] px-6 py-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]">Total</p>
+                <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]">{t.total}</p>
                 <p className={`text-2xl font-bold transition-colors ${selectedCount > 0 ? "text-[var(--foreground)]" : "text-[var(--foreground-subtle)]"}`}>
                   {selectedCount > 0 ? formatPrice(totalPrice) : "—"}
                 </p>
@@ -2093,7 +2307,7 @@ export default function BuilderPage() {
                     <line x1="10.3" y1="5" x2="5.7" y2="7" stroke="currentColor" strokeWidth="1.3" />
                     <line x1="5.7" y1="9" x2="10.3" y2="11" stroke="currentColor" strokeWidth="1.3" />
                   </svg>
-                  {copied ? "Copied!" : "Share look"}
+                  {copied ? t.copied : t.shareLook}
                 </button>
                 <button
                   onClick={clearAll}
@@ -2104,7 +2318,7 @@ export default function BuilderPage() {
                     <path d="M3 6H13L12 14H4L3 6Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
                     <path d="M1 3H15M6 3V2H10V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                   </svg>
-                  Clear look
+                  {t.clearLook}
                 </button>
               </div>
             </div>
@@ -2123,10 +2337,10 @@ export default function BuilderPage() {
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 border border-[var(--border-strong)] text-[var(--foreground-muted)] px-3 py-2.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:border-[var(--foreground)] hover:text-[var(--foreground)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {shopAdded ? (
-                  <span>Added ✓</span>
+                  <span>{t.added}</span>
                 ) : (
                   <>
-                    <span>Shop{selectedCount > 0 ? ` ${formatPrice(totalPrice)}` : " the look"}</span>
+                    <span>{selectedCount > 0 ? `${t.shop} ${formatPrice(totalPrice)}` : t.shopTheLook}</span>
                     {selectedCount > 0 && <span>→</span>}
                   </>
                 )}
@@ -2146,16 +2360,16 @@ export default function BuilderPage() {
                     <svg width="11" height="9" viewBox="0 0 12 10" fill="none">
                       <path d="M1.5 5L4.5 8L10.5 1.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    Saved
+                    {t.saved}
                   </>
-                ) : "Save"}
+                ) : t.save}
               </button>
               {saved && (
                 <Link
                   href="/saved?tab=looks"
                   className="shrink-0 text-[11px] font-semibold text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
-                  View →
+                  {t.view}
                 </Link>
               )}
             </div>
@@ -2176,7 +2390,7 @@ export default function BuilderPage() {
           <div className="shrink-0 flex items-center gap-2 px-3 pt-2">
             <Link
               href="/"
-              aria-label="Back"
+              aria-label={t.back}
               className="w-11 h-11 shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center text-[var(--foreground)]"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2184,11 +2398,11 @@ export default function BuilderPage() {
               </svg>
             </Link>
             <h1 className="flex-1 min-w-0 ml-1 truncate text-[17px] font-semibold text-[var(--foreground)]">
-              {persistedLookId && pendingLookName.trim() ? pendingLookName.trim() : "New look"}
+              {persistedLookId && pendingLookName.trim() ? pendingLookName.trim() : t.newLook}
             </h1>
             <button
               onClick={toggleStylist}
-              aria-label="Open AI Stylist"
+              aria-label={t.openStylist}
               aria-pressed={stylistOpen}
               className={`shrink-0 h-11 px-4 rounded-full border text-[14px] font-semibold transition-colors duration-200 ${
                 stylistOpen
@@ -2203,7 +2417,7 @@ export default function BuilderPage() {
               disabled={selectedCount === 0}
               className="shrink-0 h-11 px-[18px] rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold transition-colors duration-200 disabled:bg-[var(--fg-overlay-08)] disabled:text-[var(--foreground-muted)] disabled:cursor-not-allowed"
             >
-              {saved ? "Saved" : "Save"}
+              {saved ? t.saved : t.save}
             </button>
           </div>
 
@@ -2222,8 +2436,8 @@ export default function BuilderPage() {
                       <path d="M7 4L3 8v2.5L5.5 9V20h13V9l2.5 1.5V8l-4-4S15.5 6 12 6 7 4 7 4Z" />
                     </svg>
                   </span>
-                  <p className="mt-3.5 text-[16px] font-semibold text-[var(--foreground)]">Add pieces to build your look</p>
-                  <p className="mt-1 text-[14px] leading-snug text-[var(--foreground-muted)]">Tap any piece below, or ask the AI stylist to start one for you.</p>
+                  <p className="mt-3.5 text-[16px] font-semibold text-[var(--foreground)]">{t.emptyTitle}</p>
+                  <p className="mt-1 text-[14px] leading-snug text-[var(--foreground-muted)]">{t.emptyText}</p>
                 </div>
               ) : (() => {
                 const items = SLOTS
@@ -2248,7 +2462,7 @@ export default function BuilderPage() {
                   <button
                     onClick={() => clearSlot(item.slotId as SlotId)}
                     className="absolute top-0 right-0 w-11 h-11 flex items-center justify-center z-10"
-                    aria-label={`Remove ${item.name}`}
+                    aria-label={t.remove(item.name)}
                   >
                     <span className="w-7 h-7 rounded-full bg-white/85 flex items-center justify-center text-black">
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -2337,11 +2551,11 @@ export default function BuilderPage() {
               {selectedCount > 0 && (
                 <>
                   <span className="absolute left-3 bottom-3 z-10 h-8 px-3 rounded-full bg-white/85 text-black flex items-center gap-1 text-[13px]">
-                    <b className="font-semibold">{formatPrice(totalPrice)}</b> · {selectedCount} {selectedCount === 1 ? "piece" : "pieces"}
+                    <b className="font-semibold">{formatPrice(totalPrice)}</b> · {t.pieces(selectedCount)}
                   </span>
                   <button
                     onClick={clearAll}
-                    aria-label="Clear all"
+                    aria-label={t.clearAll}
                     className="absolute right-1 bottom-1 z-10 w-12 h-12 flex items-center justify-center"
                   >
                     <span className="w-8 h-8 rounded-full bg-white/85 flex items-center justify-center text-black">
@@ -2368,7 +2582,8 @@ export default function BuilderPage() {
             <div className="shrink-0 flex items-center gap-1.5 px-3 pt-3 pb-0.5 overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setMobileFiltersOpen(true)}
-                aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} on` : "Filters"}
+                data-builder-filters
+                aria-label={t.filtersOn(activeFilterCount)}
                 className={`relative shrink-0 w-10 h-10 rounded-full border flex items-center justify-center transition-colors max-md:after:absolute max-md:after:-inset-[3px] ${
                   hasActiveFilters
                     ? "bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]"
@@ -2392,7 +2607,7 @@ export default function BuilderPage() {
                         : "bg-[var(--fg-overlay-08)] text-[var(--foreground)]"
                     }`}
                   >
-                    {label}
+                    {t.chip[value ?? "all"] ?? label}
                   </button>
                 );
               })}
@@ -2408,7 +2623,7 @@ export default function BuilderPage() {
                 <svg width="11" height="11" viewBox="0 0 16 16" fill={likedOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M8 13.5C8 13.5 1.5 9.5 1.5 5.5C1.5 3.57 3.07 2 5 2C6.19 2 7.24 2.61 8 3.5C8.76 2.61 9.81 2 11 2C12.93 2 14.5 3.57 14.5 5.5C14.5 9.5 8 13.5 8 13.5Z" />
                 </svg>
-                Liked
+                {t.liked}
               </button>
             </div>
 
@@ -2417,7 +2632,7 @@ export default function BuilderPage() {
             <div ref={mobileScrollRef} className="shrink-0 overflow-x-auto overflow-y-hidden no-scrollbar" style={{ minHeight: 204 }}>
               {expandedCatalogItems.length === 0 && catalogStatus === "loading" ? (
                 // The card plaque with soft blocks, as Browse's phone skeleton.
-                <div role="status" aria-label="Loading pieces" className="flex gap-2 px-3 pt-3 pb-1 items-start">
+                <div role="status" aria-label={t.loading} className="flex gap-2 px-3 pt-3 pb-1 items-start">
                   {Array.from({ length: 4 }).map((_, i) => (
                     <div key={i} className="shrink-0 w-[124px] rounded-[14px] overflow-hidden bg-[var(--surface)] animate-pulse">
                       <div className="h-[140px] bg-[var(--fg-overlay-08)]" />
@@ -2430,19 +2645,19 @@ export default function BuilderPage() {
                 </div>
               ) : expandedCatalogItems.length === 0 && catalogStatus === "failed" ? (
                 <div role="alert" className="h-[204px] flex flex-col items-center justify-center gap-3 px-6 text-center">
-                  <p className="text-[13px] text-[var(--foreground-muted)]">Couldn&apos;t load pieces. Check your connection.</p>
+                  <p className="text-[13px] text-[var(--foreground-muted)]">{t.loadFailed}</p>
                   <button
                     type="button"
                     onClick={retryCatalog}
                     className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
                   >
-                    Try again
+                    {t.tryAgain}
                   </button>
                 </div>
               ) : expandedCatalogItems.length === 0 ? (
                 <div className="h-[204px] flex items-center justify-center">
                   <p className="text-[13px] text-[var(--foreground-muted)]">
-                    {search ? "No results" : "No pieces"}
+                    {search ? t.noResults : t.noPieces}
                   </p>
                 </div>
               ) : (
@@ -2473,7 +2688,7 @@ export default function BuilderPage() {
                         {/* Image area — the badge says what a tap does: "+" adds, "✓" is in the look */}
                         <button
                           type="button"
-                          aria-label={isSelected ? `${product.brand} ${shown.name}, in your look` : `Add ${product.brand} ${shown.name}`}
+                          aria-label={isSelected ? t.inLook(product.brand, shown.name) : t.add(product.brand, shown.name)}
                           aria-pressed={isSelected}
                           onClick={() => {
                             const hasMultipleColors =
@@ -2533,7 +2748,7 @@ export default function BuilderPage() {
                         </button>
                         {/* Info */}
                         <div className="px-2.5 pt-2 pb-2.5">
-                          <p className="text-[12px] font-semibold text-[var(--foreground)] truncate leading-snug">{product.brand}</p>
+                          <p className="text-[12px] font-semibold text-[var(--foreground)] truncate leading-snug" translate="no">{product.brand}</p>
                           <p className="text-[12px] text-[var(--foreground-muted)] leading-snug">{priceText(product, shownVariant)}</p>
                         </div>
                       </div>
@@ -2542,13 +2757,13 @@ export default function BuilderPage() {
                   {rowCount < catalogTotal && <div ref={rowEndRef} aria-hidden="true" className="w-px shrink-0 self-stretch" />}
                   {catalogMoreFailed && (
                     <div role="alert" className="shrink-0 w-[140px] flex flex-col items-center justify-center gap-3 px-2 text-center">
-                      <p className="text-[13px] text-[var(--foreground-muted)]">Couldn&apos;t load more.</p>
+                      <p className="text-[13px] text-[var(--foreground-muted)]">{t.moreFailedShort}</p>
                       <button
                         type="button"
                         onClick={retryCatalog}
                         className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
                       >
-                        Try again
+                        {t.tryAgain}
                       </button>
                     </div>
                   )}
@@ -2570,7 +2785,7 @@ export default function BuilderPage() {
                     <svg width="13" height="11" viewBox="0 0 12 10" fill="none" aria-hidden="true">
                       <path d="M1.5 5L4.5 8L10.5 1.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <span>In your bag · View bag</span>
+                    <span>{t.inBag}</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                 ) : (
@@ -2579,7 +2794,7 @@ export default function BuilderPage() {
                     onClick={shopTheLook}
                     className="w-full h-11 px-5 rounded-full bg-[var(--fg-overlay-08)] text-[var(--foreground)] text-[15px] font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
                   >
-                    <span>Shop {formatPrice(totalPrice)}</span>
+                    <span>{t.shop} {formatPrice(totalPrice)}</span>
                     <span aria-hidden="true">→</span>
                   </button>
                 )}
@@ -2605,7 +2820,7 @@ export default function BuilderPage() {
             {generatedImage ? (
               // The whole photo, never cropped: it is what is being approved.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={generatedImage} alt="Look preview" className="absolute inset-0 w-full h-full object-contain" />
+              <img src={generatedImage} alt={t.lookPreview} className="absolute inset-0 w-full h-full object-contain" />
             ) : (
               <div className="absolute inset-0 flex flex-col gap-px bg-gray-200">
                 {(() => {
@@ -2631,7 +2846,7 @@ export default function BuilderPage() {
                       )}
                     </div>
                   );
-                  if (n === 0) return <div className="absolute inset-0 flex items-center justify-center"><span className="font-mono text-[9px] uppercase text-[var(--foreground-subtle)]">No pieces selected</span></div>;
+                  if (n === 0) return <div className="absolute inset-0 flex items-center justify-center"><span className="font-mono text-[9px] uppercase text-[var(--foreground-subtle)]">{t.noneSelected}</span></div>;
                   if (n === 1) return <div className="absolute inset-0 flex">{cell(frames[0], "f0", "p-4")}</div>;
                   if (n === 2) return <div className="absolute inset-0 flex gap-px bg-gray-200">{frames.map((f, i) => cell(f, `f${i}`))}</div>;
                   if (n === 3) return (
@@ -2657,7 +2872,7 @@ export default function BuilderPage() {
             )}
             {generatedImage && (
               <span className="absolute top-3 left-3 z-10 text-[11px] font-semibold bg-white/80 text-black px-[9px] py-1 rounded-full md:font-mono md:text-[8px] md:font-normal md:tracking-[0.18em] md:uppercase md:bg-black/55 md:text-white md:px-2 md:py-0.5 md:rounded-md backdrop-blur-sm">
-                {generationStyleLabel(activeStyle)}
+                {look.style[activeStyle] ?? generationStyleLabel(activeStyle)}
               </span>
             )}
             <LookPhotoMenu
@@ -2685,15 +2900,15 @@ export default function BuilderPage() {
             value={lookDetails}
             onChange={setLookDetails}
             onSuggest={suggestCopy}
-            namePlaceholder="Name your look…"
+            namePlaceholder={t.namePlaceholder}
             onSubmit={() => { if (pendingLookName.trim()) void confirmSave(); }}
             autoFocusName={desktop}
           />
         );
         // Not while a photo is being drawn: it would land after the save.
         const saveDisabled = !pendingLookName.trim() || savingLook || generating;
-        const saveLabel = generating ? "Drawing…" : savingLook ? "Saving…" : saveFailed ? "Retry save" : "Save look";
-        const summary = `${selectedCount} ${selectedCount === 1 ? "piece" : "pieces"} · ${formatPrice(totalPrice)}`;
+        const saveLabel = generating ? t.drawing : savingLook ? t.saving : saveFailed ? t.retrySave : t.saveLook;
+        const summary = `${t.pieces(selectedCount)} · ${formatPrice(totalPrice)}`;
         return (
           <>
             <div
@@ -2717,12 +2932,12 @@ export default function BuilderPage() {
                 <div className="flex-1 min-w-0 flex flex-col">
                   <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 shrink-0">
                     <div className="min-w-0">
-                      <h2 id="save-look-title-desktop" className="text-sm font-medium text-[var(--foreground)]">Save look</h2>
+                      <h2 id="save-look-title-desktop" className="text-sm font-medium text-[var(--foreground)]">{t.saveLook}</h2>
                       <p className="mt-0.5 text-[11px] text-[var(--foreground-muted)]">{summary}</p>
                     </div>
                     <button
                       onClick={() => setShowNameModal(false)}
-                      aria-label="Close"
+                      aria-label={t.close}
                       className="mt-0.5 text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors"
                     >
                       <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -2733,14 +2948,14 @@ export default function BuilderPage() {
                   <div className="flex-1 min-h-0 overflow-y-auto px-6">{details(true)}</div>
                   <div className="shrink-0 px-6 py-4 border-t border-[var(--border)]">
                     {saveFailed && (
-                      <p role="alert" className="mb-2 text-[11px] text-[var(--foreground-muted)]">Couldn’t save the look. Try again.</p>
+                      <p role="alert" className="mb-2 text-[11px] text-[var(--foreground-muted)]">{t.saveFailed}</p>
                     )}
                     <div className="flex gap-2">
                       <button
                         onClick={() => setShowNameModal(false)}
                         className="flex-1 h-11 border border-[var(--border)] rounded-xl text-[11px] tracking-[0.14em] uppercase font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors"
                       >
-                        Cancel
+                        {t.cancel}
                       </button>
                       <button
                         onClick={() => void confirmSave()}
@@ -2769,10 +2984,10 @@ export default function BuilderPage() {
               >
                 <div aria-hidden="true" className="mx-auto mt-2 w-9 h-1 shrink-0 rounded-full bg-[var(--border-strong)]" />
                 <div className="mt-1 px-4 flex items-center shrink-0">
-                  <h2 id="save-look-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">Save look</h2>
+                  <h2 id="save-look-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">{t.saveLook}</h2>
                   <button
                     onClick={() => setShowNameModal(false)}
-                    aria-label="Close"
+                    aria-label={t.close}
                     className="-mr-2.5 w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -2784,12 +2999,12 @@ export default function BuilderPage() {
                   <div className="relative mt-1.5 w-full aspect-square rounded-2xl overflow-hidden bg-[var(--background)]">
                     {pictureContent}
                   </div>
-                  <p className="mt-2.5 mb-[18px] text-[13px] text-[var(--foreground-muted)]">{summary} in total</p>
+                  <p className="mt-2.5 mb-[18px] text-[13px] text-[var(--foreground-muted)]">{t.inTotal(summary)}</p>
                   {details(false)}
                 </div>
                 <div className="shrink-0 px-4 pt-3">
                   {saveFailed && (
-                    <p role="alert" className="mb-2 text-[13px] text-[var(--foreground-muted)]">Couldn’t save the look. Try again.</p>
+                    <p role="alert" className="mb-2 text-[13px] text-[var(--foreground-muted)]">{t.saveFailed}</p>
                   )}
                   <button
                     onClick={() => void confirmSave()}
@@ -2827,10 +3042,10 @@ export default function BuilderPage() {
             >
               <div aria-hidden="true" className="mx-auto mt-2 w-9 h-1 shrink-0 rounded-full bg-[var(--border-strong)]" />
               <div className="flex items-center pl-5 pr-2 shrink-0">
-                <h2 id="builder-filters-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">Filters</h2>
+                <h2 id="builder-filters-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">{t.filters}</h2>
                 <button
                   onClick={() => setMobileFiltersOpen(false)}
-                  aria-label="Close"
+                  aria-label={t.close}
                   className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -2841,7 +3056,7 @@ export default function BuilderPage() {
 
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 space-y-[22px]">
                 <section>
-                  <h3 className={label}>Sort by</h3>
+                  <h3 className={label}>{t.sortBy}</h3>
                   <div className="flex flex-wrap gap-2">
                     {([
                       { value: "featured", label: "Featured" },
@@ -2850,7 +3065,7 @@ export default function BuilderPage() {
                       { value: "price-desc", label: "Price: high to low" },
                     ] as const).map(({ value, label: text }) => (
                       <button key={value} onClick={() => setSortBy(value)} aria-pressed={sortBy === value} className={chip(sortBy === value)}>
-                        {text}
+                        {t.sortLong[value] ?? text}
                       </button>
                     ))}
                   </div>
@@ -2858,14 +3073,14 @@ export default function BuilderPage() {
 
                 {/* Category: a group chip opens its pieces, as in the catalogue's sheet */}
                 <section>
-                  <h3 className={label}>Category</h3>
+                  <h3 className={label}>{t.category}</h3>
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => { setCatalogCategory(null); setSelectedSubcategories([]); }}
                       aria-pressed={selectedSubcategories.length === 0 && !catalogCategory}
                       className={chip(selectedSubcategories.length === 0 && !catalogCategory)}
                     >
-                      All
+                      {t.all}
                     </button>
                     {categoryGroups.map(group => {
                       const picked = group.items.filter(i => selectedSubcategories.includes(i.label)).length;
@@ -2880,7 +3095,7 @@ export default function BuilderPage() {
                           })}
                           className={chip(picked > 0)}
                         >
-                          {group.label}{picked > 0 && <span className="ml-1 opacity-60">{picked}</span>}
+                          {cat(group.label)}{picked > 0 && <span className="ml-1 opacity-60">{picked}</span>}
                         </button>
                       );
                     })}
@@ -2890,7 +3105,7 @@ export default function BuilderPage() {
                     const viewAllChecked = groupLabels.every(l => selectedSubcategories.includes(l));
                     return (
                       <div key={group.id} className="mt-3.5">
-                        <p className="mb-2 text-[12px] text-[var(--foreground-muted)]">{group.label}</p>
+                        <p className="mb-2 text-[12px] text-[var(--foreground-muted)]">{cat(group.label)}</p>
                         <div className="flex flex-wrap gap-2">
                           <button
                             onClick={() => {
@@ -2902,7 +3117,7 @@ export default function BuilderPage() {
                             aria-pressed={viewAllChecked}
                             className={chip(viewAllChecked)}
                           >
-                            All {group.label.toLowerCase()}
+                            {t.allOf(cat(group.label))}
                           </button>
                           {group.items.map(item => {
                             const isChecked = selectedSubcategories.includes(item.label);
@@ -2918,7 +3133,7 @@ export default function BuilderPage() {
                                 aria-pressed={isChecked}
                                 className={chip(isChecked)}
                               >
-                                {item.label}
+                                {cat(item.label)}
                               </button>
                             );
                           })}
@@ -2931,9 +3146,9 @@ export default function BuilderPage() {
                 <section>
                   <label className="block">
                     <span className="flex items-center justify-between text-[13px] text-[var(--foreground-muted)]">
-                      Price, up to
+                      {t.priceUpTo}
                       <span className="text-[15px] font-medium text-[var(--foreground)]">
-                        {maxPrice !== null && maxPrice < 2000 ? `$${maxPrice.toLocaleString()}` : "$2,000+"}
+                        {maxPrice !== null && maxPrice < 2000 ? dollars(maxPrice) : `${dollars(2000)}+`}
                       </span>
                     </span>
                     <input
@@ -2946,7 +3161,7 @@ export default function BuilderPage() {
                         const val = Number(e.target.value);
                         setMaxPrice(val >= 2000 ? null : val === 0 ? 1 : val);
                       }}
-                      aria-label="Maximum price"
+                      aria-label={t.maxPrice}
                       className="mt-2 w-full h-11 cursor-pointer"
                       style={{ accentColor: "var(--foreground)" }}
                     />
@@ -2954,30 +3169,30 @@ export default function BuilderPage() {
                 </section>
 
                 <section>
-                  <h3 className={label}>Gender</h3>
+                  <h3 className={label}>{t.gender}</h3>
                   <div className="flex flex-wrap gap-2">
                     {([null, "men", "women", "unisex"] as (Gender | null)[]).map(g => (
                       <button key={g ?? "all"} onClick={() => setSelectedGender(g)} aria-pressed={selectedGender === g} className={chip(selectedGender === g)}>
-                        {g === null ? "All" : g.charAt(0).toUpperCase() + g.slice(1)}
+                        {g === null ? t.all : genderName(g)}
                       </button>
                     ))}
                   </div>
                 </section>
 
                 <section>
-                  <h3 className={label}>Style</h3>
+                  <h3 className={label}>{t.style}</h3>
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setFilterStyles([])} aria-pressed={filterStyles.length === 0} className={chip(filterStyles.length === 0)}>All</button>
+                    <button onClick={() => setFilterStyles([])} aria-pressed={filterStyles.length === 0} className={chip(filterStyles.length === 0)}>{t.all}</button>
                     {STYLE_KEYWORD_LIST.map(st => (
                       <button key={st} onClick={() => toggleFilterStyle(st)} aria-pressed={filterStyles.includes(st)} className={chip(filterStyles.includes(st))}>
-                        {styleLabel(st)}
+                        {styleName(st)}
                       </button>
                     ))}
                   </div>
                 </section>
 
                 <section>
-                  <h3 className={label}>Colour</h3>
+                  <h3 className={label}>{t.colour}</h3>
                   <div className="flex flex-wrap -mx-1.5">
                     {availableColors.map(({ name, hex }) => {
                       const isActive = selectedColors.includes(name);
@@ -2985,7 +3200,7 @@ export default function BuilderPage() {
                         <button
                           key={name}
                           onClick={() => setSelectedColors(prev => isActive ? prev.filter(c => c !== name) : [...prev, name])}
-                          aria-label={name}
+                          aria-label={colorName(name)}
                           aria-pressed={isActive}
                           className="w-11 h-11 flex items-center justify-center"
                         >
@@ -3003,13 +3218,13 @@ export default function BuilderPage() {
                 </section>
 
                 <section>
-                  <h3 className={label}>Brand</h3>
+                  <h3 className={label}>{t.brand}</h3>
                   <input
                     type="search"
                     value={brandSearch}
                     onChange={e => setBrandSearch(e.target.value)}
-                    placeholder="Search brands"
-                    aria-label="Search brands"
+                    placeholder={t.searchBrandsShort}
+                    aria-label={t.searchBrandsShort}
                     className="w-full h-12 px-3.5 rounded-2xl bg-[var(--fg-overlay-08)] text-base text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] outline-none! focus-visible:shadow-[inset_0_0_0_1px_var(--foreground)] [&::-webkit-search-cancel-button]:hidden"
                   />
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -3021,13 +3236,14 @@ export default function BuilderPage() {
                           onClick={() => setSelectedBrands(prev => isActive ? prev.filter(b => b !== brand) : [...prev, brand])}
                           aria-pressed={isActive}
                           className={chip(isActive)}
+                          translate="no"
                         >
                           {brand}
                         </button>
                       );
                     })}
                   </div>
-                  {brands.length === 0 && <p className="mt-1 text-[13px] text-[var(--foreground-muted)]">No brands found</p>}
+                  {brands.length === 0 && <p className="mt-1 text-[13px] text-[var(--foreground-muted)]">{t.noBrands}</p>}
                 </section>
               </div>
 
@@ -3036,13 +3252,13 @@ export default function BuilderPage() {
                   onClick={() => { clearFilters(); }}
                   className="h-12 px-5 rounded-full bg-[var(--fg-overlay-08)] text-[15px] font-medium text-[var(--foreground)]"
                 >
-                  Clear
+                  {t.clear}
                 </button>
                 <button
                   onClick={() => setMobileFiltersOpen(false)}
                   className="flex-1 h-12 px-6 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
                 >
-                  {catalogue.total === null ? "Show pieces" : `Show ${catalogTotal} ${catalogTotal === 1 ? "piece" : "pieces"}`}
+                  {catalogue.total === null ? t.showPieces : t.showCount(formatCount(catalogTotal, locale), catalogTotal)}
                 </button>
               </div>
             </section>
@@ -3108,8 +3324,8 @@ export default function BuilderPage() {
               <div aria-hidden="true" className="mx-auto w-9 h-1 rounded-full bg-[var(--border-strong)]" />
               <div className="mt-1 flex items-start">
                 <div className="flex-1 min-w-0 pt-2">
-                  <p className="text-[13px] text-[var(--foreground-muted)]">{slotProduct.brand}</p>
-                  <h2 id="builder-colour-title" className="mt-0.5 text-[16px] font-semibold text-[var(--foreground)]">{slotProduct.name}</h2>
+                  <p className="text-[13px] text-[var(--foreground-muted)]" translate="no">{slotProduct.brand}</p>
+                  <h2 id="builder-colour-title" className="mt-0.5 text-[16px] font-semibold text-[var(--foreground)]" translate="no">{slotProduct.name}</h2>
                   <div className="mt-1 flex items-center gap-2">
                     <p className="text-[14px] font-semibold text-[var(--foreground)]">{priceText(slotProduct)}</p>
                     {activeLabel && (
@@ -3119,7 +3335,7 @@ export default function BuilderPage() {
                 </div>
                 <button
                   onClick={close}
-                  aria-label="Close color picker"
+                  aria-label={t.closeColour}
                   className="-mr-2.5 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -3165,8 +3381,8 @@ export default function BuilderPage() {
           setShowStylePicker(false);
           if (pickerFromDialog) { setPickerFromDialog(false); setShowNameModal(true); }
         }}
-        title={pickerFromDialog ? (generatedImage ? "Regenerate photo" : "Generate photo") : "Save look"}
-        collage={{ label: "Without generation", hint: pickerFromDialog ? "Show the pieces as a collage" : "Save as collage" }}
+        title={pickerFromDialog ? (generatedImage ? t.regenerate : t.generate) : t.saveLook}
+        collage={{ label: t.withoutGeneration, hint: pickerFromDialog ? t.asCollage : t.saveAsCollage }}
         onCollage={() => { setGeneratedImage(null); setShowNameModal(true); }}
         onGenerate={(style, photo) => { setShowNameModal(true); void generateOutfit(style, photo); }}
       />
