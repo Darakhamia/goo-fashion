@@ -169,6 +169,9 @@ const BUILDER = defineDict({
     generationFailed: "Generation failed. Try again.",
     notStored: "The photo could not be stored permanently — regenerate it later if it disappears.",
     networkError: "Network error. Check your connection.",
+    // The server's words for a failed download or suggestion, as they were.
+    downloadFailed: (reason: string) => reason,
+    suggestFailed: (reason: string) => reason,
   },
   uk: {
     slot: { outerwear: "Верхній одяг", top: "Верх", bottom: "Низ", shoes: "Взуття", accessories: "Аксесуар 1", accessories2: "Аксесуар 2" },
@@ -265,6 +268,9 @@ const BUILDER = defineDict({
     generationFailed: "Не вдалося створити фото. Спробуйте ще раз.",
     notStored: "Фото не вдалося зберегти назавжди — створіть його ще раз, якщо воно зникне.",
     networkError: "Помилка мережі. Перевірте з’єднання.",
+    // The server answers in English; Ukrainian says it with one phrase, as My looks does (G2-116).
+    downloadFailed: () => "Не вдалося завантажити фото.",
+    suggestFailed: () => "Не вдалося написати назву й опис. Спробуйте ще раз.",
   },
 });
 
@@ -1103,7 +1109,7 @@ export default function BuilderPage() {
       seasons: lookSeasons,
       gender: lookGender,
     });
-    if ("error" in result) return result.error;
+    if ("error" in result) return t.suggestFailed(result.error);
     setPendingLookName(result.name);
     setLookDescription(result.description);
     return null;
@@ -1123,7 +1129,7 @@ export default function BuilderPage() {
     setDownloading(true);
     setPhotoError(null);
     const failed = await downloadLookPhoto(generatedImage);
-    if (failed) setPhotoError(failed);
+    if (failed) setPhotoError(t.downloadFailed(failed));
     else setPhotoMenu(false);
     setDownloading(false);
   };

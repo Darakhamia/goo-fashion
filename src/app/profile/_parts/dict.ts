@@ -1,6 +1,8 @@
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import type { BodyType, BudgetId, SizeKey } from "@/lib/style-profile";
 import { ukStyle } from "@/lib/i18n/catalog-uk";
+// The four questions' answers are saved in English; shown with the window's own words.
+import { GOAL_UK, LIFESTYLE_UK, PRONOUNS_UK } from "@/lib/i18n/personalization";
 
 // The profile's colour swatches (`COLOR_PALETTE`), in Ukrainian.
 const COLOUR_UK: Record<string, string> = {
@@ -13,25 +15,6 @@ const COLOUR_UK: Record<string, string> = {
 const CURRENCY_UK: Record<string, string> = {
   USD: "Долар США", EUR: "Євро", GBP: "Фунт", UAH: "Гривня", CZK: "Крона", JPY: "Єна", TRY: "Ліра",
 };
-// The stylist's four questions keep English answers in the account; the profile shows them in Ukrainian.
-const GOAL_UK: Record<string, string> = {
-  "Look polished": "Виглядати охайно",
-  "Express creativity": "Виражати себе",
-  "Feel comfortable": "Почуватися зручно",
-  "Stay on-trend": "Бути в тренді",
-  "Be sustainable": "Обирати свідомо",
-  "Look effortless": "Виглядати невимушено",
-  "Make a statement": "Привертати увагу",
-};
-const LIFESTYLE_UK: Record<string, string> = {
-  casual: "Переважно повсякденний",
-  mixed: "Повсякденний і діловий",
-  professional: "Переважно діловий",
-  active: "Активний / спортивний",
-  creative: "Творче середовище",
-};
-const PRONOUNS_UK: Record<string, string> = { "she/her": "вона", "he/him": "він", "they/them": "вони" };
-
 /** Copy of /profile «My GOO» (G2-23). English by default, Ukrainian by the visitor's choice. */
 export const DICT = defineDict({
   en: {

@@ -128,7 +128,7 @@ export function StyleSection({ clerkUser, firstName }: { clerkUser: ClerkUser; f
             <p className={`px-4 md:px-5 py-3 text-[14px] text-[var(--foreground-muted)] ${ROW_DIVIDER}`}>{t.notAnswered}</p>
           )}
           <div className={`px-4 md:px-5 py-4 ${ROW_DIVIDER}`}>
-            <button type="button" onClick={() => setShowModal(true)} className={`${answered ? SOFT : PRIMARY} w-full`}>
+            <button type="button" data-stylist-questions onClick={() => setShowModal(true)} className={`${answered ? SOFT : PRIMARY} w-full`}>
               {answered ? t.editAnswers : t.answer}
             </button>
           </div>
