@@ -224,6 +224,13 @@ export interface ParsedProduct {
    * implied.
    */
   subcategory?: string;
+  /**
+   * What the page sells when it is not something the catalogue files — make-up,
+   * a candle, underwear (`notCatalogueKind`). Set only when the name names no
+   * garment. The collect report says it on the page's row; with
+   * `SKIP_NOT_CATALOGUE` on, the page is skipped instead (G2-113).
+   */
+  notCatalogue?: string;
   gender?: Gender;
   description: string;
   imageUrl: string;
@@ -319,4 +326,6 @@ export interface CrawlItemResult {
   warning?: string;
   /** What a links-only page did to a card, when it was not a merge. */
   linkNote?: string;
+  /** Set when the page looks like goods the catalogue has no place for (G2-113). */
+  categoryNote?: string;
 }

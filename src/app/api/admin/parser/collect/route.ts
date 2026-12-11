@@ -30,6 +30,7 @@ import { droppedColumnsWarning, importParsedProduct, loadCatalogueIndex } from "
 import { COLOUR_ORIGINS, type ColourOrigin } from "@/lib/server/parser/colour-choice";
 import { isShopifyProduct } from "@/lib/server/parser/shopify";
 import { notAProductPage } from "@/lib/server/parser/page-guards";
+import { SKIP_NOT_CATALOGUE } from "@/lib/taxonomy/not-catalogue";
 import { planCollection, type FetchedSitemap } from "@/lib/server/parser/plan-collection";
 import { commonTitleSuffix } from "@/lib/server/product-fields";
 import { measurePendingBackdrops } from "@/lib/server/bg-color";
@@ -432,6 +433,17 @@ export async function POST(req: Request) {
         reason: parsed.aiError ?? "No product data on the page",
         usedAi,
       };
+    } else if (product.notCatalogue && SKIP_NOT_CATALOGUE) {
+      // Make-up, a candle, an underwear pack: the tree has no place for it, and
+      // filing it anyway put it under Accessories (G2-113). Off until David
+      // decides; until then the row below only says so.
+      result = {
+        url,
+        status: "skipped",
+        reason: `not something the catalogue sells (${product.notCatalogue})`,
+        name: product.name,
+        usedAi,
+      };
     } else if (dryRun) {
       result = { url, status: "skipped", reason: "Dry run", name: product.name, usedAi };
     } else {
@@ -477,6 +489,9 @@ export async function POST(req: Request) {
             mergedFields: imported.mergedFields,
             ...(imported.droppedColumns?.length && { warning: droppedColumnsWarning(imported.droppedColumns) }),
             linkNote: imported.linkNote,
+            ...(product.notCatalogue && {
+              categoryNote: `looks like ${product.notCatalogue}, not clothing — filed under ${product.category}`,
+            }),
           }
         : { url, status: "failed", reason: imported.error, name: product.name, usedAi };
     }
