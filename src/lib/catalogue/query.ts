@@ -16,6 +16,7 @@ import { resolveSubcategory, subcategoryToValue, type CategoryGroup } from "@/li
 import { matchesStyles } from "@/lib/style-keywords";
 import type { StyleKeyword } from "@/lib/types";
 import { STANDARD_COLORS } from "./standard-colors";
+import { normalise, phraseOf, searchText, wordsMatcher } from "./search";
 
 export type CatalogueSurface = "browse" | "builder";
 
@@ -24,7 +25,10 @@ export type BuilderSort = "featured" | "price-asc" | "price-desc" | "new-in";
 
 export interface CatalogueQuery {
   surface: CatalogueSurface;
-  /** Browse: name, brand or category; builder: name or brand. */
+  /**
+   * Browse: every word somewhere in brand, name, category, subcategory or
+   * colours (lib/catalogue/search); builder: the phrase in name or brand.
+   */
   search?: string;
   brands?: string[];
   /** Subcategory labels. A piece with no subcategory answers to its whole category. */
@@ -151,16 +155,28 @@ export function queryFromParams(params: URLSearchParams): CatalogueQuery {
 
 /** Lower-cased search fields of a catalogue, worked out once per catalogue read. */
 export interface SearchIndex {
+  /** Builder: lower-cased name and brand. */
   name: string[];
   brand: string[];
-  category: string[];
+  /** Browse: all a piece answers to, and its brand, normalised (lib/catalogue/search). */
+  text: string[];
+  brandWords: string[];
 }
 
 export function searchIndex(products: readonly Product[]): SearchIndex {
+  // Browse's text takes ~90 ms for 17,000 pieces (the card name is built for
+  // each): worked out on the first search, not on every catalogue read.
+  let text: string[] | null = null;
+  let brandWords: string[] | null = null;
   return {
     name: products.map((p) => p.name.toLowerCase()),
     brand: products.map((p) => p.brand.toLowerCase()),
-    category: products.map((p) => p.category.toLowerCase()),
+    get text() {
+      return (text ??= products.map(searchText));
+    },
+    get brandWords() {
+      return (brandWords ??= products.map((p) => normalise(p.brand)));
+    },
   };
 }
 
@@ -273,29 +289,46 @@ export function runQuery(
   const max = query.maxPrice ?? null;
   const gender = query.gender ?? null;
 
-  const picked: Product[] = [];
-  for (const i of inCategory(products, query, tree)) {
-    const p = products[i];
-    if (brands.length && !brands.includes(p.brand)) continue;
-    if (gender && p.gender && p.gender !== gender && p.gender !== "unisex") continue;
-    if (max !== null && !(p.priceMin <= max)) continue;
-    if (!matchesColor(p, query)) continue;
-    if (!matchesStyles(p.styleKeywords, styles)) continue;
-    if (q) {
-      const hit =
-        index.name[i].includes(q) ||
-        index.brand[i].includes(q) ||
-        (query.surface === "browse" && index.category[i].includes(q));
-      if (!hit) continue;
+  const inQuery = inCategory(products, query, tree);
+  const pick = (matches: ((i: number) => boolean) | null): number[] => {
+    const picked: number[] = [];
+    for (const i of inQuery) {
+      const p = products[i];
+      if (brands.length && !brands.includes(p.brand)) continue;
+      if (gender && p.gender && p.gender !== gender && p.gender !== "unisex") continue;
+      if (max !== null && !(p.priceMin <= max)) continue;
+      if (!matchesColor(p, query)) continue;
+      if (!matchesStyles(p.styleKeywords, styles)) continue;
+      if (matches && !matches(i)) continue;
+      if (liked && !liked.has(p.id)) continue;
+      if (ids && !ids.has(p.id) && !(p.variants ?? []).some((v) => ids.has(v.id))) continue;
+      picked.push(i);
     }
-    if (liked && !liked.has(p.id)) continue;
-    if (ids && !ids.has(p.id) && !(p.variants ?? []).some((v) => ids.has(v.id))) continue;
-    picked.push(p);
+    return picked;
+  };
+
+  let picked: number[];
+  if (!q) {
+    picked = pick(null);
+  } else if (query.surface === "builder") {
+    picked = pick((i) => index.name[i].includes(q) || index.brand[i].includes(q));
+  } else {
+    picked = pick(wordsMatcher(index.text, index.brandWords, q, false));
+    // Nothing: forgive one typo in a brand ("burbery", "new rok").
+    if (!picked.length) picked = pick(wordsMatcher(index.text, index.brandWords, q, true));
+    // The whole query as typed first ("M-994" before "1994"); a sort by price
+    // or newness still reorders everything.
+    const phrase = phraseOf(q);
+    const exact = picked.filter((i) => index.text[i].includes(phrase));
+    if (exact.length && exact.length < picked.length) {
+      const first = new Set(exact);
+      picked = [...exact, ...picked.filter((i) => !first.has(i))];
+    }
   }
 
   // The builder expands colours on the ids its own colour list names; with
   // none picked by id there is nothing to expand.
-  return cards(sorted(picked, query), query.colors ?? []);
+  return cards(sorted(picked.map((i) => products[i]), query), query.colors ?? []);
 }
 
 /**
