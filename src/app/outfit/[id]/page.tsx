@@ -15,6 +15,7 @@ import { ClampedHeading, ClampedDescription } from "@/components/ui/ClampedText"
 import Breadcrumbs, { type Crumb } from "@/components/ui/Breadcrumbs";
 import { getOutfitById, getLatestOutfits } from "@/lib/data/db";
 import { outfitStylePath } from "@/lib/landing-paths";
+import { storefrontRates } from "@/lib/server/fx";
 import { seasonsLabel } from "@/lib/seasons";
 import { genderLabel, outfitGenderOf } from "@/lib/outfit-gender";
 import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
@@ -55,8 +56,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!outfit) return {};
 
   // The outfit's own name with its piece count and price; its own description,
-  // or a sentence from its brands when it has none (lib/seo).
-  const { title, description } = buildOutfitSeo(outfit);
+  // or a sentence from its brands when it has none (lib/seo). The price is the
+  // page's "Total", added up with the table the page is rendered with (G2-107).
+  const { rates } = await storefrontRates();
+  const { title, description } = buildOutfitSeo(outfit, rates);
 
   return {
     title: fittedTitle(title),

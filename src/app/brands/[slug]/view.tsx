@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import LandingView, { landingMetadata } from "@/components/landing/LandingView";
-import { brandLanding, landingCopy, loadLandingCatalog, relatedLinks } from "@/lib/server/landing";
+import { brandLanding, landingPageCopy, relatedLinks } from "@/lib/server/landing";
 
 /**
  * A brand's landing page, page `n` of it: `/brands/x` and `/brands/x?page=n`
@@ -11,8 +11,7 @@ import { brandLanding, landingCopy, loadLandingCatalog, relatedLinks } from "@/l
 const load = cache(async (slug: string, n: number) => {
   const page = await brandLanding(slug, n);
   if (!page) return undefined;
-  const { tree } = await loadLandingCatalog();
-  return { page, copy: landingCopy(page, tree) };
+  return { page, copy: await landingPageCopy(page) };
 });
 
 export async function brandMetadata(slug: string, n: number): Promise<Metadata> {

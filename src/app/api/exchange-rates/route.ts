@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { usdRates, FALLBACK_RATES } from "@/lib/server/fx";
+import { storefrontRates } from "@/lib/server/fx";
 
 /**
  * The rates the currency switcher offers.
@@ -7,23 +7,16 @@ import { usdRates, FALLBACK_RATES } from "@/lib/server/fx";
  * The table itself is fetched and cached by `@/lib/server/fx`, which the
  * importer uses to state prices in dollars — the same numbers, from one place,
  * so a product's stored price and the price a shopper sees converted cannot
- * disagree. This route narrows that table to the currencies the switcher has a
- * symbol for and hands it to the browser.
+ * disagree. `storefrontRates` narrows it to the currencies the switcher has a
+ * symbol for; the root layout renders every page with that same table, and
+ * the page's title and markup convert with it too (G2-107).
  */
-const CODES = ["EUR", "GBP", "UAH", "CZK", "JPY", "TRY"];
-
-function pick(rates: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(
-    CODES.map((c) => [c, rates[c]]).filter(([, v]) => typeof v === "number"),
-  );
-}
-
 export async function GET() {
-  const { rates, live } = await usdRates();
+  const { rates, live } = await storefrontRates();
 
   // A fallback table is cached briefly, so the switcher picks live numbers up
   // soon after the provider comes back rather than an hour later.
-  return NextResponse.json(pick(live ? rates : FALLBACK_RATES), {
+  return NextResponse.json(rates, {
     headers: {
       "Cache-Control": live
         ? "public, s-maxage=3600, stale-while-revalidate=600"

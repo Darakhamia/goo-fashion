@@ -14,7 +14,7 @@ const LIST = [
 export interface LinkRow {
   href: string;
   title: string;
-  note: string;
+  note: React.ReactNode;
 }
 
 export default function LinkList({ rows }: { rows: LinkRow[] }) {

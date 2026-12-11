@@ -3,7 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { LandingShell } from "@/components/landing/LandingView";
 import OutfitCard from "@/components/outfit/OutfitCard";
-import { otherStyles, outfitLanding, outfitLandingCopy } from "@/lib/server/outfit-landing";
+import { otherStyles, outfitLanding, outfitLandingPageCopy } from "@/lib/server/outfit-landing";
 import { LANDING_MAX_PRODUCTS } from "@/lib/server/landing";
 import { clipText, outfitDisplayName, pageMetadata } from "@/lib/seo";
 
@@ -20,7 +20,7 @@ interface Props {
 const load = cache(async (style: string) => {
   const page = await outfitLanding(style);
   if (!page) return undefined;
-  return { page, copy: outfitLandingCopy(page) };
+  return { page, copy: await outfitLandingPageCopy(page) };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

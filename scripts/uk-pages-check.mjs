@@ -55,10 +55,6 @@ const ALLOWED = new Set([
   "EN", "UA",
 ]);
 
-// Labels another task owns: the footer's language switcher (G2-106 translates
-// its aria-label). Listed so this check stays about the pages; remove once
-// G2-106 is merged.
-const KNOWN = new Set(["aria-label: English", "aria-label: Language / Мова"]);
 
 async function firstHref(page, url, selector) {
   await page.goto(`${BASE}${url}`, { waitUntil: "domcontentloaded" });
@@ -210,7 +206,6 @@ try {
       if (crashed) bad.push(`page crashed in the browser: ${errors.join(" | ").slice(0, 300)}`);
       const seen = new Set();
       for (const i of items) {
-        if (KNOWN.has(`${i.kind}: ${i.raw ?? i.text}`)) continue;
         const words = englishWords(i.text);
         const num = englishNumber(i.text);
         if (!words.length && !num) continue;
