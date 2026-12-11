@@ -42,7 +42,7 @@ export async function requirePlan(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Sign in to use this feature." },
+        { error: "Sign in to use this feature.", code: "sign_in" },
         { status: 401 }
       ),
     };

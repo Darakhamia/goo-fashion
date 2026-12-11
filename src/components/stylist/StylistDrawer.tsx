@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/context/auth-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
 import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
 import { track } from "@/lib/analytics/track";
+import { defineDict, pluralUk } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
@@ -114,44 +116,124 @@ function buildLookUrl(products: Product[]): string {
   return params.length > 0 ? `/builder?${params.join("&")}` : "/builder";
 }
 
-// ── Quick replies ─────────────────────────────────────────────────────────────
+// ── Words ─────────────────────────────────────────────────────────────────────
 
-const QUICK_REPLIES: Record<StylistDrawerProps["surface"], readonly string[]> = {
-  builder: ["Warmer", "Sharper", "Under $500", "Complete my look"],
-  product: ["What goes with this?", "How to style it?", "Similar pieces", "Build an outfit"],
-  browse:  ["Minimal looks", "What's trending?", "Under $500", "Complete an outfit"],
-};
+/**
+ * The stylist's own words (G2-114): buttons, labels, the greeting, the quick
+ * replies and the errors the page writes. What the AI answers is its own and
+ * is not translated here; the server's limit sentences are English, so in
+ * Ukrainian the window says them by the reply's `code`.
+ */
+type Surface = StylistDrawerProps["surface"];
+const STYLIST = defineDict({
+  en: {
+    quickReplies: {
+      builder: ["Warmer", "Sharper", "Under $500", "Complete my look"],
+      product: ["What goes with this?", "How to style it?", "Similar pieces", "Build an outfit"],
+      browse: ["Minimal looks", "What's trending?", "Under $500", "Complete an outfit"],
+    } as Record<Surface, readonly string[]>,
+    greeting: "Hi! I'm your AI Stylist. Tell me what vibe you're going for, or pick a prompt below.",
+    greetingFor: (name: React.ReactNode, brand: React.ReactNode): React.ReactNode => (
+      <>Hi! I&apos;m your AI Stylist. I can help you style the {name} by {brand} — ask me what goes with it, how to wear it, or for outfit ideas.</>
+    ),
+    surface: { builder: "Builder", browse: "Browse", product: "Product" } as Record<string, string>,
+    ago: (mins: number) => {
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      return hrs < 24 ? `${hrs}h ago` : `${Math.floor(hrs / 24)}d ago`;
+    },
+    /** A limit reply: English shows the server's sentence. */
+    limitError: ((_code: unknown, serverText: unknown) =>
+      typeof serverText === "string" && serverText ? serverText : "You've reached your daily message limit. Upgrade for more.") as
+      (code: unknown, serverText: unknown, limit: unknown) => string,
+    notSetUp: "AI Stylist isn't set up yet. An admin needs to configure the AI provider token.",
+    noReply: "Here are some options that might work.",
+    failed: "Something went wrong. Please try again.",
+    dialog: "AI Stylist chat",
+    title: "Stylist",
+    online: "Online",
+    newChat: "New chat",
+    backToChat: "Back to chat",
+    history: "Chat history",
+    close: "Close stylist",
+    dailyMessages: "Daily messages",
+    left: (remaining: number, limit: number) => `${remaining} of ${limit} left today`,
+    upgrade: "Upgrade",
+    past: "Past conversations",
+    loading: "Loading…",
+    noHistory: "No saved conversations yet.",
+    you: "You: ",
+    messages: (n: number) => `${n} ${n === 1 ? "message" : "messages"}`,
+    signUp: "Sign up or sign in",
+    buildLook: "Build this look",
+    lookPieces: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} · Opens in the builder`,
+    ask: "Ask your stylist…",
+    askLabel: "Ask your stylist",
+    send: "Send",
+  },
+  uk: {
+    quickReplies: {
+      builder: ["Тепліше", "Строгіше", "До $500", "Доповнити образ"],
+      product: ["З чим це носити?", "Як це стилізувати?", "Схожі речі", "Зібрати образ"],
+      browse: ["Мінімалістичні образи", "Що зараз у тренді?", "До $500", "Доповнити образ"],
+    },
+    greeting: "Привіт! Я ваш AI-стиліст. Розкажіть, який настрій шукаєте, або оберіть підказку нижче.",
+    greetingFor: (name: React.ReactNode, brand: React.ReactNode): React.ReactNode => (
+      <>Привіт! Я ваш AI-стиліст. Допоможу підібрати образ до {name} від {brand} — запитайте, з чим це поєднати, як носити, або попросіть ідеї образів.</>
+    ),
+    surface: { builder: "Конструктор", browse: "Каталог", product: "Товар" },
+    ago: (mins: number) => {
+      if (mins < 60) return `${mins} хв тому`;
+      const hrs = Math.floor(mins / 60);
+      return hrs < 24 ? `${hrs} год тому` : `${Math.floor(hrs / 24)} дн тому`;
+    },
+    limitError: (code: unknown, _serverText: unknown, limit: unknown): string => {
+      if (code === "too_fast") return "Забагато повідомлень поспіль — зачекайте трохи й спробуйте знову.";
+      if (code === "guest_limit") return "Безкоштовні повідомлення на сьогодні закінчились. Увійдіть, щоб продовжити розмову зі стилістом.";
+      if (code === "daily_limit" && typeof limit === "number") {
+        return `Ви використали всі ${limit} ${pluralUk(limit, "повідомлення", "повідомлення", "повідомлень")} на сьогодні. Перейдіть на вищий тариф, щоб отримати більше.`;
+      }
+      return "Повідомлення на сьогодні закінчились. Перейдіть на вищий тариф, щоб отримати більше.";
+    },
+    notSetUp: "AI-стиліст ще не налаштований.",
+    noReply: "Ось кілька варіантів, які можуть підійти.",
+    failed: "Щось пішло не так. Спробуйте ще раз.",
+    dialog: "Чат з AI-стилістом",
+    title: "Стиліст",
+    online: "Онлайн",
+    newChat: "Новий чат",
+    backToChat: "Назад до чату",
+    history: "Історія чатів",
+    close: "Закрити стиліста",
+    dailyMessages: "Повідомлення на сьогодні",
+    left: (remaining: number, limit: number) => `Лишилось ${remaining} з ${limit} на сьогодні`,
+    upgrade: "Більше",
+    past: "Минулі розмови",
+    loading: "Завантаження…",
+    noHistory: "Збережених розмов ще немає.",
+    you: "Ви: ",
+    messages: (n: number) => `${n} ${pluralUk(n, "повідомлення", "повідомлення", "повідомлень")}`,
+    signUp: "Зареєструватися або увійти",
+    buildLook: "Зібрати цей образ",
+    lookPieces: (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")} · Відкриється в конструкторі`,
+    ask: "Запитайте стиліста…",
+    askLabel: "Запитати стиліста",
+    send: "Надіслати",
+  },
+});
 
-function makeWelcome(focusProduct?: Product): ChatMessage {
-  if (focusProduct) {
-    return {
-      id: "welcome",
-      role: "assistant",
-      text: `Hi! I'm your AI Stylist. I can help you style the ${focusProduct.name} by ${focusProduct.brand} — ask me what goes with it, how to wear it, or for outfit ideas.`,
-    };
-  }
-  return {
-    id: "welcome",
-    role: "assistant",
-    text: "Hi! I'm your AI Stylist. Tell me what vibe you're going for, or pick a prompt below.",
-  };
+/**
+ * The greeting is a placeholder message: its words are drawn in the reader's
+ * language when it is shown (`id === "welcome"`), so a chat kept from before a
+ * language switch greets in the new one.
+ */
+function makeWelcome(): ChatMessage {
+  return { id: "welcome", role: "assistant", text: "" };
 }
 
-// ── Session label ─────────────────────────────────────────────────────────────
-
-function sessionLabel(s: ChatSession): string {
-  const labels: Record<string, string> = { builder: "Builder", browse: "Browse", product: "Product" };
-  return labels[s.surface] ?? s.surface;
-}
-
-function relativeDate(iso: string): string {
-  if (!iso) return "";
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+function minutesAgo(iso: string): number | null {
+  if (!iso) return null;
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
 }
 
 // ── Floating window geometry ──────────────────────────────────────────────────
@@ -274,7 +356,7 @@ export function StylistDrawer({
   draft,
 }: StylistDrawerProps) {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
-    if (typeof window === "undefined") return [makeWelcome(focusProduct)];
+    if (typeof window === "undefined") return [makeWelcome()];
     try {
       const stored = sessionStorage.getItem("stylist_chat_v1");
       if (stored) {
@@ -282,7 +364,7 @@ export function StylistDrawer({
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return [makeWelcome(focusProduct)];
+    return [makeWelcome()];
   });
   const [chatInput, setChatInput] = useState(draft ?? "");
   // A new draft replaces the input once (adjusting state on a prop change, in
@@ -293,6 +375,7 @@ export function StylistDrawer({
     if (draft) setChatInput(draft);
   }
   const [chatLoading, setChatLoading] = useState(false);
+  const t = useDict(STYLIST);
   const [view, setView] = useState<"chat" | "history">("chat");
   const { formatPrice } = useCurrency();
   const { isLoggedIn, signUp } = useAuth();
@@ -476,7 +559,7 @@ export function StylistDrawer({
   const contextId = focusProduct?.id ?? "";
 
   const startNewChat = () => {
-    const fresh = [makeWelcome(focusProduct)];
+    const fresh = [makeWelcome()];
     setChatMessages(fresh);
     setChatInput("");
     setView("chat");
@@ -522,7 +605,7 @@ export function StylistDrawer({
             }
             return m;
           });
-          setChatMessages([makeWelcome(focusProduct), ...hydrated]);
+          setChatMessages([makeWelcome(), ...hydrated]);
         }
         setView("chat");
       })
@@ -611,7 +694,7 @@ export function StylistDrawer({
         setChatMessages(prev => [...prev, {
           id: `msg-${Date.now()}-ai`,
           role: "assistant",
-          text: json.error ?? "You've reached your daily message limit. Upgrade for more.",
+          text: t.limitError(json.code, json.error, json.limit),
           isError: true,
           ...(!isLoggedIn && { askSignUp: true as const }),
         }]);
@@ -623,7 +706,7 @@ export function StylistDrawer({
         setChatMessages(prev => [...prev, {
           id: `msg-${Date.now()}-ai`,
           role: "assistant",
-          text: "AI Stylist isn't set up yet. An admin needs to configure the AI provider token.",
+          text: t.notSetUp,
           isError: true,
         }]);
         return;
@@ -676,7 +759,7 @@ export function StylistDrawer({
       const aiMsg: ChatMessage = {
         id: `msg-${Date.now()}-ai`,
         role: "assistant",
-        text: json.reply ?? "Here are some options that might work.",
+        text: json.reply ?? t.noReply,
         suggestions: finalSuggestions.length > 0 ? finalSuggestions : undefined,
       };
       setChatMessages(prev => [...prev, aiMsg]);
@@ -685,7 +768,7 @@ export function StylistDrawer({
       setChatMessages(prev => [...prev, {
         id: `msg-${Date.now()}-ai`,
         role: "assistant",
-        text: "Something went wrong. Please try again.",
+        text: t.failed,
         isError: true,
       }]);
     } finally {
@@ -703,7 +786,7 @@ export function StylistDrawer({
     // Phone: a full-height sheet under the top bar, over the tab bar.
     : "fixed top-14 bottom-0 left-0 right-0 z-[60] w-full rounded-t-3xl md:top-[72px] md:bottom-[88px] md:left-auto md:right-4 md:w-[380px] md:h-auto md:rounded-2xl md:overflow-hidden";
 
-  const quickReplies = QUICK_REPLIES[surface];
+  const quickReplies = t.quickReplies[surface];
 
   const showUsage = dailyLimit !== null && remaining !== null;
   const usageWarning = showUsage && remaining <= 5;
@@ -725,7 +808,7 @@ export function StylistDrawer({
       role="dialog"
       // A floating window leaves the rest of the page usable, so it isn't modal.
       aria-modal={position === "fixed" && !isWindow}
-      aria-label="AI Stylist chat"
+      aria-label={t.dialog}
       className={`${positionClasses} bg-[var(--surface)] md:bg-[var(--background)] md:border md:border-[var(--border-strong)] flex flex-col stylist-drawer-animate`}
       style={{
         boxShadow: isWindow ? "0 8px 40px rgba(0,0,0,0.22), 0 2px 12px rgba(0,0,0,0.12)" : undefined,
@@ -752,10 +835,10 @@ export function StylistDrawer({
             G
           </div>
           <div>
-            <p className="text-[16px] md:text-[13px] font-semibold text-[var(--foreground)]">Stylist</p>
+            <p className="text-[16px] md:text-[13px] font-semibold text-[var(--foreground)]">{t.title}</p>
             <p className="text-[12px] md:text-[10px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-              Online
+              {t.online}
             </p>
           </div>
         </div>
@@ -764,8 +847,8 @@ export function StylistDrawer({
           {/* New chat button */}
           <button
             onClick={startNewChat}
-            title="New chat"
-            aria-label="New chat"
+            title={t.newChat}
+            aria-label={t.newChat}
             className="w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors"
           >
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="max-md:w-[18px] max-md:h-[18px]">
@@ -776,8 +859,8 @@ export function StylistDrawer({
           {/* History icon toggle */}
           <button
             onClick={view === "history" ? () => setView("chat") : switchToHistory}
-            title={view === "history" ? "Back to chat" : "Chat history"}
-            aria-label={view === "history" ? "Back to chat" : "Chat history"}
+            title={view === "history" ? t.backToChat : t.history}
+            aria-label={view === "history" ? t.backToChat : t.history}
             className={`w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center transition-colors ${
               view === "history"
                 ? "text-[var(--foreground)] bg-[var(--fg-overlay-05)]"
@@ -797,7 +880,7 @@ export function StylistDrawer({
           </button>
           <button
             onClick={onClose}
-            aria-label="Close stylist"
+            aria-label={t.close}
             className="w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors text-lg leading-none"
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="md:hidden">
@@ -813,13 +896,13 @@ export function StylistDrawer({
         <div className="px-4 py-2 md:px-5 md:py-2.5 md:border-b md:border-[var(--border)] shrink-0">
           <div className="flex items-center justify-between mb-1.5">
             <span className="max-md:text-[12px] md:font-mono md:text-[8px] md:tracking-[0.1em] md:uppercase text-[var(--foreground-muted)]">
-              Daily messages
+              {t.dailyMessages}
             </span>
             <span className={`max-md:text-[12px] md:font-mono md:text-[8px] md:tracking-[0.08em] ${usageWarning ? "text-amber-500" : "text-[var(--foreground-subtle)]"}`}>
-              {remaining} of {dailyLimit} left today
+              {t.left(remaining!, dailyLimit!)}
               {usageWarning && (
                 <Link href="/plans" className="ml-2 underline hover:no-underline">
-                  Upgrade
+                  {t.upgrade}
                 </Link>
               )}
             </span>
@@ -844,13 +927,13 @@ export function StylistDrawer({
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           <div className="px-4 pt-3 md:px-5 md:pt-4 pb-2">
             <p className="max-md:text-[13px] md:font-mono md:text-[9px] md:tracking-[0.16em] md:uppercase text-[var(--foreground-muted)] mb-3 md:mb-4">
-              Past conversations
+              {t.past}
             </p>
             {sessionsLoading ? (
-              <p className="text-[14px] md:text-xs text-[var(--foreground-subtle)] text-center py-8">Loading…</p>
+              <p className="text-[14px] md:text-xs text-[var(--foreground-subtle)] text-center py-8">{t.loading}</p>
             ) : sessions.length === 0 ? (
               <p className="text-[14px] md:text-xs text-[var(--foreground-subtle)] text-center py-8">
-                No saved conversations yet.
+                {t.noHistory}
               </p>
             ) : (
               // Phone: one plaque of rows (§12.11); desktop: separate bordered cards.
@@ -863,19 +946,19 @@ export function StylistDrawer({
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="max-md:text-[14px] max-md:font-medium max-md:text-[var(--foreground)] md:font-mono md:text-[9px] md:tracking-[0.12em] md:uppercase md:text-[var(--foreground-muted)] md:group-hover:text-[var(--foreground)] transition-colors">
-                        {sessionLabel(s)}
+                        {t.surface[s.surface] ?? s.surface}
                       </span>
                       <span className="max-md:text-[12px] md:font-mono md:text-[8px] text-[var(--foreground-subtle)]">
-                        {relativeDate(s.updatedAt)}
+                        {(() => { const m = minutesAgo(s.updatedAt); return m === null ? "" : t.ago(m); })()}
                       </span>
                     </div>
                     {s.lastText && (
                       <p className="text-[14px] md:text-[11px] max-md:text-[var(--foreground-muted)] md:text-[var(--foreground)] line-clamp-2 leading-snug">
-                        {s.lastRole === "user" ? "You: " : ""}{s.lastText}
+                        {s.lastRole === "user" ? t.you : ""}<span translate="no">{s.lastText}</span>
                       </p>
                     )}
                     <p className="text-[12px] md:text-[9px] text-[var(--foreground-subtle)] mt-1">
-                      {s.messageCount} {s.messageCount === 1 ? "message" : "messages"}
+                      {t.messages(s.messageCount)}
                     </p>
                   </button>
                 ))}
@@ -908,9 +991,16 @@ export function StylistDrawer({
                       : "bg-[var(--fg-overlay-08)] md:bg-[var(--surface)] border border-[var(--border)] text-[var(--foreground)] rounded-[18px] rounded-bl-md md:rounded-2xl md:rounded-bl-sm"
                   }`}
                 >
-                  {msg.role === "assistant" && !msg.isError
-                    ? renderMarkdown(cleanReplyText(msg.text))
-                    : msg.text}
+                  {msg.id === "welcome"
+                    ? focusProduct
+                      ? t.greetingFor(<span translate="no">{focusProduct.name}</span>, <span translate="no">{focusProduct.brand}</span>)
+                      : t.greeting
+                    // The visitor's and the AI's words are theirs, not the page's.
+                    : msg.role === "assistant" && !msg.isError
+                    ? <span translate="no">{renderMarkdown(cleanReplyText(msg.text))}</span>
+                    : msg.isError
+                    ? msg.text
+                    : <span translate="no">{msg.text}</span>}
                 </div>
 
                 {/* A guest out of free messages: the way on is an account (G2-90).
@@ -922,7 +1012,7 @@ export function StylistDrawer({
                     onClick={() => signUp("chat")}
                     className="h-11 px-5 rounded-full text-[15px] font-semibold md:h-9 md:px-4 md:rounded-xl md:text-[11px] md:tracking-[0.1em] md:uppercase bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 transition-opacity"
                   >
-                    Sign up or sign in
+                    {t.signUp}
                   </button>
                 )}
 
@@ -949,7 +1039,7 @@ export function StylistDrawer({
                                 </div>
                               )}
                             </div>
-                            <p className="text-[12px] md:font-mono md:text-[8px] md:tracking-[0.06em] text-[var(--foreground-muted)] mt-1.5 md:mt-1 truncate w-full text-left leading-none">
+                            <p translate="no" className="text-[12px] md:font-mono md:text-[8px] md:tracking-[0.06em] text-[var(--foreground-muted)] mt-1.5 md:mt-1 truncate w-full text-left leading-none">
                               {product.brand}
                             </p>
                             <p className="text-[13px] md:font-mono md:text-[9px] text-[var(--foreground)] truncate w-full text-left leading-tight mt-0.5">
@@ -995,9 +1085,9 @@ export function StylistDrawer({
                               <img src={pieces[0].imageUrl} alt="" className="w-full h-full object-cover" />
                             </span>
                             <span className="flex-1 min-w-0">
-                              <span className="block text-[14px] font-semibold">Build this look</span>
+                              <span className="block text-[14px] font-semibold">{t.buildLook}</span>
                               <span className="block mt-0.5 text-[12px] text-[var(--foreground-muted)] truncate">
-                                {pieces.length} {pieces.length === 1 ? "piece" : "pieces"} · Opens in the builder
+                                {t.lookPieces(pieces.length)}
                               </span>
                             </span>
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
@@ -1011,7 +1101,7 @@ export function StylistDrawer({
                             <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
                               <path d="M2 2H10V10M2 10L10 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                             </svg>
-                            Build this look
+                            {t.buildLook}
                           </Link>
                         </>
                       );
@@ -1071,8 +1161,8 @@ export function StylistDrawer({
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(chatInput); } }}
-                placeholder="Ask your stylist…"
-                aria-label="Ask your stylist"
+                placeholder={t.ask}
+                aria-label={t.askLabel}
                 maxLength={500}
                 disabled={chatLoading}
                 className="flex-1 max-md:min-w-0 h-8 bg-transparent outline-none max-md:outline-none! text-base md:text-[12px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] disabled:cursor-not-allowed"
@@ -1080,7 +1170,7 @@ export function StylistDrawer({
               <button
                 onClick={() => sendMessage(chatInput)}
                 disabled={!chatInput.trim() || chatLoading}
-                aria-label="Send"
+                aria-label={t.send}
                 className="max-md:relative w-[38px] h-[38px] md:w-8 md:h-8 rounded-full flex items-center justify-center bg-[var(--foreground)] text-[var(--background)] shrink-0 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80 max-md:after:absolute max-md:after:-inset-[3px]"
               >
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="md:hidden">

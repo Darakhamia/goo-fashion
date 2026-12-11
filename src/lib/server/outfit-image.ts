@@ -253,7 +253,14 @@ export type OutfitImageResult =
       referencesUsed: number;
       referencesFailed: number;
     }
-  | { ok: false; error: string; failedUrls: string[]; debug?: Record<string, unknown> };
+  | {
+      ok: false;
+      error: string;
+      /** What went wrong, for the page to say in the reader's language (G2-114). */
+      code?: "no_image" | "timeout" | "failed";
+      failedUrls: string[];
+      debug?: Record<string, unknown>;
+    };
 
 /**
  * Longest wait for the model's picture. Past it the generation is stopped and
@@ -329,6 +336,7 @@ export async function generateOutfitImage(opts: {
       return {
         ok: false,
         error: "No image returned from Replicate.",
+        code: "no_image",
         failedUrls,
         debug: {
           outputType: typeof output,
@@ -395,6 +403,6 @@ export async function generateOutfitImage(opts: {
     // Logged here; the reply used to carry the first characters of the
     // Replicate token, which no client should see.
     console.error("[outfit-image] generation failed:", msg);
-    return { ok: false, error: msg, failedUrls };
+    return { ok: false, error: msg, code: timedOut ? "timeout" : "failed", failedUrls };
   }
 }
