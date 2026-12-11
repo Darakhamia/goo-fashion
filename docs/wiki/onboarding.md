@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/welcome/ src/lib/onboarding.ts src/components/onboarding/ scripts/onboarding-check.mjs supabase/migrations/048_free_first_outfit_image.sql -->
 # Онбординг новичка
-Сверено с кодом: 2026-12-08, коммит 6f2718b
+Сверено с кодом: 2026-12-11, G2-115
 
 ## Как работает
 
@@ -27,6 +27,8 @@
 **Воронка.** Мастер шлёт события `save_outfit`, `generate_start`, `generate_success`, `generate_error` с `source: "welcome"` (`src/lib/analytics/track.ts`). Билдер и «Мои образы» шлют те же события со своим `source` (G2-92, [analytics.md](analytics.md)).
 
 **Шаг 2: регистрация на ключевых действиях.** Лайк вещи или образа и «Save look» у гостя открывают окно регистрации, а не входа. После регистрации лайки гостя переезжают в аккаунт, а мастер открывается сам. Подробно — [auth-users.md](auth-users.md).
+
+**Язык** (G2-115). Мастер идёт на языке сайта: словарь `WELCOME` в `WelcomeWizard.tsx`. Вопрос стилисту на последнем шаге собирается на языке сайта и так уходит AI; образ сохраняется как «My first look» / «Мій перший образ». Ошибка фото — по `code` ответа (`LOOK.photoError`). Бренды и названия вещей — как есть (`translate="no"`). Проверка — `scripts/uk-pages-check.mjs --only=welcome` на стенде, см. [i18n.md](i18n.md).
 
 ## Где лежит
 
