@@ -28,8 +28,8 @@ import {
 } from "@/lib/landing-paths";
 import { displayedPriceLabel } from "@/lib/seo";
 import { storefrontRates } from "@/lib/server/fx";
-import { isRealPrice } from "@/lib/price";
-import { fallbackToUsd } from "@/lib/currency";
+import { formatCount, hasPrice, isRealPrice, itemPrice } from "@/lib/price";
+import { DISPLAY_FALLBACK_RATES, fallbackToUsd, ratesToUsd } from "@/lib/currency";
 import { pluralUk } from "@/lib/i18n/locale";
 import { ukCategory } from "@/lib/i18n/catalog-uk";
 import type { Product } from "@/lib/types";
@@ -138,6 +138,13 @@ export interface LandingStats {
   low?: [number, string];
   /** The dearest: [priceMax || priceMin, currency]. */
   high?: [number, string];
+  /**
+   * The cards that may be the cheapest on the page (G2-110): every card of a
+   * page that fits on one screen, or the few the database ranks cheapest
+   * (goo_landing_cheapest, migration 052). When present, "from $X" is the
+   * cheapest of them by the card's own rule (`itemPrice`), not `low`.
+   */
+  cards?: Product[];
   /** Pieces per shop, by the name the first shop link shows. */
   stores: Map<string, number>;
   /** Pieces per gender. */
@@ -191,6 +198,9 @@ function newestFirst(a: Product, b: Product): number {
 
 const subOf = (f: Facet) => f.sub ?? undefined;
 const sum = (facets: Facet[]) => facets.reduce((n, f) => n + f.count, 0);
+
+/** How many of a long page's cheapest cards the database sends (G2-110): the card's rule picks among them. */
+const CHEAPEST_CANDIDATES = 8;
 
 const pagesFor = (count: number) => Math.max(1, Math.ceil(count / LANDING_MAX_PRODUCTS));
 
@@ -369,10 +379,20 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
 
   const args = { p_brands: page.selection.brands ?? null, p_pairs: page.selection.pairs ?? null };
   // The rules name the stores the page's text and cards quote (normalizeRetailers).
-  let [answer] = await Promise.all([
+  // A page past one screen also asks for its cheapest cards (G2-110): the
+  // cheapest may sit on another page. Ranked with the rates the page prints with.
+  const cheapestRows =
+    page.pages > 1
+      ? storefrontRates().then(({ rates }) =>
+          callDbFunction<DbProduct[]>("goo_landing_cheapest", { ...args, p_rates: rates, p_limit: CHEAPEST_CANDIDATES }),
+        )
+      : Promise.resolve(null);
+  const [first, cheapest] = await Promise.all([
     callDbFunction<PageAnswer>("goo_landing_page_part", { ...args, p_limit: limit, p_offset: offset }),
+    cheapestRows,
     loadRetailerRules(),
   ]);
+  let answer = first;
   // A database without migration 051: the first pages up to this one, this one cut off in Node.
   if (!answer) {
     answer = await callDbFunction<PageAnswer>("goo_landing_page", { ...args, p_limit: offset + limit });
@@ -406,6 +426,10 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
   const price = (v: [number, string | null] | null): [number, string] | undefined =>
     v ? [Number(v[0]), v[1] ?? "USD"] : undefined;
 
+  // One screen: its cards are all the cards. Past it: the database's few, or
+  // (a database without migration 052) none — then `low` as before.
+  const cards = pages === 1 ? products : cheapest ? visibleProducts(cheapest.map(dbToProduct)) : undefined;
+
   return {
     ...page,
     count: answer.count,
@@ -413,7 +437,7 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
     pages,
     products,
     ...(answer.cover ? { cover: answer.cover } : {}),
-    stats: { low: price(answer.low), high: price(answer.high), stores, genders: new Map(answer.genders) },
+    stats: { low: price(answer.low), high: price(answer.high), cards, stores, genders: new Map(answer.genders) },
   };
 }
 
@@ -452,6 +476,7 @@ function withProductsFrom(page: Landing, catalogue: Product[], pageNo: number): 
     stats: {
       low: low && [low.priceMin, low.currency],
       high: high && [high.priceMax || high.priceMin, high.currency],
+      cards: visibleProducts(all),
       stores: tally((p) => p.retailers?.[0]?.name),
       genders: tally((p) => p.gender),
     },
@@ -559,14 +584,37 @@ function top(counts: Map<string, number>, n: number): string[] {
  * description is the cheapest card's price, not a fallback-table guess.
  */
 function priceRange(stats: LandingStats, rates?: Record<string, number>): { from: string; to: string } | undefined {
-  if (!stats.low || !stats.high) return undefined;
+  if (!stats.high) return undefined;
+  const low = stats.cards ? cheapestCard(stats.cards, rates ?? DISPLAY_FALLBACK_RATES) : stats.low;
+  if (!low) return undefined;
   // A misread "$2" is not where the page's prices start (G2-98); migration 050
   // keeps it out of the numbers, this keeps it out of the text until it runs.
-  if (!isRealPrice(stats.low[0], stats.low[1], fallbackToUsd)) return undefined;
-  return {
-    from: displayedPriceLabel(stats.low[0], stats.low[1], rates),
-    to: displayedPriceLabel(stats.high[0], stats.high[1], rates),
-  };
+  if (!isRealPrice(low[0], low[1], fallbackToUsd)) return undefined;
+  const from = displayedPriceLabel(low[0], low[1], rates);
+  // The top comes from the stored prices: below the cheapest card it is no top.
+  const toUsd = ratesToUsd(rates ?? DISPLAY_FALLBACK_RATES);
+  const [lowUsd, highUsd] = [toUsd(low[0], low[1]), toUsd(stats.high[0], stats.high[1])];
+  const to = lowUsd != null && highUsd != null && highUsd < lowUsd ? from : displayedPriceLabel(stats.high[0], stats.high[1], rates);
+  return { from, to };
+}
+
+/**
+ * The lowest price the cards print (G2-110): each card's `itemPrice` — its
+ * cheapest store's own price, as `ProductCard` works it out — compared in
+ * dollars by the page's rates. A card whose price has no rate prints it in its
+ * own currency and is left out, as an offer without a rate never wins there.
+ */
+export function cheapestCard(cards: Product[], rates: Record<string, number>): [number, string] | undefined {
+  const toUsd = ratesToUsd(rates);
+  let best: { amount: number; currency: string; usd: number } | undefined;
+  for (const card of cards) {
+    const offer = itemPrice(card, toUsd);
+    if (!hasPrice(offer)) continue;
+    const usd = toUsd(offer.amount, offer.currency);
+    if (usd == null) continue;
+    if (!best || usd < best.usd) best = { ...offer, usd };
+  }
+  return best && [best.amount, best.currency];
 }
 
 export interface LandingCopy {
@@ -584,7 +632,10 @@ export function listPhraseUk(names: string[], others?: string): string {
   return `${names.slice(0, -1).join(", ")} і ${names[names.length - 1]}`;
 }
 
-const piecesUk = (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`;
+const piecesUk = (n: number) => `${formatCount(n, "uk")} ${pluralUk(n, "річ", "речі", "речей")}`;
+
+/** A price label grouped the Ukrainian way, as the cards print it: "$1,050" → "$1 050" (G2-110). */
+const ukGrouping = (label: string) => label.replace(/(\d),(?=\d{3}(?!\d))/g, "$1\u00a0");
 
 /** A category label in Ukrainian, lowercase for the middle of a sentence. */
 const kindUk = (label: string) => ukCategory(label).toLowerCase();
@@ -614,7 +665,8 @@ export function landingCopy(page: Landing, tree: CategoryGroup[], rates?: Record
   const genders = top(new Map([...stats.genders].filter(([g]) => g !== "unisex")), 2);
   const forWhom = genders.length === 2 ? " for men and women" : genders.length === 1 ? ` for ${genders[0]}` : "";
 
-  const pricesUk = range ? (range.from === range.to ? ` за ${range.from}` : `, ціни від ${range.from} до ${range.to}`) : "";
+  const [fromUk, toUk] = range ? [ukGrouping(range.from), ukGrouping(range.to)] : [];
+  const pricesUk = range ? (fromUk === toUk ? ` за ${fromUk}` : `, ціни від ${fromUk} до ${toUk}`) : "";
   const storeBitUk = stores.length ? ` Продають ${listPhraseUk(stores, moreStores ? "інші" : undefined)}.` : "";
   const genderUk = (g: string) => (g === "men" ? "чоловіків" : g === "women" ? "жінок" : g);
   const forWhomUk = genders.length === 2 ? " для чоловіків і жінок" : genders.length === 1 ? ` для ${genderUk(genders[0])}` : "";

@@ -11,7 +11,9 @@
  * marked `translate="no"` in the markup (the HTML way to say "do not
  * translate"; Chrome's page translation honours it too). The check skips those
  * elements and cuts their text out of other text and labels, so "Pace Tee
- * photos" is checked as " photos".
+ * photos" is checked as " photos". On brand and category pages the chips that
+ * name a brand or a brand line are marked so too (G2-110), so brand names are
+ * not counted as English.
  *
  *   node scripts/uk-pages-check.mjs                       # http://localhost:3300
  *   node scripts/uk-pages-check.mjs --base=https://goo-fashion.com
