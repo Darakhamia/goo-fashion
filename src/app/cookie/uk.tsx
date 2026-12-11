@@ -36,7 +36,7 @@ export const STRINGS_UK: CookieStrings = {
   kicker: "Юридична інформація",
   title: "Політика щодо файлів cookie",
   // The date sitemap.xml gives this page: keep LEGAL_UPDATED in app/sitemap.ts in step.
-  lastUpdated: "Оновлено: 14 жовтня 2026 р.",
+  lastUpdated: "Оновлено: 11 грудня 2026 р.",
   introBeforeLink:
     "Ця Політика щодо файлів cookie перелічує всі файли cookie та ключі сховища браузера, які фактично використовує Goo Fashion, пояснює, для чого потрібен кожен із них і як ви можете ними керувати. Вона доповнює нашу",
   introLink: "Політику конфіденційності",
@@ -107,10 +107,14 @@ export const SECTIONS_UK: LegalSection[] = [
           <P>
             Наш постачальник автентифікації Clerk встановлює файли cookie (файли з назвами, що починаються з{" "}
             <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__session</span>,{" "}
+            <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__client</span>,{" "}
             <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__client_uat</span>, та інші файли з префіксом{" "}
             <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__clerk</span>), щоб
             зберігати ваш вхід в обліковий запис і захищати його від підроблених запитів. Ці файли cookie суворо
-            необхідні, і їх не можна вимкнути, поки ви користуєтеся обліковим записом.
+            необхідні, і їх не можна вимкнути, поки ви користуєтеся обліковим записом. Адреса входу Clerk
+            (clerk.goo-fashion.com) також отримує файли Cloudflare{" "}
+            <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__cf_bm</span> і{" "}
+            <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">_cfuvid</span>, які відрізняють людей від автоматичного трафіку.
           </P>
         </div>
         <div>
@@ -157,6 +161,7 @@ export const SECTIONS_UK: LegalSection[] = [
             <StorageKey name="goo-lang" purpose="мова сайту (англійська чи українська)" />
             <StorageKey name="goo-exchange-rates" purpose="кешовані курси валют (1 година)" />
             <StorageKey name="ai-tooltip-dismissed" purpose="запам’ятовує закриту підказку" />
+            <StorageKey name="goo-browse-size" purpose="великі чи малі картки товарів у каталозі" />
           </ul>
         </div>
         <div>
@@ -165,8 +170,11 @@ export const SECTIONS_UK: LegalSection[] = [
             <StorageKey name="goo-cart" purpose="ваш кошик (ніколи не надсилається на наші сервери)" />
             <StorageKey name="goo-recently-viewed" purpose="нещодавно переглянуті товари" />
             <StorageKey name="goo-recently-viewed-outfits" purpose="нещодавно переглянуті образи" />
-            <StorageKey name="goo-liked-outfits / goo-liked-products" purpose="вподобання, коли ви переглядаєте сайт як гість" />
+            <StorageKey name="goo-guest-likes" purpose="вподобання, коли ви переглядаєте сайт як гість; після входу переносяться у ваш акаунт і очищуються" />
+            <StorageKey name="goo-likes:<id акаунта>" purpose="копія вподобань вашого акаунта, яка використовується лише тоді, коли наш сервер недоступний" />
+            <StorageKey name="goo-wishlist-seen:<id акаунта або guest>" purpose="які вподобані речі ви вже бачили, щоб позначати як нові лише нові" />
             <StorageKey name="goo-saved-outfits / goo-synced-looks" purpose="образи з конструктора, збережені локально, і позначки синхронізації" />
+            <StorageKey name="goo-onboarding:<id акаунта>" purpose="чи ви пройшли або пропустили вітальні запитання, щоб вони не з’являлися знову" />
           </ul>
         </div>
         <div>
@@ -174,12 +182,22 @@ export const SECTIONS_UK: LegalSection[] = [
           <ul className="list-none space-y-2">
             <StorageKey name="goo_sid / goo_sid_ts" purpose="псевдонімний ідентифікатор сеансу, ковзні 30 хвилин" />
             <StorageKey name="goo_country / goo_country_ts" purpose="код вашої країни, кешується на 24 години" />
+            <StorageKey name="goo_auth_seen" purpose="час вашого останнього входу, щоб кожен вхід рахувався лише один раз" />
           </ul>
         </div>
         <div>
           <SubLabel>Сховище сеансу</SubLabel>
           <ul className="list-none space-y-2">
             <StorageKey name="stylist_chat_v1" purpose="зберігає вашу розмову з AI-стилістом, поки ви переходите між сторінками; очищується, коли ви закриваєте вкладку" />
+            <StorageKey name="goo-cart-opened" purpose="які магазини з вашого кошика ви вже відкрили в цій вкладці" />
+            <StorageKey name="goo-browse-views" purpose="ваші останні фільтри каталогу й місце прокрутки, щоб кнопка «Назад» повертала туди ж" />
+          </ul>
+        </div>
+        <div>
+          <SubLabel>Лише для команди — відвідувачам не встановлюється</SubLabel>
+          <ul className="list-none space-y-2">
+            <StorageKey name="internal" purpose="показує нашій команді кнопку звіту про помилку після переходу за посиланням із ?internal=true" />
+            <StorageKey name="goo-admin-theme / goo-admin-lang / goo-admin-nav-order / goo-admin-nav-collapsed / goo-admin-help-<панель> / goo-collect-mode" purpose="налаштування вигляду нашої адмін-панелі" />
           </ul>
         </div>
       </div>

@@ -76,6 +76,11 @@ jobs:
       - name: Analytics events
         run: npm run analytics:check
 
+      # Политика cookie (G2-118): каждый ключ, который код пишет в localStorage
+      # или sessionStorage, назван в /cookie на обоих языках, и лишних нет.
+      - name: Cookie policy keys
+        run: npm run cookie:check
+
       - name: Build
         run: npm run build
 
