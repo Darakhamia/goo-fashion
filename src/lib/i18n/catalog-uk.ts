@@ -39,6 +39,23 @@ const CATEGORY_UK: Record<string, string> = {
   Belts: "Ремені",
   Sunglasses: "Сонцезахисні окуляри",
   Watches: "Годинники",
+  // Subcategories added in the admin since (G2-110)
+  Hoodies: "Худі",
+  Sweatshirts: "Світшоти",
+  "Long Sleeves": "Лонгсліви",
+  "Polo Shirts": "Поло",
+  "Tank-Tops": "Майки",
+  "Tank Tops": "Майки",
+  Blouses: "Блузки",
+  Bralettes: "Бралети",
+  Corsets: "Корсети",
+  "Scarf/Shawl": "Шарфи та хустки",
+  Clogs: "Сабо",
+  Shoes: "Туфлі",
+  Fleeces: "Фліски",
+  "Track Jackets": "Олімпійки",
+  // The catalogue filter's group for whatever has no other place
+  Other: "Інше",
 };
 
 /** Raw category values that some products carry instead of a subcategory label. */

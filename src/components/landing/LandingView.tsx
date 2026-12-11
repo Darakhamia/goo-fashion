@@ -109,7 +109,8 @@ export function LandingShell({
                     href={link.path}
                     className="max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 inline-flex items-center gap-1.5 h-9 md:h-auto px-3.5 md:px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[13px] md:text-[11px] text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] transition-colors duration-200"
                   >
-                    {tr(link.name, link.nameUk)}
+                    {/* No Ukrainian name: a brand or a line — a name, not words (G2-110). */}
+                    {link.nameUk ? tr(link.name, link.nameUk) : <span translate="no">{link.name}</span>}
                     {link.count > 0 && <span className="text-[var(--foreground-subtle)]">{link.count}</span>}
                   </Link>
                 </li>
