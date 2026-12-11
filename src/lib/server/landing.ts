@@ -27,6 +27,7 @@ import {
   subcategoryPath,
 } from "@/lib/landing-paths";
 import { displayedPriceLabel } from "@/lib/seo";
+import { storefrontRates } from "@/lib/server/fx";
 import { isRealPrice } from "@/lib/price";
 import { fallbackToUsd } from "@/lib/currency";
 import { pluralUk } from "@/lib/i18n/locale";
@@ -552,15 +553,19 @@ function top(counts: Map<string, number>, n: number): string[] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([v]) => v);
 }
 
-/** Lowest and highest price, as the page prints prices. */
-function priceRange(stats: LandingStats): { from: string; to: string } | undefined {
+/**
+ * Lowest and highest price, as the page prints prices: `rates` is the table
+ * the page is rendered with (`storefrontRates`, G2-108), so "from $X" in the
+ * description is the cheapest card's price, not a fallback-table guess.
+ */
+function priceRange(stats: LandingStats, rates?: Record<string, number>): { from: string; to: string } | undefined {
   if (!stats.low || !stats.high) return undefined;
   // A misread "$2" is not where the page's prices start (G2-98); migration 050
   // keeps it out of the numbers, this keeps it out of the text until it runs.
   if (!isRealPrice(stats.low[0], stats.low[1], fallbackToUsd)) return undefined;
   return {
-    from: displayedPriceLabel(stats.low[0], stats.low[1]),
-    to: displayedPriceLabel(stats.high[0], stats.high[1]),
+    from: displayedPriceLabel(stats.low[0], stats.low[1], rates),
+    to: displayedPriceLabel(stats.high[0], stats.high[1], rates),
   };
 }
 
@@ -597,11 +602,11 @@ export function landingHeadingUk(page: Pick<Landing, "kind" | "name" | "parent" 
  * Facts the page can show, not filler — and different for every page, because
  * every page's products are.
  */
-export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
+export function landingCopy(page: Landing, tree: CategoryGroup[], rates?: Record<string, number>): LandingCopy {
   const { facets, name } = page;
   const stats = page.stats ?? NO_STATS;
   const n = page.count;
-  const range = priceRange(stats);
+  const range = priceRange(stats, rates);
   const prices = range ? (range.from === range.to ? ` at ${range.from}` : `, priced from ${range.from} to ${range.to}`) : "";
   const stores = top(stats.stores, 3);
   const moreStores = stats.stores.size > stores.length ? "others" : undefined;
@@ -671,6 +676,17 @@ export function landingCopy(page: Landing, tree: CategoryGroup[]): LandingCopy {
         `${brands.length ? ` від ${listPhraseUk(brands, moreBrands ? "інших" : undefined)}` : ""}${pricesUk}.${storeBitUk}${compareUk}`,
     },
   };
+}
+
+/**
+ * `landingCopy` with what a page renders with: the category tree and the rate
+ * table the page prints its prices with (`storefrontRates`, G2-108). The
+ * rates are the root layout's — cached, and given up on after 3 s — so this
+ * asks the provider nothing new.
+ */
+export async function landingPageCopy(page: Landing): Promise<LandingCopy> {
+  const [{ tree }, { rates }] = await Promise.all([loadLandingCatalog(), storefrontRates()]);
+  return landingCopy(page, tree, rates);
 }
 
 /**
