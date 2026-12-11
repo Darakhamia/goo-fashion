@@ -8,7 +8,8 @@
 // Each answer is asked twice: the first time the server works it out, the
 // second it comes from the server's own memory of recent answers — both are
 // printed. A cache-busting `limit` keeps the CDN out of the first one.
-// Exits 1 when a query finds fewer pieces than it should.
+// Exits 1 when a query finds fewer pieces than it should, or (`not`) pieces
+// it should not.
 
 const BASE = (process.argv[2] ?? "https://goo-fashion.com").replace(/\/$/, "");
 
@@ -33,10 +34,34 @@ const QUERIES = [
   { q: "худі", min: 1 },
   { q: "куртка", min: 1 },
   { q: "сукня", min: 1 },
+  { q: "білого", min: 1 },
+  { q: "сірого", min: 1 },
+  // Article codes: digits are found anywhere in a word ("994" → "M994C19").
+  { q: "994", min: 1 },
   // Single words that always worked.
   { q: "nike", min: 1 },
   { q: "hoodie", min: 1 },
+  // A plural cut too short found the wrong pieces (review of #1134): no piece
+  // found may match `not` unless it also matches `but`.
+  { q: "shoes", min: 1, not: /\bsho(rts?|ulder)/i, but: /shoe/i },
+  { q: "tees", min: 1, not: /\btech\b/i, but: /\btee/i },
+  { q: "hermes", min: 1, not: /herman/i, but: /herm[eè]s/i },
+  { q: "boss", min: 0, not: /boston/i, but: /boss/i },
+  { q: "vans", min: 1, not: /vanessa/i, but: /\bvans\b/i },
 ];
+
+/** Every piece a query finds, page by page: brand, name, category, subcategory. */
+async function allFound(q) {
+  const found = [];
+  for (let offset = 0; ; offset += 200) {
+    const params = new URLSearchParams({ surface: "browse", q, offset: String(offset), limit: "200" });
+    const res = await fetch(`${BASE}/api/products/list?${params}`);
+    if (!res.ok) throw new Error(`${res.status} for ${params}`);
+    const body = await res.json();
+    for (const { product: p } of body.items) found.push([p.brand, p.name, p.category, p.subcategory].join(" | "));
+    if (offset + 200 >= body.total || offset >= 4000) return found;
+  }
+}
 
 async function count(params) {
   const started = performance.now();
@@ -50,7 +75,7 @@ async function count(params) {
 const bust = Date.now() % 1000;
 let failed = 0;
 const times = [];
-for (const { q, min, brand } of QUERIES) {
+for (const { q, min, brand, not, but } of QUERIES) {
   const params = new URLSearchParams({ surface: "browse", q, limit: String(20 + bust % 7) });
   const first = await count(params);
   const again = await count(params);
@@ -59,15 +84,17 @@ for (const { q, min, brand } of QUERIES) {
     const all = await count(new URLSearchParams({ surface: "browse", brand, limit: "1" }));
     need = all.total;
   }
-  const ok = first.total >= need;
+  const wrong = not ? (await allFound(q)).filter((text) => not.test(text) && !but.test(text)) : [];
+  const ok = first.total >= need && !wrong.length;
   if (!ok) failed++;
   times.push(first.ms);
   console.log(
     `${ok ? "ok  " : "FAIL"} ${JSON.stringify(q).padEnd(24)} ${String(first.total).padStart(6)} found` +
-      `${brand ? ` (brand has ${need})` : ""}   ${first.ms} ms, again ${again.ms} ms`,
+      `${brand ? ` (brand has ${need})` : ""}   ${first.ms} ms, again ${again.ms} ms` +
+      (wrong.length ? `\n     should not find: ${wrong.slice(0, 3).join(" ; ")}` : ""),
   );
 }
 times.sort((a, b) => a - b);
 console.log(`\nmedian first answer ${times[Math.floor(times.length / 2)]} ms, slowest ${times.at(-1)} ms`);
-console.log(failed ? `${failed} queries found too little` : "all queries found pieces");
+console.log(failed ? `${failed} queries found too little or the wrong pieces` : "all queries found the right pieces");
 process.exit(failed ? 1 : 0);

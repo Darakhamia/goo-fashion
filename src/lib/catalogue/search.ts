@@ -136,19 +136,68 @@ const UKRAINIAN: [string, string[]][] = [
 const UKRAINIAN_KEYS = UKRAINIAN.map(([start, english]) => [normalise(start), english] as const);
 
 /**
- * The strings one query word may be found as: itself, its singular, and the
- * English words for a Ukrainian one.
+ * Case and adjective endings a short Ukrainian key takes beyond two letters:
+ * "білого", "сірому", "синього" — but not "білизна" or "синтетика".
  */
-function forms(word: string): string[] {
+const UKRAINIAN_ENDINGS = new Set(
+  ["ого", "ому", "ими", "ій", "ою", "ої", "ього", "ьому", "іми", "ім", "их"].map(normalise),
+);
+
+/**
+ * The singular of an English plural, or null: "dresses" → "dress", "boots" →
+ * "boot", "shoes" → "shoe", "tees" → "tee". "es" goes only after s, x, z,
+ * ch, sh with four letters left, "s" with three, "ss" stays — so "shoes" is
+ * not "sho" (Shorts), "boss" not "bos" (Boston), "hermes" not "herm".
+ */
+function singular(word: string): string | null {
+  if (!/^\p{Script=Latin}+$/u.test(word)) return null;
+  if (word.endsWith("es")) {
+    const stem = word.slice(0, -2);
+    if (stem.length >= 4 && /(s|x|z|ch|sh)$/.test(stem)) return stem;
+  }
+  if (word.endsWith("s") && !word.endsWith("ss")) {
+    const stem = word.slice(0, -1);
+    if (stem.length >= 3) return stem;
+  }
+  return null;
+}
+
+/**
+ * The strings one query word may be found as: itself, its singular (not for
+ * a brand's own word, "vans"), and the English words for a Ukrainian one.
+ */
+function forms(word: string, brandWords: ReadonlySet<string>): string[] {
   const out = [word];
-  if (word.length > 3 && word.endsWith("es")) out.push(word.slice(0, -2));
-  if (word.length > 3 && word.endsWith("s")) out.push(word.slice(0, -1));
+  const one = brandWords.has(word) ? null : singular(word);
+  if (one) out.push(one);
   for (const [start, english] of UKRAINIAN_KEYS) {
-    // A short key ("біл", "син") takes only a short ending — "білий", "синя" —
-    // or "білизна" and "синтетика" would count.
-    if (word.startsWith(start) && (start.length > 4 || word.length <= start.length + 2)) out.push(...english);
+    if (!word.startsWith(start)) continue;
+    // A short key ("біл", "син") takes only a short or adjective ending.
+    const rest = word.slice(start.length);
+    if (start.length > 4 || rest.length <= 2 || UKRAINIAN_ENDINGS.has(rest)) out.push(...english);
   }
   return [...new Set(out)];
+}
+
+/** Each word of every brand, kept per catalogue (the brands array is the catalogue's). */
+const brandWordSets = new WeakMap<readonly string[], Set<string>>();
+function brandWordsOf(brands: readonly string[]): Set<string> {
+  let set = brandWordSets.get(brands);
+  if (!set) {
+    set = new Set();
+    for (const brand of new Set(brands)) for (const part of brand.split(" ")) if (part) set.add(part);
+    brandWordSets.set(brands, set);
+  }
+  return set;
+}
+
+/**
+ * How a form is looked for in the text: at the start of a word ("boot" finds
+ * "boots", "ugg" does not find "luggage"); one with a digit anywhere, as an
+ * article code is ("994" finds "M994C19").
+ */
+function needle(form: string): string {
+  return /\d/.test(form) ? form : ` ${form}`;
 }
 
 /** The whole query as it stands in a piece's text, for putting such pieces first. */
@@ -189,11 +238,9 @@ export function wordsMatcher(
   const whole = normalise(query);
   const words = whole.split(" ").filter(Boolean);
   if (!words.length) return null;
-  const wordForms = words.map(forms);
-
-  // A word matches the start of a word in the text: "boot" finds "boots",
-  // but "uggs" (→ "ugg") does not find "luggage".
-  const starts = (alts: string[]) => alts.map((w) => ` ${w}`);
+  const brandWords = brandWordsOf(brands);
+  const wordForms = words.map((word) => forms(word, brandWords));
+  const starts = (alts: string[]) => alts.map(needle);
   const needed = wordForms.map(starts);
   if (!fuzzy) return (i) => needed.every((alts) => alts.some((w) => text[i].includes(w)));
 
