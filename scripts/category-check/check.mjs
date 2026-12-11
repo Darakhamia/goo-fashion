@@ -71,7 +71,8 @@ for (const [name, want, crumbs] of FILED) {
   check(`${name} → ${want}`, p.category === want && !p.notCatalogue, p.category === want ? "" : ` (got ${p.category})`);
 }
 
-// Pages the collect route must turn away rather than file under Accessories.
+// Goods the catalogue has no place for: recognised, so the collect report says
+// so. Collect still imports them until David decides (SKIP_NOT_CATALOGUE).
 const NOT_CATALOGUE = [
   ["Caran d'Ache Watercolor Pencils Collaboration With Paul Smith", "stationery"],
   ["Beyond Wear Setting and Refining Powder – Fair - Women | Burberry® Official", "beauty"],
@@ -89,13 +90,18 @@ const NOT_CATALOGUE = [
 ];
 for (const [name, want] of NOT_CATALOGUE) {
   const p = parse(name);
-  check(`${name} → skipped (${want})`, p.notCatalogue === want, p.notCatalogue === want ? "" : ` (got ${p.notCatalogue ?? p.category})`);
+  check(`${name} → recognised (${want})`, p.notCatalogue === want, p.notCatalogue === want ? "" : ` (got ${p.notCatalogue ?? p.category})`);
 }
 
 // A trail that files it elsewhere wins over the word: a swimwear "bra" is a bikini top.
 {
   const p = parse("Lindie Bra", ["Swimwear", "Bikini Tops"]);
   check("Lindie Bra under Swimwear → swimwear, kept", p.category === "swimwear" && !p.notCatalogue, ` (got ${p.category}/${p.notCatalogue})`);
+}
+
+{
+  const { SKIP_NOT_CATALOGUE } = await import(path.join(ROOT, "src/lib/taxonomy/not-catalogue.ts"));
+  check("collect keeps importing such pages until David decides (SKIP_NOT_CATALOGUE off)", SKIP_NOT_CATALOGUE === false);
 }
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");

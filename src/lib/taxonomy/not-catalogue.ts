@@ -8,8 +8,8 @@
  * powder and a Scuffers underwear pack reached Accessories (G2-113): the
  * category tree has no bucket for them, so the junk drawer took them.
  *
- * This names what such a title is, so the collect route can turn the page away
- * with a reason instead of filing it. Whether these goods should rather get a
+ * This names what such a title is. The collect report says it on the page's
+ * row; with `SKIP_NOT_CATALOGUE` on, collect turns the page away instead. Whether these goods should rather get a
  * category of their own is the CEO's call (G2-113, proposal in
  * docs/wiki/catalog.md); this file only recognises them.
  *
@@ -18,6 +18,15 @@
  * Sunglasses" never reach it.
  */
 import { normalize } from "@/lib/text";
+
+/**
+ * Whether collect turns such a page away. Off: the page is imported as before
+ * (into "accessories") and the collect report says what it looks like. Whether
+ * these goods are hidden or get their own category — and whether underwear,
+ * which is clothing, counts — is David's decision (G2-113); turn this on only
+ * after his "yes".
+ */
+export const SKIP_NOT_CATALOGUE = false;
 
 export type NotCatalogueKind = "beauty" | "home" | "stationery" | "book" | "collectible" | "underwear";
 
