@@ -1,6 +1,6 @@
 <!-- wiki:code src/proxy.ts src/app/login/ src/app/register/ src/components/auth/ scripts/guest-signup-check.mjs src/app/saved/ src/app/profile/ src/lib/style-profile.ts src/app/api/user/likes/ src/lib/context/auth-context.tsx src/lib/context/likes-context.tsx src/lib/likes-storage.ts src/lib/context/cart-context.tsx src/lib/recently-viewed.ts src/lib/consent.ts src/components/consent/ src/lib/server/admin-auth.ts src/lib/server/user-scan.ts src/app/api/admin/users/ src/app/api/admin/waitlist/ src/app/api/admin/me/ -->
 # Вход и пользователи
-Сверено с кодом: 2026-12-10, G2-103
+Сверено с кодом: 2026-12-11, G2-103, G2-115
 
 ## Как работает
 
@@ -49,6 +49,7 @@
 - «My style» — ответы на 4 вопроса стилиста (окно `StylistPersonalizationModal`) и стиль: стили, до 6 цветов, тип фигуры, бюджет образа, размеры. Стиль сохраняется сам через 0,7 с после правки, строка внизу говорит «Saved» или «Not saved». Оба набора читает стилист, см. [looks-ai.md](looks-ai.md).
 - «Plan and payment» — тариф, следующий платёж, карта, смена и отмена подписки, см. [billing.md](billing.md). Список функций с галочками убран: в нём были «память стилиста» и «эксклюзивные стили», которых нет ни в одном тарифе.
 - «Settings» — тема и язык переключателями, валюта списком, почта, выход.
+- Язык (G2-115): весь профиль и `/saved` идут на языке сайта — словари `DICT` (`src/app/profile/_parts/dict.ts`) и `SAVED` (`src/lib/i18n/saved.ts`). Стили, цвета палитры, валюты и ответы на четыре вопроса стилиста хранятся по-английски и показываются по-украински; тарифы и почта — как есть. Подробнее — [i18n.md](i18n.md).
 
 На ноутбуке слева меню разделов, текущий подсвечен. Старые ссылки работают: `?tab=account` → Settings, `?tab=plan` → Plan, `?tab=stylist` → My style, `?tab=looks` → `/saved?tab=looks`. Текст на английском и украинском (`_parts/dict.ts`). Снимки — `docs/wiki/shots/g2-23/`.
 

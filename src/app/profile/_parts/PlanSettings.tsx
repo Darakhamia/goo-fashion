@@ -83,8 +83,9 @@ export function PlanSection({ plan }: { plan: PlanId }) {
       <div className={`${PLAQUE} overflow-hidden`}>
         <div className={`${ROW} justify-between py-4`}>
           <div className="min-w-0">
-            <p className="text-[20px] font-semibold text-[var(--foreground)]">{PLANS[plan].name}</p>
-            <p className="text-[13px] text-[var(--foreground-muted)] mt-0.5">{paid ? `${planPriceDual(plan)} / mo` : t.freeForever}</p>
+            {/* The plan's name stays as it is (Basic, Pro, Premium). */}
+            <p translate="no" className="text-[20px] font-semibold text-[var(--foreground)]">{PLANS[plan].name}</p>
+            <p className="text-[13px] text-[var(--foreground-muted)] mt-0.5">{paid ? t.perMonthShort(planPriceDual(plan)) : t.freeForever}</p>
           </div>
         </div>
         {paid && (
@@ -182,7 +183,7 @@ export function SettingsSection({ email }: { email: string }) {
         {/* The row shows the choice; a native select over it opens the device's own picker. */}
         <label className={`relative ${ROW} ${ROW_DIVIDER} has-[:focus-visible]:shadow-[inset_0_0_0_2px_var(--border-strong)] cursor-pointer`}>
           <span className="flex-1 text-[15px] text-[var(--foreground)]">{t.currency}</span>
-          <span className="text-[15px] text-[var(--foreground-muted)] truncate">{info ? `${info.name}, ${info.symbol}` : currency}</span>
+          <span className="text-[15px] text-[var(--foreground-muted)] truncate">{info ? `${t.currencyName(info.code, info.name)}, ${info.symbol}` : currency}</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-muted)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="M6 9l6 6 6-6" /></svg>
           <select
             aria-label={t.currency}
@@ -190,10 +191,10 @@ export function SettingsSection({ email }: { email: string }) {
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base"
           >
-            {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.symbol})</option>)}
+            {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{t.currencyName(c.code, c.name)} ({c.symbol})</option>)}
           </select>
         </label>
-        {email && <Row label={t.email} value={email} />}
+        {email && <Row label={t.email} value={<span translate="no">{email}</span>} />}
       </div>
       <div className={`${PLAQUE} overflow-hidden mt-2.5 md:mt-3`}>
         <button type="button" onClick={logout} className={`${ROW} w-full text-[15px] text-[var(--foreground)] hover:opacity-70 transition-opacity`}>

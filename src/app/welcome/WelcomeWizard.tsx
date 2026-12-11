@@ -18,6 +18,10 @@ import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/componen
 import { rememberOnboardingLocally, safeNext, stylistQuestion, type OnboardingStatus } from "@/lib/onboarding";
 import { track } from "@/lib/analytics/track";
 import ProductImage from "@/components/product/ProductImage";
+import { defineDict } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+import { LOOK } from "@/lib/i18n/look";
+import { ukStyle } from "@/lib/i18n/catalog-uk";
 
 /**
  * The newcomer's onboarding (G2-24, variant A of the mockup: a wizard of five
@@ -43,24 +47,150 @@ const SLOT_CATEGORIES: Record<PieceSlot, string[]> = {
   bottom: ["bottoms", "jeans", "shorts", "skirts", "dresses", "jumpsuits"],
   shoes: ["footwear"],
 };
-const SLOT_LABEL: Record<PieceSlot, string> = { top: "Top", bottom: "Bottom", shoes: "Shoes" };
-
-const STEPS = ["Style", "Top", "Bottom & shoes", "How to show", "Your look"] as const;
+const STEP_COUNT = 5;
 const PAGE_SIZE = 9;
+const SHOW_IDS: GenerationStyle[] = ["mannequin", "flatlay", "tryon"];
 
-const SHOW_OPTIONS: { id: GenerationStyle; label: string; hint: string }[] = [
-  { id: "mannequin", label: "On a mannequin", hint: "The pieces on a neutral mannequin, studio light." },
-  { id: "flatlay", label: "Flat lay", hint: "The pieces laid out from above." },
-  { id: "tryon", label: "On me", hint: "Upload a full-length photo — we dress you in the look." },
-];
-
-const STYLE_HINTS: Record<StyleKeyword, string> = {
-  casual: "Easy, everyday",
-  minimal: "Clean lines, few colours",
-  classic: "Timeless, tailored",
-  streetwear: "Bold, oversized",
-  sporty: "Active, comfortable",
-} as Record<StyleKeyword, string>;
+/**
+ * The wizard's words (G2-115). The pieces' brands and names are the store's
+ * and stay as they are (`translate="no"`). The question for the stylist goes
+ * to the AI in the reader's language, as the stylist's quick replies do.
+ */
+const WELCOME = defineDict({
+  en: {
+    slot: { top: "Top", bottom: "Bottom", shoes: "Shoes" } as Record<PieceSlot, string>,
+    steps: ["Style", "Top", "Bottom & shoes", "How to show", "Your look"],
+    show: {
+      mannequin: { label: "On a mannequin", hint: "The pieces on a neutral mannequin, studio light." },
+      flatlay: { label: "Flat lay", hint: "The pieces laid out from above." },
+      tryon: { label: "On me", hint: "Upload a full-length photo — we dress you in the look." },
+    } as Record<GenerationStyle, { label: string; hint: string }>,
+    styleHint: {
+      casual: "Easy, everyday",
+      minimal: "Clean lines, few colours",
+      classic: "Timeless, tailored",
+      streetwear: "Bold, oversized",
+      sporty: "Active, comfortable",
+    } as Record<string, string>,
+    styleName: (s: string) => styleLabel(s),
+    loadFailed: "Could not load the pieces. Check your connection and try again.",
+    widened: (slot: PieceSlot) => `No ${({ top: "top", bottom: "bottom", shoes: "shoes" } as Record<PieceSlot, string>)[slot]} in your styles yet — here are all of them.`,
+    showMore: "Show more",
+    firstLookName: "My first look",
+    drawFailed: (serverText: unknown) => (typeof serverText === "string" && serverText ? serverText : "The picture could not be drawn. Try again."),
+    networkError: "Network error. Check your connection and try again.",
+    heading: [
+      { title: "What's your style?", lead: "Pick who the look is for and the styles you like. The stylist will remember them." },
+      { title: "Pick a top", lead: "Start your first look with one piece." },
+      { title: "Now a bottom and shoes", lead: "Two more pieces and the look is ready to show." },
+      { title: "How should we show it?", lead: "Choose how the picture of your look is made." },
+      { title: "Your first look", lead: "It's saved in My looks. Ask the stylist what to change, or keep building." },
+    ],
+    freeLead: "Your first picture is on us.",
+    drawingTitle: "Drawing your look…",
+    lookFor: "The look is for",
+    gender: [["women", "Women"], ["men", "Men"], ["unisex", "Anyone"]] as [Gender, string][],
+    stylesYouLike: "Styles you like · any number",
+    pieceTabs: "Piece",
+    freeUsedBefore: "Your free picture is used. The look will be saved as a collage — pictures come with",
+    freeUsedAfter: ".",
+    changePhoto: "Change photo",
+    choosePhoto: "Choose a photo",
+    yourPhoto: "Your photo",
+    photoOnlyHere: "Used only to draw this picture.",
+    firstLookAlt: "Your first look",
+    tryAgain: "Try again",
+    saveFailed: "The look is on this device but did not reach your account yet. It will sync next time you open the builder.",
+    readyForStylist: "Ready for the stylist",
+    askStylist: "Ask the stylist",
+    keepBuilding: "Keep building",
+    goToMyLooks: "Go to My looks",
+    home: "GOO home",
+    stepOf: (n: number, of: number) => `Step ${n} of ${of}`,
+    skip: "Skip",
+    done: "Done",
+    skipFailed: "Couldn't save this to your account. We won't show these steps again on this device.",
+    continue: "Continue",
+    back: "Back",
+    next: "Next",
+    saveMyLook: "Save my look",
+    drawFree: "Draw it free",
+    drawMyLook: "Draw my look",
+    yourLook: "Your look",
+    piecesOf: (n: number) => `${n} of 3 pieces`,
+    question: (pieces: { brand: string; name: string }[], styles: StyleKeyword[], gender: Gender | null) =>
+      stylistQuestion(pieces, styles, gender),
+  },
+  uk: {
+    slot: { top: "Верх", bottom: "Низ", shoes: "Взуття" },
+    steps: ["Стиль", "Верх", "Низ і взуття", "Як показати", "Ваш образ"],
+    show: {
+      mannequin: { label: "На манекені", hint: "Речі на нейтральному манекені, студійне світло." },
+      flatlay: { label: "Розкладка", hint: "Речі, розкладені й зняті згори." },
+      tryon: { label: "На мені", hint: "Завантажте фото на весь зріст — ми вдягнемо вас в образ." },
+    },
+    styleHint: {
+      casual: "Просто, на щодень",
+      minimal: "Чисті лінії, мало кольорів",
+      classic: "Позачасово, по фігурі",
+      streetwear: "Сміливо, оверсайз",
+      sporty: "Активно, зручно",
+    },
+    styleName: (s: string) => ukStyle(s),
+    loadFailed: "Не вдалося завантажити речі. Перевірте інтернет і спробуйте ще раз.",
+    widened: (slot: PieceSlot) =>
+      `${({ top: "Верху", bottom: "Низу", shoes: "Взуття" } as Record<PieceSlot, string>)[slot]} у ваших стилях поки немає — ось усі варіанти.`,
+    showMore: "Показати ще",
+    firstLookName: "Мій перший образ",
+    drawFailed: () => "Не вдалося намалювати фото. Спробуйте ще раз.",
+    networkError: "Немає з’єднання. Перевірте інтернет і спробуйте ще раз.",
+    heading: [
+      { title: "Який ваш стиль?", lead: "Оберіть, для кого образ і які стилі вам до вподоби. Стиліст їх запам’ятає." },
+      { title: "Оберіть верх", lead: "Почніть перший образ з однієї речі." },
+      { title: "Тепер низ і взуття", lead: "Ще дві речі — і образ можна показати." },
+      { title: "Як його показати?", lead: "Оберіть, як буде зроблено фото вашого образу." },
+      { title: "Ваш перший образ", lead: "Він уже в «Моїх образах». Запитайте стиліста, що змінити, або збирайте далі." },
+    ],
+    freeLead: "Перше фото — за наш рахунок.",
+    drawingTitle: "Малюємо ваш образ…",
+    lookFor: "Для кого образ",
+    gender: [["women", "Для жінок"], ["men", "Для чоловіків"], ["unisex", "Для всіх"]],
+    stylesYouLike: "Стилі до вподоби · скільки завгодно",
+    pieceTabs: "Річ",
+    freeUsedBefore: "Безкоштовне фото вже використано. Образ збережеться колажем — фото є в тарифі",
+    freeUsedAfter: ".",
+    changePhoto: "Змінити фото",
+    choosePhoto: "Обрати фото",
+    yourPhoto: "Ваше фото",
+    photoOnlyHere: "Потрібне лише для цього фото.",
+    firstLookAlt: "Ваш перший образ",
+    tryAgain: "Спробувати ще раз",
+    saveFailed: "Образ є на цьому пристрої, але ще не дійшов до акаунта. Він синхронізується, коли ви наступного разу відкриєте конструктор.",
+    readyForStylist: "Питання для стиліста",
+    askStylist: "Запитати стиліста",
+    keepBuilding: "Збирати далі",
+    goToMyLooks: "До «Моїх образів»",
+    home: "GOO — на головну",
+    stepOf: (n: number, of: number) => `Крок ${n} з ${of}`,
+    skip: "Пропустити",
+    done: "Готово",
+    skipFailed: "Не вдалося зберегти це в акаунті. На цьому пристрої ці кроки більше не з’являться.",
+    continue: "Далі",
+    back: "Назад",
+    next: "Далі",
+    saveMyLook: "Зберегти образ",
+    drawFree: "Намалювати безкоштовно",
+    drawMyLook: "Намалювати образ",
+    yourLook: "Ваш образ",
+    piecesOf: (n: number) => `${n} з 3 речей`,
+    question: (pieces: { brand: string; name: string }[], styles: StyleKeyword[], gender: Gender | null) => {
+      const items = pieces.map((p) => `${p.brand} ${p.name}`.trim()).join(", ");
+      const style = styles.length ? ` Мені подобається стиль: ${styles.map((s) => ukStyle(s).toLowerCase()).join(" і ")}.` : "";
+      const who = gender === "men" ? " для чоловіків" : gender === "women" ? " для жінок" : "";
+      return `Це мій перший образ${who}: ${items}.${style} Що б ви додали чи змінили, щоб він працював краще?`;
+    },
+  },
+});
 
 interface FreeState {
   /** Can this account draw an image now: a paid plan, or the free one left. */
@@ -103,6 +233,7 @@ function chip(active: boolean) {
 
 /** One piece of the look in the preview: its photo, or an empty frame. */
 function PreviewTile({ slot, product, compact }: { slot: PieceSlot; product?: Product; compact?: boolean }) {
+  const t = useDict(WELCOME);
   return (
     <div className="flex flex-col gap-1.5 min-w-0">
       <div
@@ -115,12 +246,12 @@ function PreviewTile({ slot, product, compact }: { slot: PieceSlot; product?: Pr
           <ProductImage src={product.imageUrl} alt={product.name} fill className="object-contain" sizes={compact ? "80px" : "160px"} />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]">
-            {SLOT_LABEL[slot]}
+            {t.slot[slot]}
           </span>
         )}
       </div>
       {!compact && (
-        <p className="text-[12px] text-[var(--foreground-muted)] truncate">{product ? product.brand : SLOT_LABEL[slot]}</p>
+        <p translate={product ? "no" : undefined} className="text-[12px] text-[var(--foreground-muted)] truncate">{product ? product.brand : t.slot[slot]}</p>
       )}
     </div>
   );
@@ -142,6 +273,7 @@ function PiecePicker({
   onSelect: (p: Product) => void;
 }) {
   const { formatPrice } = useCurrency();
+  const t = useDict(WELCOME);
   const [items, setItems] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -212,14 +344,14 @@ function PiecePicker({
   };
 
   if (failed) {
-    return <p className="text-[14px] text-[var(--foreground-muted)]">Could not load the pieces. Check your connection and try again.</p>;
+    return <p className="text-[14px] text-[var(--foreground-muted)]">{t.loadFailed}</p>;
   }
 
   return (
     <div className="flex flex-col gap-4">
       {widened && (
         <p className="text-[13px] text-[var(--foreground-muted)]">
-          No {SLOT_LABEL[slot].toLowerCase()} in your styles yet — here are all of them.
+          {t.widened(slot)}
         </p>
       )}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -244,8 +376,8 @@ function PiecePicker({
                 )}
               </div>
               <div className="px-3.5 pt-3 pb-3.5">
-                <p className="text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">{p.brand}</p>
-                <p className="text-[12px] text-[var(--foreground-muted)] truncate mt-0.5 leading-snug">{p.name}</p>
+                <p translate="no" className="text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">{p.brand}</p>
+                <p translate="no" className="text-[12px] text-[var(--foreground-muted)] truncate mt-0.5 leading-snug">{p.name}</p>
                 <p className="text-[13px] font-medium text-[var(--foreground)] mt-1.5">{formatPrice(p.priceMin, p.currency)}</p>
               </div>
             </button>
@@ -262,7 +394,7 @@ function PiecePicker({
           onClick={more}
           className="self-center h-10 px-5 rounded-xl border border-[var(--border)] text-[12px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors"
         >
-          Show more
+          {t.showMore}
         </button>
       )}
     </div>
@@ -275,6 +407,8 @@ export function WelcomeWizard() {
   const router = useRouter();
   const { user, isLoaded } = useUser();
   const { formatPrice, convertToUsd } = useCurrency();
+  const t = useDict(WELCOME);
+  const lk = useDict(LOOK);
 
   const [step, setStep] = useState(0);
   const [gender, setGender] = useState<Gender | null>(null);
@@ -390,7 +524,7 @@ export function WelcomeWizard() {
     const look: SavedLook = {
       id,
       savedAt: new Date().toISOString(),
-      name: "My first look",
+      name: t.firstLookName,
       pieces: chosen.map((slot) => ({
         slot,
         productId: pieces[slot]!.id,
@@ -448,7 +582,8 @@ export function WelcomeWizard() {
       }
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.imageUrl) {
-        setDrawError(json.error ?? "The picture could not be drawn. Try again.");
+        // English keeps the server's sentence; Ukrainian says it by the reply's code (G2-114).
+        setDrawError(lk.photoError(json.code, json.error) ?? t.drawFailed(json.error));
         track("generate_error", { source: "welcome", reason: "failed" });
         return;
       }
@@ -457,7 +592,7 @@ export function WelcomeWizard() {
       track("generate_success", { source: "welcome", style: show, free: Boolean(json.freeImage) });
       await saveLook(json.imageUrl, show);
     } catch {
-      setDrawError("Network error. Check your connection and try again.");
+      setDrawError(t.networkError);
       track("generate_error", { source: "welcome", reason: "network" });
     } finally {
       setDrawing(false);
@@ -478,7 +613,7 @@ export function WelcomeWizard() {
 
   const next = async () => {
     if (step === 0) void saveStyles();
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => Math.min(s + 1, STEP_COUNT - 1));
     window.scrollTo({ top: 0 });
   };
   const back = () => {
@@ -496,7 +631,7 @@ export function WelcomeWizard() {
     if (ask) params.set("ask", ask);
     return `/builder?${params}`;
   };
-  const question = stylistQuestion(chosen.map((s) => pieces[s]!), styles, gender);
+  const question = t.question(chosen.map((s) => pieces[s]!), styles, gender);
 
   if (!isLoaded || !user) {
     return <div className="min-h-screen bg-[var(--background)]" aria-busy="true" />;
@@ -504,22 +639,19 @@ export function WelcomeWizard() {
 
   // ── Steps ──────────────────────────────────────────────────────────────────
 
-  const heading = [
-    { title: "What's your style?", lead: "Pick who the look is for and the styles you like. The stylist will remember them." },
-    { title: "Pick a top", lead: "Start your first look with one piece." },
-    { title: "Now a bottom and shoes", lead: "Two more pieces and the look is ready to show." },
-    { title: "How should we show it?", lead: freeState.free ? "Your first picture is on us." : "Choose how the picture of your look is made." },
-    { title: image ? "Your first look" : drawing ? "Drawing your look…" : "Your first look", lead: "It's saved in My looks. Ask the stylist what to change, or keep building." },
-  ][step];
+  const heading = {
+    title: step === 4 && !image && drawing ? t.drawingTitle : t.heading[step].title,
+    lead: step === 3 && freeState.free ? t.freeLead : t.heading[step].lead,
+  };
 
   const body = (() => {
     if (step === 0) {
       return (
         <div className="flex flex-col gap-8">
           <div>
-            <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-muted)] mb-3">The look is for</p>
+            <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-muted)] mb-3">{t.lookFor}</p>
             <div className="flex flex-wrap gap-2">
-              {([["women", "Women"], ["men", "Men"], ["unisex", "Anyone"]] as [Gender, string][]).map(([g, label]) => (
+              {t.gender.map(([g, label]) => (
                 <button key={g} type="button" aria-pressed={gender === g} onClick={() => setGender(g)} className={chip(gender === g)}>
                   {label}
                 </button>
@@ -527,7 +659,7 @@ export function WelcomeWizard() {
             </div>
           </div>
           <div>
-            <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-muted)] mb-3">Styles you like · any number</p>
+            <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-muted)] mb-3">{t.stylesYouLike}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {STYLE_KEYWORD_LIST.map((s) => {
                 const active = styles.includes(s);
@@ -542,8 +674,8 @@ export function WelcomeWizard() {
                     }`}
                   >
                     <span>
-                      <span className="block text-[15px] font-semibold text-[var(--foreground)]">{styleLabel(s)}</span>
-                      <span className="block text-[13px] text-[var(--foreground-muted)] mt-0.5">{STYLE_HINTS[s]}</span>
+                      <span className="block text-[15px] font-semibold text-[var(--foreground)]">{t.styleName(s)}</span>
+                      <span className="block text-[13px] text-[var(--foreground-muted)] mt-0.5">{t.styleHint[s]}</span>
                     </span>
                     <span
                       className={`w-6 h-6 shrink-0 rounded-full border flex items-center justify-center ${
@@ -566,11 +698,11 @@ export function WelcomeWizard() {
     if (step === 2) {
       return (
         <div className="flex flex-col gap-5">
-          <div className="flex gap-2" role="tablist" aria-label="Piece">
+          <div className="flex gap-2" role="tablist" aria-label={t.pieceTabs}>
             {(["bottom", "shoes"] as const).map((s) => (
               <button key={s} type="button" role="tab" aria-selected={lowerSlot === s} onClick={() => setLowerSlot(s)} className={chip(lowerSlot === s)}>
                 <span className="inline-flex items-center gap-2">
-                  {SLOT_LABEL[s]}
+                  {t.slot[s]}
                   {pieces[s] && <Check />}
                 </span>
               </button>
@@ -591,11 +723,12 @@ export function WelcomeWizard() {
         <div className="flex flex-col gap-3">
           {freeState.canDraw === false && (
             <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[13px] text-[var(--foreground-muted)]">
-              Your free picture is used. The look will be saved as a collage — pictures come with{" "}
-              <Link href="/plans" className="text-[var(--foreground)] underline underline-offset-4">Basic</Link>.
+              {t.freeUsedBefore}{" "}
+              <Link href="/plans" translate="no" className="text-[var(--foreground)] underline underline-offset-4">Basic</Link>{t.freeUsedAfter}
             </p>
           )}
-          {SHOW_OPTIONS.map((o) => {
+          {SHOW_IDS.map((id) => {
+            const o = { id, ...t.show[id] };
             const active = show === o.id;
             return (
               <div key={o.id} className={`rounded-xl border bg-[var(--surface)] transition-colors duration-200 ${active ? "border-[var(--foreground)]" : "border-[var(--border)]"}`}>
@@ -621,11 +754,11 @@ export function WelcomeWizard() {
                   <div className="px-4 pb-4">
                     <label className="flex items-center gap-3 cursor-pointer">
                       <span className="h-10 px-4 rounded-xl border border-[var(--border)] flex items-center text-[12px] font-medium text-[var(--foreground)] hover:border-[var(--border-strong)] transition-colors">
-                        {photo ? "Change photo" : "Choose a photo"}
+                        {photo ? t.changePhoto : t.choosePhoto}
                       </span>
                       {photo && (
                         // eslint-disable-next-line @next/next/no-img-element -- a local data URI, nothing to optimise
-                        <img src={photo} alt="Your photo" className="h-14 w-11 rounded-lg object-cover border border-[var(--border)]" />
+                        <img src={photo} alt={t.yourPhoto} className="h-14 w-11 rounded-lg object-cover border border-[var(--border)]" />
                       )}
                       <input
                         type="file"
@@ -637,7 +770,7 @@ export function WelcomeWizard() {
                         }}
                       />
                     </label>
-                    <p className="mt-2 text-[12px] text-[var(--foreground-subtle)]">Used only to draw this picture.</p>
+                    <p className="mt-2 text-[12px] text-[var(--foreground-subtle)]">{t.photoOnlyHere}</p>
                   </div>
                 )}
               </div>
@@ -652,7 +785,7 @@ export function WelcomeWizard() {
         <div className="relative mx-auto w-full max-w-[420px] aspect-[3/4] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:hidden">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- the generated picture, already sized
-            <img src={image} alt="Your first look" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={image} alt={t.firstLookAlt} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
             <div className="absolute inset-0 grid grid-cols-3 gap-2 p-3 content-center">
               {(["top", "bottom", "shoes"] as PieceSlot[]).map((s) => (
@@ -666,35 +799,36 @@ export function WelcomeWizard() {
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-[13px] text-[var(--foreground-muted)]">{drawError}</p>
             <button type="button" onClick={draw} className="text-[13px] text-[var(--foreground)] underline underline-offset-4">
-              Try again
+              {t.tryAgain}
             </button>
           </div>
         )}
         {saveFailed && (
           <p className="text-[13px] text-[var(--foreground-muted)]">
-            The look is on this device but did not reach your account yet. It will sync next time you open the builder.
+            {t.saveFailed}
           </p>
         )}
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-          <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-muted)] mb-2">Ready for the stylist</p>
-          <p className="text-[14px] leading-relaxed text-[var(--foreground)]">{question}</p>
+          <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-muted)] mb-2">{t.readyForStylist}</p>
+          {/* The question carries the pieces' names as the store writes them. */}
+          <p translate="no" className="text-[14px] leading-relaxed text-[var(--foreground)]">{question}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <Link
             href={builderHref(question)}
             className="flex-1 h-12 rounded-xl flex items-center justify-center text-xs tracking-[0.14em] uppercase font-medium bg-[var(--foreground)] text-[var(--background)] hover:opacity-80 transition-opacity duration-200"
           >
-            Ask the stylist
+            {t.askStylist}
           </Link>
           <Link
             href={builderHref()}
             className="flex-1 h-12 rounded-xl flex items-center justify-center text-xs tracking-[0.14em] uppercase font-medium text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--foreground)] transition-colors duration-200"
           >
-            Keep building
+            {t.keepBuilding}
           </Link>
         </div>
         <Link href="/saved?tab=looks" className="self-center text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors underline underline-offset-4">
-          Go to My looks
+          {t.goToMyLooks}
         </Link>
       </div>
     );
@@ -707,26 +841,26 @@ export function WelcomeWizard() {
       {/* Top bar: wordmark, step count, Skip. */}
       <header className="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
         <div className="mx-auto max-w-[1200px] px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="font-black text-[22px] md:text-[24px] tracking-[-0.04em] text-[var(--foreground)]" aria-label="GOO home">
+          <Link href="/" className="font-black text-[22px] md:text-[24px] tracking-[-0.04em] text-[var(--foreground)]" aria-label={t.home}>
             GOO
           </Link>
           <p className="text-[11px] tracking-[0.14em] uppercase text-[var(--foreground-muted)]" aria-live="polite">
-            Step {step + 1} of {STEPS.length}
+            {t.stepOf(step + 1, STEP_COUNT)}
           </p>
           {step < 4 ? (
             <button type="button" onClick={skip} className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
-              Skip
+              {t.skip}
             </button>
           ) : (
             <Link href={leaveTo()} className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
-              Done
+              {t.done}
             </Link>
           )}
         </div>
         {/* Progress: one segment per step. */}
         <div className="mx-auto max-w-[1200px] px-4 md:px-8 pb-3 flex gap-1.5" aria-hidden="true">
-          {STEPS.map((label, i) => (
-            <div key={label} className={`h-[3px] flex-1 rounded-full ${i <= step ? "bg-[var(--foreground)]" : "bg-[var(--border)]"}`} />
+          {t.steps.map((label, i) => (
+            <div key={i} className={`h-[3px] flex-1 rounded-full ${i <= step ? "bg-[var(--foreground)]" : "bg-[var(--border)]"}`} />
           ))}
         </div>
       </header>
@@ -735,10 +869,10 @@ export function WelcomeWizard() {
         <div role="alert" className="mx-auto max-w-[1200px] px-4 md:px-8 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
             <p className="text-[13px] text-[var(--foreground-muted)]">
-              Couldn&apos;t save this to your account. We won&apos;t show these steps again on this device.
+              {t.skipFailed}
             </p>
             <Link href={leaveTo()} className="text-[13px] font-medium text-[var(--foreground)] underline underline-offset-4">
-              Continue
+              {t.continue}
             </Link>
           </div>
         </div>
@@ -746,7 +880,7 @@ export function WelcomeWizard() {
 
       <div className="mx-auto max-w-[1200px] px-4 md:px-8 pt-6 md:pt-10 pb-32 lg:pb-16 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
         <main className="min-w-0">
-          <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">{STEPS[step]}</p>
+          <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">{t.steps[step]}</p>
           <h1 className="mt-2 text-[28px] md:text-4xl font-bold leading-tight tracking-[-0.015em]">{heading.title}</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--foreground-muted)] max-w-[560px]">{heading.lead}</p>
 
@@ -771,16 +905,17 @@ export function WelcomeWizard() {
                     onClick={back}
                     className="h-12 px-5 rounded-xl border border-[var(--border)] flex items-center gap-2 text-xs tracking-[0.14em] uppercase font-medium text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors duration-200"
                   >
-                    <Chevron back /> Back
+                    <Chevron back /> {t.back}
                   </button>
                 )}
                 <button
                   type="button"
+                  data-welcome-next
                   onClick={next}
                   disabled={!canNext}
                   className="flex-1 lg:flex-none lg:px-10 h-12 rounded-xl flex items-center justify-center gap-2 text-xs tracking-[0.14em] uppercase font-medium bg-[var(--foreground)] text-[var(--background)] hover:opacity-80 transition-opacity duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  {step === 3 ? (freeState.canDraw === false ? "Save my look" : freeState.free ? "Draw it free" : "Draw my look") : "Next"}
+                  {step === 3 ? (freeState.canDraw === false ? t.saveMyLook : freeState.free ? t.drawFree : t.drawMyLook) : t.next}
                   <Chevron />
                 </button>
               </div>
@@ -791,12 +926,12 @@ export function WelcomeWizard() {
         {/* Laptops: the look as it grows, then its picture. */}
         <aside className="hidden lg:block">
           <div className="sticky top-28 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">Your look</p>
+            <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">{t.yourLook}</p>
             {step === 4 ? (
               <div className="relative mt-4 aspect-[3/4] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
                 {image ? (
                   // eslint-disable-next-line @next/next/no-img-element -- the generated picture, already sized
-                  <img src={image} alt="Your first look" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={image} alt={t.firstLookAlt} className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
                   <div className="absolute inset-0 grid grid-cols-3 gap-2 p-3 content-center">
                     {(["top", "bottom", "shoes"] as PieceSlot[]).map((s) => (
@@ -815,7 +950,7 @@ export function WelcomeWizard() {
             )}
             <div className="mt-5 pt-4 border-t border-[var(--border)] flex items-baseline justify-between">
               <span className="text-[13px] text-[var(--foreground-muted)]">
-                {chosen.length} of 3 pieces{image ? ` · ${generationStyleLabel(show)}` : ""}
+                {t.piecesOf(chosen.length)}{image ? ` · ${lk.style[show] ?? generationStyleLabel(show)}` : ""}
               </span>
               <span className="text-[15px] font-semibold">{chosen.length ? formatPrice(totalUsd, "USD") : "—"}</span>
             </div>
@@ -823,7 +958,7 @@ export function WelcomeWizard() {
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {styles.map((s) => (
                   <span key={s} className="h-7 px-3 rounded-full border border-[var(--border)] text-[11px] flex items-center text-[var(--foreground-muted)]">
-                    {styleLabel(s)}
+                    {t.styleName(s)}
                   </span>
                 ))}
               </div>
