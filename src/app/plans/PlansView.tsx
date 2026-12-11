@@ -51,8 +51,9 @@ const DICT = defineDict({
     pricing: "Pricing",
     title: "Choose your plan",
     subtitle: "The catalog and the outfit builder are free for everyone. A plan adds outfit images and more messages to the AI stylist.",
-    // Headline price and the line under it. Charged in hryvnia.
-    bigPrice: (x: { usd: number; uah: number }) => `$${x.usd}`,
+    // Headline price and the line under it. Charged in hryvnia, so the dollar
+    // figure is approximate — "≈", as in the Ukrainian line and the FAQ.
+    bigPrice: (x: { usd: number; uah: number }) => `≈\u00a0$${x.usd}`,
     unit: "/ mo",
     subPrice: (x: { usd: number; uah: number }) => `charged as ${uah(x.uah)} a month`,
     badge: { pro: "Most popular" } as Partial<Record<PaidPlan, string>>,
