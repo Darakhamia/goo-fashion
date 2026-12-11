@@ -40,7 +40,7 @@ export function sitemapPartUrl(part: SitemapPart): string {
 const LEGAL_UPDATED: Record<string, string> = {
   "/privacy": "2026-10-14",
   "/terms": "2026-10-14",
-  "/cookie": "2026-10-14",
+  "/cookie": "2026-12-11",
   "/refund": "2026-10-14",
 };
 
