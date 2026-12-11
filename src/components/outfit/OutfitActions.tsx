@@ -8,6 +8,35 @@ import { isProductAvailable } from "@/lib/availability";
 import { useToUsd } from "@/lib/context/currency-context";
 import { useOutfitTotalText } from "./OutfitTotal";
 import type { OutfitItem } from "@/lib/types";
+import { defineDict } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+import { SHOP } from "@/lib/i18n/shop";
+
+/** The outfit's buttons in both languages (G2-105). */
+const ACTIONS = defineDict({
+  en: {
+    added: "Added to bag",
+    soldOut: "Sold out",
+    addSome: (n: number) => `Add ${n} to bag`,
+    addAll: "Add all to bag",
+    addAvailable: (n: number) => `Add ${n} available`,
+    addAllN: (n: number) => `Add all ${n} to bag`,
+    share: "Share",
+    linkCopied: "Link copied",
+    linkCopiedButton: "Link Copied!",
+  },
+  uk: {
+    added: "Додано в кошик",
+    soldOut: "Немає в наявності",
+    addSome: (n: number) => `Додати ${n} в кошик`,
+    addAll: "Додати все в кошик",
+    addAvailable: (n: number) => `Додати ${n} доступні`,
+    addAllN: (n: number) => `Додати всі ${n} в кошик`,
+    share: "Поділитися",
+    linkCopied: "Посилання скопійовано",
+    linkCopiedButton: "Посилання скопійовано!",
+  },
+});
 
 interface OutfitActionsProps {
   outfitId: string;
@@ -28,6 +57,8 @@ interface OutfitActionsProps {
  */
 export default function OutfitActions({ outfitId, items, priceMin, priceMax }: OutfitActionsProps) {
   const { addManyToCart } = useCart();
+  const t = useDict(ACTIONS);
+  const s = useDict(SHOP);
   const toUsd = useToUsd();
   // The same total as the page's (OutfitTotal): the sum of the piece rows.
   const total = useOutfitTotalText(items, priceMin, priceMax);
@@ -73,12 +104,12 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
           {total.text}
         </p>
         <p className="text-[12px] text-[var(--foreground-muted)]">
-          {items.length} {items.length === 1 ? "piece" : "pieces"}
+          {s.pieces(items.length)}
         </p>
       </div>
       <button
         onClick={handleShare}
-        aria-label={copied ? "Link copied" : "Share"}
+        aria-label={copied ? t.linkCopied : t.share}
         className="shrink-0 w-11 h-11 rounded-full bg-[var(--fg-overlay-08)] text-[var(--foreground)] flex items-center justify-center"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -91,12 +122,12 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
         className="shrink-0 h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold disabled:opacity-40"
       >
         {bagAdded
-          ? "Added to bag"
+          ? t.added
           : availableItems.length === 0
-            ? "Sold out"
+            ? t.soldOut
             : partial
-              ? `Add ${availableItems.length} to bag`
-              : "Add all to bag"}
+              ? t.addSome(availableItems.length)
+              : t.addAll}
       </button>
     </div>
 
@@ -111,7 +142,7 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
             <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
               <path d="M1 5L4.5 8.5L12 1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Added to bag
+            {t.added}
           </>
         ) : (
           <>
@@ -122,10 +153,10 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
               <circle cx="11.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
             </svg>
             {availableItems.length === 0
-              ? "Sold out"
+              ? t.soldOut
               : partial
-                ? `Add ${availableItems.length} available`
-                : `Add all ${items.length} to bag`}
+                ? t.addAvailable(availableItems.length)
+                : t.addAllN(items.length)}
           </>
         )}
       </button>
@@ -133,7 +164,7 @@ export default function OutfitActions({ outfitId, items, priceMin, priceMax }: O
         onClick={handleShare}
         className="text-xs tracking-[0.14em] uppercase font-medium text-[var(--foreground)] border border-[var(--border)] px-8 py-4 rounded-full hover:border-[var(--border-strong)] transition-colors duration-200"
       >
-        {copied ? "Link Copied!" : "Share"}
+        {copied ? t.linkCopiedButton : t.share}
       </button>
     </div>
     </>

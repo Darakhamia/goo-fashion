@@ -4,6 +4,8 @@
  * missing here is shown as it is, in English, rather than blank.
  */
 
+import { pluralUk } from "./locale";
+
 const CATEGORY_UK: Record<string, string> = {
   // Groups
   Outerwear: "Верхній одяг",
@@ -84,4 +86,79 @@ export function ukBlogCategory(name: string): string {
 /** "5 min" → "5 хв" — the post's reading time as stored. */
 export function ukReadTime(readTime: string): string {
   return readTime.replace(/\bmins?\b/i, "хв");
+}
+
+// ── Filters and labels of the catalogue, product and outfit pages (G2-105) ──
+
+const GENDER_UK: Record<string, string> = { women: "Жіноче", men: "Чоловіче", unisex: "Унісекс" };
+
+/** "men" → "Чоловіче"; anything else comes back as it was. */
+export function ukGender(gender: string): string {
+  return GENDER_UK[gender.toLowerCase()] ?? gender;
+}
+
+const SEASON_UK: Record<string, string> = { spring: "Весна", summer: "Літо", autumn: "Осінь", winter: "Зима" };
+
+/** "autumn" → "Осінь". */
+export function ukSeason(season: string): string {
+  return SEASON_UK[season.toLowerCase()] ?? season;
+}
+
+/** An outfit's seasons in one phrase: "Усі сезони", or "Весна, Осінь". */
+export function ukSeasons(seasons: readonly string[]): string {
+  return seasons.length ? seasons.map(ukSeason).join(", ") : "Усі сезони";
+}
+
+const STYLE_UK: Record<string, string> = {
+  casual: "Повсякденний",
+  minimal: "Мінімалізм",
+  classic: "Класика",
+  streetwear: "Стрітвір",
+  sporty: "Спортивний",
+};
+
+/** "streetwear" → "Стрітвір"; a style not on the list stays as written. */
+export function ukStyle(style: string): string {
+  return STYLE_UK[style.toLowerCase()] ?? style;
+}
+
+/** "N pieces" in Ukrainian: 1 річ, 2 речі, 5 речей. */
+export function ukPieces(n: number): string {
+  return pluralUk(n, "річ", "речі", "речей");
+}
+
+/** "N outfits" in Ukrainian: 1 образ, 2 образи, 5 образів. */
+export function ukOutfits(n: number): string {
+  return pluralUk(n, "образ", "образи", "образів");
+}
+
+const COLOR_UK: Record<string, string> = {
+  white: "Білий",
+  multicolor: "Різнокольоровий",
+  brown: "Коричневий",
+  pink: "Рожевий",
+  yellow: "Жовтий",
+  orange: "Помаранчевий",
+  grey: "Сірий",
+  gray: "Сірий",
+  black: "Чорний",
+  green: "Зелений",
+  red: "Червоний",
+  violet: "Фіолетовий",
+  purple: "Фіолетовий",
+  blue: "Синій",
+  beige: "Бежевий",
+  navy: "Темно-синій",
+  cream: "Кремовий",
+  gold: "Золотий",
+  silver: "Сріблястий",
+};
+
+/**
+ * A colour filter's name ("Grey" → "Сірий"). The filters are edited in the
+ * admin, so a name not on the list is shown as written. Not for a store's own
+ * colour names ("25 Years/Black/Silver"): those are the product's words.
+ */
+export function ukColor(name: string): string {
+  return COLOR_UK[name.trim().toLowerCase()] ?? name;
 }

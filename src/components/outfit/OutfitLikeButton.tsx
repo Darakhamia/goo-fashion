@@ -2,6 +2,8 @@
 
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
+import { useLocale } from "@/lib/context/locale-context";
+import { SHOP } from "@/lib/i18n/shop";
 
 /**
  * The heart that sits on the outfit photo, same corner and same shape as the
@@ -12,6 +14,7 @@ export default function OutfitLikeButton({ outfitId }: { outfitId: string }) {
   const { isOutfitLiked, toggleOutfitLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
   const liked = isOutfitLiked(outfitId);
+  const { locale } = useLocale();
 
   const handleLike = () => {
     if (!isLoggedIn) { signUp("save-outfit"); return; }
@@ -21,7 +24,7 @@ export default function OutfitLikeButton({ outfitId }: { outfitId: string }) {
   return (
     <button
       onClick={handleLike}
-      aria-label={!isLoggedIn ? "Sign in to save outfit" : liked ? "Unlike outfit" : "Like outfit"}
+      aria-label={SHOP[locale].likeOutfit(isLoggedIn, liked)}
       aria-pressed={liked}
       className="absolute top-1 right-1 md:top-4 md:right-4 w-12 h-12 md:w-9 md:h-9 flex items-center justify-center md:bg-black/80 md:hover:bg-black md:backdrop-blur-sm md:rounded-full transition-[scale,background-color] duration-200 md:hover:scale-110 active:scale-[0.97]"
     >

@@ -24,6 +24,9 @@ import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pag
 import { useCardSize, type CardSize } from "./card-size";
 import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
 import { formatCount } from "@/lib/price";
+import { defineDict, type Locale } from "@/lib/i18n/locale";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { ukCategory, ukColor, ukGender, ukOutfits, ukPieces, ukSeason, ukStyle } from "@/lib/i18n/catalog-uk";
 
 export type { View, SortOption } from "./query";
 
@@ -68,21 +71,202 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 };
 
 
+/**
+ * The catalogue's words in both languages (G2-105). Category, style, season and
+ * gender names come from `lib/i18n/catalog-uk`; brand and colour names stay as
+ * the catalogue has them.
+ */
+const BROWSE = defineDict({
+  en: {
+    title: "Browse",
+    intro: "Clothes, shoes and bags from the stores we follow, in one place.",
+    views: { pieces: "pieces", outfits: "outfits" } as Record<View, string>,
+    count: (n: number, view: View) => `${formatCount(n, "en")} ${view === "outfits" ? (n === 1 ? "outfit" : "outfits") : (n === 1 ? "piece" : "pieces")}`,
+    forQuery: (q: string) => ` for “${q}”`,
+    showCount: (n: number, view: View) => `Show ${formatCount(n, "en")} ${view === "outfits" ? (n === 1 ? "outfit" : "outfits") : (n === 1 ? "piece" : "pieces")}`,
+    showing: (from: number, to: number, n: number, view: View) =>
+      `Showing ${formatCount(from, "en")}–${formatCount(to, "en")} of ${formatCount(n, "en")} ${view === "outfits" ? "outfits" : "pieces"}`,
+    show: "Show",
+    search: "Search",
+    searchView: (view: View) => `Search ${view}`,
+    clearSearch: "Clear search",
+    closeSearch: "Close search",
+    cancel: "Cancel",
+    filterSort: "Filter & sort",
+    sortFilter: "Sort & filter",
+    filterSortOn: (n: number) => (n > 0 ? `Filter and sort, ${n} on` : "Filter and sort"),
+    close: "Close",
+    closeFilters: "Close filters",
+    sortBy: "Sort by",
+    sort: { featured: "Featured", newest: "New in", "price-asc": "Price: low to high", "price-desc": "Price: high to low" } as Record<SortOption, string>,
+    all: "All",
+    selected: (n: number) => `${n} selected`,
+    myLikes: "My Liked Items",
+    onlyMyLikes: "Only my likes",
+    signInLikes: "Sign in to see your likes",
+    curatedByAi: "Curated by AI",
+    aiOutfitsOnly: "AI outfits only",
+    aiOnly: "AI Only",
+    style: "Style",
+    season: "Season",
+    gender: "Gender",
+    category: "Category",
+    colors: "Colors",
+    colour: "Colour",
+    designer: "Designer",
+    price: "Price",
+    anyPrice: "Any price",
+    under: (amount: string) => `Under ${amount}`,
+    upTo: "Up to",
+    maxPrice: "Maximum price",
+    groupTypes: (open: boolean, group: string) => `${open ? "Hide" : "Show"} ${group.toLowerCase()} types`,
+    showLess: "Show less",
+    showFewer: "Show fewer",
+    showMore: (n: number) => `Show ${n} more`,
+    searchBrands: "Search brands…",
+    searchDesigners: "Search designers",
+    noBrands: "No brands found",
+    noDesigners: "No designers found",
+    clearFilters: "Clear filters",
+    clear: "Clear",
+    clearAll: "Clear all",
+    remove: (label: string) => `Remove ${label}`,
+    loadMore: "Show more",
+    pages: "Pages",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    pageFailed: "Couldn't load these pieces. Check your connection.",
+    tryAgain: "Try again",
+    loading: (view: View) => `Loading ${view}`,
+    cardSize: "Card size",
+    largeCards: "Large cards",
+    smallCards: "Small cards",
+    empty: {
+      failedTitle: "Couldn’t load the catalogue",
+      likesTitle: "Your likes are in your account",
+      noneTitle: (view: View) => `No ${view} found`,
+      failedText: "Check your connection and try again.",
+      likesText: "Sign in to see your likes.",
+      searchText: "Try another word or check the spelling.",
+      filtersText: "Try adjusting your search or filters.",
+      tryAgain: "Try again",
+      signIn: "Sign in",
+      clearSearch: "Clear search",
+      clearAll: "Clear all filters",
+    },
+  },
+  uk: {
+    title: "Каталог",
+    intro: "Одяг, взуття та сумки з магазинів, за якими ми стежимо, в одному місці.",
+    views: { pieces: "речі", outfits: "образи" },
+    count: (n: number, view: View) => `${formatCount(n, "uk")} ${view === "outfits" ? ukOutfits(n) : ukPieces(n)}`,
+    forQuery: (q: string) => ` за запитом «${q}»`,
+    showCount: (n: number, view: View) => `Показати ${formatCount(n, "uk")} ${view === "outfits" ? ukOutfits(n) : ukPieces(n)}`,
+    showing: (from: number, to: number, n: number, view: View) =>
+      `${formatCount(from, "uk")}–${formatCount(to, "uk")} з ${formatCount(n, "uk")} ${view === "outfits" ? ukOutfits(n) : ukPieces(n)}`,
+    show: "Показати",
+    search: "Пошук",
+    searchView: (view: View) => (view === "outfits" ? "Пошук образів" : "Пошук речей"),
+    clearSearch: "Очистити пошук",
+    closeSearch: "Закрити пошук",
+    cancel: "Скасувати",
+    filterSort: "Фільтри й сортування",
+    sortFilter: "Сортування й фільтри",
+    filterSortOn: (n: number) => (n > 0 ? `Фільтри й сортування, увімкнено ${n}` : "Фільтри й сортування"),
+    close: "Закрити",
+    closeFilters: "Закрити фільтри",
+    sortBy: "Сортування",
+    sort: { featured: "Рекомендовані", newest: "Новинки", "price-asc": "Ціна: від низької", "price-desc": "Ціна: від високої" },
+    all: "Усі",
+    selected: (n: number) => `обрано ${n}`,
+    myLikes: "Мої вподобання",
+    onlyMyLikes: "Лише мої вподобання",
+    signInLikes: "Увійдіть, щоб бачити свої вподобання",
+    curatedByAi: "Добірка AI",
+    aiOutfitsOnly: "Лише образи від AI",
+    aiOnly: "Лише AI",
+    style: "Стиль",
+    season: "Сезон",
+    gender: "Стать",
+    category: "Категорія",
+    colors: "Кольори",
+    colour: "Колір",
+    designer: "Бренд",
+    price: "Ціна",
+    anyPrice: "Будь-яка ціна",
+    under: (amount: string) => `До ${amount}`,
+    upTo: "До",
+    maxPrice: "Найвища ціна",
+    groupTypes: (open: boolean, group: string) => `${open ? "Сховати" : "Показати"} види: ${group.toLowerCase()}`,
+    showLess: "Згорнути",
+    showFewer: "Згорнути",
+    showMore: (n: number) => `Показати ще ${n}`,
+    searchBrands: "Пошук брендів…",
+    searchDesigners: "Пошук брендів",
+    noBrands: "Брендів не знайдено",
+    noDesigners: "Брендів не знайдено",
+    clearFilters: "Скинути фільтри",
+    clear: "Скинути",
+    clearAll: "Скинути все",
+    remove: (label: string) => `Прибрати: ${label}`,
+    loadMore: "Показати ще",
+    pages: "Сторінки",
+    previousPage: "Попередня сторінка",
+    nextPage: "Наступна сторінка",
+    pageFailed: "Не вдалося завантажити ці речі. Перевірте з’єднання.",
+    tryAgain: "Спробувати ще",
+    loading: (view: View) => (view === "outfits" ? "Завантажуємо образи" : "Завантажуємо речі"),
+    cardSize: "Розмір карток",
+    largeCards: "Великі картки",
+    smallCards: "Малі картки",
+    empty: {
+      failedTitle: "Не вдалося завантажити каталог",
+      likesTitle: "Ваші вподобання — в акаунті",
+      noneTitle: (view: View) => (view === "outfits" ? "Образів не знайдено" : "Речей не знайдено"),
+      failedText: "Перевірте з’єднання і спробуйте ще раз.",
+      likesText: "Увійдіть, щоб бачити свої вподобання.",
+      searchText: "Спробуйте інше слово або перевірте написання.",
+      filtersText: "Змініть пошук або фільтри.",
+      tryAgain: "Спробувати ще",
+      signIn: "Увійти",
+      clearSearch: "Очистити пошук",
+      clearAll: "Скинути всі фільтри",
+    },
+  },
+});
+type BrowseWords = typeof BROWSE.en;
+
+/** Names of categories, styles, seasons and genders in the reader's language. */
+function labelsFor(locale: Locale) {
+  const uk = locale === "uk";
+  return {
+    category: (label: string) => (uk ? ukCategory(label) : label),
+    style: (s: string) => (uk ? ukStyle(s) : styleLabel(s)),
+    season: (s: Season) => (uk ? ukSeason(s) : seasonLabel(s)),
+    gender: (g: string) => (uk ? ukGender(g) : g.charAt(0).toUpperCase() + g.slice(1)),
+    color: (name: string) => (uk ? ukColor(name) : name),
+  };
+}
+
 /** A removable filter. Below md it is the soft 32px chip of docs/wiki/design-system.md §12.10. */
 function ActiveChip({
   label,
   onRemove,
+  name = false,
 }: {
   label: string;
   onRemove: () => void;
+  /** A brand: kept as written in every language. */
+  name?: boolean;
 }) {
+  const t = useDict(BROWSE);
   return (
     <button
       onClick={onRemove}
-      aria-label={`Remove ${label}`}
+      aria-label={t.remove(label)}
       className="flex items-center gap-1.5 h-8 pl-3 pr-2.5 md:h-auto rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:hover:bg-[var(--fg-overlay-05)] text-[13px] md:text-[9px] md:tracking-[0.10em] md:uppercase md:border md:border-[var(--foreground)] text-[var(--foreground)] md:px-2.5 md:py-1 transition-colors duration-200 capitalize"
     >
-      {label}
+      {name ? <span translate="no">{label}</span> : label}
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="md:hidden" aria-hidden="true">
         <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
@@ -100,19 +284,14 @@ function ActiveChip({
 
 /* ── Phone filter sheet pieces (docs/wiki/design-system.md §12.7, §12.10) ── */
 
-const SORT_CHOICES: { value: SortOption; label: string }[] = [
-  { value: "featured", label: "Featured" },
-  { value: "newest", label: "New in" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
-];
+const SORT_CHOICES: SortOption[] = ["featured", "newest", "price-asc", "price-desc"];
 
-const PRICE_CHOICES: { max: number | null; label: string }[] = [
-  { max: null, label: "Any price" },
-  { max: 200, label: "Under $200" },
-  { max: 500, label: "Under $500" },
-  { max: 1000, label: "Under $1k" },
-  { max: 2000, label: "Under $2k" },
+const PRICE_CHOICES: { max: number | null; amount: string | null }[] = [
+  { max: null, amount: null },
+  { max: 200, amount: "$200" },
+  { max: 500, amount: "$500" },
+  { max: 1000, amount: "$1k" },
+  { max: 2000, amount: "$2k" },
 ];
 
 function SheetSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -211,6 +390,9 @@ export default function BrowseClient({ initial }: { initial: BrowseInitial }) {
 }
 
 function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: SavedView | null }) {
+  const t = useDict(BROWSE);
+  const { locale } = useLocale();
+  const L = labelsFor(locale);
   // Computed once: every filter below starts from it, on the server and in the
   // browser alike, so the two renders agree.
   const [fromUrl] = useState(() =>
@@ -706,7 +888,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         className="w-full flex items-center justify-between group"
       >
         <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-          {opts.title}{opts.selected.length > 0 && <span className="ml-2 text-[10px] font-semibold opacity-60 normal-case">— {opts.selected.length === 1 ? opts.label(opts.selected[0]) : `${opts.selected.length} selected`}</span>}
+          {opts.title}{opts.selected.length > 0 && <span className="ml-2 text-[10px] font-semibold opacity-60 normal-case">— {opts.selected.length === 1 ? opts.label(opts.selected[0]) : t.selected(opts.selected.length)}</span>}
         </p>
         <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${opts.open ? "rotate-180" : ""}`}>
           <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -718,7 +900,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             onClick={opts.clear}
             className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
           >
-            <span className={`text-[14px] font-bold ${opts.selected.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>All</span>
+            <span className={`text-[14px] font-bold ${opts.selected.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
             {opts.selected.length === 0 && (
               <svg width="12" height="9" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             )}
@@ -752,7 +934,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         className="w-full flex items-center justify-between group"
       >
         <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-          Gender{selectedGender !== null && <span className="ml-2 text-[10px] font-semibold opacity-60 capitalize">— {selectedGender}</span>}
+          {t.gender}{selectedGender !== null && <span className="ml-2 text-[10px] font-semibold opacity-60 capitalize">— {L.gender(selectedGender)}</span>}
         </p>
         <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${genderOpen ? "rotate-180" : ""}`}>
           <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -761,7 +943,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       {genderOpen && (
         <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
           {([null, "women", "men", "unisex"] as (Gender | null)[]).map((g, i) => {
-            const label = g === null ? "All" : g.charAt(0).toUpperCase() + g.slice(1);
+            const label = g === null ? t.all : L.gender(g);
             const isActive = selectedGender === g;
             return (
               <button key={label}
@@ -782,12 +964,12 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
   /* Style — the same section in both views */
   const renderStyleFilter = () => renderChoiceFilter({
-    title: "Style",
+    title: t.style,
     open: styleOpen,
     setOpen: setStyleOpen,
     choices: STYLE_KEYWORD_LIST,
     selected: selectedStyles,
-    label: styleLabel,
+    label: L.style,
     toggle: toggleStyle,
     clear: () => setSelectedStyles([]),
   });
@@ -803,7 +985,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           className="w-full flex items-center justify-between group"
         >
           <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity">
-            Sort by{sort !== "featured" && <span className="ml-2 text-[10px] font-semibold opacity-60 normal-case tracking-normal">— {SORT_CHOICES.find((o) => o.value === sort)?.label}</span>}
+            {t.sortBy}{sort !== "featured" && <span className="ml-2 text-[10px] font-semibold opacity-60 normal-case tracking-normal">— {t.sort[sort]}</span>}
           </p>
           <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`}>
             <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -812,14 +994,14 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         {sortOpen && (
           <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
             {SORT_CHOICES.map((o, i) => {
-              const isActive = sort === o.value;
+              const isActive = sort === o;
               return (
-                <button key={o.value}
-                  onClick={() => setSort(o.value)}
+                <button key={o}
+                  onClick={() => setSort(o)}
                   aria-pressed={isActive}
                   className={`w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[var(--surface)] ${i > 0 ? "border-t border-[var(--border)]" : ""}`}
                 >
-                  <span className={`text-[14px] font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground-muted)]"}`}>{o.label}</span>
+                  <span className={`text-[14px] font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground-muted)]"}`}>{t.sort[o]}</span>
                   {isActive && (
                     <svg width="12" height="9" viewBox="0 0 10 8" fill="none" aria-hidden="true"><path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   )}
@@ -840,7 +1022,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
               <path d="M8 13.5C8 13.5 2 9.5 2 5.5C2 3.567 3.567 2 5.5 2C6.695 2 7.739 2.6 8.368 3.531C8.997 2.6 10.041 2 11.236 2C13.169 2 14.736 3.567 14.736 5.5C14.736 9.5 8 13.5 8 13.5Z" stroke="currentColor" strokeWidth="1.5" fill={likedOnly ? "currentColor" : "none"} />
             </svg>
-            <span className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>My Liked Items</span>
+            <span className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)]" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.myLikes}</span>
           </span>
           <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${likedOnly ? "rotate-180" : ""}`}>
             <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -848,7 +1030,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         </button>
         {guestLikes && (
           <Link href={signInHref} className="mt-2 inline-block text-[12px] text-[var(--foreground)] link-underline">
-            Sign in to see your likes
+            {t.signInLikes}
           </Link>
         )}
       </div>
@@ -864,8 +1046,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               className="w-full flex items-center justify-between gap-3 text-left group"
             >
               <span>
-                <span className="block text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>Curated by AI</span>
-                <span className="block mt-1 text-[11px] text-[var(--foreground-muted)]">AI outfits only</span>
+                <span className="block text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.curatedByAi}</span>
+                <span className="block mt-1 text-[11px] text-[var(--foreground-muted)]">{t.aiOutfitsOnly}</span>
               </span>
               <span aria-hidden="true" className={`relative shrink-0 w-11 h-[26px] rounded-full transition-colors duration-200 ${aiOnly ? "bg-[var(--foreground)]" : "bg-[var(--border-strong)]"}`}>
                 <span className={`absolute top-[3px] left-[3px] w-5 h-5 rounded-full bg-[var(--background)] transition-transform duration-200 ${aiOnly ? "translate-x-[18px]" : ""}`} />
@@ -874,12 +1056,12 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           </div>
           {renderStyleFilter()}
           {renderChoiceFilter({
-            title: "Season",
+            title: t.season,
             open: seasonOpen,
             setOpen: setSeasonOpen,
             choices: SEASON_LIST,
             selected: selectedSeasons,
-            label: seasonLabel,
+            label: L.season,
             toggle: toggleSeason,
             clear: () => setSelectedSeasons([]),
           })}
@@ -893,7 +1075,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               onClick={() => setCategoryOpen(v => !v)}
               className="w-full flex items-center justify-between mb-0 group"
             >
-              <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>Category</p>
+              <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.category}</p>
               <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${categoryOpen ? "rotate-180" : ""}`}>
                 <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -905,7 +1087,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 onClick={() => setSelectedSubcategories([])}
                 className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
               >
-                <span className={`text-[14px] font-bold ${selectedSubcategories.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>All</span>
+                <span className={`text-[14px] font-bold ${selectedSubcategories.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
                 {selectedSubcategories.length === 0 && (
                   <svg width="12" height="9" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 )}
@@ -924,7 +1106,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         className="flex-1 min-w-0 flex items-center gap-3 pl-4 pr-2 py-3.5"
                       >
                         <span className={`shrink-0 text-base ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.icon}</span>
-                        <span className={`flex-1 text-left text-[14px] font-bold ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.label}</span>
+                        <span className={`flex-1 text-left text-[14px] font-bold ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{L.category(group.label)}</span>
                         <span className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: whole ? "var(--foreground)" : "transparent", borderColor: whole ? "var(--foreground)" : "var(--border-strong)" }}>
                           {whole && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                         </span>
@@ -936,7 +1118,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                           return next;
                         })}
                         aria-expanded={grpOpen}
-                        aria-label={`${grpOpen ? "Hide" : "Show"} ${group.label.toLowerCase()} types`}
+                        aria-label={t.groupTypes(grpOpen, L.category(group.label))}
                         className="shrink-0 w-10 self-stretch flex items-center justify-center text-[var(--foreground)] opacity-50 hover:opacity-100 transition-opacity"
                       >
                         <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`transition-transform duration-200 ${grpOpen ? "rotate-180" : ""}`}>
@@ -954,7 +1136,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                           aria-pressed={isChk}
                           className={`w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors ${isChk ? "bg-[var(--surface)]" : ""}`}
                         >
-                          <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{item.label}</span>
+                          <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{L.category(item.label)}</span>
                           <div className="shrink-0 flex items-center justify-center border-2 transition-colors" style={{ width: 20, height: 20, borderRadius: "50%", background: isChk ? "var(--foreground)" : "transparent", borderColor: isChk ? "var(--foreground)" : "var(--border-strong)" }}>
                             {isChk && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                           </div>
@@ -975,7 +1157,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               onClick={() => setColorsOpen(v => !v)}
               className="w-full flex items-center justify-between group"
             >
-              <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>Colors</p>
+              <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.colors}</p>
               <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${colorsOpen ? "rotate-180" : ""}`}>
                 <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -987,7 +1169,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 return (
                   <button
                     key={cg.id}
-                    title={cg.name}
+                    title={L.color(cg.name)}
                     onClick={() => toggleColorGroup(cg.id)}
                     className={`w-9 h-9 rounded-full cursor-pointer transition-[transform,opacity] ${isActive ? "scale-110" : "opacity-70 hover:opacity-100 hover:scale-105"}`}
                     style={{
@@ -1005,7 +1187,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 onClick={() => setShowAllColors((v) => !v)}
                 className="mt-2 text-[12px] font-semibold text-[var(--foreground)] opacity-50 hover:opacity-100 transition-opacity underline underline-offset-2"
               >
-                {showAllColors ? "Show less" : `Show ${colorGroups.length - 6} more`}
+                {showAllColors ? t.showLess : t.showMore(colorGroups.length - 6)}
               </button>
             )}
             </>)}
@@ -1016,7 +1198,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               onClick={() => setBrandsOpen(v => !v)}
               className="w-full flex items-center justify-between group"
             >
-              <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>Designer</p>
+              <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.designer}</p>
               <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${brandsOpen ? "rotate-180" : ""}`}>
                 <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -1027,7 +1209,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 type="text"
                 value={brandSearch}
                 onChange={(e) => setBrandSearch(e.target.value)}
-                placeholder="Search brands…"
+                placeholder={t.searchBrands}
                 className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-base md:text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] outline-none focus:border-[var(--border-strong)] transition-colors"
               />
               {brandSearch && (
@@ -1050,7 +1232,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     onClick={() => toggleBrand(brand)}
                     className="w-full flex items-center justify-between px-1 py-2.5 hover:bg-[var(--surface)] rounded-lg transition-colors"
                   >
-                    <span className={`text-[13px] truncate text-left font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-55"}`}>
+                    <span translate="no" className={`text-[13px] truncate text-left font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-55"}`}>
                       {brand}
                     </span>
                     <div className="shrink-0 flex items-center justify-center border transition-colors ml-2" style={{ width: 18, height: 18, borderRadius: "50%", background: isActive ? "var(--foreground)" : "transparent", borderColor: isActive ? "var(--foreground)" : "var(--border-strong)" }}>
@@ -1060,7 +1242,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 );
               })}
               {filteredBrandsForSearch.length === 0 && (
-                <p className="px-1 py-2 text-[13px] text-[var(--foreground)] opacity-40">No brands found</p>
+                <p className="px-1 py-2 text-[13px] text-[var(--foreground)] opacity-40">{t.noBrands}</p>
               )}
             </div>
             {filteredBrandsForSearch.length > 8 && (
@@ -1068,7 +1250,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 onClick={() => setShowAllBrands((v) => !v)}
                 className="mt-2 text-[12px] font-semibold text-[var(--foreground)] opacity-50 hover:opacity-100 transition-opacity underline underline-offset-2"
               >
-                {showAllBrands ? "Show less" : `Show ${filteredBrandsForSearch.length - 8} more`}
+                {showAllBrands ? t.showLess : t.showMore(filteredBrandsForSearch.length - 8)}
               </button>
             )}
             </>)}
@@ -1082,7 +1264,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           className="w-full flex items-center justify-between group"
         >
           <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
-            Price{maxPrice !== null && maxPrice < 2000 && <span className="ml-2 text-[10px] font-semibold opacity-60">{`— < $${maxPrice.toLocaleString()}`}</span>}
+            {t.price}{maxPrice !== null && maxPrice < 2000 && <span className="ml-2 text-[10px] font-semibold opacity-60">{`— < $${formatCount(maxPrice, locale)}`}</span>}
           </p>
           <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${priceOpen ? "rotate-180" : ""}`}>
             <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1093,7 +1275,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             <div className="flex items-center justify-between mb-2">
               <span className="text-[12px] font-semibold text-[var(--foreground)] opacity-40">$0</span>
               <span className="text-[13px] font-bold text-[var(--foreground)]">
-                {maxPrice !== null && maxPrice < 2000 ? `$${maxPrice.toLocaleString()}` : "$2,000+"}
+                {maxPrice !== null && maxPrice < 2000 ? `$${formatCount(maxPrice, locale)}` : `$${formatCount(2000, locale)}+`}
               </span>
             </div>
             <input
@@ -1111,7 +1293,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             />
             <div className="flex flex-wrap gap-1.5 mt-2">
               {([
-                { label: "All", max: null },
+                { label: t.all, max: null },
                 { label: "<$200", max: 200 },
                 { label: "<$500", max: 500 },
                 { label: "<$1k", max: 1000 },
@@ -1140,7 +1322,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             onClick={clearAll}
             className="w-full py-2 rounded-lg border border-[var(--border-strong)] text-[10px] tracking-[0.12em] uppercase font-bold text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors"
           >
-            Clear filters
+            {t.clearFilters}
           </button>
         </div>
       )}
@@ -1149,7 +1331,6 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
   /* Phone: sort and every filter in one sheet from the bottom (docs/wiki/design-system.md §12.7,
      mockup v1 «Б · Фильтры и сортировка»). Same state as the desktop drawer. */
-  const noun = view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces");
   const closeSheet = () => setFiltersOpen(false);
   const renderSheet = () => (
     <div className="md:hidden">
@@ -1164,11 +1345,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       >
         <div aria-hidden="true" className="mx-auto mt-2 w-9 h-1 shrink-0 rounded-full bg-[var(--border-strong)]" />
         <div className="flex items-center pl-5 pr-2 shrink-0">
-          <h2 id="browse-sheet-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">Sort &amp; filter</h2>
+          <h2 id="browse-sheet-title" className="flex-1 text-[18px] font-semibold text-[var(--foreground)]">{t.sortFilter}</h2>
           <button
             ref={sheetCloseRef}
             onClick={closeSheet}
-            aria-label="Close"
+            aria-label={t.close}
             className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -1178,25 +1359,25 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 space-y-[22px]">
-          <SheetSection title="Sort by">
+          <SheetSection title={t.sortBy}>
             <div className="flex flex-wrap gap-2">
               {SORT_CHOICES.map((o) => (
-                <SheetChip key={o.value} on={sort === o.value} onClick={() => setSort(o.value)}>{o.label}</SheetChip>
+                <SheetChip key={o} on={sort === o} onClick={() => setSort(o)}>{t.sort[o]}</SheetChip>
               ))}
             </div>
           </SheetSection>
 
           {view === "pieces" ? (
             <>
-              <SheetSection title="Category">
+              <SheetSection title={t.category}>
                 <div className="flex flex-wrap gap-2">
-                  <SheetChip on={selectedSubcategories.length === 0} onClick={() => { setSelectedSubcategories([]); setExpandedCategoryGroups(new Set()); }}>All</SheetChip>
+                  <SheetChip on={selectedSubcategories.length === 0} onClick={() => { setSelectedSubcategories([]); setExpandedCategoryGroups(new Set()); }}>{t.all}</SheetChip>
                   {browseCategoryGroups.map((group) => {
                     const whole = isWholeGroup(group);
                     const picked = whole ? 0 : group.items.filter((i) => selectedSubcategories.includes(i.label)).length;
                     return (
                       <SheetChip key={group.id} on={whole || picked > 0} onClick={() => pickGroup(group)}>
-                        {group.label}{picked > 0 && <span className="ml-1 opacity-60">{picked}</span>}
+                        {L.category(group.label)}{picked > 0 && <span className="ml-1 opacity-60">{picked}</span>}
                       </SheetChip>
                     );
                   })}
@@ -1206,11 +1387,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   const whole = isWholeGroup(group);
                   return (
                     <div key={group.id} className="mt-3.5">
-                      <p className="mb-2 text-[12px] text-[var(--foreground-muted)]">{group.label}</p>
+                      <p className="mb-2 text-[12px] text-[var(--foreground-muted)]">{L.category(group.label)}</p>
                       <div className="flex flex-wrap gap-2">
                         {group.items.map((item) => (
                           <SheetChip key={item.label} on={!whole && selectedSubcategories.includes(item.label)} onClick={() => pickSubcategory(group, item.label)}>
-                            {item.label}
+                            {L.category(item.label)}
                           </SheetChip>
                         ))}
                       </div>
@@ -1219,7 +1400,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 })}
               </SheetSection>
 
-              <SheetSection title="Colour">
+              <SheetSection title={t.colour}>
                 <div className="flex flex-wrap -mx-1.5">
                   {colorGroups.map((cg) => {
                     const on = selectedColorGroupIds.includes(cg.id);
@@ -1227,7 +1408,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       <button
                         key={cg.id}
                         onClick={() => toggleColorGroup(cg.id)}
-                        aria-label={cg.name}
+                        aria-label={L.color(cg.name)}
                         aria-pressed={on}
                         className="w-11 h-11 flex items-center justify-center"
                       >
@@ -1249,51 +1430,51 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             </>
           ) : (
             <>
-              <SheetToggle label="AI outfits only" on={aiOnly} onChange={() => setAiOnly((v) => !v)} />
+              <SheetToggle label={t.aiOutfitsOnly} on={aiOnly} onChange={() => setAiOnly((v) => !v)} />
             </>
           )}
 
-          <SheetSection title="Gender">
+          <SheetSection title={t.gender}>
             <div className="flex flex-wrap gap-2">
               {([null, "women", "men", "unisex"] as (Gender | null)[]).map((g) => (
                 <SheetChip key={g ?? "all"} on={selectedGender === g} onClick={() => setSelectedGender(g)}>
-                  {g === null ? "All" : g.charAt(0).toUpperCase() + g.slice(1)}
+                  {g === null ? t.all : L.gender(g)}
                 </SheetChip>
               ))}
             </div>
           </SheetSection>
 
-          <SheetSection title="Style">
+          <SheetSection title={t.style}>
             <div className="flex flex-wrap gap-2">
-              <SheetChip on={selectedStyles.length === 0} onClick={() => setSelectedStyles([])}>All</SheetChip>
+              <SheetChip on={selectedStyles.length === 0} onClick={() => setSelectedStyles([])}>{t.all}</SheetChip>
               {STYLE_KEYWORD_LIST.map((st) => (
-                <SheetChip key={st} on={selectedStyles.includes(st)} onClick={() => toggleStyle(st)}>{styleLabel(st)}</SheetChip>
+                <SheetChip key={st} on={selectedStyles.includes(st)} onClick={() => toggleStyle(st)}>{L.style(st)}</SheetChip>
               ))}
             </div>
           </SheetSection>
 
           {view === "outfits" && (
-            <SheetSection title="Season">
+            <SheetSection title={t.season}>
               <div className="flex flex-wrap gap-2">
-                <SheetChip on={selectedSeasons.length === 0} onClick={() => setSelectedSeasons([])}>All</SheetChip>
+                <SheetChip on={selectedSeasons.length === 0} onClick={() => setSelectedSeasons([])}>{t.all}</SheetChip>
                 {SEASON_LIST.map((season) => (
-                  <SheetChip key={season} on={selectedSeasons.includes(season)} onClick={() => toggleSeason(season)}>{seasonLabel(season)}</SheetChip>
+                  <SheetChip key={season} on={selectedSeasons.includes(season)} onClick={() => toggleSeason(season)}>{L.season(season)}</SheetChip>
                 ))}
               </div>
             </SheetSection>
           )}
 
-          <SheetSection title="Price">
+          <SheetSection title={t.price}>
             <div className="flex flex-wrap gap-2">
-              {PRICE_CHOICES.map(({ max, label }) => (
-                <SheetChip key={label} on={maxPrice === max} onClick={() => setMaxPrice(maxPrice === max ? null : max)}>{label}</SheetChip>
+              {PRICE_CHOICES.map(({ max, amount }) => (
+                <SheetChip key={max ?? "any"} on={maxPrice === max} onClick={() => setMaxPrice(maxPrice === max ? null : max)}>{amount ? t.under(amount) : t.anyPrice}</SheetChip>
               ))}
             </div>
             <label className="mt-4 block">
               <span className="flex items-center justify-between text-[13px] text-[var(--foreground-muted)]">
-                Up to
+                {t.upTo}
                 <span className="text-[15px] font-medium text-[var(--foreground)]">
-                  {maxPrice !== null && maxPrice < 2000 ? `$${maxPrice.toLocaleString()}` : "$2,000+"}
+                  {maxPrice !== null && maxPrice < 2000 ? `$${formatCount(maxPrice, locale)}` : `$${formatCount(2000, locale)}+`}
                 </span>
               </span>
               <input
@@ -1306,7 +1487,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   const val = Number(e.target.value);
                   setMaxPrice(val >= 2000 ? null : val === 0 ? 1 : val);
                 }}
-                aria-label="Maximum price"
+                aria-label={t.maxPrice}
                 className="mt-2 w-full h-11 cursor-pointer"
                 style={{ accentColor: "var(--foreground)" }}
               />
@@ -1314,39 +1495,39 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           </SheetSection>
 
           {view === "pieces" && (
-            <SheetSection title="Designer">
+            <SheetSection title={t.designer}>
               <input
                 type="search"
                 value={brandSearch}
                 onChange={(e) => setBrandSearch(e.target.value)}
-                placeholder="Search designers"
-                aria-label="Search designers"
+                placeholder={t.searchDesigners}
+                aria-label={t.searchDesigners}
                 className="w-full h-12 px-3.5 rounded-2xl bg-[var(--fg-overlay-08)] text-base text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] outline-none! focus-visible:shadow-[inset_0_0_0_1px_var(--foreground)] [&::-webkit-search-cancel-button]:hidden"
               />
               <div className="mt-3 flex flex-wrap gap-2">
                 {filteredBrandsForSearch.slice(0, showAllBrands ? undefined : 12).map((brand) => (
-                  <SheetChip key={brand} on={selectedBrands.includes(brand)} onClick={() => toggleBrand(brand)}>{brand}</SheetChip>
+                  <SheetChip key={brand} on={selectedBrands.includes(brand)} onClick={() => toggleBrand(brand)}><span translate="no">{brand}</span></SheetChip>
                 ))}
               </div>
               {filteredBrandsForSearch.length === 0 && (
-                <p className="mt-1 text-[13px] text-[var(--foreground-muted)]">No designers found</p>
+                <p className="mt-1 text-[13px] text-[var(--foreground-muted)]">{t.noDesigners}</p>
               )}
               {filteredBrandsForSearch.length > 12 && (
                 <button
                   onClick={() => setShowAllBrands((v) => !v)}
                   className="mt-1 h-11 -ml-3 px-3 text-[15px] text-[var(--foreground-muted)]"
                 >
-                  {showAllBrands ? "Show fewer" : `Show ${filteredBrandsForSearch.length - 12} more`}
+                  {showAllBrands ? t.showFewer : t.showMore(filteredBrandsForSearch.length - 12)}
                 </button>
               )}
             </SheetSection>
           )}
 
           <div>
-            <SheetToggle label="Only my likes" on={likedOnly} onChange={() => setLikedOnly((v) => !v)} />
+            <SheetToggle label={t.onlyMyLikes} on={likedOnly} onChange={() => setLikedOnly((v) => !v)} />
             {guestLikes && (
               <Link href={signInHref} className="mt-1 h-11 px-3.5 flex items-center text-[14px] text-[var(--foreground)] underline underline-offset-4">
-                Sign in to see your likes
+                {t.signInLikes}
               </Link>
             )}
           </div>
@@ -1358,13 +1539,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             disabled={activeFiltersCount === 0 && sort === "featured"}
             className="h-12 px-5 rounded-full bg-[var(--fg-overlay-08)] text-[15px] font-medium text-[var(--foreground)] disabled:opacity-40"
           >
-            Clear
+            {t.clear}
           </button>
           <button
             onClick={closeSheet}
             className="flex-1 h-12 px-6 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
           >
-            Show {formatCount(count)} {noun}
+            {t.showCount(count, view)}
           </button>
         </div>
       </section>
@@ -1378,10 +1559,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             catalogue in one line under it. ── */}
         <div className="px-4 md:px-12 pt-4 md:pt-14 pb-1 md:pb-2">
           <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] md:text-7xl md:leading-none md:font-black md:uppercase md:tracking-[-0.022em] text-[var(--foreground)]">
-            Browse
+            {t.title}
           </h1>
           <p className="mt-1.5 md:mt-3 text-[14px] md:text-[15px] text-[var(--foreground-muted)] max-w-md leading-relaxed">
-            Clothes, shoes and bags from the stores we follow, in one place.
+            {t.intro}
           </p>
         </div>
 
@@ -1407,7 +1588,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               ref={sidebarRef}
               role="dialog"
               aria-modal="true"
-              aria-label="Filter & sort"
+              aria-label={t.filterSort}
               initial={{ x: -280, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -280, opacity: 0 }}
@@ -1416,10 +1597,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] shrink-0">
-                <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]">Filter &amp; sort</p>
+                <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]">{t.filterSort}</p>
                 <motion.button
                   onClick={() => setFiltersOpen(false)}
-                  aria-label="Close filters"
+                  aria-label={t.closeFilters}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                   className="p-1.5 -mr-1.5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
@@ -1454,7 +1635,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <div className="flex items-center gap-2">
                   {/* Each half is a full 44px target; the frame is an inset shadow and the
                       active pill sits 3px inside, so no edge of the control is dead. */}
-                  <div role="group" aria-label="Show" className="flex-1 min-w-0 h-11 grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
+                  <div role="group" aria-label={t.show} className="flex-1 min-w-0 h-11 grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
                     {(["pieces", "outfits"] as View[]).map((v) => (
                       <button
                         key={v}
@@ -1465,14 +1646,14 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         }`}
                       >
                         {view === v && <span aria-hidden="true" className="absolute inset-[3px] rounded-full bg-[var(--foreground)]" />}
-                        <span className="relative">{v}</span>
+                        <span className="relative">{t.views[v]}</span>
                       </button>
                     ))}
                   </div>
                   <CardSizeToggle size={cardSize} onChange={setCardSize} />
                   <button
                     onClick={() => { setSearchOpen(true); setTimeout(() => mobileSearchRef.current?.focus(), 50); }}
-                    aria-label="Search"
+                    aria-label={t.search}
                     className="shrink-0 w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] flex items-center justify-center"
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -1481,8 +1662,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     </svg>
                   </button>
                   <button
+                    data-filters-button
                     onClick={() => { setStylistOpen(false); setFiltersOpen(true); }}
-                    aria-label={activeFiltersCount > 0 ? `Filter and sort, ${activeFiltersCount} on` : "Filter and sort"}
+                    aria-label={t.filterSortOn(activeFiltersCount)}
                     className="relative shrink-0 w-11 h-11 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] flex items-center justify-center"
                   >
                     <FilterIcon />
@@ -1507,8 +1689,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         ref={mobileSearchRef}
                         type="search"
                         enterKeyHint="search"
-                        aria-label={`Search ${view}`}
-                        placeholder={`Search ${view}`}
+                        aria-label={t.searchView(view)}
+                        placeholder={t.searchView(view)}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="flex-1 min-w-0 bg-transparent outline-none! text-base text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] [&::-webkit-search-cancel-button]:hidden"
@@ -1516,7 +1698,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       {searchQuery && (
                         <button
                           onClick={() => { setSearchQuery(""); mobileSearchRef.current?.focus(); }}
-                          aria-label="Clear search"
+                          aria-label={t.clearSearch}
                           className="shrink-0 w-11 h-11 -my-px rounded-full flex items-center justify-center"
                         >
                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -1529,12 +1711,12 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
                       className="shrink-0 h-11 px-3 text-[15px] text-[var(--foreground)]"
                     >
-                      Cancel
+                      {t.cancel}
                     </button>
                   </div>
                   {searchQuery.trim() && (
                     <p className="pt-3.5 px-1 text-[13px] text-[var(--foreground-muted)]" aria-live="polite">
-                      {formatCount(count)} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")} for “{searchQuery.trim()}”
+                      {t.count(count, view)}{t.forQuery(searchQuery.trim())}
                     </p>
                   )}
                 </>
@@ -1544,7 +1726,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             {/* Desktop: pieces/outfits and the count on the left; search, card
                 size and «Filter & sort» on the right. */}
             <div className="hidden md:flex items-center gap-4 py-3 border-b border-[var(--border)]">
-              <div role="group" aria-label="Show" className="shrink-0 w-[232px] h-11 relative grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
+              <div role="group" aria-label={t.show} className="shrink-0 w-[232px] h-11 relative grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
                 <motion.span
                   aria-hidden="true"
                   className="absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-[var(--foreground)]"
@@ -1560,14 +1742,14 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       view === v ? "text-[var(--background)] font-semibold" : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] font-medium"
                     }`}
                   >
-                    {v}
+                    {t.views[v]}
                   </button>
                 ))}
               </div>
 
               <p className="min-w-0 truncate text-[14px] text-[var(--foreground-muted)]" aria-live="polite">
-                {count.toLocaleString("en-US")} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")}
-                {searchQuery.trim() && <> for “{searchQuery.trim()}”</>}
+                {t.count(count, view)}
+                {searchQuery.trim() && t.forQuery(searchQuery.trim())}
               </p>
 
               <div className="ml-auto flex items-center gap-2 shrink-0">
@@ -1576,7 +1758,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     <motion.button
                       key="search-btn"
                       onClick={() => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 50); }}
-                      aria-label="Search"
+                      aria-label={t.search}
                       initial={{ opacity: 0, scale: 0.92 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.92 }}
@@ -1604,8 +1786,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       <input
                         ref={searchInputRef}
                         type="search"
-                        aria-label={`Search ${view}`}
-                        placeholder={`Search ${view}`}
+                        aria-label={t.searchView(view)}
+                        placeholder={t.searchView(view)}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
@@ -1613,7 +1795,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       />
                       <button
                         onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
-                        aria-label="Close search"
+                        aria-label={t.closeSearch}
                         className="shrink-0 w-9 h-9 rounded-full hover:bg-[var(--fg-overlay-05)] text-[var(--foreground)] flex items-center justify-center transition-colors"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -1627,6 +1809,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <CardSizeToggle size={cardSize} onChange={setCardSize} />
 
                 <button
+                  data-filters-button
                   onClick={() => { setStylistOpen(false); setFiltersOpen(v => !v); }}
                   aria-expanded={filtersOpen}
                   className={`h-11 px-4 flex items-center gap-2 rounded-[10px] border text-[14px] font-medium transition-colors duration-200 ${
@@ -1636,7 +1819,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   }`}
                 >
                   <FilterIcon />
-                  Filter &amp; sort
+                  {t.filterSort}
                   {activeFiltersCount > 0 && (
                     <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] font-semibold leading-5 text-center ${filtersOpen ? "bg-[var(--background)] text-[var(--foreground)]" : "bg-[var(--foreground)] text-[var(--background)]"}`}>
                       {activeFiltersCount}
@@ -1650,7 +1833,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             {/* Phones: the count under the bar; a search shows it in its own line. */}
             {!searchQuery.trim() && (
               <p className="md:hidden px-1 pb-1 text-[13px] text-[var(--foreground-muted)]">
-                {count.toLocaleString("en-US")} {view === "outfits" ? (count === 1 ? "outfit" : "outfits") : (count === 1 ? "piece" : "pieces")}
+                {t.count(count, view)}
               </p>
             )}
 
@@ -1668,6 +1851,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip
+                      name
                       label={brand}
                       onRemove={() => toggleBrand(brand)}
                     />
@@ -1682,7 +1866,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     transition={{ duration: 0.15 }}
                     layout
                   >
-                    <ActiveChip label={group.label} onRemove={() => removeGroup(group)} />
+                    <ActiveChip label={L.category(group.label)} onRemove={() => removeGroup(group)} />
                   </motion.div>
                 ))}
                 {pickedCategories.singles.map((sub) => (
@@ -1695,7 +1879,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip
-                      label={sub}
+                      label={L.category(sub)}
                       onRemove={() => toggleSubcategory(sub)}
                     />
                   </motion.div>
@@ -1710,7 +1894,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip
-                      label={seasonLabel(season)}
+                      label={L.season(season)}
                       onRemove={() => toggleSeason(season)}
                     />
                   </motion.div>
@@ -1725,7 +1909,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip
-                      label={selectedGender}
+                      label={L.gender(selectedGender)}
                       onRemove={() => setSelectedGender(null)}
                     />
                   </motion.div>
@@ -1740,7 +1924,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip
-                      label={maxPrice < 2000 ? `<$${maxPrice.toLocaleString()}` : "<$2k"}
+                      label={maxPrice < 2000 ? `<$${formatCount(maxPrice, locale)}` : "<$2k"}
                       onRemove={() => setMaxPrice(null)}
                     />
                   </motion.div>
@@ -1759,7 +1943,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     >
                       <button
                         onClick={() => toggleColorGroup(id)}
-                        aria-label={`Remove ${cg.name}`}
+                        aria-label={t.remove(L.color(cg.name))}
                         className="flex items-center gap-1.5 h-8 pl-2.5 pr-2.5 md:h-auto rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:hover:bg-[var(--fg-overlay-05)] text-[13px] md:text-[9px] md:tracking-[0.10em] md:uppercase md:border md:border-[var(--foreground)] text-[var(--foreground)] md:px-2.5 md:py-1 transition-colors duration-200"
                       >
                         <span
@@ -1770,7 +1954,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                               : { backgroundColor: cg.hexCode }
                           }
                         />
-                        {cg.name}
+                        {L.color(cg.name)}
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="md:hidden" aria-hidden="true">
                           <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                         </svg>
@@ -1790,7 +1974,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     transition={{ duration: 0.15 }}
                     layout
                   >
-                    <ActiveChip label="AI Only" onRemove={() => setAiOnly(false)} />
+                    <ActiveChip label={t.aiOnly} onRemove={() => setAiOnly(false)} />
                   </motion.div>
                 )}
                 {selectedStyles.map((st) => (
@@ -1802,7 +1986,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     transition={{ duration: 0.15 }}
                     layout
                   >
-                    <ActiveChip label={styleLabel(st)} onRemove={() => toggleStyle(st)} />
+                    <ActiveChip label={L.style(st)} onRemove={() => toggleStyle(st)} />
                   </motion.div>
                 ))}
                 </AnimatePresence>
@@ -1811,7 +1995,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   onClick={clearAll}
                   className="h-8 px-2.5 md:h-auto md:py-1 text-[13px] md:text-[9px] md:tracking-[0.10em] md:uppercase text-[var(--foreground-muted)] hover:text-[var(--foreground)] underline underline-offset-4 transition-colors duration-200"
                 >
-                  Clear all
+                  {t.clearAll}
                 </button>
               </div>
             )}
@@ -1832,9 +2016,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               className="mt-2 md:mt-6 md:pb-16"
             >
               {view === "outfits" && loadingOutfits ? (
-                <PiecesSkeleton size={cardSize} noun="outfits" />
+                <PiecesSkeleton size={cardSize} label={t.loading("outfits")} />
               ) : view === "pieces" && loadingProducts ? (
-                <PiecesSkeleton size={cardSize} />
+                <PiecesSkeleton size={cardSize} label={t.loading("pieces")} />
               ) : view === "outfits" ? (
                 filteredOutfits.length > 0 ? (
                   <AnimateLaterCards>
@@ -1856,7 +2040,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   </AnimateLaterCards>
                 ) : (
                   <CatalogEmpty
-                    noun="outfits"
+                    view="outfits"
+                    t={t.empty}
                     failed={outfitsFailed}
                     canClear={activeFiltersCount > 0 || searchQuery.trim() !== ""}
                     onClear={clearAll}
@@ -1886,7 +2071,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 </AnimateLaterCards>
               ) : (
                 <CatalogEmpty
-                  noun="pieces"
+                  view="pieces"
+                  t={t.empty}
                   failed={productsFailed}
                   canClear={activeFiltersCount > 0 || searchQuery.trim() !== ""}
                   onClear={clearAll}
@@ -1900,13 +2086,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               {/* A page that failed below cards already shown: they stay, and this says so. */}
               {view === "pieces" && piecesPages.failed && pagedItems.length > 0 && (
                 <div role="alert" className="flex flex-col items-center gap-3 pt-5 md:pt-10 text-center">
-                  <p className="text-[14px] text-[var(--foreground-muted)]">Couldn&apos;t load these pieces. Check your connection.</p>
+                  <p className="text-[14px] text-[var(--foreground-muted)]">{t.pageFailed}</p>
                   <button
                     type="button"
                     onClick={piecesPages.retry}
                     className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
                   >
-                    Try again
+                    {t.tryAgain}
                   </button>
                 </div>
               )}
@@ -1919,7 +2105,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     onClick={() => setExtraPages((n) => n + 1)}
                     className="w-full md:w-auto h-12 md:h-auto rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border-strong)] text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:border-[var(--foreground)] md:hover:text-[var(--foreground)] md:px-6 md:py-3 text-[15px] md:text-xs md:tracking-[0.14em] md:uppercase font-medium transition-colors duration-200"
                   >
-                    Show more
+                    {t.loadMore}
                   </button>
                 </div>
               )}
@@ -1929,13 +2115,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-1 md:gap-4 pt-3 md:pt-8 md:pb-6 md:border-t md:border-[var(--border)] md:mt-6">
                   {/* Phones: the page numbers first and this line under them (mockup v2 «Б · Подвал»). */}
                   <span className="order-last sm:order-none text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">
-                    Showing {formatCount((page - 1) * PAGE_SIZE + 1)}–{formatCount(shownEnd)} of {formatCount(count)} {view === "outfits" ? "outfits" : "pieces"}
+                    {t.showing((page - 1) * PAGE_SIZE + 1, shownEnd, count, view)}
                   </span>
-                  <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-1 max-w-full">
+                  <nav aria-label={t.pages} className="flex flex-wrap items-center justify-center gap-1 max-w-full">
                     <button
                       onClick={() => { setPage((p) => Math.max(1, p - 1)); setExtraPages(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                       disabled={page === 1}
-                      aria-label="Previous page"
+                      aria-label={t.previousPage}
                       className="w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="md:hidden" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
@@ -1993,7 +2179,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     <button
                       onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); setExtraPages(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                       disabled={page === totalPages}
-                      aria-label="Next page"
+                      aria-label={t.nextPage}
                       className="w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="md:hidden" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
@@ -2053,9 +2239,9 @@ const PIECES_GRID: Record<CardSize, string> = {
   small: "grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-1.5 md:gap-2",
 };
 
-function PiecesSkeleton({ size, noun = "pieces" }: { size: CardSize; noun?: string }) {
+function PiecesSkeleton({ size, label }: { size: CardSize; label: string }) {
   return (
-    <div role="status" aria-label={`Loading ${noun}`} className={PIECES_GRID[size]}>
+    <div role="status" aria-label={label} className={PIECES_GRID[size]}>
       {Array.from({ length: size === "small" ? 14 : 8 }).map((_, i) => (
         <div key={i} className="animate-pulse">
           <div className={`bg-[var(--surface)] aspect-[4/5] w-full ${size === "small" ? "rounded-lg md:rounded-xl" : "rounded-xl md:rounded-2xl"}`} />
@@ -2074,10 +2260,11 @@ function PiecesSkeleton({ size, noun = "pieces" }: { size: CardSize; noun?: stri
 
 /** «Large / small» — two round 44px buttons in one capsule. */
 function CardSizeToggle({ size, onChange }: { size: CardSize; onChange: (size: CardSize) => void }) {
+  const t = useDict(BROWSE);
   const choices: { value: CardSize; label: string; icon: React.ReactNode }[] = [
     {
       value: "large",
-      label: "Large cards",
+      label: t.largeCards,
       icon: (
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" />
@@ -2089,7 +2276,7 @@ function CardSizeToggle({ size, onChange }: { size: CardSize; onChange: (size: C
     },
     {
       value: "small",
-      label: "Small cards",
+      label: t.smallCards,
       icon: (
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           {[1.5, 6.25, 11].flatMap((y) => [1.5, 6.25, 11].map((x) => (
@@ -2100,7 +2287,7 @@ function CardSizeToggle({ size, onChange }: { size: CardSize; onChange: (size: C
     },
   ];
   return (
-    <div role="group" aria-label="Card size" className="shrink-0 flex h-11 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
+    <div role="group" aria-label={t.cardSize} className="shrink-0 flex h-11 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
       {choices.map((c) => {
         const on = size === c.value;
         return (
@@ -2147,7 +2334,8 @@ function phonePageSlots(page: number, total: number): number[] {
  * sign in; filters — "Clear all filters".
  */
 function CatalogEmpty({
-  noun,
+  view,
+  t,
   failed,
   canClear,
   onClear,
@@ -2156,7 +2344,8 @@ function CatalogEmpty({
   onClearSearch,
   signInHref,
 }: {
-  noun: string;
+  view: View;
+  t: BrowseWords["empty"];
   failed: boolean;
   canClear: boolean;
   onClear: () => void;
@@ -2166,22 +2355,22 @@ function CatalogEmpty({
   /** Set for a guest with "Only my likes" on. */
   signInHref: string | null;
 }) {
-  const title = failed ? "Couldn’t load the catalogue" : signInHref ? "Your likes are in your account" : `No ${noun} found`;
+  const title = failed ? t.failedTitle : signInHref ? t.likesTitle : t.noneTitle(view);
   const text = failed
-    ? "Check your connection and try again."
+    ? t.failedText
     : signInHref
-      ? "Sign in to see your likes."
+      ? t.likesText
       : searchOnly
-        ? "Try another word or check the spelling."
-        : "Try adjusting your search or filters.";
+        ? t.searchText
+        : t.filtersText;
   const action: { label: string; onClick?: () => void; href?: string } | null = failed
-    ? { label: "Try again", onClick: onRetry }
+    ? { label: t.tryAgain, onClick: onRetry }
     : signInHref
-      ? { label: "Sign in", href: signInHref }
+      ? { label: t.signIn, href: signInHref }
       : searchOnly
-        ? { label: "Clear search", onClick: onClearSearch }
+        ? { label: t.clearSearch, onClick: onClearSearch }
         : canClear
-          ? { label: "Clear all filters", onClick: onClear }
+          ? { label: t.clearAll, onClick: onClear }
           : null;
   const phoneAction = "mt-5 h-11 px-5 inline-flex items-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold";
   const desktopAction = "text-xs text-[var(--foreground)] link-underline";

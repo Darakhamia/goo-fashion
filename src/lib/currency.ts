@@ -57,6 +57,8 @@ export function applyFormat(
   currency: CurrencyCode,
   rates: Record<string, number>,
   sourceCurrency = "USD",
+  /** The site's language: "$1,016" in English, "$1 016" in Ukrainian (G2-105). */
+  locale: "en" | "uk" = "en",
 ): string {
   const info = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
 
@@ -71,7 +73,7 @@ export function applyFormat(
   // Step 2: convert USD → target
   const rate = currency === "USD" ? 1 : (rates[currency] ?? 1);
   const value = Math.round(usdAmount * rate);
-  const numStr = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
+  const numStr = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits: 0 }).format(value);
   return withCurrencySymbol(numStr, info);
 }
 

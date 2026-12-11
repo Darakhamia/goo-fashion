@@ -14,6 +14,7 @@ import {
   type CurrencyCode,
 } from "@/lib/currency";
 import type { ToUsd } from "@/lib/price";
+import { useLocale } from "@/lib/context/locale-context";
 
 // ── Supported currencies ───────────────────────────────────────────────────
 // The table lives in lib/currency, where the server's meta prices read it too;
@@ -73,6 +74,7 @@ export function CurrencyProvider({
 }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>("USD");
   const [rates, setRates]           = useState<Record<string, number>>(initialRates ?? FALLBACK_RATES);
+  const { locale } = useLocale();
 
   // Restore saved currency preference
   useEffect(() => {
@@ -139,8 +141,8 @@ export function CurrencyProvider({
 
   const formatPrice = useCallback(
     (amount: number, sourceCurrency?: string) =>
-      applyFormat(amount, currency, rates, sourceCurrency ?? "USD"),
-    [currency, rates],
+      applyFormat(amount, currency, rates, sourceCurrency ?? "USD", locale),
+    [currency, rates, locale],
   );
 
   return (

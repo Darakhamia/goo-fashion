@@ -6,6 +6,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import ByLocale from "@/components/i18n/ByLocale";
 import { absoluteUrl, breadcrumbJsonLd, clipText, pageMetadata } from "@/lib/seo";
 import { pluralUk } from "@/lib/i18n/locale";
+import { formatCount } from "@/lib/price";
 import { LANDING_MAX_PRODUCTS, landingPagePath, type Landing, type LandingCopy, type LandingLink } from "@/lib/server/landing";
 
 interface ShellProps {
@@ -95,9 +96,10 @@ export function LandingShell({
           </p>
         </header>
 
-        {related.map((section) => (
-          <nav key={section.title} aria-label={section.title} className="mt-5 md:mt-8 px-1 md:px-0">
-            <p className="text-[15px] md:text-[10px] font-semibold md:font-medium md:tracking-[0.18em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-subtle)] mb-2 md:mb-3">
+        {/* Named by its visible title, which follows the language (G2-105). */}
+        {related.map((section, i) => (
+          <nav key={section.title} aria-labelledby={`related-${i}`} className="mt-5 md:mt-8 px-1 md:px-0">
+            <p id={`related-${i}`} className="text-[15px] md:text-[10px] font-semibold md:font-medium md:tracking-[0.18em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-subtle)] mb-2 md:mb-3">
               {tr(section.title, section.titleUk)}
             </p>
             <ul className="flex flex-wrap gap-2">
@@ -188,11 +190,14 @@ function LandingPager({ page }: { page: Landing }) {
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-1 md:gap-4 pt-3 md:pt-8 md:pb-2 md:border-t md:border-[var(--border)] mt-4 md:mt-10">
       <span className="order-last sm:order-none text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">
-        <ByLocale en={`Showing ${from}–${to} of ${count} pieces`} uk={`${from}–${to} з ${count}`} />
+        <ByLocale en={`Showing ${from}–${to} of ${count} pieces`} uk={`${from}–${to} з ${formatCount(count, "uk")}`} />
       </span>
-      <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-1 max-w-full">
+      {/* The labels are text, not aria-label, so they follow the language (G2-105). */}
+      <span id="landing-pages" hidden><ByLocale en="Pages" uk="Сторінки" /></span>
+      <nav aria-labelledby="landing-pages" className="flex flex-wrap items-center justify-center gap-1 max-w-full">
         {pageNo > 1 ? (
-          <Link href={href(pageNo - 1)} rel="prev" aria-label="Previous page" className={arrow}>
+          <Link href={href(pageNo - 1)} rel="prev" className={arrow}>
+            <span className="sr-only"><ByLocale en="Previous page" uk="Попередня сторінка" /></span>
             <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true"><path d="M6 1L1 5.5L6 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
         ) : (
@@ -222,7 +227,8 @@ function LandingPager({ page }: { page: Landing }) {
           ),
         )}
         {pageNo < pages ? (
-          <Link href={href(pageNo + 1)} rel="next" aria-label="Next page" className={arrow}>
+          <Link href={href(pageNo + 1)} rel="next" className={arrow}>
+            <span className="sr-only"><ByLocale en="Next page" uk="Наступна сторінка" /></span>
             <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true"><path d="M1 1L6 5.5L1 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
         ) : (

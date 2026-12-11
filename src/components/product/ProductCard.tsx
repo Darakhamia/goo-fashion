@@ -9,8 +9,9 @@ import { photoBackdrop } from "@/lib/image";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
-import { useLocale } from "@/lib/context/locale-context";
-import { NO_PRICE_TEXT, hasPrice, itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { SHOP } from "@/lib/i18n/shop";
+import { hasPrice, itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
@@ -35,6 +36,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
   const { locale } = useLocale();
+  const t = useDict(SHOP);
   const { addToCart, isInCart, removeFromCart } = useCart();
   const liked = isProductLiked(product.id);
 
@@ -76,7 +78,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   // A product can come in with no brand (G2-107): then no brand line, no
   // empty <h3>, and no "by " with nothing after it.
   const brand           = (product.brand ?? "").trim();
-  const photoAlt        = brand ? `${displayName} by ${brand}` : displayName;
+  const photoAlt        = brand ? t.byBrand(displayName, brand) : displayName;
   const displayPriceMax = shown.priceMax;
   const linkHref        = `/product/${activeVariant ? activeVariant.id : product.id}`;
 
@@ -115,7 +117,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
     ? colorCount
     : new Set((product.colors ?? []).map(c => c.trim().toLowerCase()).filter(Boolean)).size;
   const phoneMeta = [
-    phoneColorCount > 1 && `${phoneColorCount} colors`,
+    phoneColorCount > 1 && t.colors(phoneColorCount),
     product.retailers.length > 1 && storeCountText(product.retailers.length, locale),
   ].filter(Boolean).join(" · ");
 
@@ -134,7 +136,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
         formatPrice(range.min.amount, range.min.currency),
         formatPrice(range.max.amount, range.max.currency),
       )
-    : NO_PRICE_TEXT;
+    : t.noPrice;
 
   if (size) {
     const small = size === "small";
@@ -192,7 +194,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
             {product.isNew && !small && (
               <span className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10 rounded-full bg-white/80 text-black text-[10px] md:text-[11px] font-semibold px-2 py-[3px] md:px-2.5">
-                New
+                {t.isNew}
               </span>
             )}
           </div>
@@ -202,7 +204,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             target (docs/wiki/design-system.md §12.6). */}
         <button
           onClick={handleLike}
-          aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+          aria-label={t.likeItem(isLoggedIn, liked)}
           aria-pressed={isLoggedIn ? liked : undefined}
           className={`absolute z-20 w-11 h-11 flex items-center justify-center active:scale-[0.97] transition-transform duration-200 ${small ? "top-0 right-0" : "top-0.5 right-0.5 md:top-1.5 md:right-1.5"}`}
         >
@@ -222,11 +224,11 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
         {!small && (
           <Link href={linkHref} className="block px-0.5 pt-2.5 md:pt-3">
             {showBrand && brand && (
-              <h3 className="text-[13px] md:text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">
+              <h3 translate="no" className="text-[13px] md:text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">
                 {brand}
               </h3>
             )}
-            <p className="text-[13px] md:text-[14px] text-[var(--foreground-muted)] line-clamp-2 leading-snug">
+            <p translate="no" className="text-[13px] md:text-[14px] text-[var(--foreground-muted)] line-clamp-2 leading-snug">
               {displayName}
             </p>
             <p className="mt-1 md:mt-1.5 text-[13px] md:text-[14px] font-medium text-[var(--foreground)] truncate">
@@ -292,7 +294,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           {product.isNew && (
             <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10">
               <span className="block rounded-full md:rounded-sm bg-white/80 text-black md:bg-[var(--foreground)] md:text-[var(--background)] text-[10px] md:text-[9px] font-semibold md:font-bold md:tracking-[0.18em] md:uppercase px-2 py-[3px] md:px-2.5 md:py-1">
-                New
+                {t.isNew}
               </span>
             </div>
           )}
@@ -302,7 +304,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             <div className="absolute bottom-0 left-0 right-0 hidden md:block md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-10">
               <div className="bg-[var(--bg-overlay-95)] backdrop-blur-sm px-3 py-2 rounded-b-xl">
                 <p className="text-[9px] tracking-[0.12em] uppercase text-[var(--foreground-muted)]">
-                  {product.retailers.length} stores
+                  {t.stores(product.retailers.length)}
                 </p>
               </div>
             </div>
@@ -314,7 +316,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           its own page (docs/wiki/design-system.md §12.5). */}
       <button
         onClick={handleAddToCart}
-        aria-label={inCart ? "Remove from bag" : "Add to bag"}
+        aria-label={t.bag(inCart)}
         className={`absolute ${product.isNew ? "top-11" : "top-3"} left-3 z-20 hidden md:flex md:w-7 md:h-7 items-center justify-center bg-black/80 backdrop-blur-sm rounded-full transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100`}
       >
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="text-white">
@@ -329,7 +331,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop. */}
       <button
         onClick={handleLike}
-        aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+        aria-label={t.likeItem(isLoggedIn, liked)}
         className={`absolute top-0.5 right-0.5 md:top-3 md:right-3 z-20 w-11 h-11 md:w-7 md:h-7 flex items-center justify-center md:bg-black/80 md:hover:bg-black md:backdrop-blur-sm md:rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 md:hover:scale-110 active:scale-[0.97]`}
       >
         <span className="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center md:contents">
@@ -356,11 +358,11 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
       {/* Info */}
       <Link href={linkHref} className="block px-3 pt-2.5 pb-3 md:px-5 md:pt-4 md:pb-5">
         {showBrand && brand && (
-          <h3 className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
+          <h3 translate="no" className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
             {brand}
           </h3>
         )}
-        <p className="text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug">
+        <p translate="no" className="text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug">
           {displayName}
         </p>
         <div className="flex items-baseline justify-between md:justify-start gap-1.5 mt-1.5 md:mt-2">
@@ -371,7 +373,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             <>
               <span className="hidden md:inline text-[var(--foreground-subtle)] text-[12px] leading-none">·</span>
               <span className="hidden md:inline text-[12px] text-[var(--foreground-subtle)]">
-                {colorCount} colors
+                {t.colors(colorCount)}
               </span>
             </>
           )}
