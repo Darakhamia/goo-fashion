@@ -104,10 +104,16 @@ export function MyLooks({ isLoggedIn }: { isLoggedIn: boolean }) {
             <li key={look.id} className={CELL}>
               <Link
                 href={`/builder?editId=${encodeURIComponent(look.id)}`}
-                aria-label={look.name ? look.name : t.openLook(i + 1)}
+                aria-label={look.name ? undefined : t.openLook(i + 1)}
                 className="absolute inset-0 block hover:opacity-90 transition-opacity"
               >
                 <LookThumb look={look} />
+                {/* A named look is read by its name: hidden text, so the name keeps `translate="no"`. */}
+                {look.name && (
+                  <span className="sr-only">
+                    {t.openLookNamed}<span translate="no">{look.name}</span>
+                  </span>
+                )}
               </Link>
             </li>
           ))}
@@ -154,9 +160,11 @@ export function MyPieces() {
         <ul className={GRID}>
           {mine.products.map((p) => (
             <li key={p.id} className={`${CELL} bg-white`}>
-              <Link href={`/product/${p.id}`} aria-label={`${p.brand} ${p.name}`} className="absolute inset-0 block hover:opacity-90 transition-opacity">
+              <Link href={`/product/${p.id}`} className="absolute inset-0 block hover:opacity-90 transition-opacity">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.imageUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-contain p-2" />
+                {/* Read by its brand and name, which stay as the store writes them. */}
+                <span className="sr-only" translate="no">{p.brand} {p.name}</span>
               </Link>
             </li>
           ))}

@@ -29,8 +29,21 @@
  * both its views — the chat with its greeting and quick replies, and the chat
  * history. In the builder, a colour swatch's tooltip is checked when it names
  * a basic colour ("Чорний"); a store's own colour name ("Eriskay grey
- * melange") is marked `translate="no"` and skipped like any other name. Exit
- * code 1 when anything English is found (with --lang=uk).
+ * melange") is marked `translate="no"` and skipped like any other name.
+ *
+ * The signed-in screens (G2-115): /saved with its empty tabs, My looks with
+ * two looks put in the browser's storage before the page loads (one with a
+ * photo, one a collage of the catalogue's first three pieces) — the cards, the
+ * first look's sheet, its share menu, the details editor and the delete
+ * question — the welcome wizard walked through its steps (a choice and "Next"
+ * on each; the last step asks the server for a picture, and on a stand
+ * without keys reads the failure line), and /profile. They need a signed-in
+ * visitor, so they are read in full on the stand (`scripts/site-screens/
+ * setup.sh`, Clerk stubbed as a signed-in user). On the live site a guest is
+ * sent to sign-in or sign-up; the check says where it landed and reads that
+ * page instead — its English is listed but not counted: the sign-in forms
+ * are not these screens. Exit code 1 when anything English is found (with
+ * --lang=uk).
  *
  * Needs Playwright (preinstalled in the cloud container; elsewhere
  * NODE_PATH=<dir with playwright-core>).
@@ -84,7 +97,13 @@ function collect() {
   };
   // Hidden from a screen reader as well as from the eye.
   const ariaHidden = (el) => !!el.closest("[aria-hidden='true']");
-  const noTranslate = (el) => !!el.closest("[translate='no']");
+  // A name, or text marked as written in another language on purpose — the
+  // language switch says "English" in English (`lang="en"`, G2-115).
+  const noTranslate = (el) => {
+    if (el.closest("[translate='no']")) return true;
+    const own = el.closest("[lang]:not(html)");
+    return !!own && !own.getAttribute("lang").startsWith(document.documentElement.lang || "uk");
+  };
 
   // Names on this page, longest first, so a label can be checked without them.
   const names = [...new Set(
@@ -154,7 +173,27 @@ const PAGES = [
   ["builder", null],
   ["cart", "/cart"],
   ["stylist", "/"],
+  ["saved", "/saved"],
+  ["looks", "/saved?tab=looks"],
+  ["welcome", "/welcome"],
+  ["profile", "/profile"],
 ];
+
+// My looks for the looks tab (G2-115): one with a photo, a description, styles
+// and seasons, one a collage. The pieces are the catalogue's first three, so
+// their names and prices load as on a real account. The name and description
+// are the shopper's own words and marked as names on the page.
+const LOOK_IMG = "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&q=90";
+const looksFor = (ids) => {
+  const slots = ["top", "bottom", "shoes"];
+  const pieces = ids.slice(0, 3).map((id, i) => ({ slot: slots[i], productId: id, variantId: null }));
+  return [
+    { id: "uk-check-look-1", savedAt: "2026-12-10T10:00:00.000Z", name: "Weekend layers", description: "Soft knit over clean denim.",
+      pieces, totalPrice: 320, styleKeywords: ["minimal", "casual"], seasons: ["autumn", "winter"], gender: "women",
+      generatedImage: LOOK_IMG, generatedStyle: "flatlay" },
+    { id: "uk-check-look-2", savedAt: "2026-12-09T10:00:00.000Z", pieces, totalPrice: 320, styleKeywords: [] },
+  ];
+};
 
 // The bag for the /cart page (G2-112): three pieces, two of them from one
 // store, so the page shows the buy step with "1 of 2" and a next store. Names
@@ -174,6 +213,7 @@ const BAG = [
 
 const browser = await pw.chromium.launch(executablePath ? { executablePath } : {});
 let failures = 0;
+const redirectsSeen = new Set();
 const saved = {};
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -202,13 +242,14 @@ try {
       isMobile: width < 768,
       hasTouch: width < 768,
     });
-    await context.addInitScript(([lang, bag]) => {
+    await context.addInitScript(([lang, bag, looks]) => {
       try {
         localStorage.setItem("goo-lang", lang);
         localStorage.setItem("goo-cookie-consent", "essential");
         localStorage.setItem("goo-cart", JSON.stringify(bag));
+        localStorage.setItem("goo-saved-outfits", JSON.stringify(looks));
       } catch {}
-    }, [LANG, BAG]);
+    }, [LANG, BAG, looksFor(pieceIds)]);
     // The bag's stores are not visited; their photos are stood in for.
     await context.route(/images\.unsplash\.com/, (r) => r.fulfill({ status: 200, contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#c9c3b8"/></svg>' }));
@@ -224,6 +265,77 @@ try {
       await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
       await page.waitForTimeout(800);
       let items = await page.evaluate(collect);
+      // A signed-in screen opened by a guest (the live site): say where it went.
+      const landed = new URL(page.url());
+      const redirected = landed.pathname !== new URL(`${BASE}${url}`).pathname;
+      if (redirected) console.log(`  ${key} ${width}px: guest sent to ${landed.pathname} — read, not counted (sign-in is not this screen)`);
+      const readOpen = async (where) => {
+        await page.waitForTimeout(600);
+        const more = await page.evaluate(collect);
+        items = items.concat(more.map((i) => ({ ...i, where: `${where} › ${i.where}` })));
+      };
+      // My looks (G2-115): the first look's sheet, its share menu, the editor, the delete question.
+      if (key === "looks" && !redirected) {
+        const card = page.locator("[data-look-card]:visible").first();
+        if (await card.count()) {
+          await card.click();
+          await readOpen("look sheet");
+          const share = page.locator("[data-look-share]:visible").first();
+          if (await share.count()) {
+            await share.click();
+            await readOpen("share menu");
+            // The menu's own backdrop closes it and leaves the sheet open.
+            await page.mouse.click(5, 5).catch(() => {});
+            await page.waitForTimeout(300);
+          }
+          const edit = page.locator("[data-look-edit]:visible").first();
+          if (await edit.count()) {
+            await edit.evaluate((b) => b.click()).catch(() => {});
+            await readOpen("look editor");
+            await page.keyboard.press("Escape").catch(() => {});
+            await page.mouse.click(5, 5).catch(() => {});
+          }
+          // The editor closes on its own backdrop; reopen the sheet if it went with it.
+          if (!(await page.locator("[data-look-delete]:visible").count())) {
+            await page.locator("[data-look-card]:visible").first().click().catch(() => {});
+            await page.waitForTimeout(500);
+          }
+          const del = page.locator("[data-look-delete]:visible").first();
+          if (await del.count()) {
+            await page.waitForTimeout(400);
+            await del.evaluate((b) => b.click()).catch(() => {});
+            await readOpen("delete question");
+          }
+        } else {
+          items.push({ kind: "check", text: "no look cards", raw: "no look cards", where: "my looks" });
+        }
+      }
+      // The welcome wizard (G2-115): a choice and "Next" on each step, reading every one.
+      if (key === "welcome" && !redirected) {
+        for (let step = 1; step <= 4; step++) {
+          const nextButton = page.locator("[data-welcome-next]:visible").first();
+          if (!(await nextButton.count())) break;
+          await page.waitForSelector("main button[aria-pressed]", { timeout: 20000 }).catch(() => {});
+          // Step 3 has two lists (bottom, shoes) behind tabs: pick in each.
+          const tabs = page.locator("main [role='tab']:visible");
+          const lists = Math.max(1, await tabs.count());
+          for (let i = 0; i < lists; i++) {
+            if (await tabs.count()) { await tabs.nth(i).evaluate((b) => b.click()); await page.waitForTimeout(300); }
+            const choice = page.locator("main button[aria-pressed='false']:visible").first();
+            // Clicked in the page: the cookie banner may sit over the button on a stand.
+            if (await nextButton.isDisabled() || step === 1) await choice.evaluate((b) => b.click()).catch(() => {});
+            await page.waitForTimeout(400);
+          }
+          if (await nextButton.isDisabled()) {
+            items.push({ kind: "check", text: `step ${step}: Next stays disabled`, raw: `step ${step}: Next stays disabled`, where: "welcome" });
+            break;
+          }
+          await nextButton.evaluate((b) => b.click());
+          await page.waitForTimeout(1200);
+          await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+          await readOpen(`step ${step + 1}`);
+        }
+      }
       // The catalogue's filter panel: opened, every section unfolded, read too.
       if (key.startsWith("browse")) {
         const button = page.locator("[data-filters-button]:visible").first();
@@ -305,6 +417,16 @@ try {
         if (seen.has(line)) continue;
         seen.add(line);
         bad.push(line);
+      }
+      // A guest sent to sign-in: what is English there is listed, once per page, and not counted.
+      if (redirected) {
+        const seenKey = `${landed.pathname} ${width}`;
+        if (!redirectsSeen.has(seenKey)) {
+          redirectsSeen.add(seenKey);
+          console.log(`  ${landed.pathname} ${width}px — ${bad.length} English (not counted)`);
+          for (const b of bad) console.log(`    ${b}`);
+        }
+        continue;
       }
       console.log(`${bad.length ? "✗" : "✓"} ${label}${bad.length ? ` — ${bad.length}` : ""}`);
       for (const b of bad) console.log(`    ${b}`);

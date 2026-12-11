@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { useUser } from "@clerk/nextjs";
 import { useDict } from "@/lib/context/locale-context";
-import { STYLE_KEYWORD_LIST, styleLabel } from "@/lib/style-keywords";
+import { STYLE_KEYWORD_LIST } from "@/lib/style-keywords";
 import {
   BODY_TYPES, BUDGET_OPTIONS, COLOR_PALETTE, MAX_COLORS, SIZE_KEYS,
   sanitizeStylePreferences, type StylePreferences,
@@ -97,11 +97,11 @@ export function StyleSection({ clerkUser, firstName }: { clerkUser: ClerkUser; f
 
   const p = personalization;
   const answered = !!p && !!(p.nickname || p.styleGoals?.length || p.lifestyle || p.hardLimits);
-  const lifestyle = p?.lifestyle ? LIFESTYLE_OPTIONS.find((o) => o.id === p.lifestyle)?.label ?? p.lifestyle : "";
+  const lifestyle = p?.lifestyle ? t.lifestyle(p.lifestyle, LIFESTYLE_OPTIONS.find((o) => o.id === p.lifestyle)?.label ?? p.lifestyle) : "";
   const rows: [string, string][] = answered
     ? ([
-        [t.rowName, p!.nickname ? `${p!.nickname}${p!.pronouns && p!.pronouns !== "Skip" ? ` (${p!.pronouns})` : ""}` : ""],
-        [t.rowGoals, p!.styleGoals?.join(", ") ?? ""],
+        [t.rowName, p!.nickname ? `${p!.nickname}${p!.pronouns && p!.pronouns !== "Skip" ? ` (${t.pronouns(p!.pronouns)})` : ""}` : ""],
+        [t.rowGoals, p!.styleGoals?.map(t.goal).join(", ") ?? ""],
         [t.rowLifestyle, lifestyle],
         [t.rowNever, p!.hardLimits ?? ""],
       ] as [string, string][]).filter(([, v]) => v)
@@ -140,7 +140,7 @@ export function StyleSection({ clerkUser, firstName }: { clerkUser: ClerkUser; f
             <div className="flex flex-wrap gap-2">
               {STYLE_KEYWORD_LIST.map((s) => (
                 <Chip key={s} on={prefs.selectedStyles.includes(s)} onClick={() => change({ selectedStyles: toggle(prefs.selectedStyles, s) })}>
-                  {styleLabel(s)}
+                  {t.styleName(s)}
                 </Chip>
               ))}
             </div>
@@ -156,8 +156,8 @@ export function StyleSection({ clerkUser, firstName }: { clerkUser: ClerkUser; f
                     key={c.hex}
                     type="button"
                     aria-pressed={on}
-                    aria-label={c.name}
-                    title={c.name}
+                    aria-label={t.colourName(c.name)}
+                    title={t.colourName(c.name)}
                     disabled={full}
                     onClick={() => change({ selectedColors: toggle(prefs.selectedColors, c.hex, MAX_COLORS) })}
                     className={`relative aspect-square rounded-full shadow-[inset_0_0_0_1px_var(--border)] transition-[opacity,transform] duration-200 after:absolute after:-inset-1 disabled:opacity-30 disabled:cursor-not-allowed ${

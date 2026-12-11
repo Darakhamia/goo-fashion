@@ -1,5 +1,36 @@
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import type { BodyType, BudgetId, SizeKey } from "@/lib/style-profile";
+import { ukStyle } from "@/lib/i18n/catalog-uk";
+
+// The profile's colour swatches (`COLOR_PALETTE`), in Ukrainian.
+const COLOUR_UK: Record<string, string> = {
+  Ivory: "Слонова кістка", Cream: "Кремовий", Sand: "Пісочний", Blush: "Пудровий", Camel: "Кемел",
+  Terracotta: "Теракотовий", Burgundy: "Бордовий", Stone: "Кам’яний", Slate: "Сланцевий", Olive: "Оливковий",
+  Forest: "Темно-зелений", Navy: "Темно-синій", Cobalt: "Кобальтовий", Charcoal: "Графітовий",
+  Chocolate: "Шоколадний", Black: "Чорний",
+};
+// The site's currencies (`CURRENCIES` in lib/currency), in Ukrainian.
+const CURRENCY_UK: Record<string, string> = {
+  USD: "Долар США", EUR: "Євро", GBP: "Фунт", UAH: "Гривня", CZK: "Крона", JPY: "Єна", TRY: "Ліра",
+};
+// The stylist's four questions keep English answers in the account; the profile shows them in Ukrainian.
+const GOAL_UK: Record<string, string> = {
+  "Look polished": "Виглядати охайно",
+  "Express creativity": "Виражати себе",
+  "Feel comfortable": "Почуватися зручно",
+  "Stay on-trend": "Бути в тренді",
+  "Be sustainable": "Обирати свідомо",
+  "Look effortless": "Виглядати невимушено",
+  "Make a statement": "Привертати увагу",
+};
+const LIFESTYLE_UK: Record<string, string> = {
+  casual: "Переважно повсякденний",
+  mixed: "Повсякденний і діловий",
+  professional: "Переважно діловий",
+  active: "Активний / спортивний",
+  creative: "Творче середовище",
+};
+const PRONOUNS_UK: Record<string, string> = { "she/her": "вона", "he/him": "він", "they/them": "вони" };
 
 /** Copy of /profile «My GOO» (G2-23). English by default, Ukrainian by the visitor's choice. */
 export const DICT = defineDict({
@@ -86,6 +117,15 @@ export const DICT = defineDict({
     currency: "Currency",
     email: "Email",
     signOut: "Sign out",
+    // G2-115: words that came from shared lists in English. English keeps them as they are.
+    perMonthShort: (price: string) => `${price} / mo`,
+    styleName: (s: string) => s.charAt(0).toUpperCase() + s.slice(1),
+    colourName: (name: string) => name,
+    currencyName: (_code: string, name: string) => name,
+    goal: (goal: string) => goal,
+    lifestyle: (_id: string, label: string) => label,
+    pronouns: (p: string) => p,
+    openLookNamed: "",
   },
   uk: {
     eyebrow: "Мій GOO",
@@ -165,6 +205,14 @@ export const DICT = defineDict({
     currency: "Валюта",
     email: "Пошта",
     signOut: "Вийти",
+    perMonthShort: (price: string) => `${price} / міс`,
+    styleName: (s: string) => ukStyle(s),
+    colourName: (name: string) => COLOUR_UK[name] ?? name,
+    currencyName: (code: string, name: string) => CURRENCY_UK[code] ?? name,
+    goal: (goal: string) => GOAL_UK[goal] ?? goal,
+    lifestyle: (id: string, label: string) => LIFESTYLE_UK[id] ?? label,
+    pronouns: (p: string) => PRONOUNS_UK[p] ?? p,
+    openLookNamed: "Відкрити образ: ",
   },
 });
 
