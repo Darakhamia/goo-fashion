@@ -427,8 +427,10 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
     v ? [Number(v[0]), v[1] ?? "USD"] : undefined;
 
   // One screen: its cards are all the cards. Past it: the database's few, or
-  // (a database without migration 052) none — then `low` as before.
-  const cards = pages === 1 ? products : cheapest ? visibleProducts(cheapest.map(dbToProduct)) : undefined;
+  // (a database without migration 052, or none of the few left once photos
+  // are checked here) none — then `low` as before.
+  const few = cheapest ? visibleProducts(cheapest.map(dbToProduct)) : [];
+  const cards = pages === 1 ? products : few.length ? few : undefined;
 
   return {
     ...page,
