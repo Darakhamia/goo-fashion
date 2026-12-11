@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useDict } from "@/lib/context/locale-context";
+import { PERSONALIZATION } from "@/lib/i18n/personalization";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 export interface StylistPersonalization {
@@ -39,14 +41,6 @@ const TOTAL_STEPS = 5;
 const CHIP = "relative h-9 px-3.5 rounded-full text-[13px] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 md:h-auto md:rounded-none md:px-4 md:text-[10px] md:tracking-[0.10em] md:uppercase border transition-colors duration-200";
 const CHIP_OFF = "border-transparent bg-[var(--fg-overlay-08)] text-[var(--foreground)] md:bg-transparent md:border-[var(--border)] md:text-[var(--foreground-muted)] md:hover:border-[var(--foreground)] md:hover:text-[var(--foreground)]";
 
-const STEP_TITLES = [
-  "What should we call you?",
-  "What are your style goals?",
-  "What should GOO never suggest?",
-  "What's your typical lifestyle?",
-  "You're all set.",
-];
-
 // ── Component ──────────────────────────────────────────────────────────────────
 export function StylistPersonalizationModal({
   initial,
@@ -59,6 +53,8 @@ export function StylistPersonalizationModal({
   onClose: () => void;
   onSave: (data: StylistPersonalization) => Promise<void>;
 }) {
+  // Words in the reader's language; the answers are saved in English whatever it is.
+  const t = useDict(PERSONALIZATION);
   const [step, setStep]           = useState(0);
   const [saving, setSaving]       = useState(false);
   const [nickname, setNickname]   = useState(initial?.nickname ?? userName ?? "");
@@ -108,7 +104,7 @@ export function StylistPersonalizationModal({
         {/* Close */}
         <button
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t.close}
           className="absolute top-2 right-2 w-11 h-11 flex items-center justify-center md:block md:w-auto md:h-auto md:top-5 md:right-5 text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors md:p-1"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -127,10 +123,10 @@ export function StylistPersonalizationModal({
         </div>
 
         <p className="text-[13px] text-[var(--foreground-muted)] md:text-[9px] md:tracking-[0.16em] md:uppercase md:text-[var(--foreground-subtle)] mb-1.5 md:mb-3">
-          Step {step + 1} of {TOTAL_STEPS}
+          {t.stepOf(step + 1, TOTAL_STEPS)}
         </p>
         <h2 className="text-[20px] font-semibold md:text-2xl md:font-bold text-[var(--foreground)] mb-5 md:mb-6">
-          {STEP_TITLES[step]}
+          {t.titles[step]}
         </h2>
 
         <div className="min-h-[200px]">
@@ -138,25 +134,26 @@ export function StylistPersonalizationModal({
             <div className="space-y-6">
               <div>
                 <label className="text-[13px] text-[var(--foreground-muted)] md:text-[10px] md:tracking-[0.14em] md:uppercase md:text-[var(--foreground-subtle)] block mb-2">
-                  Name or nickname
+                  {t.nameLabel}
                 </label>
                 <input
                   type="text"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  placeholder="Your name or nickname"
+                  placeholder={t.namePlaceholder}
                   autoFocus
                   className="w-full bg-[var(--background)] md:bg-transparent border border-[var(--border)] max-md:rounded-2xl! md:rounded-none text-base md:text-sm text-[var(--foreground)] px-4 py-3 placeholder-[var(--foreground-subtle)] focus:outline-none max-md:outline-none! focus:border-[var(--foreground)] transition-colors duration-200"
                 />
               </div>
               <div>
                 <label className="text-[13px] text-[var(--foreground-muted)] md:text-[10px] md:tracking-[0.14em] md:uppercase md:text-[var(--foreground-subtle)] block mb-3">
-                  Pronouns
+                  {t.pronounsLabel}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {PRONOUNS_OPTIONS.map((p) => (
                     <button
                       key={p}
+                      data-pq-choice
                       onClick={() => setPronouns(p === pronouns ? "" : p)}
                       className={`${CHIP} md:py-2 ${
                         pronouns === p
@@ -164,7 +161,7 @@ export function StylistPersonalizationModal({
                           : CHIP_OFF
                       }`}
                     >
-                      {p}
+                      {t.pronouns(p)}
                     </button>
                   ))}
                 </div>
@@ -175,12 +172,13 @@ export function StylistPersonalizationModal({
           {step === 1 && (
             <div>
               <p className="text-[14px] md:text-xs text-[var(--foreground-muted)] mb-4 md:mb-5">
-                Select everything that matters to you.
+                {t.goalsHint}
               </p>
               <div className="flex flex-wrap gap-2">
                 {STYLE_GOALS.map((g) => (
                   <button
                     key={g}
+                    data-pq-choice
                     onClick={() => toggleGoal(g)}
                     className={`${CHIP} md:py-2.5 ${
                       styleGoals.includes(g)
@@ -188,7 +186,7 @@ export function StylistPersonalizationModal({
                         : CHIP_OFF
                     }`}
                   >
-                    {g}
+                    {t.goal(g)}
                   </button>
                 ))}
               </div>
@@ -198,16 +196,16 @@ export function StylistPersonalizationModal({
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-[14px] md:text-xs text-[var(--foreground-muted)] leading-relaxed">
-                Be as specific as you like. GOO will never suggest these.
+                {t.limitsHint}
               </p>
               <textarea
                 value={hardLimits}
                 onChange={(e) => setHardLimits(e.target.value)}
-                placeholder="e.g. no animal prints, nothing too revealing, avoid fast fashion brands..."
+                placeholder={t.limitsPlaceholder}
                 rows={5}
                 className="w-full bg-[var(--background)] md:bg-transparent border border-[var(--border)] max-md:rounded-2xl! md:rounded-none text-base md:text-sm text-[var(--foreground)] px-4 py-3 placeholder-[var(--foreground-subtle)] focus:outline-none max-md:outline-none! focus:border-[var(--foreground)] transition-colors duration-200 resize-none"
               />
-              <p className="text-[12px] md:text-[10px] text-[var(--foreground-subtle)]">Optional — skip if nothing applies.</p>
+              <p className="text-[12px] md:text-[10px] text-[var(--foreground-subtle)]">{t.optional}</p>
             </div>
           )}
 
@@ -216,6 +214,7 @@ export function StylistPersonalizationModal({
               {LIFESTYLE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
+                  data-pq-choice
                   onClick={() => setLifestyle(opt.id)}
                   className={`w-full p-4 text-left border rounded-2xl md:rounded-none transition-colors duration-200 flex items-center justify-between ${
                     lifestyle === opt.id
@@ -225,10 +224,10 @@ export function StylistPersonalizationModal({
                 >
                   <div>
                     <p className={`text-sm font-medium ${lifestyle === opt.id ? "text-[var(--background)]" : "text-[var(--foreground)]"}`}>
-                      {opt.label}
+                      {t.lifestyle(opt.id, opt.label)}
                     </p>
                     <p className={`text-[13px] md:text-xs mt-0.5 ${lifestyle === opt.id ? "text-[var(--fg-on-dark-60)]" : "text-[var(--foreground-muted)]"}`}>
-                      {opt.desc}
+                      {t.lifestyleDesc(opt.id, opt.desc)}
                     </p>
                   </div>
                   {lifestyle === opt.id && (
@@ -244,25 +243,25 @@ export function StylistPersonalizationModal({
           {step === 4 && (
             <div className="space-y-5">
               <p className="text-sm text-[var(--foreground-muted)] leading-relaxed">
-                GOO&apos;s AI stylist is personalized to you. These preferences are applied to every recommendation.
+                {t.doneText}
               </p>
               <div className="p-4 rounded-2xl bg-[var(--fg-overlay-05)] md:rounded-none md:bg-transparent md:border md:border-[var(--border)] space-y-3">
                 {nickname && (
                   <p className="text-[14px] md:text-xs text-[var(--foreground-muted)]">
-                    <span className="text-[var(--foreground-subtle)] mr-2">Name:</span>
-                    <span className="text-[var(--foreground)]">{nickname}</span>
+                    <span className="text-[var(--foreground-subtle)] mr-2">{t.nameRow}</span>
+                    <span className="text-[var(--foreground)]" translate="no">{nickname}</span>
                     {pronouns && pronouns !== "Skip" && (
-                      <span className="text-[var(--foreground-muted)] ml-1">({pronouns})</span>
+                      <span className="text-[var(--foreground-muted)] ml-1">({t.pronouns(pronouns)})</span>
                     )}
                   </p>
                 )}
                 {styleGoals.length > 0 && (
                   <div>
-                    <p className="text-[14px] md:text-xs text-[var(--foreground-subtle)] mb-1.5">Goals:</p>
+                    <p className="text-[14px] md:text-xs text-[var(--foreground-subtle)] mb-1.5">{t.goalsRow}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {styleGoals.map((g) => (
                         <span key={g} className="text-[12px] md:text-[10px] md:tracking-[0.08em] rounded-full md:rounded-none bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] px-2.5 py-1 text-[var(--foreground-muted)]">
-                          {g}
+                          {t.goal(g)}
                         </span>
                       ))}
                     </div>
@@ -270,9 +269,9 @@ export function StylistPersonalizationModal({
                 )}
                 {lifestyle && (
                   <p className="text-[14px] md:text-xs text-[var(--foreground-muted)]">
-                    <span className="text-[var(--foreground-subtle)] mr-2">Lifestyle:</span>
+                    <span className="text-[var(--foreground-subtle)] mr-2">{t.lifestyleRow}</span>
                     <span className="text-[var(--foreground)]">
-                      {LIFESTYLE_OPTIONS.find((o) => o.id === lifestyle)?.label}
+                      {t.lifestyle(lifestyle, LIFESTYLE_OPTIONS.find((o) => o.id === lifestyle)?.label ?? lifestyle)}
                     </span>
                   </p>
                 )}
@@ -287,16 +286,17 @@ export function StylistPersonalizationModal({
             onClick={() => (step === 0 ? onClose() : setStep((s) => s - 1))}
             className="h-11 -ml-3 px-3 text-[15px] md:h-auto md:ml-0 md:px-0 md:text-xs md:tracking-[0.12em] md:uppercase text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
           >
-            {step === 0 ? "Cancel" : "← Back"}
+            {step === 0 ? t.cancel : t.back}
           </button>
 
           {step < TOTAL_STEPS - 1 ? (
             <button
+              data-pq-next
               onClick={() => setStep((s) => s + 1)}
               disabled={!canProceed()}
               className="h-12 rounded-full text-[15px] font-semibold md:h-auto md:rounded-none md:text-xs md:tracking-[0.14em] md:uppercase md:font-medium text-[var(--background)] bg-[var(--foreground)] px-6 md:py-3 hover:opacity-80 transition-opacity disabled:opacity-30"
             >
-              Next →
+              {t.next}
             </button>
           ) : (
             <button
@@ -304,7 +304,7 @@ export function StylistPersonalizationModal({
               disabled={saving}
               className="h-12 rounded-full text-[15px] font-semibold md:h-auto md:rounded-none md:text-xs md:tracking-[0.14em] md:uppercase md:font-medium text-[var(--background)] bg-[var(--foreground)] px-6 md:py-3 hover:opacity-80 transition-opacity disabled:opacity-40"
             >
-              {saving ? "Saving..." : "Save & finish"}
+              {saving ? t.saving : t.save}
             </button>
           )}
         </div>

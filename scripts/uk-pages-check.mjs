@@ -42,7 +42,10 @@
  * setup.sh`, Clerk stubbed as a signed-in user). On the live site a guest is
  * sent to sign-in or sign-up; the check says where it landed and reads that
  * page instead — its English is listed but not counted: the sign-in forms
- * are not these screens. Exit code 1 when anything English is found (with
+ * are not these screens. On /profile the stylist's four questions (G2-116)
+ * are opened and walked through their five steps. /login and /register are
+ * read as a guest sees them; Clerk's few strings without a translation key
+ * ("Secured by", the eye button) are skipped and listed. Exit code 1 when anything English is found (with
  * --lang=uk).
  *
  * Needs Playwright (preinstalled in the cloud container; elsewhere
@@ -77,6 +80,13 @@ const ALLOWED = new Set([
   // The language switcher names both languages by their codes.
   "EN", "UA",
 ]);
+
+// Clerk's own strings that its translations have no key for (G2-116): the
+// "Secured by" line under the form with its logo link, and the eye button of
+// the password field. Clerk draws them in English whatever the language; they
+// are skipped on Clerk's elements (class `cl-…`) and counted in a separate line.
+const CLERK_NO_KEY = new Set(["Secured by", "Clerk logo", "Show password", "Hide password"]);
+const clerkNoKey = (i) => CLERK_NO_KEY.has(i.raw ?? i.text) && /(^|›\s*)\w+\.cl-/.test(i.where);
 
 
 async function firstHref(page, url, selector) {
@@ -147,6 +157,8 @@ function collect() {
 }
 
 function englishWords(text) {
+  // An e-mail address is not a language: the form's "Приклад: name@example.com" (G2-116).
+  text = text.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, " ");
   // Latin words of two letters or more, minus the allowed ones.
   const words = text.match(/[A-Za-z][A-Za-z'’-]*[A-Za-z]/g) ?? [];
   // A Ukrainian sentence that quotes names ("Продають SSENSE, Farfetch"):
@@ -177,6 +189,8 @@ const PAGES = [
   ["looks", "/saved?tab=looks"],
   ["welcome", "/welcome"],
   ["profile", "/profile"],
+  ["login", "/login"],
+  ["register", "/register"],
 ];
 
 // My looks for the looks tab (G2-115): one with a photo, a description, styles
@@ -311,6 +325,27 @@ try {
         }
       }
       // The welcome wizard (G2-115): a choice and "Next" on each step, reading every one.
+      // The stylist's four questions (G2-116), opened from the profile: each of
+      // the five steps read, a first choice made where "Next" needs one.
+      if (key === "profile" && !redirected) {
+        const ask = page.locator("[data-stylist-questions]:visible").first();
+        if (await ask.count()) {
+          await ask.evaluate((b) => b.click());
+          await readOpen("four questions 1");
+          for (let step = 2; step <= 5; step++) {
+            const choice = page.locator("[role='dialog'] [data-pq-choice]:visible").first();
+            // A click from the page: the cookie banner covers the phone sheet's chips.
+            if (await choice.count()) await choice.evaluate((b) => b.click());
+            await page.waitForTimeout(200);
+            await readOpen(`four questions ${step - 1} chosen`);
+            const next = page.locator("[role='dialog'] [data-pq-next]:visible").first();
+            if (!(await next.count())) break;
+            await next.evaluate((b) => b.click());
+            await readOpen(`four questions ${step}`);
+          }
+          await page.keyboard.press("Escape").catch(() => {});
+        }
+      }
       if (key === "welcome" && !redirected) {
         for (let step = 1; step <= 4; step++) {
           const nextButton = page.locator("[data-welcome-next]:visible").first();
@@ -409,7 +444,9 @@ try {
       if (res && res.status() >= 400) bad.push(`HTTP ${res.status()}`);
       if (crashed) bad.push(`page crashed in the browser: ${errors.join(" | ").slice(0, 300)}`);
       const seen = new Set();
+      const clerkSkipped = new Set();
       for (const i of items) {
+        if (clerkNoKey(i)) { clerkSkipped.add(i.raw ?? i.text); continue; }
         const words = englishWords(i.text);
         const num = englishNumber(i.text);
         if (!words.length && !num) continue;
@@ -429,6 +466,7 @@ try {
         continue;
       }
       console.log(`${bad.length ? "✗" : "✓"} ${label}${bad.length ? ` — ${bad.length}` : ""}`);
+      if (clerkSkipped.size) console.log(`    Clerk, no translation key (skipped): ${[...clerkSkipped].join(", ")}`);
       for (const b of bad) console.log(`    ${b}`);
       failures += bad.length;
     }
