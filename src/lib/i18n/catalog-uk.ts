@@ -179,3 +179,13 @@ const COLOR_UK: Record<string, string> = {
 export function ukColor(name: string): string {
   return COLOR_UK[name.trim().toLowerCase()] ?? name;
 }
+
+/**
+ * Whether a colour is one of the basic names above. A swatch's title in the
+ * builder (G2-114) shows a basic colour in the reader's language; any other
+ * name is the store's own ("Eriskay grey melange") and is marked
+ * `translate="no"`.
+ */
+export function isBasicColor(name: string): boolean {
+  return name.trim().toLowerCase() in COLOR_UK;
+}

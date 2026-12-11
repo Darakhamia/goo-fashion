@@ -8,6 +8,17 @@
 import { defineDict } from "./locale";
 import type { GenerationStyle } from "@/lib/look-generation";
 
+/** `/api/generate-outfit`'s error codes, in Ukrainian. */
+const PHOTO_ERROR_UK: Record<string, string> = {
+  sign_in: "Увійдіть, щоб створювати фото образів.",
+  no_pieces: "Додайте в образ хоча б одну річ.",
+  photo_required: "Для стилю «На вас» потрібне ваше фото.",
+  timeout: "Фото малювалося надто довго. Спробуйте ще раз.",
+  no_image: "Сервіс не повернув фото. Спробуйте ще раз.",
+  failed: "Не вдалося створити фото. Спробуйте ще раз.",
+  not_configured: "Створення фото зараз недоступне.",
+};
+
 export const LOOK = defineDict({
   en: {
     style: { mannequin: "Mannequin", flatlay: "Flat lay", tryon: "On You" } as Record<GenerationStyle, string>,
@@ -51,6 +62,13 @@ export const LOOK = defineDict({
     forWhom: "For",
     whoFor: "Who it is for",
     gender: { women: "Women", men: "Men", unisex: "Unisex" } as Record<string, string>,
+    /**
+     * A failed photo, from `/api/generate-outfit`'s reply (G2-114): English
+     * shows the server's own sentence, Ukrainian says it by the reply's `code`.
+     * Null — the page's own "could not be made" line.
+     */
+    photoError: (_code: unknown, serverText: unknown): string | null =>
+      typeof serverText === "string" && serverText ? serverText : null,
   },
   uk: {
     style: { mannequin: "Манекен", flatlay: "Розкладка", tryon: "На вас" },
@@ -95,5 +113,7 @@ export const LOOK = defineDict({
     forWhom: "Для кого",
     whoFor: "Для кого образ",
     gender: { women: "Жіноче", men: "Чоловіче", unisex: "Унісекс" },
+    photoError: (code: unknown): string | null =>
+      typeof code === "string" && code in PHOTO_ERROR_UK ? PHOTO_ERROR_UK[code] : null,
   },
 });

@@ -26,6 +26,7 @@ export async function POST(req: Request) {
       {
         error:
           "Replicate API token not configured. Add REPLICATE_API_TOKEN to your environment.",
+        code: "not_configured",
       },
       { status: 501 }
     );
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   if (!body?.pieces || !Array.isArray(body.pieces) || body.pieces.length < 1) {
-    return NextResponse.json({ error: "No pieces provided." }, { status: 400 });
+    return NextResponse.json({ error: "No pieces provided.", code: "no_pieces" }, { status: 400 });
   }
 
   const pieces = body.pieces as SlotProduct[];
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
       : undefined;
 
   if (style === "tryon" && !userPhotoDataUri) {
-    return NextResponse.json({ error: "A photo is required for the try-on style." }, { status: 400 });
+    return NextResponse.json({ error: "A photo is required for the try-on style.", code: "photo_required" }, { status: 400 });
   }
 
   // The free first image: held before the model runs, marked used once the
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
     if (!result.ok) {
       await returnFreeOutfitImage(userId);
       return NextResponse.json(
-        { error: result.error, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
+        { error: result.error, code: result.code, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
         { status: 500 }
       );
     }
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
   if (!result.ok) {
     if (take.counted) await returnOutfitImage(gate.userId, take.month);
     return NextResponse.json(
-      { error: result.error, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
+      { error: result.error, code: result.code, failedUrls: result.failedUrls, ...(result.debug && { debug: result.debug }) },
       { status: 500 }
     );
   }

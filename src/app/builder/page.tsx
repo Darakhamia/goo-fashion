@@ -39,7 +39,7 @@ import Image from "@/components/ui/Image";
 import { track } from "@/lib/analytics/track";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict, useLocale } from "@/lib/context/locale-context";
-import { ukCategory, ukColor, ukGender, ukStyle } from "@/lib/i18n/catalog-uk";
+import { isBasicColor, ukCategory, ukColor, ukGender, ukStyle } from "@/lib/i18n/catalog-uk";
 import { LOOK } from "@/lib/i18n/look";
 import { formatCount } from "@/lib/price";
 
@@ -445,6 +445,12 @@ export default function BuilderPage() {
   const styleName = (st: string) => (uk ? ukStyle(st) : styleLabel(st));
   const genderName = (g: string) => (uk ? ukGender(g) : g.charAt(0).toUpperCase() + g.slice(1));
   const colorName = (name: string) => (uk ? ukColor(name) : name);
+  // A swatch's tooltip (G2-114): a basic colour in the reader's language, a
+  // store's own colour name as written and marked as a name.
+  const swatchTitle = (name: string) => ({
+    title: colorName(name),
+    translate: isBasicColor(name) ? undefined : ("no" as const),
+  });
   /** "$2,000" by the reader's grouping, like the cards' prices. */
   const dollars = (n: number) => `$${formatCount(n, locale)}`;
   // The catalog's filter tree, as edited in the admin panel under Categories.
@@ -1199,7 +1205,7 @@ export default function BuilderPage() {
       const json = await res.json();
       if (!res.ok) {
         track("generate_error", { source: "builder", reason: "failed" });
-        setGenerateError(json.error ?? t.generationFailed);
+        setGenerateError(look.photoError(json.code, json.error) ?? t.generationFailed);
       } else {
         track("generate_success", { source: "builder", style });
         setGeneratedImage(json.imageUrl);
@@ -1945,7 +1951,7 @@ export default function BuilderPage() {
                                     return (
                                       <button
                                         key={color}
-                                        title={color}
+                                        {...swatchTitle(color)}
                                         onClick={e => {
                                           e.stopPropagation();
                                           setCatalogColorPreviews(prev => ({ ...prev, [product.id]: color }));
@@ -1991,7 +1997,7 @@ export default function BuilderPage() {
                                     return (
                                       <button
                                         key={swatch.id}
-                                        title={swatch.colorName}
+                                        {...swatchTitle(swatch.colorName)}
                                         onClick={e => {
                                           e.stopPropagation();
                                           setCatalogPreviews(prev => ({ ...prev, [product.id]: swatch.id }));
@@ -2033,7 +2039,7 @@ export default function BuilderPage() {
                                         return (
                                           <button
                                             key={swatch.id}
-                                            title={swatch.colorName}
+                                            {...swatchTitle(swatch.colorName)}
                                             onClick={e => {
                                               e.stopPropagation();
                                               setCatalogPreviews(prev => ({ ...prev, [product.id]: swatch.id }));
@@ -2175,7 +2181,7 @@ export default function BuilderPage() {
                             return (
                               <div className="relative flex items-center gap-1 mt-1.5" onClick={e => e.stopPropagation()}>
                                 {visible.map(sw => (
-                                  <button key={sw.id} title={sw.colorName}
+                                  <button key={sw.id} {...swatchTitle(sw.colorName)}
                                     onClick={e => { e.stopPropagation(); selectVariant(slot.id, sw); }}
                                     className={`w-4 h-4 shrink-0 rounded-full transition-[transform,opacity] duration-200 ${(variantId ?? picked.id) === sw.id ? "scale-125" : "hover:scale-110 opacity-70 hover:opacity-100"}`}
                                     style={{
@@ -2205,7 +2211,7 @@ export default function BuilderPage() {
                                     style={{ minWidth: "80px", maxWidth: "160px" }}
                                   >
                                     {variants.map(sw => (
-                                      <button key={sw.id} title={sw.colorName}
+                                      <button key={sw.id} {...swatchTitle(sw.colorName)}
                                         onClick={e => { e.stopPropagation(); selectVariant(slot.id, sw); setOpenSwatchPopup(null); }}
                                         className={`w-4 h-4 shrink-0 rounded-full transition-[transform,opacity] duration-200 ${(variantId ?? picked.id) === sw.id ? "scale-125" : "hover:scale-110 opacity-70 hover:opacity-100"}`}
                                         style={{
@@ -2234,7 +2240,7 @@ export default function BuilderPage() {
                                   const img = picked.colorImages![color]?.[0];
                                   const isActive = (colorImageOverrides[slot.id] ?? colorKeys[0]) === color;
                                   return (
-                                    <button key={color} title={color}
+                                    <button key={color} {...swatchTitle(color)}
                                       onClick={e => { e.stopPropagation(); setColorImageOverrides(prev => ({ ...prev, [slot.id]: color })); }}
                                       className={`relative w-4 h-4 rounded-full overflow-hidden shrink-0 transition-[color,background-color,border-color,opacity,transform] duration-150 ${isActive ? "ring-2 ring-offset-1 ring-[var(--foreground)] scale-110" : "opacity-60 hover:opacity-100 hover:scale-105"}`}
                                     >
@@ -2264,7 +2270,7 @@ export default function BuilderPage() {
                                       const img = picked.colorImages![color]?.[0];
                                       const isActive = (colorImageOverrides[slot.id] ?? colorKeys[0]) === color;
                                       return (
-                                        <button key={color} title={color}
+                                        <button key={color} {...swatchTitle(color)}
                                           onClick={e => { e.stopPropagation(); setColorImageOverrides(prev => ({ ...prev, [slot.id]: color })); setOpenSwatchPopup(null); }}
                                           className={`relative w-4 h-4 rounded-full overflow-hidden shrink-0 transition-[color,background-color,border-color,opacity,transform] duration-150 ${isActive ? "ring-2 ring-offset-1 ring-[var(--foreground)] scale-110" : "opacity-60 hover:opacity-100 hover:scale-105"}`}
                                         >

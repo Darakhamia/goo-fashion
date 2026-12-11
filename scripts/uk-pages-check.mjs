@@ -24,8 +24,13 @@
  * page is the first brand on `/brands`. The look builder (G2-112) opens with
  * the first three pieces of `/browse` in its top, bottom and shoes slots; the
  * bag (`/cart`, and the header's bag opened over it) holds three pieces from
- * two stores, put in the browser's storage before the page loads. Exit code 1
- * when anything English is found (with --lang=uk).
+ * two stores, put in the browser's storage before the page loads. The AI
+ * stylist (G2-114) is opened from the header over the home page and read in
+ * both its views — the chat with its greeting and quick replies, and the chat
+ * history. In the builder, a colour swatch's tooltip is checked when it names
+ * a basic colour ("Чорний"); a store's own colour name ("Eriskay grey
+ * melange") is marked `translate="no"` and skipped like any other name. Exit
+ * code 1 when anything English is found (with --lang=uk).
  *
  * Needs Playwright (preinstalled in the cloud container; elsewhere
  * NODE_PATH=<dir with playwright-core>).
@@ -148,6 +153,7 @@ const PAGES = [
   ["outfit", null],
   ["builder", null],
   ["cart", "/cart"],
+  ["stylist", "/"],
 ];
 
 // The bag for the /cart page (G2-112): three pieces, two of them from one
@@ -259,6 +265,26 @@ try {
             items = items.concat(panel.map((i) => ({ ...i, where: `bag › ${i.where}` })));
           }
           await page.keyboard.press("Escape").catch(() => {});
+        }
+      }
+      // The AI stylist, opened from the header (G2-114): the chat, then its history.
+      if (key === "stylist") {
+        const open = page.locator("button[aria-label='Відкрити AI-стиліста']:visible, button[aria-label='Open AI Stylist']:visible").first();
+        if (await open.count()) {
+          await open.click();
+          await page.waitForSelector("[role='dialog'] input", { timeout: 15000 }).catch(() => {});
+          await page.waitForTimeout(500);
+          const chat = await page.evaluate(collect);
+          items = items.concat(chat.map((i) => ({ ...i, where: `stylist › ${i.where}` })));
+          const history = page.locator("[role='dialog'] button[aria-label='Історія чатів'], [role='dialog'] button[aria-label='Chat history']").first();
+          if (await history.count()) {
+            await history.click();
+            await page.waitForTimeout(1500);
+            const past = await page.evaluate(collect);
+            items = items.concat(past.map((i) => ({ ...i, where: `stylist history › ${i.where}` })));
+          }
+        } else {
+          items.push({ kind: "check", text: "stylist button not found", raw: "stylist button not found", where: "header" });
         }
       }
       const crashed = await page.evaluate(() => document.body.innerText.includes("Application error"));
