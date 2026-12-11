@@ -119,6 +119,7 @@ const DICT = defineDict({
     openStylist: "Open AI Stylist",
     dismiss: "Dismiss",
     stylistTitle: "AI Stylist",
+    stylistShort: "AI Stylist",
     stylistHint: "Personal outfit picks and ideas powered by AI",
     openBag: "Open bag",
     openLikes: "Open your likes",
@@ -154,6 +155,9 @@ const DICT = defineDict({
     openStylist: "Відкрити AI-стиліста",
     dismiss: "Закрити",
     stylistTitle: "AI-стиліст",
+    // Tablets (768–1023 px): the Ukrainian words are longer and the full
+    // label pushed «Реєстрація» off the screen (G2-117).
+    stylistShort: "AI",
     stylistHint: "Персональні добірки та ідеї образів від AI",
     openBag: "Відкрити кошик",
     openLikes: "Відкрити вподобане",
@@ -220,6 +224,7 @@ export default function Navigation() {
   const menuOpen = menuPath === pathname;
   const menuOv = useOverlayPresence(menuOpen);
   const menuRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const closeMenu = () => setMenuPath(null);
 
   useEffect(() => {
@@ -254,9 +259,10 @@ export default function Navigation() {
   // Lock background scroll while the cart drawer or logout modal is open
   useScrollLock(cartOpen || logoutConfirmOpen || menuOpen);
 
-  // The phone menu closes on Escape, like the sheets. It stays non-modal for
-  // Tab: the header's buttons above it (bag, close) remain reachable.
-  useDialogFocus(menuOpen, { containers: [menuRef], onEscape: () => setMenuPath(null), trap: false });
+  // The phone menu closes on Escape, like the sheets. It is modal (G2-117):
+  // Tab and Shift+Tab go round the menu and the header above it (close, bag,
+  // AI) and never reach the page underneath.
+  useDialogFocus(menuOpen, { containers: [menuRef], alsoReachable: [headerRef], onEscape: () => setMenuPath(null) });
 
   // Close the bag on click/tap outside (pointerdown fires reliably on touch).
   // Only one of the two roots is on screen; a tap inside either one stays.
@@ -300,13 +306,13 @@ export default function Navigation() {
         capsule. The background is the page's own, a touch see-through, and a
         hairline marks where the page scrolls under it. Phones 56px (the bag
         sheet and the cart's sticky strip sit under it), desktop 64px. */}
-    <header className={`sticky top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--bg-overlay-95)] backdrop-blur-md ${isBuilder ? "hidden md:block" : ""}`}>
+    <header ref={headerRef} className={`sticky top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--bg-overlay-95)] backdrop-blur-md ${isBuilder ? "hidden md:block" : ""}`}>
       {/* Three tracks from md, not space-between: the side tracks share the
           leftover width equally (1fr each), so the links in the middle sit on
           the bar's true centre however wide the right-hand cluster grows. */}
       <nav
         aria-label={t.mainNav}
-        className={`max-w-[1440px] mx-auto h-14 md:h-16 flex items-center ${backHref ? "pl-1" : "pl-4"} pr-1 md:px-12 md:grid md:grid-cols-[1fr_auto_1fr]`}
+        className={`max-w-[1440px] mx-auto h-14 md:h-16 flex items-center ${backHref ? "pl-1" : "pl-4"} pr-1 md:px-6 lg:px-12 md:grid md:grid-cols-[1fr_auto_1fr]`}
       >
         {/* Back — phones only, on inner pages */}
         {backHref && (
@@ -343,9 +349,9 @@ export default function Navigation() {
               key={link.href}
               href={link.href}
               aria-current={link.active ? "page" : undefined}
-              className={`relative px-3 flex items-center text-[14px] transition-colors duration-200 ${
+              className={`relative px-2 lg:px-3 flex items-center text-[14px] whitespace-nowrap transition-colors duration-200 ${
                 link.active
-                  ? "text-[var(--foreground)] font-semibold after:absolute after:inset-x-3 after:-bottom-px after:h-[2px] after:rounded-full after:bg-[var(--foreground)]"
+                  ? "text-[var(--foreground)] font-semibold after:absolute after:inset-x-2 lg:after:inset-x-3 after:-bottom-px after:h-[2px] after:rounded-full after:bg-[var(--foreground)]"
                   : "text-[var(--foreground-muted)] font-medium hover:text-[var(--foreground)]"
               }`}
             >
@@ -354,8 +360,11 @@ export default function Navigation() {
           ))}
         </div>
 
-        {/* Right actions, desktop */}
-        <div className="hidden md:flex items-center justify-end gap-1 shrink-0">
+        {/* Right actions, desktop. Nothing here wraps: a squeezed 1fr track
+            would otherwise break "AI Stylist" and "Sign up" onto two lines and
+            push the last button off a tablet screen (G2-117). The track takes
+            its full width and the links in the middle give way instead. */}
+        <div className="hidden md:flex items-center justify-end gap-1 shrink-0 whitespace-nowrap">
           {/* AI Stylist — the one labelled button, so a new visitor sees what it is */}
           <div className="relative mr-1">
             <button
@@ -369,7 +378,8 @@ export default function Navigation() {
               }`}
             >
               <SparkIcon />
-              {t.stylistTitle}
+              <span className="lg:hidden">{t.stylistShort}</span>
+              <span className="hidden lg:inline">{t.stylistTitle}</span>
             </button>
 
             {/* First-visit hint under the button */}
@@ -545,12 +555,12 @@ export default function Navigation() {
           </SignedIn>
           <SignedOut>
             <Link href="/login"
-              className="h-11 px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
+              className="h-11 px-2 lg:px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
               {t.signIn}
             </Link>
             {/* Registering is its own door — /register is where ads and bookmarks land. */}
             <Link href="/register"
-              className="ml-1 h-11 px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80">
+              className="ml-1 h-11 px-4 lg:px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80">
               {t.signUp}
             </Link>
           </SignedOut>

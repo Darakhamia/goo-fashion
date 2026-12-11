@@ -26,6 +26,12 @@ interface DialogFocusOptions {
   onEscape?: () => void;
   /** Keep Tab inside the panel (modal panels). Default true. */
   trap?: boolean;
+  /**
+   * Other parts of the page Tab may still visit while the panel is open, in
+   * page order with the panel — the header above the phone menu, whose close
+   * and bag buttons belong to the menu (G2-117). Everything else stays out.
+   */
+  alsoReachable?: RefObject<HTMLElement | null>[];
 }
 
 /**
@@ -38,16 +44,18 @@ interface DialogFocusOptions {
  * when the panel leaves the DOM: a panel playing its exit (useOverlayPresence)
  * would otherwise drop focus into `<body>` when it unmounts.
  */
-export function useDialogFocus(open: boolean, { containers, initialFocus, onEscape, trap = true }: DialogFocusOptions) {
+export function useDialogFocus(open: boolean, { containers, initialFocus, onEscape, trap = true, alsoReachable }: DialogFocusOptions) {
   // Latest values without re-running the effect: a new `onEscape` arrow on
   // every render must not count as a fresh open and steal focus again.
   const onEscapeRef = useRef(onEscape);
   const containersRef = useRef(containers);
   const initialRef = useRef(initialFocus);
+  const alsoRef = useRef(alsoReachable);
   useEffect(() => {
     onEscapeRef.current = onEscape;
     containersRef.current = containers;
     initialRef.current = initialFocus;
+    alsoRef.current = alsoReachable;
   });
 
   useEffect(() => {
@@ -77,7 +85,13 @@ export function useDialogFocus(open: boolean, { containers, initialFocus, onEsca
       if (e.key !== "Tab" || !trap) return;
       const root = panel();
       if (!root) return;
-      const items = focusables(root);
+      const roots = [
+        ...(alsoRef.current ?? []).map((r) => r.current).filter((el): el is HTMLElement => !!el && isVisible(el)),
+        root,
+      ];
+      const items = roots
+        .flatMap(focusables)
+        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       if (items.length === 0) {
         e.preventDefault();
         root.focus({ preventScroll: true });
@@ -86,7 +100,7 @@ export function useDialogFocus(open: boolean, { containers, initialFocus, onEsca
       const first = items[0];
       const last = items[items.length - 1];
       const active = document.activeElement;
-      if (!root.contains(active)) {
+      if (!roots.some((r) => r.contains(active))) {
         e.preventDefault();
         (e.shiftKey ? last : first).focus();
       } else if (e.shiftKey && (active === first || active === root)) {
@@ -108,7 +122,9 @@ export function useDialogFocus(open: boolean, { containers, initialFocus, onEsca
       if (window.location.href !== openedAt) return;
       const active = document.activeElement;
       const root = panel();
-      const ours = !active || active === document.body || (!!root && root.contains(active));
+      const also = (alsoRef.current ?? []).map((r) => r.current);
+      const ours =
+        !active || active === document.body || [root, ...also].some((el) => !!el && el.contains(active));
       if (ours && opener && opener.isConnected && isVisible(opener)) opener.focus({ preventScroll: true });
     };
   }, [open, trap]);
