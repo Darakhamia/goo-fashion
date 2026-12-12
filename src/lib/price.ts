@@ -59,7 +59,8 @@ export const NO_PRICE_TEXT = "Price on the store's site";
 
 /**
  * Whether an amount is a price the shopper can be shown (see
- * `MIN_REAL_PRICE_USD`). With `toUsd` it is judged in dollars; without one, a
+ * `MIN_REAL_PRICE_USD`). With `toUsd` it is judged in dollars, and a
+ * currency `toUsd` has no rate for is not a price (G2-128); without one, a
  * currency worth about a dollar is judged as is, any other only has to be
  * above zero.
  */
@@ -68,6 +69,11 @@ export function isRealPrice(amount: number, currency?: string, toUsd?: ToUsd): b
   const c = code(currency);
   const usd = c === "USD" ? amount : toUsd?.(amount, c);
   if (usd != null && Number.isFinite(usd)) return usd >= MIN_REAL_PRICE_USD;
+  // A rate table that does not know the currency cannot put the price in
+  // dollars, so it is no price to show or to add up (G2-128): the piece reads
+  // "Price on the store's site" on the card, in the outfit, the bag and the
+  // builder alike, rather than "$35" for A$35 or a silent gap in a total.
+  if (toUsd) return false;
   return STRONG.has(c) ? amount >= MIN_REAL_PRICE_USD : true;
 }
 

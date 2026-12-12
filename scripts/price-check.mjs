@@ -73,6 +73,29 @@ const mixedBad = { priceMin: 300, currency: "USD", retailers: [{ price: 2.5, cur
 check("$2.50 next to $310 → $310 wins", same(p.itemPrice(mixedBad), { amount: 310, currency: "USD" }));
 check("total skips a piece with no price", p.totalUsd([goat, { priceMin: 100, currency: "USD" }], inUsd) === 100);
 
+// ── G2-128: every currency a store can price in is converted ──────────────
+// H&M shorts at A$34.99 read "$35" on the card, fell out of the outfit's total
+// and were added to the bag as $34.99. lib/currency's table now holds every
+// code the importer accepts, and a code no table knows is no price at all.
+const cur = await import(path.join(ROOT, "src/lib/currency.ts"));
+const fs = await import("node:fs");
+const fieldsSrc = fs.readFileSync(path.join(ROOT, "src/lib/server/product-fields.ts"), "utf8");
+const isoBlock = fieldsSrc.match(/const ISO_CODES = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? "";
+const importable = [...isoBlock.matchAll(/"([A-Z]{3})"/g)].map((m) => m[1]);
+const missing = importable.filter((c) => c !== "USD" && !(cur.DISPLAY_FALLBACK_RATES[c] > 0));
+check(`every importable currency has a rate (${importable.length} codes${missing.length ? `, missing ${missing}` : ""})`,
+  importable.length > 20 && missing.length === 0);
+const shorts = { priceMin: 34.99, currency: "USD", retailers: [{ price: 34.99, currency: "AUD" }] };
+const audUsd = cur.fallbackToUsd(34.99, "AUD");
+check("A$34.99 ≈ $23", Math.round(audUsd) === 23);
+check("A$34.99 is printed as $23, not $35", cur.applyFormat(34.99, "USD", cur.DISPLAY_FALLBACK_RATES, "AUD") === "$23");
+check("outfit total adds A$34.99 as ≈ $23",
+  Math.round(p.totalUsd([shorts, { priceMin: 100, currency: "USD" }], cur.fallbackToUsd)) === 123);
+const odd = { priceMin: 35, currency: "XYZ" };
+check("unknown currency → no price, not $35", same(p.itemPrice(odd, cur.fallbackToUsd), { amount: 0, currency: "XYZ" }));
+check("unknown currency adds nothing to a total", p.totalUsd([odd, { priceMin: 100, currency: "USD" }], cur.fallbackToUsd) === 100);
+check("unknown currency printed in its own code", cur.applyFormat(35, "USD", cur.DISPLAY_FALLBACK_RATES, "XYZ") === "35 XYZ");
+
 // ── priceRangeText ──────────────────────────────────────────────────────────
 check("equal ends → one price", p.priceRangeText("$2,854", "$2,854") === "$2,854");
 check("different ends → range", p.priceRangeText("$916", "$1,319") === "$916–$1,319");

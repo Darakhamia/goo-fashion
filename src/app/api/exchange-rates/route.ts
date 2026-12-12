@@ -7,9 +7,10 @@ import { storefrontRates } from "@/lib/server/fx";
  * The table itself is fetched and cached by `@/lib/server/fx`, which the
  * importer uses to state prices in dollars — the same numbers, from one place,
  * so a product's stored price and the price a shopper sees converted cannot
- * disagree. `storefrontRates` narrows it to the currencies the switcher has a
- * symbol for; the root layout renders every page with that same table, and
- * the page's title and markup convert with it too (G2-107).
+ * disagree. `storefrontRates` narrows it to the currencies a store can price
+ * in (G2-128) — A$ has to be converted even though nobody can pick it in the
+ * switcher; the root layout renders every page with that same table, and the
+ * page's title and markup convert with it too (G2-107).
  */
 export async function GET() {
   const { rates, live } = await storefrontRates();

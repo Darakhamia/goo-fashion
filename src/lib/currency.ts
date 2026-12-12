@@ -33,11 +33,18 @@ export const CURRENCIES: CurrencyInfo[] = [
  * dollar figure in the page's first HTML is always amount ÷ these, which is
  * also what product JSON-LD states (lib/seo) to match it.
  *
- * Server-side imports convert with a larger table (lib/server/fx) that starts
- * from this one, so the six currencies here have one fallback number each (G2-107).
+ * Every currency a store can price in is here, not only the ones the switcher
+ * shows (G2-128): the list is the importer's (`ISO_CODES`,
+ * lib/server/product-fields). Before, only the switcher's six were, and an
+ * Australian store's A$34.99 was printed as "$35". Server imports convert with
+ * the same numbers when the provider is down (lib/server/fx, G2-107).
  */
 export const DISPLAY_FALLBACK_RATES: Record<string, number> = {
   EUR: 0.85, GBP: 0.74, UAH: 44, CZK: 21, JPY: 157, TRY: 45,
+  PLN: 3.6, SEK: 9.5, NOK: 10.2, DKK: 6.4, CHF: 0.8, CAD: 1.37,
+  AUD: 1.5, NZD: 1.65, RUB: 80, INR: 88, CNY: 7.1, KRW: 1380,
+  HKD: 7.8, SGD: 1.28, AED: 3.67, BRL: 5.4, MXN: 18.5, ILS: 3.3,
+  RON: 4.3, HUF: 335, BGN: 1.66, ZAR: 17.5, THB: 32, TWD: 30,
 };
 
 /**
@@ -62,12 +69,12 @@ export function applyFormat(
 ): string {
   const info = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
 
-  // Step 1: convert source → USD
-  let usdAmount = amount;
-  const src = sourceCurrency.toUpperCase();
-  if (src !== "USD") {
-    const srcRate = rates[src];
-    if (srcRate && srcRate > 0) usdAmount = amount / srcRate;
+  // Step 1: convert source → USD. A currency without a rate is never printed
+  // as dollars (G2-128): "35 XYZ" says what the store asks, "$35" would lie.
+  const usdAmount = ratesToUsd(rates)(amount, sourceCurrency);
+  if (usdAmount == null) {
+    const own = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits: 2 }).format(amount);
+    return `${own} ${sourceCurrency.trim().toUpperCase()}`;
   }
 
   // Step 2: convert USD → target

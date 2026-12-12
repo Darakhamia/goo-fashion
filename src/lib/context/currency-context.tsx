@@ -11,6 +11,7 @@ import {
   CURRENCIES,
   DISPLAY_FALLBACK_RATES as FALLBACK_RATES,
   applyFormat,
+  ratesToUsd,
   type CurrencyCode,
 } from "@/lib/currency";
 import type { ToUsd } from "@/lib/price";
@@ -39,12 +40,15 @@ interface CurrencyContextValue {
   setCurrency: (c: CurrencyCode) => void;
   /** Format a price for display. Pass sourceCurrency when the amount is not in USD. */
   formatPrice: (amount: number, sourceCurrency?: string) => string;
-  /** Normalize any amount to USD using current rates (useful for summing mixed-currency totals). */
+  /**
+   * Any amount in USD by the current rates, for summing a total; 0 for a
+   * currency without a rate — it is not a price in dollars (G2-128).
+   */
   convertToUsd: (amount: number, sourceCurrency: string) => number;
   /**
    * Whether `convertToUsd` actually knows this currency. For one it does not,
-   * that function hands the amount back unchanged — fine for summing a cart,
-   * wrong for writing a catalogue price, which is where ₴4 000 becomes $4 000.
+   * that function gives 0 — fine for summing a cart, wrong for writing a
+   * catalogue price.
    */
   canConvert: (sourceCurrency: string) => boolean;
 }
@@ -53,7 +57,7 @@ const CurrencyContext = createContext<CurrencyContextValue>({
   currency:      "USD",
   setCurrency:   () => {},
   formatPrice:   (n) => `$${n.toLocaleString()}`,
-  convertToUsd:  (n) => n,
+  convertToUsd:  (n, c) => (c.toUpperCase() === "USD" ? n : 0),
   canConvert:    (c) => c.toUpperCase() === "USD",
 });
 
@@ -122,11 +126,9 @@ export function CurrencyProvider({
 
   const convertToUsd = useCallback(
     (amount: number, sourceCurrency: string): number => {
-      const src = sourceCurrency.toUpperCase();
-      if (src === "USD") return amount;
-      const srcRate = rates[src];
-      if (!srcRate || srcRate <= 0) return amount;
-      return amount / srcRate;
+      // A currency without a rate adds nothing (G2-128), as in `totalUsd`
+      // (lib/price): before, A$34.99 was added to the bag as $34.99.
+      return ratesToUsd(rates)(amount, sourceCurrency) ?? 0;
     },
     [rates],
   );
