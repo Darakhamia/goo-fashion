@@ -8,6 +8,7 @@ import { useDict, useLocale } from "@/lib/context/locale-context";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useMoneyText } from "@/components/ui/MoneyText";
 import { outfitDisplayName } from "@/lib/seo";
+import { displayProductName } from "@/lib/product-name";
 import type { Outfit } from "@/lib/types";
 
 const DICT = defineDict({
@@ -154,7 +155,7 @@ function LookOfTheDay({ look }: { look: Outfit }) {
               <li key={`${item.product.id}-${i}`} className="relative flex-1 min-h-0 bg-white border-b border-[var(--border)] last:border-b-0">
                 <Image
                   src={item.product.imageUrl}
-                  alt={item.product.name}
+                  alt={displayProductName(item.product)}
                   fill
                   className="object-contain p-2.5"
                   sizes="150px"
