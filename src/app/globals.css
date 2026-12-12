@@ -360,6 +360,12 @@ summary:not(.no-press):not([class*="active:scale"]):active {
   animation: planCardIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
 }
 
+/* A card below the first screen holds at its start until it is scrolled to
+   (src/app/plans/rise-on-view.ts). */
+.animate-plan-card[data-rise="wait"] {
+  animation-play-state: paused;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "src/app/plans/page.tsx": {
-    "mtime": 1797080733.921031,
-    "seen": 1797097882.1457374,
-    "ast_hash": "fbcf5e2e8ec7fd4b65339b984c1eebf8",
+    "mtime": 1797099302.4678745,
+    "seen": 1797099459.0703542,
+    "ast_hash": "351c79af7c0ac7011abdb08395a18b8a",
     "semantic_hash": ""
   },
   "src/app/privacy/page.tsx": {
@@ -2924,15 +2924,15 @@
     "semantic_hash": ""
   },
   "src/app/globals.css": {
-    "mtime": 1797097452.8525457,
-    "seen": 1797097882.1454644,
-    "ast_hash": "4a8200d940b48bcc0126339c993487a7",
+    "mtime": 1797099302.4684577,
+    "seen": 1797099459.0670016,
+    "ast_hash": "30e4195ac40473eb4d1af64c4883354e",
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1797097875.2222826,
-    "seen": 1797097882.1466465,
-    "ast_hash": "11aadff96b9f60575dcaa1652d08b285",
+    "mtime": 1797099453.7800965,
+    "seen": 1797099459.080421,
+    "ast_hash": "2ef3837552b2f7f3b5ab09651f9dfba1",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3212,9 +3212,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/billing.md": {
-    "mtime": 1797097847.4876423,
-    "seen": 1797097882.1467063,
-    "ast_hash": "738a2d6abceaedbda24557f9a3868d0a",
+    "mtime": 1797099453.773713,
+    "seen": 1797099459.081103,
+    "ast_hash": "f806f734cf10813001d645f3b4ec6372",
     "semantic_hash": ""
   },
   "docs/wiki/catalog.md": {
@@ -3794,9 +3794,9 @@
     "semantic_hash": ""
   },
   "src/app/plans/PlansView.tsx": {
-    "mtime": 1797097452.8530056,
-    "seen": 1797097882.145732,
-    "ast_hash": "3eac13c8f0da1a063b717bdb8976cbd8",
+    "mtime": 1797099302.4675882,
+    "seen": 1797099459.0703192,
+    "ast_hash": "cc68d38e288bb9293ea7076afe8d9189",
     "semantic_hash": ""
   },
   "src/components/blog/JournalCard.tsx": {
@@ -6827,6 +6827,12 @@
     "mtime": 1797097875.2173333,
     "seen": 1797097882.1470492,
     "ast_hash": "37fa9bd6bbeacdfb64ddebfb34e7e3c6",
+    "semantic_hash": ""
+  },
+  "src/app/plans/rise-on-view.ts": {
+    "mtime": 1797099244.4280841,
+    "seen": 1797099459.0703576,
+    "ast_hash": "2c67599b68007ca888f7ac32a5a4c9d0",
     "semantic_hash": ""
   },
   "package-lock.json": {

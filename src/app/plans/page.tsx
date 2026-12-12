@@ -1,6 +1,7 @@
 import { PLAN_PRICE_UAH } from "@/lib/plans";
 import { getLatestOutfits } from "@/lib/data/db";
 import { PlansView, type ExampleLook } from "./PlansView";
+import { PLAN_CARDS_ID, riseOnView } from "./rise-on-view";
 
 /*
  * /plans (G2-25, mockup «Тарифы А»). The server part: real prices and an
@@ -35,5 +36,12 @@ async function exampleLook(): Promise<ExampleLook | null> {
 
 export default async function PlansPage() {
   const example = await exampleLook();
-  return <PlansView pricesUah={{ ...PLAN_PRICE_UAH }} example={example} />;
+  return (
+    <>
+      <PlansView pricesUah={{ ...PLAN_PRICE_UAH }} example={example} />
+      {/* Before the cards are painted: those below the first screen wait to
+          be scrolled to (rise-on-view.ts, G2-122). */}
+      <script dangerouslySetInnerHTML={{ __html: `(${riseOnView.toString()})(document.getElementById(${JSON.stringify(PLAN_CARDS_ID)}))` }} />
+    </>
+  );
 }
