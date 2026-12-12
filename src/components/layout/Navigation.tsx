@@ -13,7 +13,7 @@ import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { useHydrated } from "@/lib/hooks/useHydrated";
-import { BagCheckout, BagEmpty, BagRow, CartRow, CloseIcon, OpenAllPanel, useCartStores } from "@/components/cart/CartPanel";
+import { BagCheckout, BagEmpty, BagRow, CartRow, CloseIcon, OpenAllPanel, cartTotalText, useCartStores } from "@/components/cart/CartPanel";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 import MobileMenu from "@/components/layout/MobileMenu";
@@ -224,7 +224,7 @@ export default function Navigation() {
   const { unseenCount } = useLikes();
   const { theme, toggleTheme } = useTheme();
   const { cartItems, removeFromCart } = useCart();
-  const { currency, setCurrency, formatPrice, convertToUsd } = useCurrency();
+  const { currency, setCurrency, formatPrice } = useCurrency();
   const [aiTooltipVisible, setAiTooltipVisible] = useState(false);
   // The phone menu remembers the page it was opened on, so going to another
   // page closes it without an effect: it is open only while that page is.
@@ -259,10 +259,8 @@ export default function Navigation() {
   // What the count badges show, and the spoken names that contain it (G2-119).
   const cartShown = cartCount > 9 ? "9+" : String(cartCount);
   const bagName = cartCount > 0 ? t.openBagCount(cartShown) : t.openBag;
-  const cartTotalUsd = cartItems.reduce(
-    (sum, item) => sum + convertToUsd(item.price, item.currency || "USD"),
-    0,
-  );
+  // The rows' printed prices added up, so the total matches them (G2-129).
+  const cartTotal = cartTotalText(cartItems, formatPrice, currency);
 
   // Rows carry every store the piece is sold in, so a row can offer a choice.
   const cartRows = useCartStores(cartItems, cartOpen);
@@ -681,7 +679,7 @@ export default function Navigation() {
                   <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">
                     {t.total(cartCount)}
                   </p>
-                  <p className="text-[22px] font-bold text-[var(--foreground)]">{formatPrice(cartTotalUsd)}</p>
+                  <p className="text-[22px] font-bold text-[var(--foreground)]">{cartTotal}</p>
                 </div>
                 <Link href="/cart" onClick={() => setCartOpen(false)}
                   className="relative mt-3.5 pt-3.5 border-t border-[var(--border)] flex items-center justify-center text-[12px] font-medium text-[var(--foreground)] hover:opacity-70 transition-opacity">
@@ -735,7 +733,7 @@ export default function Navigation() {
                   ))}
                 </ul>
                 <div className="shrink-0 px-4 pt-3.5 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[inset_0_1px_0_var(--border)]">
-                  <BagCheckout items={cartRows} total={formatPrice(cartTotalUsd)} />
+                  <BagCheckout items={cartRows} total={cartTotal} />
                 </div>
               </>
             )}

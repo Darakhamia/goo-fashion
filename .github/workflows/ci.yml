@@ -61,6 +61,11 @@ jobs:
       - name: Price rules
         run: npm run price:check
 
+      # Итог = сумма показанных строк (G2-129): билдер, корзина, сумка, образ
+      # складывают строки так, как они напечатаны, — src/lib/shown-total.ts.
+      - name: Totals match rows
+        run: npm run total:check
+
       # Название товара на витрине (G2-93): без повтора бренда, КАПСА и
       # артикулов — 30 реальных названий из каталога, src/lib/product-name.ts.
       - name: Product names

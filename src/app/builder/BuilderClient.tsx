@@ -11,6 +11,7 @@ import { toCartItem } from "@/lib/cart-item";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { piecePrice, totalUsd } from "@/lib/price";
+import { shownTotal } from "@/lib/shown-total";
 import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/components/upgrade/UpgradeModal";
 import { StylePicker, type GenerationStyle } from "@/components/look/StylePicker";
 import { LookDetailsFields, type LookDetails } from "@/components/look/LookDetailsFields";
@@ -538,7 +539,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
   const { likedProducts, toggleProductLike } = useLikes();
   const { addManyToCart } = useCart();
   const { isLoggedIn, signUp } = useAuth();
-  const { formatPrice } = useCurrency();
+  const { formatPrice, currency } = useCurrency();
   const toUsd = useToUsd();
   // What one piece costs on every page (lib/price, G2-82): its stores' own
   // price; a colour variant keeps its row's catalogue price.
@@ -644,6 +645,24 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
   const totalPrice = useMemo(
     () => totalUsd(Object.values(selection).filter(Boolean) as Product[], toUsd),
     [selection, toUsd],
+  );
+  // What the "Total" and "Shop" buttons print: the piece rows as printed,
+  // added up (G2-129) — each at the price its row shows, the picked colour's
+  // when one is picked (`priceText`). `totalPrice` stays the dollar figure
+  // saved with a look.
+  const totalText = useMemo(
+    () =>
+      shownTotal(
+        SLOTS.flatMap(({ id }) => {
+          const p = selection[id];
+          if (!p) return [];
+          const variant = p.variants?.find((v) => v.id === variantOverrides[id]);
+          return [piecePrice(p, variant, toUsd)];
+        }),
+        formatPrice,
+        currency,
+      ),
+    [selection, variantOverrides, toUsd, formatPrice, currency],
   );
 
   const selectedCount = Object.values(selection).filter(Boolean).length;
@@ -2329,7 +2348,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)]">{t.total}</p>
                 <p className={`text-2xl font-bold transition-colors ${selectedCount > 0 ? "text-[var(--foreground)]" : "text-[var(--foreground-subtle)]"}`}>
-                  {selectedCount > 0 ? formatPrice(totalPrice) : "—"}
+                  {selectedCount > 0 ? totalText : "—"}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -2377,7 +2396,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                   <span>{t.added}</span>
                 ) : (
                   <>
-                    <span>{selectedCount > 0 ? `${t.shop} ${formatPrice(totalPrice)}` : t.shopTheLook}</span>
+                    <span>{selectedCount > 0 ? `${t.shop} ${totalText}` : t.shopTheLook}</span>
                     {selectedCount > 0 && <span>→</span>}
                   </>
                 )}
@@ -2587,7 +2606,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
               {selectedCount > 0 && (
                 <>
                   <span className="absolute left-3 bottom-3 z-10 h-8 px-3 rounded-full bg-white/85 text-black flex items-center gap-1 text-[13px]">
-                    <b className="font-semibold">{formatPrice(totalPrice)}</b> · {t.pieces(selectedCount)}
+                    <b className="font-semibold">{totalText}</b> · {t.pieces(selectedCount)}
                   </span>
                   <button
                     onClick={clearAll}
@@ -2833,7 +2852,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                     onClick={shopTheLook}
                     className="w-full h-11 px-5 rounded-full bg-[var(--fg-overlay-08)] text-[var(--foreground)] text-[15px] font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
                   >
-                    <span>{t.shop} {formatPrice(totalPrice)}</span>
+                    <span>{t.shop} {totalText}</span>
                     <span aria-hidden="true">→</span>
                   </button>
                 )}
@@ -2946,7 +2965,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
         // Not while a photo is being drawn: it would land after the save.
         const saveDisabled = !pendingLookName.trim() || savingLook || generating;
         const saveLabel = generating ? t.drawing : savingLook ? t.saving : saveFailed ? t.retrySave : t.saveLook;
-        const summary = `${t.pieces(selectedCount)} · ${formatPrice(totalPrice)}`;
+        const summary = `${t.pieces(selectedCount)} · ${totalText}`;
         return (
           <>
             <div

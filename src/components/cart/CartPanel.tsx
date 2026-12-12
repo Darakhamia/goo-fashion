@@ -8,6 +8,7 @@ import type { Product } from "@/lib/types";
 import { toCartRetailers } from "@/lib/cart-item";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { isRealPrice } from "@/lib/price";
+import { shownTotal, type FormatPrice } from "@/lib/shown-total";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 import { track } from "@/lib/analytics/track";
@@ -127,9 +128,12 @@ export function CloseIcon({ size = 12 }: { size?: number }) {
   );
 }
 
-/** Sums a mixed-currency cart into USD, the base every price is converted from. */
-export function cartTotalUsd(items: CartItem[], convert: (amount: number, source: string) => number) {
-  return items.reduce((sum, item) => sum + convert(item.price, item.currency || "USD"), 0);
+/**
+ * A cart's total as printed under its rows: each row's printed price added up
+ * (G2-129), so "$64 + $130 + $214" totals "$408", never "$407".
+ */
+export function cartTotalText(items: CartItem[], format: FormatPrice, display: string) {
+  return shownTotal(items.map((item) => ({ amount: item.price, currency: item.currency })), format, display);
 }
 
 /** Readable name for a store, falling back to its domain when unnamed. */
@@ -683,7 +687,7 @@ interface StoreGroupsProps {
 export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
   const t = useDict(CART);
   const shop = useDict(SHOP);
-  const { formatPrice, convertToUsd } = useCurrency();
+  const { formatPrice, currency } = useCurrency();
   const { groups, isOpened, isDone } = useStoreRun(items);
 
   return (
@@ -705,7 +709,7 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                 </p>
               </div>
               <p className="text-[14px] font-semibold text-[var(--foreground)] shrink-0">
-                {formatPrice(cartTotalUsd(group.items, convertToUsd))}
+                {cartTotalText(group.items, formatPrice, currency)}
               </p>
             </div>
             <ul className="flex flex-col p-1.5">
@@ -768,7 +772,7 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
 export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
   const t = useDict(CART);
   const shop = useDict(SHOP);
-  const { formatPrice, convertToUsd } = useCurrency();
+  const { formatPrice, currency } = useCurrency();
   const { groups, isOpened, isDone } = useStoreRun(items);
 
   return (
@@ -785,7 +789,7 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                 <p className="text-[16px] font-semibold text-[var(--foreground)] truncate" translate={store ? "no" : undefined}>{group.label || t.noStoreGroup}</p>
                 <p className="text-[13px] text-[var(--foreground-muted)]">
                   {store
-                    ? `${t.pieces(group.items.length)} · ${formatPrice(cartTotalUsd(group.items, convertToUsd))}`
+                    ? `${t.pieces(group.items.length)} · ${cartTotalText(group.items, formatPrice, currency)}`
                     : t.pickOnGooShort}
                 </p>
               </div>

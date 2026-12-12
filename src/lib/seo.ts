@@ -8,7 +8,8 @@ import type { Outfit, Product } from "@/lib/types";
 import { CURRENCIES, DISPLAY_FALLBACK_RATES, applyFormat, currencyInfo, fallbackToUsd, ratesToUsd, withCurrencySymbol } from "@/lib/currency";
 import { seasonsPhrase } from "@/lib/seasons";
 import { displayProductName } from "@/lib/product-name";
-import { isRealPrice, totalUsdRange } from "@/lib/price";
+import { isRealPrice, itemPrice, totalUsdRange } from "@/lib/price";
+import { shownTotal } from "@/lib/shown-total";
 import { styleLabel } from "@/lib/style-keywords";
 
 /** Canonical site origin — always the non-www apex domain. */
@@ -203,17 +204,22 @@ export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = D
 /**
  * The low end of an outfit's total as its page's "Total" prints it (G2-107):
  * the sum of its pieces' cheapest stores (`totalUsdRange`, lib/price, as
- * `OutfitTotal` adds them), with `rates` — the table the page is rendered with
+ * `OutfitTotal` adds them, each row rounded as printed — G2-129), with `rates` — the table the page is rendered with
  * (`storefrontRates`). The stored total was summed on the day the look was
  * published and drifted: "from $1,033" in the title over a $1,016 total. With
  * no pieces the stored total stands, as on the page. Null when the total is
  * not a real price (`isRealPrice`) — no "from $0" in the title.
  */
 export function outfitTotalLabel(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): string | null {
+  const toUsd = ratesToUsd(rates);
   const usd = outfit.items.length
-    ? totalUsdRange(outfit.items.map((it) => it.product), ratesToUsd(rates)).min
+    ? totalUsdRange(outfit.items.map((it) => it.product), toUsd).min
     : outfit.totalPriceMin;
-  return isRealPrice(usd, "USD") ? applyFormat(usd, "USD", rates) : null;
+  if (!isRealPrice(usd, "USD")) return null;
+  if (!outfit.items.length) return applyFormat(usd, "USD", rates);
+  // The rows' printed prices added up, as the page's total adds them (G2-129).
+  const format = (amount: number, source?: string) => applyFormat(amount, "USD", rates, source);
+  return shownTotal(outfit.items.map((it) => itemPrice(it.product, toUsd)), format, "USD");
 }
 
 // ── Colour variants ─────────────────────────────────────────────────────────
