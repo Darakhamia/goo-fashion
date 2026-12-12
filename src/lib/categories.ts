@@ -326,3 +326,31 @@ export function resolveSubcategory(
   }
   return subcategoryForCategory(category, tree);
 }
+
+/**
+ * Whether a piece answers to a pick of subcategory labels in the catalogue
+ * (`/browse?subcat=…`, and `?cat=…`, which picks every label of a group).
+ *
+ * Its category value must be one the picked labels point at. Then it answers
+ * if its own subcategory resolves to one of them — or resolves to none: a
+ * piece that records no subcategory (or one its value cannot carry) still
+ * answers to its whole category, so nothing vanishes while the field is being
+ * filled in. That is why `/browse?subcat=T-Shirts` also lists the tops that
+ * carry no subcategory yet.
+ *
+ * This is the catalogue's own filter (`inCategory`, lib/catalogue/query),
+ * written once more for the category pages (`/c/…`, lib/server/landing): a
+ * page and its "See all" link list the same pieces (G2-125). A change to one
+ * is a change to both.
+ */
+export function answersToSubcategories(
+  category: string,
+  subcategory: string | null | undefined,
+  labels: readonly string[],
+  tree: CategoryGroup[] = DEFAULT_CATEGORY_GROUPS,
+): boolean {
+  const toValue = subcategoryToValue(tree);
+  if (!labels.some((label) => toValue[label] === category)) return false;
+  const sub = resolveSubcategory(category, subcategory ?? undefined, tree);
+  return !sub || labels.includes(sub);
+}

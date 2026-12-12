@@ -65,18 +65,24 @@ const SORTS: readonly SortOption[] = ["featured", "price-asc", "price-desc", "ne
  * still read. "Only my likes" is not in the address: a friend's likes are not
  * the sender's.
  */
-export function filtersFromParams(params: URLSearchParams, colorGroups: ColorGroup[]) {
+export function filtersFromParams(
+  params: URLSearchParams,
+  colorGroups: ColorGroup[],
+  categoryGroups: readonly CategoryGroup[] = DEFAULT_CATEGORY_GROUPS,
+) {
   const view: View = params.get("view") === "outfits" ? "outfits" : "pieces";
   const gender = params.get("gender");
 
   // A group selects every subcategory under it; ?subcat= picks single ones.
-  // The first render expands a group by the built-in tree; the page expands it
-  // again by the live tree once that answers (the admin panel edits it), and
-  // drops a group the live tree doesn't have.
+  // The server expands a group by the live tree (the admin panel edits it) and
+  // hands that tree to the page, which starts from the same expansion — so the
+  // count a search engine or a visitor without JS sees is the one the page
+  // shows after it loads (G2-125). Without a tree the built-in one stands in,
+  // and the page expands the group again once the live tree answers.
   const subcategories: string[] = [];
   const categoryGroupIds = [...new Set([...params.getAll("cat"), ...params.getAll("category")].filter(Boolean))];
   for (const id of categoryGroupIds) {
-    const group = DEFAULT_CATEGORY_GROUPS.find((g) => g.id === id);
+    const group = categoryGroups.find((g) => g.id === id);
     if (group) subcategories.push(...group.items.map((i) => i.label));
   }
   subcategories.push(...params.getAll("subcat").filter(Boolean));

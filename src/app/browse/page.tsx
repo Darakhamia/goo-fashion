@@ -6,6 +6,8 @@ import { withTimeout } from "@/lib/server/with-timeout";
 import { cataloguePage } from "@/lib/server/catalogue-page";
 import { pageMetadata } from "@/lib/seo";
 import type { ColorGroup } from "@/lib/types";
+import type { CategoryGroup } from "@/lib/categories";
+import { loadCategoryTree } from "@/lib/server/category-tree";
 import { DEFAULT_COLOR_GROUPS, PAGE_SIZE, filtersFromParams, piecesQuery } from "./query";
 
 interface Props {
@@ -75,8 +77,12 @@ const FIRST_SCREEN = 2 * PAGE_SIZE;
  * (app/browse/query.ts) for its first two pages, the count and the brands, and
  * the client fetches each further page from /api/products/list (G2-56).
  */
-async function firstScreen(params: URLSearchParams, colorGroups: ColorGroup[] | undefined) {
-  const f = filtersFromParams(params, colorGroups ?? DEFAULT_COLOR_GROUPS);
+async function firstScreen(
+  params: URLSearchParams,
+  colorGroups: ColorGroup[] | undefined,
+  categoryGroups: CategoryGroup[] | undefined,
+) {
+  const f = filtersFromParams(params, colorGroups ?? DEFAULT_COLOR_GROUPS, categoryGroups);
   const query = piecesQuery({
     search: f.search, brands: f.brands, subcategories: f.subcategories, gender: f.gender,
     maxPrice: f.maxPrice, colorGroupIds: f.colorGroupIds, styles: f.styles, sort: f.sort,
@@ -101,13 +107,19 @@ export default async function BrowsePage({ searchParams }: Props) {
   // A failed or slow read leaves that list out, and the client fetches it as
   // it always did — showing its own error state if that fails too. The
   // catalogue read starts alongside: the first screen waits for the colour
-  // groups only to read a ?color= link.
+  // groups only to read a ?color= link, and for the category tree to expand a
+  // ?cat= link as the page will (G2-125).
   void readStorefrontCatalogue();
-  const [outfits, colorGroups] = await Promise.all([
+  const [outfits, colorGroups, categoryGroups] = await Promise.all([
     withTimeout(readAllOutfits(), { outfits: [], error: "timed out" }, "browse outfits"),
     withTimeout<ColorGroup[] | undefined>(getAllColorGroups(), undefined, "browse colour groups"),
+    withTimeout<CategoryGroup[] | undefined>(
+      loadCategoryTree().then((t) => t.groups),
+      undefined,
+      "browse category tree",
+    ),
   ]);
-  const pieces = await withTimeout(firstScreen(params, colorGroups), undefined, "browse products");
+  const pieces = await withTimeout(firstScreen(params, colorGroups, categoryGroups), undefined, "browse products");
 
   return (
     <BrowseClient
@@ -115,6 +127,7 @@ export default async function BrowsePage({ searchParams }: Props) {
         pieces,
         outfits: outfits.error ? undefined : outfits.outfits.map(toListOutfit),
         colorGroups,
+        categoryGroups,
         search: params.toString(),
       }}
     />

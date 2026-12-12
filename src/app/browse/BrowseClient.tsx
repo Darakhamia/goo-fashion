@@ -361,6 +361,11 @@ export interface BrowseInitial {
   pieces?: { query: CatalogueQuery; page: CataloguePage };
   outfits?: Outfit[];
   colorGroups?: ColorGroup[];
+  /**
+   * The category tree the server expanded a `?cat=` link by (G2-125): the
+   * page starts from the same subcategories, so its count is the server's.
+   */
+  categoryGroups?: CategoryGroup[];
   /** The request's query string: the filters the link asks for (query.ts). */
   search: string;
 }
@@ -396,7 +401,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // Computed once: every filter below starts from it, on the server and in the
   // browser alike, so the two renders agree.
   const [fromUrl] = useState(() =>
-    filtersFromParams(new URLSearchParams(initial.search), initial.colorGroups ?? DEFAULT_COLOR_GROUPS),
+    filtersFromParams(
+      new URLSearchParams(initial.search),
+      initial.colorGroups ?? DEFAULT_COLOR_GROUPS,
+      initial.categoryGroups ?? DEFAULT_CATEGORY_GROUPS,
+    ),
   );
   const [view, setView] = useState<View>(restore?.view ?? fromUrl.view);
   const [searchQuery, setSearchQuery] = useState(restore?.search ?? fromUrl.search);
@@ -538,20 +547,23 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     setPendingColorNames([]);
   }, [pendingColorNames, colorGroups, colorsLive]);
 
-  // A whole group from the link, by the live tree: the built-in subcategories
-  // out, the live ones in, so `cat=tops` stays one choice when the admin panel
-  // has added a subcategory to Tops.
+  // A whole group from the link, by the live tree: the subcategories it was
+  // first expanded by out, the live ones in, so `cat=tops` stays one choice
+  // when the admin panel has added a subcategory to Tops. The server already
+  // expanded it by the live tree (G2-125); then the two agree and the
+  // selection — and the query, and the count — stays as the server made it.
   useEffect(() => {
     if (pendingCategoryGroups.length === 0 || !treeLoaded) return;
-    const builtIn = DEFAULT_CATEGORY_GROUPS
-      .filter((g) => pendingCategoryGroups.includes(g.id))
-      .flatMap((g) => g.items.map((i) => i.label));
-    const live = categoryGroups
-      .filter((g) => pendingCategoryGroups.includes(g.id))
-      .flatMap((g) => g.items.map((i) => i.label));
-    setSelectedSubcategories((p) => [...new Set([...p.filter((l) => !builtIn.includes(l)), ...live])]);
+    const labelsOf = (tree: readonly CategoryGroup[]) =>
+      tree.filter((g) => pendingCategoryGroups.includes(g.id)).flatMap((g) => g.items.map((i) => i.label));
+    const first = labelsOf(initial.categoryGroups ?? DEFAULT_CATEGORY_GROUPS);
+    const live = labelsOf(categoryGroups);
+    const same = first.length === live.length && live.every((l) => first.includes(l));
+    if (!same) {
+      setSelectedSubcategories((p) => [...new Set([...p.filter((l) => !first.includes(l)), ...live])]);
+    }
     setPendingCategoryGroups([]);
-  }, [pendingCategoryGroups, categoryGroups, treeLoaded]);
+  }, [pendingCategoryGroups, categoryGroups, treeLoaded, initial.categoryGroups]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const [brandSearch, setBrandSearch] = useState("");
