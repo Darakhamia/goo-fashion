@@ -19,6 +19,8 @@ import type { CategoryGroup } from "@/lib/categories";
 import { readStorefrontCatalogue } from "@/lib/data/db";
 import { toListProduct } from "@/lib/data/list-product";
 import { loadCategoryTree } from "@/lib/server/category-tree";
+import { storefrontRates } from "@/lib/server/fx";
+import { ratesToUsd } from "@/lib/currency";
 import {
   MAX_PAGE,
   brandsFor,
@@ -126,6 +128,9 @@ export async function cataloguePage(
 
   const d = derivedFor(products);
   const tree = await d.tree;
+  // Price sorts and "Under $X" go by the dollars the cards print, converted
+  // with the same table the browser gets (G2-124).
+  const toUsd = ratesToUsd((await storefrontRates()).rates);
   const from = Math.max(0, Math.floor(offset) || 0);
   const size = Math.min(MAX_PAGE, Math.max(0, Math.floor(limit) || 0));
 
@@ -133,13 +138,13 @@ export async function cataloguePage(
   let items: CatalogueItem[];
   // Likes and lookups are one visitor's: worked out each time, not kept.
   if (query.liked || query.ids) {
-    const all = runQuery(products, d.index, query, tree);
+    const all = runQuery(products, d.index, query, tree, toUsd);
     total = all.length;
     items = all.slice(from, from + size);
   } else {
     const key = queryParams(query).toString();
     let answer = d.answers.get(key);
-    if (!answer) answer = pack(d.position, runQuery(products, d.index, query, tree));
+    if (!answer) answer = pack(d.position, runQuery(products, d.index, query, tree, toUsd));
     remember(d, key, answer);
     total = answer.product.length;
     items = unpack(products, answer, from, from + size);
