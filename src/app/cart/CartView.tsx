@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency } from "@/lib/context/currency-context";
 import { useDict } from "@/lib/context/locale-context";
-import { BagEmpty, CART, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBar, cartTotalUsd, resetOpened, useCartStores } from "@/components/cart/CartPanel";
+import { BagEmpty, CART, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBar, cartTotalText, resetOpened, useCartStores } from "@/components/cart/CartPanel";
 
 /**
  * The bag by store (G2-22, Давид 06.12 — вариант А): each store is a numbered
@@ -16,11 +16,11 @@ import { BagEmpty, CART, OpenAllPanel, StoreGroups, StoreGroupsPhone, StoreRunBa
 export function CartView() {
   const t = useDict(CART);
   const { cartItems, hydrated, removeFromCart, clearCart } = useCart();
-  const { formatPrice, convertToUsd } = useCurrency();
+  const { formatPrice, currency } = useCurrency();
 
   const rows = useCartStores(cartItems, hydrated);
   const count = cartItems.length;
-  const total = cartTotalUsd(cartItems, convertToUsd);
+  const total = cartTotalText(cartItems, formatPrice, currency);
   const clearAll = () => { clearCart(); resetOpened(); };
 
   return (
@@ -76,7 +76,7 @@ export function CartView() {
             <div className="rounded-2xl bg-[var(--surface)] px-4 py-4">
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] text-[var(--foreground-muted)]">{t.totalPieces(count)}</span>
-                <span className="text-[18px] font-semibold text-[var(--foreground)]">{formatPrice(total)}</span>
+                <span className="text-[18px] font-semibold text-[var(--foreground)]">{total}</span>
               </div>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--foreground-muted)]">
                 {t.shipping}
@@ -104,7 +104,7 @@ export function CartView() {
                   <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)]">
                     {t.totalItems(count)}
                   </p>
-                  <p className="text-[22px] font-bold text-[var(--foreground)]">{formatPrice(total)}</p>
+                  <p className="text-[22px] font-bold text-[var(--foreground)]">{total}</p>
                 </div>
                 <p className="text-[11px] text-[var(--foreground-muted)] leading-relaxed mt-2">
                   {t.shipping}
