@@ -1,8 +1,10 @@
-// Shown while the look is fetched on a direct hit, so the page paints
-// immediately instead of staying blank. Phones mirror the page's own phone
+// Shown while the look's pieces are fetched, so the page paints immediately
+// instead of staying blank. The page streams it only after it knows the look
+// exists (G2-126): a route-level loading.tsx would flush it — and a 200 —
+// before notFound() could answer 404. Phones mirror the page's own phone
 // layout (12px gutter, photo plaque, no framed info card — §12.2), with the
 // skeleton fill of §12.14; desktop keeps the two framed columns.
-export default function LoadingSharedLook() {
+export default function LookSkeleton() {
   return (
     <div className="min-h-screen">
       <div className="max-w-[1440px] mx-auto px-3 md:px-12">
