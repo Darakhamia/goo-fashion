@@ -185,8 +185,10 @@ function LandingPager({ page }: { page: Landing }) {
   const { pageNo, pages, path, count } = page;
   if (pages <= 1) return null;
   const href = (n: number) => landingPagePath(path, n);
-  const from = (pageNo - 1) * LANDING_MAX_PRODUCTS + 1;
+  // Pages follow the database's rows and the count the cards (G2-125): the
+  // last page may start past the count by the few pieces hidden before it.
   const to = Math.min(count, pageNo * LANDING_MAX_PRODUCTS);
+  const from = Math.min((pageNo - 1) * LANDING_MAX_PRODUCTS + 1, to);
   const arrow =
     "w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] transition-colors";
   return (

@@ -43,6 +43,11 @@ export function isPhotoGone(url: string): boolean {
   return store().states.get(url)?.gone === true;
 }
 
+/** Every photo URL found gone at its last check (G2-125: the category pages' counts). */
+export function gonePhotoUrls(): string[] {
+  return [...store().states].filter(([, st]) => st.gone).map(([url]) => url);
+}
+
 /**
  * Outside photos: on a shop's host, not ours (lib/image's own hosts), and a
  * host that can exist on the internet ("https://store/x.jpg" cannot).

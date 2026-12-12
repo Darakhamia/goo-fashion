@@ -16,8 +16,10 @@ import { dbToProduct, groupVariants, normalizeRetailers, readAllProducts, visibl
 import { loadRetailerRules } from "@/lib/server/retailer-domains";
 import type { DbProduct } from "@/lib/supabase";
 import { callDbFunction } from "@/lib/server/db-function";
-import { groupForProduct, resolveSubcategory, type CategoryGroup } from "@/lib/categories";
+import { answersToSubcategories, groupForProduct, resolveSubcategory, type CategoryGroup } from "@/lib/categories";
 import { loadCategoryTree } from "@/lib/server/category-tree";
+import { hiddenListedPieces, type HiddenPiece } from "@/lib/server/hidden-pieces";
+import { landingNumbers } from "@/lib/landing-numbers";
 import {
   BRAND_LINES,
   brandPath,
@@ -128,6 +130,11 @@ export interface Facet {
   /** As stored: null, "" or a label. */
   sub: string | null;
   count: number;
+  /**
+   * The database's rows behind it, when some of them are hidden (G2-125):
+   * the page's products are paged by rows, so its pages are counted by them.
+   */
+  rows?: number;
   /** When the newest of them last changed. */
   changed?: string;
 }
@@ -158,20 +165,52 @@ const NO_STATS: LandingStats = { stores: new Map(), genders: new Map() };
  * 042 the whole catalogue too, to cut pages from as before.
  */
 export const loadLandingCatalog = cache(
-  async (): Promise<{ facets: Facet[]; tree: CategoryGroup[]; fallback: Product[] | null }> => {
-    const [rows, tree] = await Promise.all([
+  async (): Promise<{ facets: Facet[]; tree: CategoryGroup[]; fallback: Product[] | null; hidden: HiddenPiece[] }> => {
+    const [rows, tree, hidden] = await Promise.all([
       callDbFunction<[string, string, string | null, number, string][]>("goo_landing_facets"),
       loadCategoryTree(),
+      hiddenListedPieces(),
     ]);
     if (rows) {
       const facets = rows.map(([brand, category, sub, count, changed]) => ({ brand, category, sub, count, changed }));
-      return { facets, tree: tree.groups, fallback: null };
+      return { facets: withoutHidden(facets, hidden), tree: tree.groups, fallback: null, hidden };
     }
     const { products, error } = await readAllProducts();
     if (error) throw new Error(`Could not read the catalogue: ${error}`);
-    return { facets: facetsOf(products), tree: tree.groups, fallback: [...products].sort(newestFirst) };
+    // The cards the catalogue shows, so a page counts and lists what its
+    // "See all" link does (G2-125).
+    const cards = groupVariants(visibleProducts(products));
+    return { facets: facetsOf(cards), tree: tree.groups, fallback: cards.sort(newestFirst), hidden: [] };
   },
 );
+
+/**
+ * The facets less the listed pieces the storefront hides (G2-125), so a page
+ * counts the cards its "See all" catalogue shows. A facet left with none goes.
+ */
+function withoutHidden(facets: Facet[], hidden: HiddenPiece[]): Facet[] {
+  if (!hidden.length) return facets;
+  const less = new Map<string, number>();
+  for (const h of hidden) {
+    const key = JSON.stringify([h.brand, h.category, h.sub]);
+    less.set(key, (less.get(key) ?? 0) + 1);
+  }
+  return facets
+    .map((f) => {
+      const n = less.get(JSON.stringify([f.brand, f.category, f.sub]));
+      return n ? { ...f, count: f.count - n, rows: f.count } : f;
+    })
+    .filter((f) => f.count > 0);
+}
+
+/** How many of a page's pieces the storefront hides: what the database's count has over the cards. */
+function hiddenIn(selection: Selection, hidden: HiddenPiece[]): number {
+  const brands = selection.brands && new Set(selection.brands);
+  const pairs = selection.pairs && new Set(selection.pairs.map((v) => JSON.stringify(v)));
+  return hidden.filter(
+    (h) => (!brands || brands.has(h.brand)) && (!pairs || pairs.has(JSON.stringify([h.category, h.sub])))
+  ).length;
+}
 
 /** The facets of a list of products — what goo_landing_facets counts. */
 function facetsOf(products: Product[]): Facet[] {
@@ -198,6 +237,8 @@ function newestFirst(a: Product, b: Product): number {
 
 const subOf = (f: Facet) => f.sub ?? undefined;
 const sum = (facets: Facet[]) => facets.reduce((n, f) => n + f.count, 0);
+const rowsOf = (facets: Facet[]) => facets.reduce((n, f) => n + (f.rows ?? f.count), 0);
+
 
 /** How many of a long page's cheapest cards the database sends (G2-110): the card's rule picks among them. */
 const CHEAPEST_CANDIDATES = 8;
@@ -287,14 +328,36 @@ function landing(
   const count = sum(facets);
   const indexable = count >= LANDING_MIN_PRODUCTS && (outerCount === undefined || count < outerCount);
   const changed = facets.reduce<string | undefined>((at, f) => laterOf(at, f.changed), undefined);
-  return { kind, name, path, products: [], count, pageNo: 1, pages: pagesFor(count), changed, facets, selection, indexable, browseHref, ...rest };
+  return { kind, name, path, products: [], count, pageNo: 1, pages: pagesFor(rowsOf(facets)), changed, facets, selection, indexable, browseHref, ...rest };
 }
 
 const browseQuery = (params: Record<string, string>) =>
   `/browse?${new URLSearchParams({ view: "pieces", ...params })}`;
 
+/**
+ * A group's page and a subcategory's page list what their "See all" link
+ * (`/browse?category=…`, `/browse?subcat=…`) lists: the catalogue's rule,
+ * where a piece with no subcategory of its own answers to its whole category
+ * (G2-125). They used to count only the pieces filed under the subcategory —
+ * `/c/tops/t-shirts` said 926 pieces and its catalogue 978, the 53 tops not
+ * filed under any subcategory yet (and one filed under Boots).
+ */
 function inGroup(f: Facet, group: CategoryGroup, tree: CategoryGroup[]): boolean {
-  return groupForProduct(f.category, subOf(f), tree)?.id === group.id;
+  return answersToSubcategories(f.category, f.sub, group.items.map((i) => i.label), tree);
+}
+
+function inSubcategory(f: Facet, label: string, tree: CategoryGroup[]): boolean {
+  return answersToSubcategories(f.category, f.sub, [label], tree);
+}
+
+/**
+ * Whether any piece is filed under the subcategory itself. A subcategory page
+ * exists only then: the pieces that merely answer to it (no subcategory yet)
+ * would otherwise give every empty label — Corsets, Bralettes — a page of
+ * tops that are not that.
+ */
+function filedUnder(facets: Facet[], label: string, tree: CategoryGroup[]): boolean {
+  return facets.some((f) => resolveSubcategory(f.category, subOf(f), tree) === label);
 }
 
 /** The subcategories the facets fall into, each with its group and facets, biggest first. */
@@ -321,6 +384,16 @@ function brandPage(g: BrandGroup): Landing {
     ...(g.parent ? { parent: { name: g.parent, path: brandPath(g.parent) } } : {}),
     ...(g.lines.length ? { lines: g.lines } : {}),
   });
+}
+
+/**
+ * A brand's subcategory as its "See all" (`/browse?brand=…&subcat=…`) lists
+ * it: the brand's pieces that answer to the label, those with no
+ * subcategory of their own too (G2-125).
+ */
+function brandSub(g: BrandGroup, sub: { label: string; group: CategoryGroup }, tree: CategoryGroup[]) {
+  const facets = g.facets.filter((f) => inSubcategory(f, sub.label, tree));
+  return { ...sub, facets, count: sum(facets) };
 }
 
 function brandSubPage(g: BrandGroup, sub: { label: string; group: CategoryGroup; facets: Facet[] }): Landing {
@@ -374,7 +447,7 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
   if (pageNo > page.pages) return undefined;
   const limit = LANDING_MAX_PRODUCTS;
   const offset = (pageNo - 1) * limit;
-  const { fallback } = await loadLandingCatalog();
+  const { fallback, hidden } = await loadLandingCatalog();
   if (fallback) return withProductsFrom(page, fallback, pageNo);
 
   const args = { p_brands: page.selection.brands ?? null, p_pairs: page.selection.pairs ?? null };
@@ -400,7 +473,9 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
   }
   if (!answer) throw new Error("goo_landing_page is not in the database");
   // The facets were counted a moment before; past the real last page is no page.
-  const pages = pagesFor(answer.count);
+  // The database counts the pieces the grid hides too; the page says how many
+  // cards it lists, as its catalogue does (G2-125).
+  const { count, pages } = landingNumbers(answer.count, hiddenIn(page.selection, hidden), LANDING_MAX_PRODUCTS);
   if (pageNo > pages) return undefined;
 
   // A product of a colour group carries every colour, as on the storefront.
@@ -434,7 +509,7 @@ async function withProducts(page: Landing, pageNo = 1): Promise<Landing | undefi
 
   return {
     ...page,
-    count: answer.count,
+    count,
     pageNo,
     pages,
     products,
@@ -500,7 +575,7 @@ export async function brandSubcategoryLanding(slug: string, subSlug: string, pag
   const g = brandGroups(facets).get(slug);
   if (!g) return undefined;
   const sub = subcategoriesOf(g.facets, tree).find((s) => landingSlug(s.label) === subSlug);
-  return sub ? withProducts(brandSubPage(g, sub), pageNo) : undefined;
+  return sub ? withProducts(brandSubPage(g, brandSub(g, sub, tree)), pageNo) : undefined;
 }
 
 export async function categoryLanding(groupId: string, pageNo = 1): Promise<Landing | undefined> {
@@ -518,9 +593,9 @@ export async function subcategoryLanding(groupId: string, slug: string, pageNo =
   const item = group?.items.find((i) => landingSlug(i.label) === slug);
   if (!group || !item) return undefined;
   const inThis = facets.filter((f) => inGroup(f, group, tree));
-  const list = inThis.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === item.label);
+  const list = inThis.filter((f) => inSubcategory(f, item.label, tree));
   const page = subcategoryPage(group, item.label, list, sum(inThis));
-  if (!list.length) return pageNo === 1 ? page : undefined;
+  if (!filedUnder(list, item.label, tree)) return pageNo === 1 ? { ...page, count: 0 } : undefined;
   return withProducts(page, pageNo);
 }
 
@@ -538,7 +613,7 @@ export function landingsFrom(facets: Facet[], tree: CategoryGroup[]): Landing[] 
   const out: Landing[] = [];
   for (const g of brandGroups(facets).values()) {
     out.push(brandPage(g));
-    for (const sub of subcategoriesOf(g.facets, tree)) out.push(brandSubPage(g, sub));
+    for (const sub of subcategoriesOf(g.facets, tree)) out.push(brandSubPage(g, brandSub(g, sub, tree)));
   }
   for (const group of tree) {
     const inThis = facets.filter((f) => inGroup(f, group, tree));
@@ -546,8 +621,8 @@ export function landingsFrom(facets: Facet[], tree: CategoryGroup[]): Landing[] 
     const groupCount = sum(inThis);
     out.push(categoryPage(group, inThis));
     for (const item of group.items) {
-      const list = inThis.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === item.label);
-      if (list.length) out.push(subcategoryPage(group, item.label, list, groupCount));
+      const list = inThis.filter((f) => inSubcategory(f, item.label, tree));
+      if (filedUnder(list, item.label, tree)) out.push(subcategoryPage(group, item.label, list, groupCount));
     }
   }
   return out;
@@ -767,7 +842,12 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
     if (page.kind === "brand" && g.lines.length) sections.push({ title: "Lines", titleUk: "Лінії", links: g.lines });
     const subs = subcategoriesOf(g.facets, tree)
       .filter((s) => s.label !== page.facet?.label)
-      .map((s) => ({ name: s.label, nameUk: ukCategory(s.label), path: brandSubcategoryPath(g.name, s.label), count: s.count }));
+      .map((s) => ({
+        name: s.label,
+        nameUk: ukCategory(s.label),
+        path: brandSubcategoryPath(g.name, s.label),
+        count: brandSub(g, s, tree).count,
+      }));
     if (subs.length) {
       sections.push({
         title: page.kind === "brand" ? "Shop by category" : `More from ${g.name}`,
@@ -776,7 +856,7 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
       });
     }
     if (page.kind === "brand-subcategory" && page.facet) {
-      const all = facets.filter((f) => resolveSubcategory(f.category, subOf(f), tree) === page.facet!.label);
+      const all = facets.filter((f) => inSubcategory(f, page.facet!.label, tree));
       sections.push({
         title: "See also",
         titleUk: "Дивіться також",
@@ -796,18 +876,25 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
 
   const group = tree.find((g) => categoryPath(g.id) === (page.parent?.path ?? page.path));
   if (group && page.kind === "category") {
+    // Each link counts what its page counts (G2-125).
     const subs = subcategoriesOf(page.facets, tree).map((s) => ({
       name: s.label,
       nameUk: ukCategory(s.label),
       path: subcategoryPath(group.id, s.label),
-      count: s.count,
+      count: sum(page.facets.filter((f) => inSubcategory(f, s.label, tree))),
     }));
     if (subs.length) sections.push({ title: `${group.label} by type`, titleUk: `${ukCategory(group.label)}: за типом`, links: subs });
   }
   if (group && page.kind === "subcategory") {
-    const siblings = subcategoriesOf(facets.filter((f) => inGroup(f, group, tree)), tree)
+    const inThis = facets.filter((f) => inGroup(f, group, tree));
+    const siblings = subcategoriesOf(inThis, tree)
       .filter((s) => s.label !== page.name)
-      .map((s) => ({ name: s.label, nameUk: ukCategory(s.label), path: subcategoryPath(group.id, s.label), count: s.count }));
+      .map((s) => ({
+        name: s.label,
+        nameUk: ukCategory(s.label),
+        path: subcategoryPath(group.id, s.label),
+        count: sum(inThis.filter((f) => inSubcategory(f, s.label, tree))),
+      }));
     if (siblings.length) {
       sections.push({ title: `More ${group.label.toLowerCase()}`, titleUk: `Більше: ${kindUk(group.label)}`, links: siblings });
     }

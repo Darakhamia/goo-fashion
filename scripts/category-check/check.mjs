@@ -104,5 +104,62 @@ for (const [name, want] of NOT_CATALOGUE) {
   check("collect keeps importing such pages until David decides (SKIP_NOT_CATALOGUE off)", SKIP_NOT_CATALOGUE === false);
 }
 
+// G2-125: a category page (/c/…) and its "See all" catalogue list the same
+// pieces. The pages follow answersToSubcategories (lib/categories); the
+// catalogue's own filter is inCategory (lib/catalogue/query). Both are run here
+// on every group and subcategory of the built-in tree, over pieces of every
+// kind: filed under a label, filed under none, filed under another value's label.
+{
+  const { DEFAULT_CATEGORY_GROUPS: tree, answersToSubcategories } = await import(path.join(ROOT, "src/lib/categories.ts"));
+  const { runQuery, searchIndex } = await import(path.join(ROOT, "src/lib/catalogue/query.ts"));
+  const values = [...new Set(tree.flatMap((g) => g.items.map((i) => i.value)))];
+  const labels = tree.flatMap((g) => g.items.map((i) => i.label));
+  const pieces = [];
+  for (const category of values) {
+    for (const subcategory of [undefined, "", ...labels]) {
+      pieces.push({
+        id: `p${pieces.length}`, name: "Piece", brand: "Brand", category, subcategory,
+        imageUrl: "https://example.com/a.jpg", images: [], colors: [], sizes: [], retailers: [],
+        priceMin: 10, priceMax: 10, currency: "USD", gender: "unisex",
+      });
+    }
+  }
+  const index = searchIndex(pieces);
+  const picks = [
+    ...tree.map((g) => ({ name: `group ${g.id}`, labels: g.items.map((i) => i.label) })),
+    ...labels.map((l) => ({ name: `subcategory ${l}`, labels: [l] })),
+  ];
+  let differ = 0;
+  for (const pick of picks) {
+    const shown = new Set(runQuery(pieces, index, { surface: "browse", subcategories: pick.labels }, tree).map((i) => i.product.id));
+    const counted = pieces.filter((p) => answersToSubcategories(p.category, p.subcategory, pick.labels, tree));
+    const same = counted.length === shown.size && counted.every((p) => shown.has(p.id));
+    if (!same) {
+      differ++;
+      check(`${pick.name}: page and catalogue list the same pieces`, false, ` (page ${counted.length}, catalogue ${shown.size})`);
+    }
+  }
+  check(`G2-125: ${picks.length} category and subcategory picks — page and catalogue list the same pieces`, differ === 0);
+}
+
+// G2-125: a page's numbers when the grid hides pieces (no photo). The database
+// pages through every row, the hidden too, so the pages follow the rows and
+// the count the cards: 97 rows with one hidden on page 1 — two pages (95 + 1
+// cards), the last piece on /page/2, and "96 pieces".
+{
+  const { landingNumbers } = await import(path.join(ROOT, "src/lib/landing-numbers.ts"));
+  const PER = 96;
+  for (const [rows, hiddenAt] of [[97, [0]], [96, [5]], [193, [0, 100, 192]], [10, []], [1, [0]]]) {
+    const { count, pages } = landingNumbers(rows, hiddenAt.length, PER);
+    const shown = [];
+    for (let n = 1; n <= pages; n++) {
+      for (let i = (n - 1) * PER; i < Math.min(rows, n * PER); i++) if (!hiddenAt.includes(i)) shown.push(i);
+    }
+    // Every card the database has is on some page, and the count is the cards.
+    const ok = shown.length === count && count === rows - hiddenAt.length;
+    check(`${rows} rows, ${hiddenAt.length} hidden → ${count} pieces on ${pages} page(s), every card on a page`, ok, ok ? "" : ` (cards on pages ${shown.length})`);
+  }
+}
+
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
