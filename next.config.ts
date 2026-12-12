@@ -17,7 +17,9 @@ function buildCommit(): string {
 }
 
 const nextConfig: NextConfig = {
-  env: { GOO_BUILD_COMMIT: buildCommit() },
+  // GOO_BUILD_DATE: the day the build ran (UTC), for the version stamp in the
+  // footer (G2-100) — it used to print the visitor's today.
+  env: { GOO_BUILD_COMMIT: buildCommit(), GOO_BUILD_DATE: new Date().toISOString().slice(0, 10) },
   experimental: {
     turbopackUseSystemTlsCerts: true,
   },
