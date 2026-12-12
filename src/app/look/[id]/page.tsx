@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "@/components/ui/Image";
@@ -8,6 +8,8 @@ import { getUserLookById, sharedLookFromShareData, type SharedLook } from "@/lib
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 import MoneyText from "@/components/ui/MoneyText";
 import { generationStyleLabel } from "@/lib/look-generation";
+import LookSkeleton from "./LookSkeleton";
+import { lookRowExists } from "./exists";
 
 // Looks are created at runtime, so a given id may not exist at build time and
 // must always be re-fetched — never statically cached (which could freeze in a
@@ -95,9 +97,30 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
 }
 
-export default async function SharedLookPage(props: Props) {
-  const resolved = await resolveLook(props);
+// Decide 404 before the first byte (G2-126). Once anything has streamed the
+// status is already 200 and notFound() can only paint a "not found" page under
+// it — a soft 404 that search engines count as a page. So the page first asks
+// the cheap question "is there such a row?" and only then streams the skeleton
+// while the pieces load. No row: the ?d= fallback is tried in full here, before
+// anything is sent — it is rare and needs no database row.
+export default async function SharedLookPage({ params, searchParams }: Props) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const d = typeof sp.d === "string" ? sp.d : null;
 
+  if (!(await lookRowExists(id)) && !(await loadLook(id, d))) notFound();
+
+  return (
+    <Suspense fallback={<LookSkeleton />}>
+      <SharedLookBody id={id} d={d} />
+    </Suspense>
+  );
+}
+
+async function SharedLookBody({ id, d }: { id: string; d: string | null }) {
+  const resolved = await loadLook(id, d);
+
+  // The row was there a moment ago; if it is gone now (deleted in between, or
+  // the full read failed) this can only be a soft 404 — the stream has begun.
   if (!resolved) notFound();
   const { look } = resolved;
 
