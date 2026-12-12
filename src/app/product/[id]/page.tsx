@@ -21,7 +21,7 @@ import {
 import { cheapestOffer, storefrontRates } from "@/lib/server/fx";
 import { loadCategoryTree } from "@/lib/server/category-tree";
 import { groupForProduct, resolveSubcategory } from "@/lib/categories";
-import { categoryPath, subcategoryPath } from "@/lib/landing-paths";
+import { categoryPath, isTwinSubcategory, subcategoryPath } from "@/lib/landing-paths";
 import { displayProductName } from "@/lib/product-name";
 
 // ISR: a product page is served from cache and regenerated at most every five
@@ -128,7 +128,7 @@ export default async function ProductDetailPage({ params }: Props) {
     { name: "Home", url: SITE_URL },
     { name: "Browse", url: absoluteUrl("/browse") },
     ...(group ? [{ name: group.label, url: absoluteUrl(categoryPath(group.id)) }] : []),
-    ...(group && subcategory ? [{ name: subcategory, url: absoluteUrl(subcategoryPath(group.id, subcategory)) }] : []),
+    ...(group && subcategory && !isTwinSubcategory(group, subcategory) ? [{ name: subcategory, url: absoluteUrl(subcategoryPath(group.id, subcategory)) }] : []),
     // The last crumb as the page shows it (G2-93).
     { name: displayProductName(product) },
   ]);
