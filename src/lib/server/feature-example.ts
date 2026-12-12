@@ -36,7 +36,7 @@ export interface FeatureExample {
   more: { id: string; name: string; imageUrl: string }[];
 }
 
-// The builder's slots and the categories each takes (src/app/builder/page.tsx).
+// The builder's slots and the categories each takes (src/app/builder/BuilderClient.tsx).
 const SLOTS: [string, string[]][] = [
   ["outerwear", ["outerwear", "blazers"]],
   ["top", ["tops", "shirts", "knitwear"]],
