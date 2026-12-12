@@ -1,5 +1,5 @@
 # Роадмап GOO 2.0 — большое обновление
-Обновлено: 2026-12-12 · Готово: 80 из 129 (62 %)
+Обновлено: 2026-12-12 · Готово: 82 из 132 (62 %)
 
 Источник — ревью команды 5 декабря 2026: `docs/TEAM_REVIEW_2026-12-05.md`. Цель — к концу февраля 2027 выпустить обновлённый GOO: сайт понятен за несколько секунд, посетитель доходит до первого образа, трафик растёт сам (статьи, языки, письма), админка лёгкая и быстрая.
 
@@ -1735,10 +1735,11 @@
 - Кто: Claude
 - Зависит от: —
 - Ведёт: Дамир
-- Статус: In Progress
+- Статус: Done
 - Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/components/landing/LandingView.tsx` (только картинка в метаданных), `openGraph` в `src/app/blog/[slug]/page.tsx`, `src/app/product/[id]/page.tsx`, `src/app/outfit/**` (если там так же). Заголовки — G2-131, не трогать. Wiki — `seo.md`.
 - Сделано (исполнитель, 12.12): адрес картинки для `og:image`/`twitter:image` даёт `socialImageUrl` (`src/lib/image.ts`): наше хранилище — через `/_next/image?…&w=1200` (JPEG роботу, AVIF никогда), чужой `.avif` — общая карточка. Подключено в `landingMetadata`, `/outfits/…`, статье, товаре, `/outfit/…`, `/look/…`. Вид страниц не меняется. Проверка — `scripts/og-image-check.mjs`.
 - Проверено (исполнитель, 12.12): прод до слияния — `og-image-check.mjs --sample=10`: 13 FAIL из 19 (все 9 страниц прохода + 4 из 10 случайных товаров, `image/avif`). Те же адреса, обёрнутые новым правилом, на проде отвечают 200 `image/jpeg`, 1200 px (один — 1000). После деплоя: `node scripts/og-image-check.mjs https://goo-fashion.com` — ждём 0 FAIL.
+- Проверено (менеджер Дамира): прод 12.12 (PR #1177): `og-image-check.mjs` по 49 страницам — AVIF нет ни на одной; 47 ок, 2 — данные, не код: фото Hellstar с сайта магазина (247×296, ответ 202) и фото товара шириной 400 px (оба — в предложении «Чистка данных каталога»).
 
 ### G2-131 · Длина заголовков страниц: категории не длиннее 65, служебные не короче 30
 - Зачем: проход 10 (12.12). Заголовки категорий до 75 знаков: `/c/bottoms/jeans` «Jeans from Purple Brand, Racer Worldwide® & Polo Ralph Lauren | GOO Fashion» (75), `/c/tops/hoodies` (74), `/c/outerwear` (67), `/c/tops` (66), `/c/tops/knitwear` — `src/lib/server/landing.ts:796` собирает «X from A, B & C» без предела, `pageMetadata` (`src/lib/seo.ts`) не зовёт `fittedTitle` (`TITLE_MAX` = 60). Короче 30: `/about` (19), `/blog` (21), `/sitemap-page` (21), `/contacts` (22), `/brands` (24), `/cookie` (27), `/privacy` (28).
@@ -1748,11 +1749,23 @@
 - Кто: Claude
 - Зависит от: —
 - Ведёт: Дамир
-- Статус: In Progress
+- Статус: Done
 - Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/lib/server/landing.ts` (только заголовок), `pageMetadata`/`fittedTitle` в `src/lib/seo.ts`, статичные `metadata` страниц `/about`, `/blog`, `/sitemap-page`, `/contacts`, `/brands`, `/cookie`, `/privacy`. Картинки og — G2-130, не трогать. Wiki — `seo.md`.
 - Сделано 12.12 (исполнитель G2-131): одно правило для категорий, брендов и вида вещей бренда — `landingTitle` в `src/lib/seo.ts`: из вариантов от полного к короткому (три бренда → два → один) берётся самый полный, который влезает с « | GOO Fashion» в 60; нет такого — самый полный без хвоста в 65. Место под «— Page N» учтено заранее. Короче 30 — добавляются правдивые слова: для кого («for Women», «for Men & Women»), потом «— Compare Prices». `pageMetadata` теперь зовёт `fittedTitle`. Служебные: «About GOO: AI Stylist & Outfit Builder», «Journal: Style Essays & Shopping Guides», «Sitemap: All Categories, Brands & Products», «Contacts & Operator Details», «All Brands: Compare Prices Across Stores», «Cookie Policy & Browser Storage», «Privacy Policy: How We Use Your Data»; и `/plans` (на проде 29) — «Plans & Pricing for the AI Stylist». Юридическое «Goo Fashion» в текстах не тронуто. Проверка — `npm run title:check` (шаг CI «Page title length»), после деплоя `npm run title:check -- https://goo-fashion.com`.
 - Проверено до деплоя: заголовки всех 600 страниц брендов и категорий из sitemap прода 12.12 пересчитаны новым правилом (вместе со страницами 2 и последними — 714 заголовков): все 30–60 знаков, было 16 длиннее 65 и 22 короче 30. Длиннее всех стал «Knitwear from Polo Ralph Lauren & COLD CULTURE | GOO Fashion» (60). Осталось: прогон по живому сайту после деплоя.
 - Находка (не правилось, вне задачи): `/c/dresses` и `/c/dresses/dresses` — одна и та же страница с одним заголовком, h1 и вещами, у каждой свой canonical. Так было и до правки. Предложение — отдельная задача: вид «Dresses» внутри «Dresses» не делать отдельной страницей.
+- Проверено (менеджер Дамира): прод 12.12 (PR #1178; «A–Z» убрано из заголовка `/brands` — перехода A–Z на странице нет): `npm run title:check -- https://goo-fashion.com` — 615 из 615 заголовков 30–60 знаков (было 16 длиннее 65 и 22 короче 30); `/c/bottoms/jeans` «Jeans from Purple Brand & Racer Worldwide® | GOO Fashion». Одинаковый заголовок у `/c/dresses` и `/c/dresses/dresses` — G2-132.
+
+### G2-132 · `/c/dresses/dresses` — копия `/c/dresses`
+- Зачем: найдено в G2-131 (12.12): у раздела Dresses есть подраздел с тем же именем, страницы `/c/dresses` и `/c/dresses/dresses` одинаковые, с одним заголовком — две страницы с одним содержимым в индексе. Проверка `title:check` на проде падает на этой паре.
+- Готово, когда: подраздел с тем же именем, что раздел, не становится отдельной страницей (`/c/dresses/dresses` → 308 на `/c/dresses`, нет в sitemap и в чипах подразделов); то же правило для любых таких пар (список — в блок); `npm run title:check -- https://goo-fashion.com` — 0 FAIL; числа на `/c/dresses` не меняются.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/lib/server/landing.ts`, `src/app/c/**`, `src/lib/server/sitemap-sections.ts` (только подразделы-копии). Wiki — `seo.md`.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
