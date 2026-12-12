@@ -172,15 +172,18 @@ const FUZZY_MIN = 4;
  * word, or two side by side, that reads as any of them is that word, and is
  * found as any of them. "t-shirt" used to be "t" and "shirt" apart, so it
  * also found every polo shirt in Tops; "tshirt" found only the 45 pieces whose
- * name holds "tshirt".
+ * name holds "tshirt". `apart`: the first way's two words anywhere in the
+ * text, as before, also count — "Camo Tank Tee" in Tops is a tank top, but a
+ * plaid shirt in Tops is no t-shirt.
  */
-const COMPOUNDS: readonly string[][] = [
-  ["t shirt", "tshirt", "tee shirt"],
-  ["flip flop", "flipflop"],
-  ["tank top", "tanktop"],
-  ["long sleeve", "longsleeve"],
+type Compound = { ways: readonly string[]; apart: boolean };
+const COMPOUNDS: readonly Compound[] = [
+  { ways: ["t shirt", "tshirt", "tee shirt"], apart: false },
+  { ways: ["flip flop", "flipflop"], apart: true },
+  { ways: ["tank top", "tanktop"], apart: true },
+  { ways: ["long sleeve", "longsleeve"], apart: true },
 ];
-const COMPOUND_OF = new Map(COMPOUNDS.flatMap((ways) => ways.map((way) => [way, ways] as const)));
+const COMPOUND_OF = new Map(COMPOUNDS.flatMap((c) => c.ways.map((way) => [way, c] as const)));
 
 /**
  * Words for kinds of pieces, colours and materials, singular, as the catalogue
@@ -217,19 +220,19 @@ const KINDS = [
  * The query cut into words, a word written several ways ("t shirt", "tee
  * shirts", "tshirt") kept as one, with the ways it may be found as.
  */
-function queryWords(whole: string): { word: string; ways?: readonly string[] }[] {
+function queryWords(whole: string): { word: string; compound?: Compound }[] {
   const raw = whole.split(" ").filter(Boolean);
   const base = (word: string) => singular(word) ?? word;
-  const out: { word: string; ways?: readonly string[] }[] = [];
+  const out: { word: string; compound?: Compound }[] = [];
   for (let k = 0; k < raw.length; k++) {
     const pair = k + 1 < raw.length ? COMPOUND_OF.get(`${raw[k]} ${base(raw[k + 1])}`) : undefined;
     if (pair) {
-      out.push({ word: `${raw[k]} ${raw[k + 1]}`, ways: pair });
+      out.push({ word: `${raw[k]} ${raw[k + 1]}`, compound: pair });
       k++;
       continue;
     }
     const one = COMPOUND_OF.get(base(raw[k]));
-    out.push(one ? { word: raw[k], ways: one } : { word: raw[k] });
+    out.push(one ? { word: raw[k], compound: one } : { word: raw[k] });
   }
   return out;
 }
@@ -323,10 +326,17 @@ export function wordsMatcher(
   if (!units.length) return null;
   const words = units.map((unit) => unit.word);
   const brandWords = brandWordsOf(brands);
-  const wordForms = units.map((unit) => (unit.ways ? [...unit.ways] : forms(unit.word, brandWords)));
+  const wordForms = units.map((unit) => (unit.compound ? [...unit.compound.ways] : forms(unit.word, brandWords)));
   const starts = (alts: string[]) => alts.map(needle);
+  // A compound's two words apart, each found as a word of its own.
+  const apart = units.map((unit) =>
+    unit.compound?.apart ? unit.compound.ways[0].split(" ").map((part) => starts(forms(part, brandWords))) : null,
+  );
+  const has = (i: number, alts: string[]) => alts.some((w) => text[i].includes(w));
+  const unitAt = (i: number, alts: string[], k: number) =>
+    has(i, alts) || (apart[k]?.every((partAlts) => has(i, partAlts)) ?? false);
   const needed = wordForms.map(starts);
-  if (!fuzzy) return (i) => needed.every((alts) => alts.some((w) => text[i].includes(w)));
+  if (!fuzzy) return (i) => needed.every((alts, k) => unitAt(i, alts, k));
 
   // The brands a word, or the whole query, is one typo away from.
   const near = new Set<string>();
@@ -344,11 +354,11 @@ export function wordsMatcher(
   }
   const fuzzyForms = units.map((unit, k) =>
     starts(
-      unit.ways
+      unit.compound
         ? wordForms[k]
         : [...wordForms[k], ...(nearBy.get(unit.word) ?? []), ...nearKinds(unit.word, brandWords).flatMap((kind) => forms(kind, brandWords))],
     ),
   );
   return (i) =>
-    near.has(brands[i]) || fuzzyForms.every((alts) => alts.some((w) => text[i].includes(w)));
+    near.has(brands[i]) || fuzzyForms.every((alts, k) => unitAt(i, alts, k));
 }
