@@ -12,9 +12,11 @@
  * store sent, the name the card shows, category, subcategory and colours, in
  * any order. Pieces holding the whole query as typed ("M-994") come first. A word also matches
  * its singular ("dresses" → "dress"), and a Ukrainian word for a kind of piece
- * or a colour matches its English one ("кросівки" → "sneaker"). When that
- * finds nothing, a second pass forgives one typo in a brand ("burbery",
- * "new rok").
+ * or a colour matches its English one ("кросівки" → "sneaker"). A word written
+ * several ways is one word: "tshirt", "t shirt", "tee shirt" are "t-shirt"
+ * (G2-127). When that finds nothing, a second pass forgives one typo in a
+ * brand ("burbery", "new rok") or in a word for a kind of piece, a colour or a
+ * material ("hodie", "sneekers", "jaket", "trousrs" — G2-127).
  *
  * Shared by the browser and the server, like lib/catalogue/query: no imports
  * that are server-only.
@@ -162,6 +164,92 @@ function singular(word: string): string | null {
   return null;
 }
 
+/** Shortest brand, brand word or word for a kind a typo is forgiven in — "uggs" is not "ugg". */
+const FUZZY_MIN = 4;
+
+/**
+ * Words written several ways, each way as normalised (singular): one query
+ * word, or two side by side, that reads as any of them is that word, and is
+ * found as any of them. "t-shirt" used to be "t" and "shirt" apart, so it
+ * also found every polo shirt in Tops; "tshirt" found only the 45 pieces whose
+ * name holds "tshirt". `apart`: the first way's two words anywhere in the
+ * text, as before, also count — "Camo Tank Tee" in Tops is a tank top, but a
+ * plaid shirt in Tops is no t-shirt.
+ */
+type Compound = { ways: readonly string[]; apart: boolean };
+const COMPOUNDS: readonly Compound[] = [
+  { ways: ["t shirt", "tshirt", "tee shirt"], apart: false },
+  { ways: ["flip flop", "flipflop"], apart: true },
+  { ways: ["tank top", "tanktop"], apart: true },
+  { ways: ["long sleeve", "longsleeve"], apart: true },
+];
+const COMPOUND_OF = new Map(COMPOUNDS.flatMap((c) => c.ways.map((way) => [way, c] as const)));
+
+/**
+ * Words for kinds of pieces, colours and materials, singular, as the catalogue
+ * writes them: a query word one typo away from one of them also finds it in
+ * the second pass ("hodie" → "hoodie", "sneekers" → "sneaker"). Shorter than
+ * FUZZY_MIN they are left alone — "tee" is not "tea", "cap" not "car".
+ */
+const KINDS = [
+  // Outerwear
+  "outerwear", "jacket", "coat", "parka", "vest", "gilet", "bomber", "raincoat", "blazer", "fleece",
+  "puffer", "trench", "anorak", "windbreaker",
+  // Tops
+  "tops", "shirt", "hoodie", "sweatshirt", "sweater", "jumper", "pullover", "cardigan", "knitwear",
+  "polo", "blouse", "corset", "bralette", "sleeve", "tank", "henley", "turtleneck", "crewneck",
+  // Bottoms and dresses
+  "bottoms", "trousers", "pants", "jeans", "denim", "shorts", "skirt", "leggings", "joggers",
+  "sweatpants", "cargo", "chino", "dress", "jumpsuit", "suit", "tracksuit", "swimwear", "underwear",
+  // Footwear
+  "footwear", "sneaker", "trainer", "sandal", "boot", "shoe", "clog", "loafer", "slipper", "slide",
+  "heel", "mule", "pump", "oxford", "derby",
+  // Accessories
+  "accessories", "bag", "backpack", "tote", "wallet", "beanie", "belt", "sunglasses", "glasses",
+  "watch", "scarf", "shawl", "neckwear", "glove", "socks", "jewelry", "jewellery", "necklace",
+  "earring", "bracelet", "ring", "chain",
+  // Colours
+  "black", "white", "grey", "gray", "blue", "navy", "green", "olive", "khaki", "yellow", "brown",
+  "beige", "cream", "pink", "purple", "orange", "burgundy", "silver", "gold",
+  // Materials
+  "leather", "suede", "cotton", "wool", "cashmere", "linen", "silk", "nylon", "velvet", "knit",
+  "corduroy", "jersey",
+].filter((word) => word.length >= FUZZY_MIN);
+
+/**
+ * The query cut into words, a word written several ways ("t shirt", "tee
+ * shirts", "tshirt") kept as one, with the ways it may be found as.
+ */
+function queryWords(whole: string): { word: string; compound?: Compound }[] {
+  const raw = whole.split(" ").filter(Boolean);
+  const base = (word: string) => singular(word) ?? word;
+  const out: { word: string; compound?: Compound }[] = [];
+  for (let k = 0; k < raw.length; k++) {
+    const pair = k + 1 < raw.length ? COMPOUND_OF.get(`${raw[k]} ${base(raw[k + 1])}`) : undefined;
+    if (pair) {
+      out.push({ word: `${raw[k]} ${raw[k + 1]}`, compound: pair });
+      k++;
+      continue;
+    }
+    const one = COMPOUND_OF.get(base(raw[k]));
+    out.push(one ? { word: raw[k], compound: one } : { word: raw[k] });
+  }
+  return out;
+}
+
+/**
+ * The words for kinds, colours and materials a query word is one typo away
+ * from, none when it is one of them already (or its singular is), or is a
+ * brand's own word. Each is then found as the word itself would be
+ * ("trousrs" → "trousers" and "trouser").
+ */
+function nearKinds(word: string, brandWords: ReadonlySet<string>): string[] {
+  if (word.length < FUZZY_MIN || brandWords.has(word)) return [];
+  const one = singular(word);
+  if (KINDS.includes(word) || (one && KINDS.includes(one))) return [];
+  return KINDS.filter((kind) => oneEditApart(word, kind) || (one !== null && oneEditApart(one, kind)));
+}
+
 /**
  * The strings one query word may be found as: itself, its singular (not for
  * a brand's own word, "vans"), and the English words for a Ukrainian one.
@@ -221,12 +309,10 @@ export function oneEditApart(a: string, b: string): boolean {
   return a.length > b.length ? restA.slice(1) === restB : restA === restB.slice(1); // added / dropped
 }
 
-/** Shortest brand, or brand word, a typo is forgiven in — "uggs" is not "ugg". */
-const FUZZY_MIN = 4;
-
 /**
  * Which pieces a query matches, as a test on a piece's position. `fuzzy`
- * also lets a word, or the whole query, be one typo away from a brand.
+ * also lets a word, or the whole query, be one typo away from a brand, and a
+ * word one typo away from a word for a kind, colour or material (KINDS).
  * Null when the query has no words.
  */
 export function wordsMatcher(
@@ -236,13 +322,21 @@ export function wordsMatcher(
   fuzzy: boolean,
 ): ((i: number) => boolean) | null {
   const whole = normalise(query);
-  const words = whole.split(" ").filter(Boolean);
-  if (!words.length) return null;
+  const units = queryWords(whole);
+  if (!units.length) return null;
+  const words = units.map((unit) => unit.word);
   const brandWords = brandWordsOf(brands);
-  const wordForms = words.map((word) => forms(word, brandWords));
+  const wordForms = units.map((unit) => (unit.compound ? [...unit.compound.ways] : forms(unit.word, brandWords)));
   const starts = (alts: string[]) => alts.map(needle);
+  // A compound's two words apart, each found as a word of its own.
+  const apart = units.map((unit) =>
+    unit.compound?.apart ? unit.compound.ways[0].split(" ").map((part) => starts(forms(part, brandWords))) : null,
+  );
+  const has = (i: number, alts: string[]) => alts.some((w) => text[i].includes(w));
+  const unitAt = (i: number, alts: string[], k: number) =>
+    has(i, alts) || (apart[k]?.every((partAlts) => has(i, partAlts)) ?? false);
   const needed = wordForms.map(starts);
-  if (!fuzzy) return (i) => needed.every((alts) => alts.some((w) => text[i].includes(w)));
+  if (!fuzzy) return (i) => needed.every((alts, k) => unitAt(i, alts, k));
 
   // The brands a word, or the whole query, is one typo away from.
   const near = new Set<string>();
@@ -258,7 +352,13 @@ export function wordsMatcher(
       }
     }
   }
-  const fuzzyForms = words.map((word, k) => starts([...wordForms[k], ...(nearBy.get(word) ?? [])]));
+  const fuzzyForms = units.map((unit, k) =>
+    starts(
+      unit.compound
+        ? wordForms[k]
+        : [...wordForms[k], ...(nearBy.get(unit.word) ?? []), ...nearKinds(unit.word, brandWords).flatMap((kind) => forms(kind, brandWords))],
+    ),
+  );
   return (i) =>
-    near.has(brands[i]) || fuzzyForms.every((alts) => alts.some((w) => text[i].includes(w)));
+    near.has(brands[i]) || fuzzyForms.every((alts, k) => unitAt(i, alts, k));
 }
