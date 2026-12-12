@@ -1,5 +1,5 @@
 # Роадмап GOO 2.0 — большое обновление
-Обновлено: 2026-12-12 · Готово: 82 из 132 (62 %)
+Обновлено: 2026-12-12 · Готово: 83 из 132 (63 %)
 
 Источник — ревью команды 5 декабря 2026: `docs/TEAM_REVIEW_2026-12-05.md`. Цель — к концу февраля 2027 выпустить обновлённый GOO: сайт понятен за несколько секунд, посетитель доходит до первого образа, трафик растёт сам (статьи, языки, письма), админка лёгкая и быстрая.
 
@@ -1764,7 +1764,7 @@
 - Кто: Claude
 - Зависит от: —
 - Ведёт: Дамир
-- Статус: In Progress
+- Статус: Done
 - Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/lib/server/landing.ts`, `src/app/c/**`, `src/lib/server/sitemap-sections.ts` (только подразделы-копии). Wiki — `seo.md`.
 - Сделано 12.12 (исполнитель G2-132): подраздел, чей адрес совпадает с id или именем раздела, страницы не получает (`isTwinSubcategory` в `landing.ts`). `/c/dresses/dresses` → 308 на `/c/dresses` (`?page=N` сохраняется); нет в sitemap и `/sitemap-page`, нет в чипах «Dresses by type» и «More dresses»; «All dresses» со страницы `/brands/x/dresses` ведёт на `/c/dresses`. `sitemap-sections.ts` не менялся — он берёт список из `landingsFrom`. Страница `/c/dresses` не тронута.
 - Список пар: на проде 12.12 из 45 адресов `/c/` в sitemap такая одна — `dresses/dresses`; в дереве по умолчанию (`DEFAULT_CATEGORY_GROUPS`) тоже одна.
@@ -1772,6 +1772,7 @@
 - Находка (не правилось, не мои файлы): меню телефона и крошки товара строят ссылку `/c/dresses/dresses` через `subcategoryPath` и идут через 308; в разметке крошек товара два «Dresses» подряд. Записано в `known-issues.md`. Предложение — правка `subcategoryPath` в `src/lib/landing-paths.ts` отдельной задачей.
 - Менеджер Дамира 12.12: PR #1180 слит; находку доделать в G2-132 вторым PR.
 - Сделано 12.12 (второй PR): правило `isTwinSubcategory` перенесено в `src/lib/landing-paths.ts`, `subcategoryPath` для такого подраздела сразу отдаёт адрес раздела — плитка «Dresses» в меню телефона ведёт на `/c/dresses` без 308. Крошки товара на странице и в BreadcrumbList — Home → Browse → Dresses → товар, без второго «Dresses». Пункт из `known-issues.md` убран. Проверено: `subcategoryPath("dresses","Dresses")` → `/c/dresses`, Jumpsuits и Boots — свои адреса; `tsc`, `eslint`, `title:check` — без ошибок.
+- Проверено (менеджер Дамира): прод 12.12 (PR #1180, #1181 — ссылки меню и крошек сразу на `/c/dresses`): `/c/dresses/dresses` → 308 на `/c/dresses`; в sitemap 0 вхождений; `npm run title:check -- https://goo-fashion.com` — 614 из 614, all ok; `/c/dresses` — 193 pieces, как до правки.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
