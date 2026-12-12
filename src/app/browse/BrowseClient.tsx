@@ -2028,12 +2028,12 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     initial={instantGrid ? false : "hidden"}
                     animate="show"
                   >
-                    {pagedOutfits.map((outfit) => (
+                    {pagedOutfits.map((outfit, i) => (
                       <motion.div
                         key={outfit.id}
                         variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                       >
-                        <OutfitCard outfit={outfit} size={cardSize} />
+                        <OutfitCard outfit={outfit} size={cardSize} priority={i < FIRST_ROW[cardSize]} />
                       </motion.div>
                     ))}
                   </motion.div>
