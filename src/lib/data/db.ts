@@ -14,7 +14,7 @@ import { outfits as staticOutfits } from "./outfits";
 import { blogPosts as staticBlogPosts } from "./blog";
 import { storeNameFromUrl, isOfficialStore, rawStoreGuess } from "@/lib/server/product-fields";
 import { cachedRetailerRules, loadRetailerRules, retailerRuleFor } from "@/lib/server/retailer-domains";
-import { checkOutsidePhotos, isPhotoGone } from "./photo-check";
+import { checkOutsidePhotos, isPhotoGone, photoChecksReady } from "./photo-check";
 import { writeRowDroppingUnknown, type WriteError } from "@/lib/server/write-row";
 import { normalizeStyleKeywords } from "@/lib/style-keywords";
 import { legacySeason, normalizeSeasons, seasonsFromRow } from "@/lib/seasons";
@@ -450,7 +450,8 @@ export async function readStorefrontCatalogue(): Promise<StorefrontCatalogue> {
   const s = store();
   const now = Date.now();
   if (!s.catalogue || now - s.catalogue.at > CATALOGUE_TTL_MS) {
-    const read: CatalogueRead = readProductRows().then(({ rows, error }) => {
+    // The photos found gone before this process started count from the first read (G2-125).
+    const read: CatalogueRead = Promise.all([readProductRows(), photoChecksReady()]).then(([{ rows, error }]) => {
       if (error) return { products: [] as Product[], error, version: 0 };
       const all = rows.map(dbToProduct);
       const products = featuredOrder(groupVariants(visibleProducts(all)));

@@ -13,6 +13,7 @@
  */
 import { Resolver } from "node:dns/promises";
 import { shouldOptimizeImage } from "@/lib/image";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 /** How long one answer is trusted. */
 const CHECK_TTL_MS = 6 * 60 * 60 * 1000;
@@ -28,7 +29,7 @@ const START_DELAY_MS = 30_000;
 const TIMEOUT_MS = 8_000;
 
 type PhotoState = { gone: boolean; at: number };
-type CheckStore = { states: Map<string, PhotoState>; running: boolean };
+type CheckStore = { states: Map<string, PhotoState>; running: boolean; saved?: Promise<void> };
 
 // On globalThis for the same reason as the catalogue cache (lib/data/db):
 // pages and route handlers are bundled separately and would each check.
@@ -36,6 +37,55 @@ const KEY = Symbol.for("goo.photo-check");
 function store(): CheckStore {
   const g = globalThis as { [KEY]?: CheckStore };
   return (g[KEY] ??= { states: new Map(), running: false });
+}
+
+/** How long a process waits at start for the saved answers before going on without them. */
+const LOAD_TIMEOUT_MS = 3_000;
+
+/**
+ * The answers kept in the database (migration 053, G2-125), read once per
+ * server process. They lived only in memory: after each deploy the site
+ * counted the pieces with a deleted photo again until the background check
+ * came round to them, and the pages cached meanwhile kept that count (/c/tops
+ * 3,578 against the catalogue's 3,575 on 12.12). A read that fails or takes
+ * too long — no table yet, the database away — leaves the old behaviour.
+ *
+ * Await it before asking `isPhotoGone` about a list that is about to be shown
+ * or counted (the catalogue read, the category pages).
+ */
+export function photoChecksReady(): Promise<void> {
+  const s = store();
+  s.saved ??= loadSaved(s);
+  return s.saved;
+}
+
+async function loadSaved(s: CheckStore): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+  const read = (async () => {
+    const { data, error } = await supabase!.from("photo_checks").select("url, checked_at").eq("gone", true);
+    if (error) throw new Error(error.message);
+    for (const row of (data ?? []) as { url: string; checked_at: string }[]) {
+      const at = Date.parse(row.checked_at) || Date.now();
+      // A check this process has already made is newer.
+      if (!s.states.has(row.url)) s.states.set(row.url, { gone: true, at });
+    }
+  })().catch((e: unknown) => {
+    console.warn("[photo-check] saved answers not read:", e instanceof Error ? e.message : e);
+  });
+  // A slow read still fills the answers in when it comes; the page goes on.
+  const late = new Promise<void>((resolve) => setTimeout(resolve, LOAD_TIMEOUT_MS).unref?.());
+  await Promise.race([read, late]);
+}
+
+/** Keeps an answer that changed, so the next process starts from it. */
+function save(url: string, state: PhotoState): void {
+  if (!isSupabaseConfigured || !supabase) return;
+  void supabase
+    .from("photo_checks")
+    .upsert({ url, gone: state.gone, checked_at: new Date(state.at).toISOString() })
+    .then(({ error }) => {
+      if (error) console.warn("[photo-check] answer not saved:", error.message);
+    });
 }
 
 /** Whether a photo URL was found gone at its last check. */
@@ -128,7 +178,10 @@ export function checkOutsidePhotos(urls: Iterable<string>, onChange?: () => void
       const url = due[next++];
       const answer = await check(url);
       if (!answer) continue;
-      if ((s.states.get(url)?.gone ?? false) !== answer.gone) changed = true;
+      if ((s.states.get(url)?.gone ?? false) !== answer.gone) {
+        changed = true;
+        save(url, answer);
+      }
       s.states.set(url, answer);
     }
   };
