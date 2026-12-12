@@ -120,6 +120,22 @@ for (const [raw, host, brand, expect] of IMPORT) {
   check(`import · ${raw} → ${expect}`, got === expect, got === expect ? "" : `  (got: ${got})`);
 }
 
+// ── The markup (G2-123) ─────────────────────────────────────────────────────
+// Google reads the name from JSON-LD, not from the page: the Product and a
+// look's ItemList carry the name as shown, without the store's tail.
+const { productJsonLd, outfitJsonLd } = await import(path.join(ROOT, "src/lib/seo.ts"));
+for (const [name, brand, expect] of [
+  ["1998 Embroidered Sweater - Size XL", "Polo Ralph Lauren", "1998 Embroidered Sweater"],
+  ["Multicolour Knight Cotton T-shirt in Chalk white | Burberry® Official", "Burberry", "Multicolour Knight Cotton T-shirt in Chalk white"],
+  ["Hellstar Red Halloween Skeleton Airbrushed Hoodie - HellStar Clothing", "Hellstar", "Red Halloween Skeleton Airbrushed Hoodie"],
+]) {
+  const product = { id: "x", name, brand, category: "tops", priceMin: 100, currency: "USD", retailers: [], images: [], colors: [] };
+  const ld = productJsonLd(product).name;
+  check(`JSON-LD Product · ${name} → ${expect}`, ld === expect, ld === expect ? "" : `  (got: ${ld})`);
+  const item = outfitJsonLd({ id: "o", items: [{ product }] }, "Look").itemListElement[0].name;
+  check(`JSON-LD look ItemList · ${name} → ${expect}`, item === expect, item === expect ? "" : `  (got: ${item})`);
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);
