@@ -15,6 +15,8 @@ import type { Gender, Product, ProductSwatch } from "@/lib/types";
 import { resolveSubcategory, subcategoryToValue, type CategoryGroup } from "@/lib/categories";
 import { matchesStyles } from "@/lib/style-keywords";
 import type { StyleKeyword } from "@/lib/types";
+import { fallbackToUsd } from "@/lib/currency";
+import { hasPrice, piecePrice, type ToUsd } from "@/lib/price";
 import { STANDARD_COLORS } from "./standard-colors";
 import { normalise, phraseOf, searchText, wordsMatcher } from "./search";
 
@@ -229,20 +231,56 @@ function seededRank(id: string, seed: number): number {
   return h - Math.floor(h);
 }
 
-function sorted(list: Product[], query: CatalogueQuery): Product[] {
+/**
+ * What a card prints, in dollars, or null for a card that prints no price
+ * (G2-124). The card shows `piecePrice` (lib/price): its cheapest store's own
+ * price, or a picked colour's catalogue price. `applyFormat` prints a currency
+ * the rate table lacks as dollars, so such an amount is taken as it is here too.
+ */
+function cardUsd(product: Product, variantId: string | null, toUsd: ToUsd): number | null {
+  const variant = variantId ? (product.variants ?? []).find((v) => v.id === variantId) : null;
+  const offer = piecePrice(product, variant, toUsd);
+  if (!hasPrice(offer)) return null;
+  return toUsd(offer.amount, offer.currency) ?? offer.amount;
+}
+
+/** Milliseconds since 1970 of when a piece was added, or null when unknown. */
+function addedAt(p: Product): number | null {
+  const t = p.createdAt ? Date.parse(p.createdAt) : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * Cards in order of a number each, `dir` 1 rising and -1 falling; cards with
+ * no number last. Stable: equal numbers keep the order they came in.
+ */
+function byKey(items: CatalogueItem[], key: (item: CatalogueItem) => number | null, dir: 1 | -1): CatalogueItem[] {
+  const keyed = items.map((item) => ({ item, k: key(item) }));
+  keyed.sort((a, b) => {
+    if (a.k === null || b.k === null) return a.k === null ? (b.k === null ? 0 : 1) : -1;
+    return (a.k - b.k) * dir;
+  });
+  return keyed.map((x) => x.item);
+}
+
+/**
+ * The cards in the query's order (G2-124). Price sorts go by the price the
+ * card prints, cards with none last; "New in" (Browse's `newest`, the
+ * builder's `new-in`) by when the piece was added, newest first.
+ */
+function sorted(items: CatalogueItem[], query: CatalogueQuery, toUsd: ToUsd): CatalogueItem[] {
   const sort = query.sort ?? "featured";
-  if (sort === "price-asc") return [...list].sort((a, b) => a.priceMin - b.priceMin);
+  const price = (item: CatalogueItem) => cardUsd(item.product, item.variantId, toUsd);
+  if (sort === "price-asc") return byKey(items, price, 1);
+  if (sort === "price-desc") return byKey(items, price, -1);
+  if (sort === (query.surface === "builder" ? "new-in" : "newest")) return byKey(items, (item) => addedAt(item.product), -1);
   if (query.surface === "builder") {
-    if (sort === "price-desc") return [...list].sort((a, b) => b.priceMin - a.priceMin);
-    if (sort === "new-in") return [...list].sort((a, b) => b.id.localeCompare(a.id));
     const seed = query.seed ?? 0;
-    const rank = new Map(list.map((p) => [p.id, seededRank(p.id, seed)]));
-    return [...list].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+    const rank = new Map(items.map(({ product }) => [product.id, seededRank(product.id, seed)]));
+    return [...items].sort((a, b) => (rank.get(a.product.id) ?? 0) - (rank.get(b.product.id) ?? 0));
   }
-  if (sort === "price-desc") return [...list].sort((a, b) => b.priceMax - a.priceMax);
-  if (sort === "newest") return [...list].sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
   // Featured: the catalogue's own (shuffled) order.
-  return list;
+  return items;
 }
 
 /**
@@ -280,6 +318,11 @@ export function runQuery(
   index: SearchIndex,
   query: CatalogueQuery,
   tree: CategoryGroup[],
+  /**
+   * Dollars by the rate table the cards print with (`storefrontRates`, as the
+   * server passes it); the display fallback when none is given.
+   */
+  toUsd: ToUsd = fallbackToUsd,
 ): CatalogueItem[] {
   const q = query.search?.trim().toLowerCase() ?? "";
   const brands = query.brands ?? [];
@@ -296,7 +339,6 @@ export function runQuery(
       const p = products[i];
       if (brands.length && !brands.includes(p.brand)) continue;
       if (gender && p.gender && p.gender !== gender && p.gender !== "unisex") continue;
-      if (max !== null && !(p.priceMin <= max)) continue;
       if (!matchesColor(p, query)) continue;
       if (!matchesStyles(p.styleKeywords, styles)) continue;
       if (matches && !matches(i)) continue;
@@ -328,7 +370,16 @@ export function runQuery(
 
   // The builder expands colours on the ids its own colour list names; with
   // none picked by id there is nothing to expand.
-  return cards(sorted(picked.map((i) => products[i]), query), query.colors ?? []);
+  let items = cards(picked.map((i) => products[i]), query.colors ?? []);
+  // "Under $X": by the price each card prints, after the colours are expanded —
+  // a colour card prints its own row's price. A card with no price is not under anything.
+  if (max !== null) {
+    items = items.filter(({ product, variantId }) => {
+      const usd = cardUsd(product, variantId, toUsd);
+      return usd !== null && usd <= max;
+    });
+  }
+  return sorted(items, query, toUsd);
 }
 
 /**
