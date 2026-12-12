@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import LandingView, { landingMetadata } from "@/components/landing/LandingView";
-import { landingPageCopy, relatedLinks, subcategoryLanding } from "@/lib/server/landing";
+import { landingPageCopy, relatedLinks, subcategoryLanding, twinSubcategoryRedirect } from "@/lib/server/landing";
 import { ukCategory } from "@/lib/i18n/catalog-uk";
 
 /** `/c/footwear/boots` and `/c/footwear/boots?page=n` (G2-97). */
 const load = cache(async (groupId: string, slug: string, n: number) => {
+  // "Dresses" in Dresses has no page of its own: 308 to /c/dresses, same page number (G2-132).
+  const twin = await twinSubcategoryRedirect(groupId, slug);
+  if (twin) permanentRedirect(n > 1 ? `${twin}?page=${n}` : twin);
   const page = await subcategoryLanding(groupId, slug, n);
   if (!page?.count) return undefined;
   return { page, copy: await landingPageCopy(page) };

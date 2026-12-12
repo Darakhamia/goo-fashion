@@ -1766,6 +1766,10 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/lib/server/landing.ts`, `src/app/c/**`, `src/lib/server/sitemap-sections.ts` (только подразделы-копии). Wiki — `seo.md`.
+- Сделано 12.12 (исполнитель G2-132): подраздел, чей адрес совпадает с id или именем раздела, страницы не получает (`isTwinSubcategory` в `landing.ts`). `/c/dresses/dresses` → 308 на `/c/dresses` (`?page=N` сохраняется); нет в sitemap и `/sitemap-page`, нет в чипах «Dresses by type» и «More dresses»; «All dresses» со страницы `/brands/x/dresses` ведёт на `/c/dresses`. `sitemap-sections.ts` не менялся — он берёт список из `landingsFrom`. Страница `/c/dresses` не тронута.
+- Список пар: на проде 12.12 из 45 адресов `/c/` в sitemap такая одна — `dresses/dresses`; в дереве по умолчанию (`DEFAULT_CATEGORY_GROUPS`) тоже одна.
+- Проверено на стенде: `next dev` — `/c/dresses/dresses` 308 → `/c/dresses`, `?page=2` 308 → `/c/dresses?page=2`, `/c/footwear/boots` 200; `landingsFrom` на дереве по умолчанию не отдаёт `/c/dresses/dresses`; `tsc`, `eslint`, `npm run title:check` — без ошибок. Замер до деплоя 12.12: `/c/dresses` — «193 pieces», `/c/dresses/dresses` — 200. Осталось после деплоя: `npm run title:check -- https://goo-fashion.com` — 0 FAIL, на `/c/dresses` те же 193.
+- Находка (не правилось, не мои файлы): меню телефона и крошки товара строят ссылку `/c/dresses/dresses` через `subcategoryPath` и идут через 308; в разметке крошек товара два «Dresses» подряд. Записано в `known-issues.md`. Предложение — правка `subcategoryPath` в `src/lib/landing-paths.ts` отдельной задачей.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

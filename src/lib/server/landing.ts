@@ -416,6 +416,25 @@ function categoryPage(group: CategoryGroup, facets: Facet[]): Landing {
   return landing("category", group.label, categoryPath(group.id), facets, browseQuery({ category: group.id }), selectionOf(facets, { pair: true }));
 }
 
+/**
+ * A subcategory named like its group — "Dresses" in Dresses (G2-132). Its page
+ * would be the group's page again under a second address (`/c/dresses/dresses`
+ * next to `/c/dresses`), so it gets none: the address answers 308 to the
+ * group, and the sitemap and the subcategory chips leave it out.
+ */
+export function isTwinSubcategory(group: CategoryGroup, label: string): boolean {
+  const slug = landingSlug(label);
+  return slug === group.id || slug === landingSlug(group.label);
+}
+
+/** The group's address when `/c/<groupId>/<slug>` is its twin (G2-132), else undefined. */
+export async function twinSubcategoryRedirect(groupId: string, slug: string): Promise<string | undefined> {
+  const { tree } = await loadLandingCatalog();
+  const group = tree.find((g) => g.id === groupId);
+  const item = group?.items.find((i) => landingSlug(i.label) === slug);
+  return group && item && isTwinSubcategory(group, item.label) ? categoryPath(group.id) : undefined;
+}
+
 function subcategoryPage(group: CategoryGroup, label: string, facets: Facet[], groupCount: number): Landing {
   return landing("subcategory", label, subcategoryPath(group.id, label), facets, browseQuery({ subcat: label }), selectionOf(facets, { pair: true }), {
     parent: { name: group.label, path: categoryPath(group.id) },
@@ -591,7 +610,7 @@ export async function subcategoryLanding(groupId: string, slug: string, pageNo =
   const { facets, tree } = await loadLandingCatalog();
   const group = tree.find((g) => g.id === groupId);
   const item = group?.items.find((i) => landingSlug(i.label) === slug);
-  if (!group || !item) return undefined;
+  if (!group || !item || isTwinSubcategory(group, item.label)) return undefined;
   const inThis = facets.filter((f) => inGroup(f, group, tree));
   const list = inThis.filter((f) => inSubcategory(f, item.label, tree));
   const page = subcategoryPage(group, item.label, list, sum(inThis));
@@ -622,6 +641,7 @@ export function landingsFrom(facets: Facet[], tree: CategoryGroup[]): Landing[] 
     out.push(categoryPage(group, inThis));
     for (const item of group.items) {
       const list = inThis.filter((f) => inSubcategory(f, item.label, tree));
+      if (isTwinSubcategory(group, item.label)) continue;
       if (filedUnder(list, item.label, tree)) out.push(subcategoryPage(group, item.label, list, groupCount));
     }
   }
@@ -866,6 +886,9 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
     }
     if (page.kind === "brand-subcategory" && page.facet) {
       const all = facets.filter((f) => inSubcategory(f, page.facet!.label, tree));
+      // A twin subcategory has no page of its own: "All dresses" is the group's page (G2-132).
+      const facetGroup = tree.find((t) => t.id === page.facet!.groupId);
+      const twin = facetGroup && isTwinSubcategory(facetGroup, page.facet.label) ? facetGroup : undefined;
       sections.push({
         title: "See also",
         titleUk: "Дивіться також",
@@ -873,8 +896,8 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
           {
             name: `All ${page.facet.label.toLowerCase()}`,
             nameUk: `Усі ${kindUk(page.facet.label)}`,
-            path: subcategoryPath(page.facet.groupId, page.facet.label),
-            count: sum(all),
+            path: twin ? categoryPath(twin.id) : subcategoryPath(page.facet.groupId, page.facet.label),
+            count: twin ? sum(facets.filter((f) => inGroup(f, twin, tree))) : sum(all),
           },
           { name: `All ${g.name}`, nameUk: `Усе від ${g.name}`, path: brandPath(g.name), count: g.count },
         ],
@@ -886,18 +909,20 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
   const group = tree.find((g) => categoryPath(g.id) === (page.parent?.path ?? page.path));
   if (group && page.kind === "category") {
     // Each link counts what its page counts (G2-125).
-    const subs = subcategoriesOf(page.facets, tree).map((s) => ({
-      name: s.label,
-      nameUk: ukCategory(s.label),
-      path: subcategoryPath(group.id, s.label),
-      count: sum(page.facets.filter((f) => inSubcategory(f, s.label, tree))),
-    }));
+    const subs = subcategoriesOf(page.facets, tree)
+      .filter((s) => !isTwinSubcategory(group, s.label))
+      .map((s) => ({
+        name: s.label,
+        nameUk: ukCategory(s.label),
+        path: subcategoryPath(group.id, s.label),
+        count: sum(page.facets.filter((f) => inSubcategory(f, s.label, tree))),
+      }));
     if (subs.length) sections.push({ title: `${group.label} by type`, titleUk: `${ukCategory(group.label)}: за типом`, links: subs });
   }
   if (group && page.kind === "subcategory") {
     const inThis = facets.filter((f) => inGroup(f, group, tree));
     const siblings = subcategoriesOf(inThis, tree)
-      .filter((s) => s.label !== page.name)
+      .filter((s) => s.label !== page.name && !isTwinSubcategory(group, s.label))
       .map((s) => ({
         name: s.label,
         nameUk: ukCategory(s.label),
