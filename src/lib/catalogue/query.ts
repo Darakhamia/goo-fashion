@@ -332,12 +332,6 @@ export function runQuery(
   const max = query.maxPrice ?? null;
   const gender = query.gender ?? null;
 
-  // "Under $X": by the price the card prints; a piece with no price is not under anything.
-  const underMax = (p: Product) => {
-    const usd = cardUsd(p, null, toUsd);
-    return usd !== null && usd <= max!;
-  };
-
   const inQuery = inCategory(products, query, tree);
   const pick = (matches: ((i: number) => boolean) | null): number[] => {
     const picked: number[] = [];
@@ -345,7 +339,6 @@ export function runQuery(
       const p = products[i];
       if (brands.length && !brands.includes(p.brand)) continue;
       if (gender && p.gender && p.gender !== gender && p.gender !== "unisex") continue;
-      if (max !== null && !underMax(p)) continue;
       if (!matchesColor(p, query)) continue;
       if (!matchesStyles(p.styleKeywords, styles)) continue;
       if (matches && !matches(i)) continue;
@@ -377,7 +370,16 @@ export function runQuery(
 
   // The builder expands colours on the ids its own colour list names; with
   // none picked by id there is nothing to expand.
-  return sorted(cards(picked.map((i) => products[i]), query.colors ?? []), query, toUsd);
+  let items = cards(picked.map((i) => products[i]), query.colors ?? []);
+  // "Under $X": by the price each card prints, after the colours are expanded —
+  // a colour card prints its own row's price. A card with no price is not under anything.
+  if (max !== null) {
+    items = items.filter(({ product, variantId }) => {
+      const usd = cardUsd(product, variantId, toUsd);
+      return usd !== null && usd <= max;
+    });
+  }
+  return sorted(items, query, toUsd);
 }
 
 /**
