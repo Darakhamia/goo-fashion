@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/globals.css src/lib/context/theme-context.tsx postcss.config.mjs -->
 # Дизайн-система
-Сверено с кодом: 2026-12-06, коммит 134f722
+Сверено с кодом: 2026-12-12, G2-122 (классы движения `/plans`)
 
 ## Как работает
 
@@ -720,6 +720,8 @@ className="absolute -top-1 -right-1 w-4 h-4 rounded-full
 | Класс | Определение | Назначение |
 |---|---|---|
 | `.animate-fade-up` | `fadeUp 0.5s var(--ease-out) forwards` (`:365`) | Появление статичного блока снизу на 12px |
+| `.animate-fade-up-painted` | `fadeUpPainted 0.5s var(--ease-out) forwards` | То же, но с прозрачности 0,01: Chrome засчитывает текст в LCP с первой отрисовки, а не при гидратации (G2-122). Для главного текста первого экрана; сейчас — шапка `/plans` |
+| `.animate-plan-card` | `planCardIn 0.4s cubic-bezier(0.25,0.46,0.45,0.94) both`, задержка по карточке | Карточки тарифов `/plans`: подъём на 24px с 0,01; ниже первого экрана — `data-rise="wait"` держит на паузе до прокрутки (`src/app/plans/rise-on-view.ts`, G2-122) |
 | `.animate-fade-in` | `fadeIn 0.4s ease forwards` (`:389`) | Простое появление оверлея/панели |
 | `.animate-scale-in` | `scaleIn 0.4s var(--ease-out)`, `scale(0.97) → 1` (`:465`) | Появление карточки/модалки |
 | `.animate-slide-up` | `slide-up 0.28s var(--ease-drawer) both` (`:642`) — дубль снят 2026-09-12 | Нижний лист на мобильном (билдер) |
