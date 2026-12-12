@@ -31,6 +31,7 @@ import {
   fittedTitle,
   breadcrumbJsonLd,
   buildOutfitSeo,
+  isOutfitIndexable,
   outfitDisplayName,
   outfitJsonLd,
 } from "@/lib/seo";
@@ -65,6 +66,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: fittedTitle(title),
     description,
     alternates: { canonical: `${SITE_URL}/outfit/${id}` },
+    // No pieces or no picture: an empty page in a result, and out of the sitemap too (G2-46).
+    ...(isOutfitIndexable(outfit) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title,
       description,
@@ -109,15 +112,20 @@ export default async function OutfitDetailPage({ params }: Props) {
   if (outfit.isAIGenerated) outfitCrumbs.push({ label: "AI", href: q({ ai: "1" }) });
   outfitCrumbs.push({ label: heading, name: true });
 
+  // The style step points at that style's outfit ideas (/outfits/<style>), the
+  // page search should tie this outfit to (G2-46).
   const breadcrumb = breadcrumbJsonLd([
     { name: "Home", url: SITE_URL },
     { name: "Outfits", url: absoluteUrl("/browse?view=outfits") },
+    ...(style ? [{ name: `${styleLabel(style)} outfits`, url: absoluteUrl(outfitStylePath(style)) }] : []),
     { name: heading },
   ]);
+  const { rates } = await storefrontRates();
+  const seoDescription = buildOutfitSeo(outfit, rates).description;
 
   return (
     <div className="min-h-screen">
-      <JsonLd data={[outfitJsonLd(outfit, heading), breadcrumb]} />
+      <JsonLd data={[outfitJsonLd(outfit, heading, seoDescription), breadcrumb]} />
       <div className="max-w-[1440px] mx-auto px-3 md:px-12">
         <RecordRecentView kind="outfit" id={outfit.id} />
 

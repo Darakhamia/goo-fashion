@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs scripts/outfits-seo-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql -->
 # Публичный сайт и SEO: товар и каталог в выдаче
 Сверено с кодом: 2026-12-11 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей; G2-110 — нижняя цена категории и бренда считается по карточкам)
 
@@ -88,6 +88,19 @@
 ## Страницы функций (G2-27)
 
 `/ai-stylist`, `/look-builder`, `/look-images` — по странице на функцию, под запросы вроде «AI stylist» и «outfit builder». Они стоят в файле `pages` sitemap (`sitemap-sections.ts`) с датой самого нового образа: живой пример на странице — новейший образ. Разметка — BreadcrumbList, WebPage и FAQPage. Подробно — [feature-pages.md](feature-pages.md).
+
+## Образы в выдаче (G2-46)
+
+Под общие запросы о стиле («streetwear outfits»). Вид страниц не менялся, только то, что видит поиск.
+
+**Замер 12.12 по проду** (`node scripts/outfits-seo-check.mjs https://goo-fashion.com`): в `/sitemap/outfits.xml` 46 адресов — 43 образа и 3 подборки по стилю (`/outfits/streetwear`, `/classic`, `/sporty`). Все 46 отвечают 200, без `noindex`, canonical на себя, есть `<title>`, описание, один `h1`, JSON-LD (`ItemList` + `BreadcrumbList`), образ ссылается на свой стиль и на вещи, подборка — на образы. Одинаковых заголовков и описаний нет. Подборки `minimal`, `casual` отвечают 200 с `noindex`: в них меньше 6 образов (`LANDING_MIN_PRODUCTS`), в sitemap их нет.
+
+**Что поменяли:**
+- Заголовок образа (`buildOutfitSeo` в `src/lib/seo.ts`) — с названием стиля и словом «outfit»: «Outfit 51 — Streetwear outfit from $1,080 | GOO Fashion». Если стиль уже есть в названии, только «outfit»: «Pink Streetwear Layers — outfit from $896». Порядок: с числом вещей и хвостом `| GOO Fashion`, если влезает в 60 знаков; иначе без числа вещей; иначе без хвоста; иначе прежний заголовок. Цена — `outfitTotalLabel`, как «Total» на странице (G2-107).
+- Образ без вещей или без картинки (ни своей, ни у вещей) — `noindex, follow` и вон из sitemap (`isOutfitIndexable`). Сейчас таких нет.
+- JSON-LD образа: у `ItemList` добавлены `url`, `description` (то же, что в мета-описании) и `image`. В `BreadcrumbList` между «Outfits» и образом — шаг «Streetwear outfits» со ссылкой на `/outfits/<стиль>`.
+
+**Что дальше:** хаб `/outfits` (сейчас 404) — новая страница, только по макету и «да» Давида (шаг 2). Показы по общим запросам о стиле — замер через 6 недель после выкатки по выгрузке Search Console.
 
 ## Индекс Google (G2-43)
 
@@ -249,6 +262,7 @@
 - удалённый товар: `curl -sI https://goo-fashion.com/product/<id>` — `301` с `location` или `410`;
 - карта сайта: `curl -s https://goo-fashion.com/sitemap-page | wc -c` — меньше 1 МБ; `/sitemap-page/products/1` — 500 ссылок на товары, меньше 1 МБ;
 - страницы бренда: `node scripts/landing-pages-check.mjs https://goo-fashion.com /brands/new-rock /c/outerwear` — проходит все `?page=N` по ссылке «дальше» и проверяет: не больше 96 вещей на странице, ни одна не повторяется, всего столько, сколько написано «of N pieces», свой canonical у каждой, за последней — 404. Вещи без фото сетка пропускает (G2-85), а в «of N» они есть: такую разницу скрипт пишет как `warn`, не ошибку. `--all-brands --min=97` — все бренды, где больше одной страницы;
+- образы: `node scripts/outfits-seo-check.mjs https://goo-fashion.com [--verbose]` — все адреса `/sitemap/outfits.xml`: 200, нет `noindex`, canonical на себя, `<title>`, описание, один `h1`, JSON-LD, ссылки образ ↔ стиль ↔ вещи, нет одинаковых заголовков и описаний;
 - главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и `sameAs` со ссылками на Instagram и TikTok. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни
