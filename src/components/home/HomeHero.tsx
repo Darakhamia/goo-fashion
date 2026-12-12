@@ -136,6 +136,7 @@ function LookOfTheDay({ look }: { look: Outfit }) {
               alt={name}
               fill
               priority
+              fetchPriority="high"
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 40vw"
             />
