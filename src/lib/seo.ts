@@ -33,6 +33,14 @@ export function absoluteUrl(path = "/"): string {
 const TITLE_SUFFIX = ` | ${SITE_NAME}`;
 /** About what a results page shows of a title before cutting it. */
 const TITLE_MAX = 60;
+/**
+ * The longest a whole `<title>` may be (G2-131). A title that only fits
+ * without the suffix goes without it; the page's own words are cut first
+ * (`landingTitle`), the suffix after.
+ */
+export const PAGE_TITLE_MAX = 65;
+/** Under this a whole `<title>` says too little to tell the page apart in results (G2-131). */
+export const PAGE_TITLE_MIN = 30;
 
 /**
  * A data-driven title (a product's or an outfit's name) as page metadata: with
@@ -41,6 +49,33 @@ const TITLE_MAX = 60;
  */
 export function fittedTitle(title: string): Metadata["title"] {
   return title.length + TITLE_SUFFIX.length <= TITLE_MAX ? title : { absolute: title };
+}
+
+/** A title as the browser tab and the results page show it: with the suffix when `fittedTitle` keeps it. */
+export function shownTitleLength(title: string): number {
+  const withSuffix = title.length + TITLE_SUFFIX.length;
+  return withSuffix <= TITLE_MAX ? withSuffix : title.length;
+}
+
+/**
+ * The title of a brand or category page, 30–65 characters as shown (G2-131).
+ * `options` go from the fullest ("Jeans from A, B & C") to the shortest
+ * ("Jeans from A"); `more` are true facts to add to a title that is too short
+ * ("for Women", "Compare Prices"). One rule for every page: the fullest option
+ * that keeps the suffix; if none does, the fullest that fits without it.
+ * `reserve` is what the page adds after the title (" — Page 2").
+ */
+export function landingTitle(options: string[], more: string[] = [], reserve = ""): string {
+  const fits = (t: string, max: number) => (t + reserve).length + TITLE_SUFFIX.length <= max;
+  let title =
+    options.find((t) => fits(t, TITLE_MAX)) ??
+    options.find((t) => (t + reserve).length <= PAGE_TITLE_MAX) ??
+    options[options.length - 1];
+  for (const bit of more) {
+    if (shownTitleLength(title + reserve) >= PAGE_TITLE_MIN) break;
+    if (!title.includes(bit.trim())) title += bit;
+  }
+  return title;
 }
 
 type OgImages = NonNullable<Metadata["openGraph"]>["images"];
@@ -73,7 +108,10 @@ interface PageMetadataInput {
  */
 export function pageMetadata({ title, description, path, images, noindex }: PageMetadataInput): Metadata {
   return {
-    title,
+    // The same rule as a product's or an outfit's title: the suffix only when
+    // it fits (G2-131). Without it "Jeans from Purple Brand, Racer
+    // Worldwide® & Polo Ralph Lauren | GOO Fashion" ran to 75 characters.
+    title: fittedTitle(title),
     description,
     // A page kept out of the index names no canonical: the two signals would
     // contradict each other.

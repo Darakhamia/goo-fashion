@@ -15,7 +15,7 @@ import LinkList from "./LinkList";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "Sitemap",
+  title: "Sitemap: All Categories, Brands & Products",
   description: "Map of GOO: sections, categories, brands, outfits, articles and every product, 500 to a page.",
   path: "/sitemap-page",
 });
