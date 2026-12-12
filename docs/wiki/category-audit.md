@@ -1,12 +1,13 @@
 <!-- wiki:code src/lib/taxonomy/garments.ts src/lib/taxonomy/not-catalogue.ts src/lib/server/parser/normalize.ts src/lib/server/product-fields.ts scripts/category-check/ -->
 # Вещи не в своих категориях (G2-113)
-Сверено с кодом: 2026-12-11. Каталог прода на 11.12.2026: 14 315 карточек (публичный `GET /api/products`, цвета свёрнуты).
+Сверено с кодом: 2026-12-12 (G2-123). Каталог прода на 11.12.2026: 14 315 карточек (публичный `GET /api/products`, цвета свёрнуты).
 
 ## Где вещь получает категорию
 
 Только при сборе, в `normalizeExtract` (`src/lib/server/parser/normalize.ts`). Порядок:
 1. категория из рецепта сайта (экран Parser), если задана;
 2. название — `matchCategory`: сначала словарь вещей (`src/lib/taxonomy/garments.ts`), потом таблица правил (`product-fields.ts`);
+   Название до этого чистит `tidyProductName` (`product-fields.ts`): хвосты магазина «| Burberry® Official», «- HellStar Clothing» и «- Size XL» срезаются при импорте (G2-123, [catalog.md](catalog.md)).
 3. подкатегория дерева по названию, по полю «тип» страницы, по хлебным крошкам;
 4. слова крошек, адрес страницы;
 5. **ничего не нашлось — `accessories`.**

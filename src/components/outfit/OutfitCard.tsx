@@ -21,6 +21,9 @@ interface OutfitCardProps {
    *  keeps the photo, the kind mark and the heart. Without it — the older card
    *  other pages still use. */
   size?: "large" | "small";
+  /** The first row on screen (G2-121): the photo loads at once, with high
+   *  priority, instead of lazily — one of them is the page's LCP. */
+  priority?: boolean;
 }
 
 function PeopleIcon() {
@@ -43,7 +46,9 @@ function SparkIcon() {
   );
 }
 
-export default function OutfitCard({ outfit, size }: OutfitCardProps) {
+export default function OutfitCard({ outfit, size, priority = false }: OutfitCardProps) {
+  // Eager + <link rel="preload"> (Next 16 `preload`) and fetchpriority="high".
+  const eager = priority ? { preload: true, fetchPriority: "high" as const } : {};
   const kind = outfitKind(outfit);
   const t = useDict(SHOP);
   // Who put it together, as the site reads it (lib/outfit-kind).
@@ -87,9 +92,9 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
         >
           <div className={`img-zoom relative bg-white overflow-hidden aspect-[4/5] ${small ? "rounded-lg md:rounded-xl" : "rounded-xl md:rounded-2xl"}`}>
             {outfit.imageUrl ? (
-              <Image src={outfit.imageUrl} alt={displayName} fill className="object-cover" sizes={sizes} />
+              <Image src={outfit.imageUrl} alt={displayName} fill className="object-cover" sizes={sizes} {...eager} />
             ) : (
-              <OutfitCollage outfit={outfit} sizes={sizes} />
+              <OutfitCollage outfit={outfit} sizes={sizes} priority={priority} />
             )}
 
             {/* Who put it together (lib/outfit-kind), on every card. Large: the
@@ -164,11 +169,13 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
                 fill
                 className="object-cover"
                 sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                {...eager}
               />
             </div>
           ) : (
             <OutfitCollage
               outfit={outfit}
+              priority={priority}
               sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
             />
           )}

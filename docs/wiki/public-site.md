@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ scripts/cookie-keys-check.mjs src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs src/app/outfit/ src/components/outfit/OutfitPieces.tsx -->
 # Публичный сайт
-Сверено с кодом: 2026-12-11, G2-80, G2-84, G2-86, G2-87, G2-97, G2-98, G2-105, G2-106, G2-107, G2-108, G2-110, G2-112, G2-119
+Сверено с кодом: 2026-12-12, G2-123, G2-80, G2-84, G2-86, G2-87, G2-97, G2-98, G2-105, G2-106, G2-107, G2-108, G2-110, G2-112, G2-119
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -8,7 +8,7 @@
 
 **Общая рамка.** `src/app/layout.tsx` оборачивает каждую страницу: шрифты, Clerk (вход), тема, язык, лайки, корзина, валюта. Шапку, подвал и нижнее меню на телефоне ставит `ConditionalSiteLayout`. Там же общее окно AI-стилиста; каталог для него больше не скачивается (G2-56, [looks-ai.md](looks-ai.md)). В админке `goo-studio`, на страницах входа и в мастере новичка `/welcome` их нет. Там же стоит `OnboardingGate`: свежий аккаунт, который мастер не прошёл, он отправляет на `/welcome` ([onboarding.md](onboarding.md)). Там же подключены счётчики посещений ([analytics.md](analytics.md)), баннер cookie и кнопка «Bug». `layout.tsx` берёт таблицу курсов `storefrontRates()` и отдаёт её валюте как стартовую: первый HTML печатает цены по тем же курсам, что заголовок и разметка страницы (G2-107, [seo.md](seo.md)).
 
-**Подвал** (`Footer.tsx`). Один список ссылок на телефоне и компьютере, подписи одни и те же (Journal, Privacy, Terms…), отличается только раскладка (G2-80). Без обещаний, за которые мы не ручаемся: ни «цены с налогами» (цены берутся из магазинов), ни числа брендов — то же в «About» и на форме входа (`AuthForm.tsx`, «Why GOO»). Картинка образа там названа так, как есть: рисует AI, около минуты.
+**Подвал** (`Footer.tsx`). Один список ссылок на телефоне и компьютере, подписи одни и те же (Journal, Privacy, Terms…), отличается только раскладка (G2-80). Без обещаний, за которые мы не ручаемся: ни «цены с налогами» (цены берутся из магазинов), ни числа брендов — то же в «About» и на форме входа (`AuthForm.tsx`, «Why GOO»). Картинка образа там названа так, как есть: рисует AI, около минуты. Внизу — штамп сборки `vГГГГ-ММ-ДД · коммит`: день сборки и короткий коммит, их вписывает в сборку `next.config.ts` (`GOO_BUILD_DATE`, `GOO_BUILD_COMMIT`); без git и `SOURCE_COMMIT` при сборке — только день (G2-100; раньше печаталась сегодняшняя дата посетителя).
 
 **Подсказка «AI Stylist»** под кнопкой в шапке на компьютере — только на главной и до первого закрытия (`ai-tooltip-dismissed` в `localStorage`). На других страницах под шапкой поиск конструктора или хлебные крошки, подсказка их закрывала (G2-80). Снимки — `shots/g2-80/`.
 
@@ -34,7 +34,7 @@
 | `/about`, `/contacts` | О нас, контакты | статичные |
 | `/privacy`, `/terms`, `/refund`, `/cookie` | Юридические страницы | статичные |
 | `/sitemap-page` | Карта сайта для людей: разделы, категории, бренды, образы, статьи и ссылки на страницы товаров. Английский и украинский (`ByLocale`, G2-106, [seo.md](seo.md)) | раз в час |
-| `/sitemap-page/products/<n>` | Товары карты сайта, по 500 на страницу (G2-86, [seo.md](seo.md)) | раз в час |
+| `/sitemap-page/products/<n>` | Товары карты сайта, по 500 на страницу (G2-86, [seo.md](seo.md)); названия — как на витрине (`displayProductName`, G2-123) | раз в час |
 | `/report` | Форма бага для команды | не индексируется |
 | 404, ошибка | `not-found.tsx`, `error.tsx` | — |
 
@@ -71,6 +71,8 @@
 **Загрузка картинок** `POST /api/upload` — только для админов: обложка образа из редактора Outfits. Кладёт JPEG, PNG, WebP или AVIF до 10 МБ в публичную корзину Storage `outfit-images`.
 
 **Проверка живости** `GET /api/health` — отвечает 200 без базы и внешних сервисов. Нужна healthcheck Coolify (проверке, что контейнер жив).
+
+**Первая картинка образа грузится сразу (G2-121).** У `OutfitCard` есть проп `priority`: картинка (или коллаж) идёт без `loading="lazy"`, с `<link rel="preload">` и `fetchpriority="high"`. В Browse (`?view=outfits`) его получает первый ряд — те же `FIRST_ROW` (4 большие, 7 маленьких), что у карточек товаров (G2-102); остальные остаются lazy. На главной самая крупная картинка — образ дня в `HomeHero`, у неё `priority` и `fetchPriority="high"`; сетка «Looks people build» ниже первого экрана и грузится лениво. Замер на стенде `db-speed` (iPhone 13, 1,6 Мбит/с, 150 мс, CPU ×4): `/browse?view=outfits` LCP 2,26 с → 1,38–1,42 с (тёплый сервер), `/` — 1,07 → 1,09 с (картинка уже грузилась сразу).
 
 ## Где лежит
 
@@ -122,4 +124,5 @@
 - Форма `/report` всегда тёмная, цвета вписаны в код, а не через переменные темы. Видит её только команда, перекраска — отдельной задачей.
 - Новая панель или лист: `useDialogFocus(open, { containers: [ref], onEscape })`, а не свой обработчик Escape. Если у панели два корня (телефон и компьютер), передать оба ref: хук берёт тот, что на экране. Свой Escape внутри панели (меню магазинов в корзине) вызывает `preventDefault`, и панель его пропускает.
 - Новая юридическая правка: поменять дату и на странице, и в `LEGAL_UPDATED` в `src/lib/server/sitemap-sections.ts`.
+- Новая сетка карточек на первом экране: первому ряду — `priority` (`ProductCard`, `OutfitCard`), остальным ничего. Без него первая картинка ленивая, запрос уходит только после разметки, LCP телефона растёт на секунду и больше. `priority` на всех карточках — наоборот, картинки дерутся за канал.
 - Включён ли healthcheck в Coolify на проде — не проверено.
