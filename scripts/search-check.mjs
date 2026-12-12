@@ -8,12 +8,16 @@
 // Each answer is asked twice: the first time the server works it out, the
 // second it comes from the server's own memory of recent answers — both are
 // printed. A cache-busting `limit` keeps the CDN out of the first one.
-// Exits 1 when a query finds fewer pieces than it should, or (`not`) pieces
-// it should not.
+// Exits 1 when a query finds fewer pieces than it should, a different number
+// of pieces than the word it stands for (`same`), or (`not`) pieces it should
+// not.
 
 const BASE = (process.argv[2] ?? "https://goo-fashion.com").replace(/\/$/, "");
 
-/** query → least pieces it must find (`brand`: all of that brand's pieces). */
+/**
+ * query → least pieces it must find (`brand`: all of that brand's pieces;
+ * `same`: exactly as many as that query finds).
+ */
 const QUERIES = [
   // Several words, in any order, across brand, name, category and subcategory.
   { q: "black boots", min: 1 },
@@ -29,6 +33,19 @@ const QUERIES = [
   // One typo in a brand.
   { q: "burbery", min: 1 },
   { q: "new rok", min: 1 },
+  // One typo in a word for a kind of piece (G2-127): finds what the right word finds.
+  { q: "hodie", same: "hoodie" },
+  { q: "sneekers", same: "sneakers" },
+  { q: "jaket", same: "jacket" },
+  { q: "trousrs", same: "trousers" },
+  { q: "sweter", same: "sweater" },
+  { q: "nike hodie", same: "nike hoodie" },
+  // A word written several ways is one word (G2-127); "t-shirt" no longer
+  // finds polo shirts ("t" and "shirt" apart, "t" from "tops").
+  { q: "tshirt", same: "t-shirt" },
+  { q: "t shirt", same: "t-shirt" },
+  { q: "tee shirt", same: "t-shirt" },
+  { q: "t-shirt", min: 1, not: /\bpolo shirts?\b/i, but: /t-?shirt|\btee\b|tshirt/i },
   // Ukrainian words for the main kinds of pieces.
   { q: "кросівки", min: 1 },
   { q: "худі", min: 1 },
@@ -75,7 +92,7 @@ async function count(params) {
 const bust = Date.now() % 1000;
 let failed = 0;
 const times = [];
-for (const { q, min, brand, not, but } of QUERIES) {
+for (const { q, min, brand, same, not, but } of QUERIES) {
   const params = new URLSearchParams({ surface: "browse", q, limit: String(20 + bust % 7) });
   const first = await count(params);
   const again = await count(params);
@@ -84,13 +101,15 @@ for (const { q, min, brand, not, but } of QUERIES) {
     const all = await count(new URLSearchParams({ surface: "browse", brand, limit: "1" }));
     need = all.total;
   }
+  if (same) need = (await count(new URLSearchParams({ surface: "browse", q: same, limit: "1" }))).total;
   const wrong = not ? (await allFound(q)).filter((text) => not.test(text) && !but.test(text)) : [];
-  const ok = first.total >= need && !wrong.length;
+  const ok = (same ? first.total === need && need > 0 : first.total >= need) && !wrong.length;
   if (!ok) failed++;
   times.push(first.ms);
   console.log(
     `${ok ? "ok  " : "FAIL"} ${JSON.stringify(q).padEnd(24)} ${String(first.total).padStart(6)} found` +
-      `${brand ? ` (brand has ${need})` : ""}   ${first.ms} ms, again ${again.ms} ms` +
+      `${brand ? ` (brand has ${need})` : ""}${same ? ` (${JSON.stringify(same)} finds ${need})` : ""}` +
+      `   ${first.ms} ms, again ${again.ms} ms` +
       (wrong.length ? `\n     should not find: ${wrong.slice(0, 3).join(" ; ")}` : ""),
   );
 }
