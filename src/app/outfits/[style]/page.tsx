@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
+import { socialImageUrl } from "@/lib/image";
 import { notFound } from "next/navigation";
 import { LandingShell } from "@/components/landing/LandingView";
 import OutfitCard from "@/components/outfit/OutfitCard";
@@ -29,12 +30,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!found) return {};
   const { page, copy } = found;
   const cover = page.outfits.find((o) => o.imageUrl);
+  // og:image in a format the networks show (G2-130); none → the site card.
+  const coverImage = socialImageUrl(cover?.imageUrl);
   return pageMetadata({
     title: copy.title,
     description: clipText(copy.intro),
     path: page.path,
     noindex: !page.indexable,
-    ...(cover ? { images: [{ url: cover.imageUrl, alt: outfitDisplayName(cover) }] } : {}),
+    ...(cover && coverImage ? { images: [{ url: coverImage, alt: outfitDisplayName(cover) }] } : {}),
   });
 }
 

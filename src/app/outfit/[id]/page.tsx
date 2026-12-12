@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImageUrl } from "@/lib/image";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -62,6 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { rates } = await storefrontRates();
   const { title, description } = buildOutfitSeo(outfit, rates);
 
+  const ogImage = socialImageUrl(outfit.imageUrl);
   return {
     title: fittedTitle(title),
     description,
@@ -74,7 +76,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: SITE_NAME,
       url: `${SITE_URL}/outfit/${id}`,
       type: "website",
-      images: outfit.imageUrl ? [{ url: outfit.imageUrl, alt: outfitDisplayName(outfit) }] : [DEFAULT_OG_IMAGE],
+      // In a format the networks show (G2-130): AVIF goes out as JPEG.
+      images: ogImage
+        ? [{ url: ogImage, alt: outfitDisplayName(outfit) }]
+        : [DEFAULT_OG_IMAGE],
     },
   };
 }

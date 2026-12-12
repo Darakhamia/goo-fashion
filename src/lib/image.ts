@@ -166,3 +166,37 @@ export function photoBackdrop(
 ): { backgroundColor: string } | undefined {
   return isHexColor(bgColor) ? { backgroundColor: bgColor } : undefined;
 }
+
+// Formats Facebook, X and LinkedIn do not show in a link card: a card with an
+// .avif og:image comes out without a picture (G2-130).
+const NON_SOCIAL_FORMAT = /\.(avif|heic|heif)$/i;
+
+/** The width a link card asks for: the size the networks draw it at. */
+export const SOCIAL_IMAGE_WIDTH = 1200;
+
+/**
+ * The address to put in og:image / twitter:image for a photo, or null when
+ * there is none the networks can show — the caller then uses the site-wide
+ * card (DEFAULT_OG_IMAGE). Our own storage goes through `/_next/image`, which
+ * answers a crawler with JPEG (WebP only to a client that asks for it) and
+ * never AVIF: `images.formats` is left at its default, WebP. A partner photo
+ * stays as it is unless its file is plainly AVIF/HEIC.
+ */
+export function socialImageUrl(src: string | null | undefined): string | null {
+  if (!src) return null;
+  // A file of the site itself ("/blog/cover.jpg"): Next makes it absolute.
+  if (src.startsWith("/") && !src.startsWith("//")) {
+    return NON_SOCIAL_FORMAT.test(src.split("?")[0]) ? null : src;
+  }
+  let url: URL;
+  try {
+    url = new URL(src);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (OWN_IMAGE_HOSTNAME.test(url.hostname)) {
+    return `/_next/image?url=${encodeURIComponent(src)}&w=${SOCIAL_IMAGE_WIDTH}&q=75`;
+  }
+  return NON_SOCIAL_FORMAT.test(url.pathname) ? null : src;
+}
