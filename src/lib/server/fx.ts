@@ -29,15 +29,12 @@ import { DISPLAY_FALLBACK_RATES, fallbackToUsd } from "@/lib/currency";
 /** How long a fetched table is reused before asking again. */
 const TTL_MS = 3_600_000;
 
-/** Rates to fall back on, USD base, when the provider is unreachable. */
-export const FALLBACK_RATES: Record<string, number> = {
-  // EUR, GBP, UAH, CZK, JPY, TRY: the one table the browser has too (G2-107).
-  ...DISPLAY_FALLBACK_RATES,
-  PLN: 3.6, SEK: 9.5, NOK: 10.2, DKK: 6.4, CHF: 0.8, CAD: 1.37,
-  AUD: 1.5, NZD: 1.65, RUB: 80, INR: 88, CNY: 7.1, KRW: 1380,
-  HKD: 7.8, SGD: 1.28, AED: 3.67, BRL: 5.4, MXN: 18.5, ILS: 3.3,
-  RON: 4.3, HUF: 335, BGN: 1.66, ZAR: 17.5, THB: 32, TWD: 30,
-};
+/**
+ * Rates to fall back on, USD base, when the provider is unreachable: the one
+ * table the browser has too — every currency a store can price in (G2-107,
+ * G2-128).
+ */
+export const FALLBACK_RATES: Record<string, number> = DISPLAY_FALLBACK_RATES;
 
 export interface UsdRates {
   /** Units of the currency per 1 USD. */
@@ -118,22 +115,24 @@ export async function usdRates(): Promise<UsdRates> {
   return inFlight;
 }
 
-/** The currencies the storefront's switcher can show, besides the dollar. */
-const STOREFRONT_CODES = ["EUR", "GBP", "UAH", "CZK", "JPY", "TRY"];
-
 /**
  * The rate table every shown price is converted with (G2-107): the root layout
  * hands it to the browser as the starting rates, /api/exchange-rates serves it
  * to the browser afterwards, and a product's or an outfit's title, description
  * and JSON-LD convert with it. One table, so the page and its head agree. Live
  * when the provider answers, the fallback numbers otherwise.
+ *
+ * It holds every currency a store can price in, not only the switcher's six
+ * (G2-128): a price in Australian dollars has to be converted on the card, in
+ * the outfit, the bag and the builder alike, and before it was not — A$34.99
+ * read "$35" and dropped out of the outfit's total. A rate the provider lacks
+ * is taken from the fallback table, so the list is always whole.
  */
 export async function storefrontRates(): Promise<{ rates: Record<string, number>; live: boolean }> {
   const { rates, live } = await usdRates();
-  const table = live ? rates : FALLBACK_RATES;
   return {
     rates: Object.fromEntries(
-      STOREFRONT_CODES.map((c) => [c, table[c]]).filter(([, v]) => typeof v === "number"),
+      Object.entries(FALLBACK_RATES).map(([c, fb]) => [c, live && rates[c] > 0 ? rates[c] : fb]),
     ),
     live,
   };

@@ -11,6 +11,7 @@ import {
   CURRENCIES,
   DISPLAY_FALLBACK_RATES as FALLBACK_RATES,
   applyFormat,
+  ratesToUsd,
   type CurrencyCode,
 } from "@/lib/currency";
 import type { ToUsd } from "@/lib/price";
@@ -39,12 +40,15 @@ interface CurrencyContextValue {
   setCurrency: (c: CurrencyCode) => void;
   /** Format a price for display. Pass sourceCurrency when the amount is not in USD. */
   formatPrice: (amount: number, sourceCurrency?: string) => string;
-  /** Normalize any amount to USD using current rates (useful for summing mixed-currency totals). */
+  /**
+   * Any amount in USD by the current rates, for summing a total; 0 for a
+   * currency without a rate — it is not a price in dollars (G2-128).
+   */
   convertToUsd: (amount: number, sourceCurrency: string) => number;
   /**
    * Whether `convertToUsd` actually knows this currency. For one it does not,
-   * that function hands the amount back unchanged — fine for summing a cart,
-   * wrong for writing a catalogue price, which is where ₴4 000 becomes $4 000.
+   * that function gives 0 — fine for summing a cart, wrong for writing a
+   * catalogue price.
    */
   canConvert: (sourceCurrency: string) => boolean;
 }
@@ -53,7 +57,7 @@ const CurrencyContext = createContext<CurrencyContextValue>({
   currency:      "USD",
   setCurrency:   () => {},
   formatPrice:   (n) => `$${n.toLocaleString()}`,
-  convertToUsd:  (n) => n,
+  convertToUsd:  (n, c) => (c.toUpperCase() === "USD" ? n : 0),
   canConvert:    (c) => c.toUpperCase() === "USD",
 });
 
@@ -93,7 +97,11 @@ export function CurrencyProvider({
         const cached = localStorage.getItem(RATES_CACHE_KEY);
         if (cached) {
           const parsed: RateCache = JSON.parse(cached);
-          if (Date.now() - parsed.ts < CACHE_TTL) {
+          // A copy saved before G2-128 has only the switcher's six currencies:
+          // taking it would drop A$ and friends back to "no price" for an hour.
+          // Only a copy that covers every currency the page was given is used.
+          const complete = Object.keys(initialRates ?? FALLBACK_RATES).every((c) => parsed.rates?.[c] > 0);
+          if (complete && Date.now() - parsed.ts < CACHE_TTL) {
             setRates(parsed.rates);
             return;
           }
@@ -122,11 +130,9 @@ export function CurrencyProvider({
 
   const convertToUsd = useCallback(
     (amount: number, sourceCurrency: string): number => {
-      const src = sourceCurrency.toUpperCase();
-      if (src === "USD") return amount;
-      const srcRate = rates[src];
-      if (!srcRate || srcRate <= 0) return amount;
-      return amount / srcRate;
+      // A currency without a rate adds nothing (G2-128), as in `totalUsd`
+      // (lib/price): before, A$34.99 was added to the bag as $34.99.
+      return ratesToUsd(rates)(amount, sourceCurrency) ?? 0;
     },
     [rates],
   );
