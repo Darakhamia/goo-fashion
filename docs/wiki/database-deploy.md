@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/deploy-lag.mjs src/lib/server/build-info.ts scripts/deploy-check/ src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh Dockerfile .dockerignore -->
 # База, миграции, деплой
-Сверено с кодом: 2026-12-08, G2-75
+Сверено с кодом: 2026-12-10, G2-75, G2-97
 
 ## Как работает
 
@@ -23,7 +23,7 @@
 | `outfit-images` | фото образов, загруженные в админке | `src/app/api/upload/route.ts` |
 | `site-assets` | логотипы брендов | `src/app/api/admin/brand-logo/route.ts` |
 
-Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`).
+Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`), и rewrite `?page=N` страниц брендов и категорий на `…/page/N` (G2-97, `docs/wiki/seo.md`). Постоянные редиректы там же: `/signup` → `/register` со строкой запроса (G2-106, `docs/wiki/auth-users.md`).
 
 **Миграции применяются сами при деплое.** `npm run start` сначала запускает `scripts/migrate.mjs`, потом `next start`. Скрипт:
 
@@ -103,7 +103,7 @@
 
 **CI** — `.github/workflows/ci.yml`, на каждый PR и push в `master`:
 
-- `lint / typecheck / build` — eslint, `tsc`, словари админки (`npm run i18n:check`), история чата стилиста (`npm run stylist:check`, [looks-ai.md](looks-ai.md)), правила онбординга (`npm run onboarding:check`, [onboarding.md](onboarding.md)), цена вещи (`npm run price:check`, [catalog.md](catalog.md)), название вещи на витрине (`npm run name:check`, [catalog.md](catalog.md)), `next build`. Всё блокирует слияние.
+- `lint / typecheck / build` — eslint, `tsc`, словари админки (`npm run i18n:check`), история чата стилиста (`npm run stylist:check`, [looks-ai.md](looks-ai.md)), правила онбординга (`npm run onboarding:check`, [onboarding.md](onboarding.md)), цена вещи (`npm run price:check`, [catalog.md](catalog.md)), название вещи на витрине (`npm run name:check`, [catalog.md](catalog.md)), категория вещи при сборе (`npm run category:check`, [category-audit.md](category-audit.md)), ключи браузера в политике cookie (`npm run cookie:check`, [public-site.md](public-site.md)), `next build`. Всё блокирует слияние.
 - `migrations apply cleanly` — чистый Postgres 15 с pgvector и PostgREST 14.6 (как на проде). Пустая база: только роли Supabase и `026`, потом вся цепочка от `000` тем же `migrate.mjs --strict`. Корневые файлы и заглушки не участвуют. Второй прогон должен сказать «up to date».
 - `docs: wiki` — `node scripts/wiki-check.mjs`. Ловит битые ссылки между страницами wiki и несуществующие пути в строке `wiki:code`, страницы без ссылки из `README.md` wiki, таблицы и переменные `.env.example` без упоминания в wiki. В PR (`--base`) ещё проверяет: изменился код из строки `wiki:code` страницы, а сама страница нет — ошибка. Исключение — строка «docs: не нужно — почему» в описании PR или в сообщении коммита. Описание PR читается через GitHub API, поэтому после правки описания достаточно перезапустить задачу.
 - `docker image: build and start` — собирает `Dockerfile` и запускает образ, как Coolify, против той же пустой базы, что `migrations apply cleanly` (`scripts/ci/docker-smoke.sh`). Красный, если образ не собрался, при старте миграции не прошли или не запускались, `/api/health` не ответил, в образе нет `curl` или сайт работает от root. Clerk отвечает на каждый запрос и без ключей падает, поэтому сборка получает пустышку `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` через `--build-arg` — заодно видно, что переменные сборки доходят до `next build`.

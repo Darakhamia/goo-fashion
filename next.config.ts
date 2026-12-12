@@ -53,6 +53,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/goo-studio/brightdata", destination: "/goo-studio/import", permanent: true },
+      // People type /signup; the page is /register (G2-106). The query string
+      // (`redirect_url` from the payment funnel) is carried over by Next.
+      { source: "/signup", destination: "/register", permanent: true },
+      { source: "/signup/:path*", destination: "/register/:path*", permanent: true },
       // A brand merged into another (G2-77): its old page sends visitors and
       // search engines to the brand's with a 301.
       ...brandRedirects(),
@@ -62,7 +66,22 @@ const nextConfig: NextConfig = {
   // clashes with the parts app/sitemap.ts serves under /sitemap/ (G2-70).
   // robots.txt and Search Console keep the address they know.
   async rewrites() {
-    return [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }];
+    // Page n of a brand or category landing (G2-97): /brands/x?page=3 is
+    // served by /brands/x/page/3, so every page is cached like the first one
+    // (reading searchParams would render each visit afresh). page=1 and
+    // anything not a number stay on the page itself. Before the filesystem:
+    // /brands/x is a page and would answer first.
+    const pageN = [{ type: "query" as const, key: "page", value: "(?<n>[2-9]|[1-9][0-9]{1,4})" }];
+    return {
+      beforeFiles: [
+        { source: "/brands/:slug", has: pageN, destination: "/brands/:slug/page/:n" },
+        { source: "/brands/:slug/:sub", has: pageN, destination: "/brands/:slug/:sub/page/:n" },
+        { source: "/c/:category", has: pageN, destination: "/c/:category/page/:n" },
+        { source: "/c/:category/:sub", has: pageN, destination: "/c/:category/:sub/page/:n" },
+      ],
+      afterFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }],
+      fallback: [],
+    };
   },
   images: {
     // Only hosts we own reach the optimizer. Admins can still paste any product

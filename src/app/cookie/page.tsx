@@ -66,10 +66,14 @@ const SECTIONS: LegalSection[] = [
           <P>
             Our authentication provider Clerk sets cookies (names beginning with{" "}
             <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__session</span>,{" "}
+            <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__client</span>,{" "}
             <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__client_uat</span> and other{" "}
             <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__clerk</span>-prefixed names) to keep
             you signed in and protect your account against forged requests. These are strictly necessary and
-            cannot be switched off while using an account.
+            cannot be switched off while using an account. Clerk&rsquo;s sign-in address (clerk.goo-fashion.com)
+            also gets Cloudflare&rsquo;s{" "}
+            <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">__cf_bm</span> and{" "}
+            <span className="font-mono text-xs text-[var(--foreground)] max-md:text-[13px]">_cfuvid</span>, which tell people from automated traffic.
           </P>
         </div>
         <div>
@@ -114,6 +118,7 @@ const SECTIONS: LegalSection[] = [
             <StorageKey name="goo-lang" purpose="your site language (English or Ukrainian)" />
             <StorageKey name="goo-exchange-rates" purpose="cached exchange rates (1 hour)" />
             <StorageKey name="ai-tooltip-dismissed" purpose="remembers a dismissed hint" />
+            <StorageKey name="goo-browse-size" purpose="large or small product cards in the catalogue" />
           </ul>
         </div>
         <div>
@@ -122,8 +127,11 @@ const SECTIONS: LegalSection[] = [
             <StorageKey name="goo-cart" purpose="your shopping cart (never sent to our servers)" />
             <StorageKey name="goo-recently-viewed" purpose="recently viewed products" />
             <StorageKey name="goo-recently-viewed-outfits" purpose="recently viewed outfits" />
-            <StorageKey name="goo-liked-outfits / goo-liked-products" purpose="likes while browsing as a guest" />
+            <StorageKey name="goo-guest-likes" purpose="likes while browsing as a guest; moved to your account when you sign in, then emptied" />
+            <StorageKey name="goo-likes:<account id>" purpose="a copy of your account’s likes, used only when our server cannot be reached" />
+            <StorageKey name="goo-wishlist-seen:<account id or guest>" purpose="which liked items you have already seen, so only new ones are marked as new" />
             <StorageKey name="goo-saved-outfits / goo-synced-looks" purpose="builder looks saved locally and sync markers" />
+            <StorageKey name="goo-onboarding:<account id>" purpose="whether you finished or skipped the welcome questions, so they are not shown again" />
           </ul>
         </div>
         <div>
@@ -131,12 +139,22 @@ const SECTIONS: LegalSection[] = [
           <ul className="list-none space-y-2">
             <StorageKey name="goo_sid / goo_sid_ts" purpose="pseudonymous session id, rolling 30 minutes" />
             <StorageKey name="goo_country / goo_country_ts" purpose="your country code, cached 24 hours" />
+            <StorageKey name="goo_auth_seen" purpose="the time of your last sign-in, so it is counted only once" />
           </ul>
         </div>
         <div>
           <SubLabel>Session storage</SubLabel>
           <ul className="list-none space-y-2">
             <StorageKey name="stylist_chat_v1" purpose="keeps your AI Stylist conversation while you move between pages; cleared when the tab closes" />
+            <StorageKey name="goo-cart-opened" purpose="which stores from your cart you have already opened in this tab" />
+            <StorageKey name="goo-browse-views" purpose="your last catalogue filters and scroll position, so the Back button returns you to the same place" />
+          </ul>
+        </div>
+        <div>
+          <SubLabel>Team only — not set for visitors</SubLabel>
+          <ul className="list-none space-y-2">
+            <StorageKey name="internal" purpose="shows the bug-report button to our team after opening a link with ?internal=true" />
+            <StorageKey name="goo-admin-theme / goo-admin-lang / goo-admin-nav-order / goo-admin-nav-collapsed / goo-admin-help-<panel> / goo-collect-mode" purpose="layout preferences of our admin panel" />
           </ul>
         </div>
       </div>
@@ -220,7 +238,7 @@ const STRINGS_EN: CookieStrings = {
   kicker: "Legal",
   title: "Cookie Policy",
   // The date sitemap.xml gives this page: keep LEGAL_UPDATED in app/sitemap.ts in step.
-  lastUpdated: "Last updated: October 14, 2026",
+  lastUpdated: "Last updated: December 11, 2026",
   introBeforeLink:
     "This Cookie Policy lists every cookie and browser-storage key Goo Fashion actually uses, what each one is for, and how you can control them. It supplements our",
   introLink: "Privacy Policy",

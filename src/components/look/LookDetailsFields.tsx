@@ -1,4 +1,7 @@
 "use client";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { LOOK } from "@/lib/i18n/look";
+import { ukStyle } from "@/lib/i18n/catalog-uk";
 
 import { useId, useState } from "react";
 import type { Gender, Season, StyleKeyword } from "@/lib/types";
@@ -46,6 +49,8 @@ export function LookDetailsFields({
   onSubmit?: () => void;
   autoFocusName?: boolean;
 }) {
+  const t = useDict(LOOK);
+  const { locale } = useLocale();
   // Both the Builder's desktop window and its phone sheet are mounted at once.
   const uid = useId();
   // Suggest is a model call: a second or two, and it can fail.
@@ -73,7 +78,7 @@ export function LookDetailsFields({
     <>
       <div className="flex items-center justify-between mb-1.5">
         <label htmlFor={`${uid}-name`} className={label}>
-          Name
+          {t.name}
         </label>
         {onSuggest && (
           <button
@@ -82,12 +87,12 @@ export function LookDetailsFields({
             disabled={suggesting}
             aria-busy={suggesting}
             className="max-md:-mr-3 max-md:h-11 max-md:px-3 inline-flex items-center gap-1.5 text-[14px] md:text-[10px] md:uppercase md:tracking-[0.12em] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] disabled:opacity-60 transition-colors"
-            title="Write a name and description for this look in GOO's house style"
+            title={t.suggestTitle}
           >
             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true" className={suggesting ? "animate-pulse" : ""}>
               <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6Z" />
             </svg>
-            {suggesting ? "Writing…" : "Suggest"}
+            {suggesting ? t.writing : t.suggest}
           </button>
         )}
       </div>
@@ -114,19 +119,19 @@ export function LookDetailsFields({
       />
 
       <label htmlFor={`${uid}-description`} className={`${label} mb-1.5`}>
-        Description
+        {t.description}
       </label>
       <textarea
         id={`${uid}-description`}
         value={value.description}
         onChange={(e) => set({ description: e.target.value })}
-        placeholder="What makes this look work?"
+        placeholder={t.descriptionPlaceholder}
         rows={3}
         maxLength={2000}
         className={`${field} resize-none`}
       />
 
-      <p className={`${label} mb-2.5 md:mb-1.5`}>Styles</p>
+      <p className={`${label} mb-2.5 md:mb-1.5`}>{t.styles}</p>
       <div className="flex flex-wrap gap-2 md:gap-1.5 mb-6">
         {STYLE_KEYWORDS.map((kw) => {
           const on = value.styleKeywords.includes(kw);
@@ -142,16 +147,16 @@ export function LookDetailsFields({
                   : "bg-[var(--fg-overlay-08)] md:bg-transparent md:border-[var(--border-strong)] text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:border-[var(--foreground)] md:hover:text-[var(--foreground)]"
               }`}
             >
-              {kw}
+              {locale === "uk" ? ukStyle(kw) : kw}
             </button>
           );
         })}
       </div>
 
-      <p className={`${label} mb-2.5 md:mb-1.5`}>Seasons</p>
+      <p className={`${label} mb-2.5 md:mb-1.5`}>{t.seasons}</p>
       <SeasonPicker value={value.seasons} onChange={(seasons) => set({ seasons })} className="mb-5" />
 
-      <p className={`${label} mb-2.5 md:mb-1.5`}>For</p>
+      <p className={`${label} mb-2.5 md:mb-1.5`}>{t.forWhom}</p>
       <GenderPicker value={value.gender} onChange={(gender) => set({ gender })} className="mb-6" />
     </>
   );

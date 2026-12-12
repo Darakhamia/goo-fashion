@@ -5,9 +5,11 @@
  */
 import type { Metadata } from "next";
 import type { Outfit, Product } from "@/lib/types";
-import { CURRENCIES, DISPLAY_FALLBACK_RATES, currencyInfo, withCurrencySymbol } from "@/lib/currency";
+import { CURRENCIES, DISPLAY_FALLBACK_RATES, applyFormat, currencyInfo, fallbackToUsd, ratesToUsd, withCurrencySymbol } from "@/lib/currency";
 import { seasonsPhrase } from "@/lib/seasons";
 import { displayProductName } from "@/lib/product-name";
+import { isRealPrice, totalUsdRange } from "@/lib/price";
+import { styleLabel } from "@/lib/style-keywords";
 
 /** Canonical site origin — always the non-www apex domain. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
@@ -154,19 +156,36 @@ export interface OutfitSeo {
  * sentence from its brands and price, and only in the meta tags, where a search
  * snippet needs some text — the page itself shows nothing in its place.
  */
-export function buildOutfitSeo(outfit: Outfit): OutfitSeo {
+export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): OutfitSeo {
   const brands = [...new Set(outfit.items.map((i) => i.product?.brand).filter(Boolean))] as string[];
   const style = outfit.styleKeywords?.[0];
   const pieces = outfit.items.length;
-  const price = formatMetaPrice(outfit.totalPriceMin, outfit.currency);
+  const price = outfitTotalLabel(outfit, rates);
   const seasons = outfit.seasons ?? [];
 
   const heading = outfitDisplayName(outfit);
 
   const piecesLabel = pieces ? `${pieces} piece${pieces === 1 ? "" : "s"}` : "";
+  // No real price — no "from $0" (G2-107): the pieces alone, or just the name.
+  const offer = price ? `${piecesLabel ? `${piecesLabel} ` : ""}from ${price}` : piecesLabel;
   // The piece count goes first when the whole title would be cut off in results.
-  const full = [heading, piecesLabel && `${piecesLabel} from ${price}`].filter(Boolean).join(" — ");
-  const title = full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : `${heading} from ${price}`;
+  const full = [heading, offer].filter(Boolean).join(" — ");
+  const plain = full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : price ? `${heading} from ${price}` : heading;
+
+  // "Pink Layers — Streetwear outfit, 4 pieces from $894": the style and the
+  // word "outfit" are what people search for ("streetwear outfits", G2-46),
+  // and the studio's name rarely says both. A style the name already says
+  // is not repeated ("Black Cargo Streetwear — outfit, …"). With the brand
+  // suffix when it fits, without it when not; past 60 characters the title
+  // falls back to the name, pieces and price as before.
+  const styleName = style ? styleLabel(style) : "";
+  const what = styleName && !heading.toLowerCase().includes(styleName.toLowerCase()) ? `${styleName} outfit` : "outfit";
+  const keyed = [
+    `${heading} — ${what}${offer ? `, ${offer}` : ""}`,
+    ...(price ? [`${heading} — ${what} from ${price}`] : []),
+  ];
+  const title =
+    keyed.find((t) => t.length + TITLE_SUFFIX.length <= TITLE_MAX) ?? keyed.find((t) => t.length <= TITLE_MAX) ?? plain;
 
   const own = (outfit.description ?? "").trim();
   const byBrands = brands.length ? ` featuring ${brands.slice(0, 3).join(", ")}` : "";
@@ -175,10 +194,26 @@ export function buildOutfitSeo(outfit: Outfit): OutfitSeo {
     ? clipText(own, 160)
     : (
         `Shop this ${kind ? `${kind} ` : ""}look${byBrands}. ` +
-        `${piecesLabel ? `${piecesLabel} ` : ""}styled together, complete from ${price} across leading retailers.`
+        `${piecesLabel ? `${piecesLabel} ` : ""}styled together${price ? `, complete from ${price}` : ""} across leading retailers.`
       ).slice(0, 160);
 
   return { heading, title, description };
+}
+
+/**
+ * The low end of an outfit's total as its page's "Total" prints it (G2-107):
+ * the sum of its pieces' cheapest stores (`totalUsdRange`, lib/price, as
+ * `OutfitTotal` adds them), with `rates` — the table the page is rendered with
+ * (`storefrontRates`). The stored total was summed on the day the look was
+ * published and drifted: "from $1,033" in the title over a $1,016 total. With
+ * no pieces the stored total stands, as on the page. Null when the total is
+ * not a real price (`isRealPrice`) — no "from $0" in the title.
+ */
+export function outfitTotalLabel(outfit: Outfit, rates: Record<string, number> = DISPLAY_FALLBACK_RATES): string | null {
+  const usd = outfit.items.length
+    ? totalUsdRange(outfit.items.map((it) => it.product), ratesToUsd(rates)).min
+    : outfit.totalPriceMin;
+  return isRealPrice(usd, "USD") ? applyFormat(usd, "USD", rates) : null;
 }
 
 // ── Colour variants ─────────────────────────────────────────────────────────
@@ -208,6 +243,16 @@ export function primaryVariantId(product: Product): string {
  */
 export function outfitDisplayName(outfit: Pick<Outfit, "name">): string {
   return (outfit.name ?? "").trim() || "Outfit";
+}
+
+/**
+ * Whether an outfit's page belongs in search (G2-46): it has pieces, and a
+ * picture — its own or one of a piece's, which its collage is made of. One
+ * without either is an empty page in a result: `noindex`, and out of the sitemap.
+ */
+export function isOutfitIndexable(outfit: Pick<Outfit, "items" | "imageUrl">): boolean {
+  if (!outfit.items?.length) return false;
+  return Boolean(outfit.imageUrl?.trim()) || outfit.items.some((i) => Boolean(i.product?.imageUrl));
 }
 
 // ── Product meta description ─────────────────────────────────────────────────
@@ -264,53 +309,81 @@ const MIN_OWN_DESCRIPTION = 60;
  * The price and the number of stores as a search result states them: "from
  * $120 at 3 stores", "$120 at 1 store". The count is the page's own — every
  * store it lists (ProductClient's `storeCount`). A product with no store
- * listed has only its price.
+ * listed has only its price; one with no real price (`lowestPrice` null,
+ * G2-98) has none — an empty label rather than "$0".
  */
-export function productOfferLabel(product: Product, lowestPrice: string): string {
+export function productOfferLabel(product: Product, lowestPrice: string | null): string {
+  if (!lowestPrice) return "";
   const stores = product.retailers?.length ?? 0;
   if (stores > 1) return `from ${lowestPrice} at ${stores} stores`;
   return stores === 1 ? `${lowestPrice} at 1 store` : `from ${lowestPrice}`;
 }
 
+/** The longest product `<title>` (G2-98), the site suffix included when there is one. */
+export const PRODUCT_TITLE_MAX = 65;
+
+/** Text cut at a word to at most `max` characters, with "…" when cut. */
+function cutAtWord(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const atWord = cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:–—|/-]+$/, "");
+  return `${atWord || cut}…`;
+}
+
 /**
- * The title of a product page: the name, the brand, the price and the number
- * of stores (G2-47) — "Loose Tapered Pant — Gramicci — from $120 at 3 stores".
- * In results the price is what sets one listing of a piece apart from the
- * next. The root layout's title template adds the site name (`fittedTitle`).
+ * The title of a product page, always in one order (G2-98): the name, the
+ * brand, the price and the number of stores (G2-47) — "Loose Tapered Pant —
+ * Gramicci — from $120 at 3 stores". In results the price is what sets one
+ * listing of a piece apart from the next. The root layout's title template
+ * adds the site name when it still fits (`fittedTitle`).
  *
  * The name is the one the page shows (`displayProductName`, G2-93), which
- * drops a leading brand; the brand is named only when the name still carries
- * it (a collaboration: "Nike x Off-White Hoodie"). When all three run past what a results page shows, the
- * price goes ahead of the brand: a cut then lands on the brand, which the
- * result's address and description still name, and not on the price.
+ * drops a leading brand and the store's tails; the brand is named only when
+ * the name does not carry it (a collaboration: "Nike x Off-White Hoodie").
+ * Never longer than `PRODUCT_TITLE_MAX`: first the store count goes ("from
+ * $120"), then the name is cut at a word. A product with no real price has
+ * none in its title.
  */
-export function productTitle(product: Product, lowestPrice: string): string {
-  const offer = productOfferLabel(product, lowestPrice);
-  // The name the page shows (G2-93): "Black Boots", not "M-994-C19".
+export function productTitle(product: Product, lowestPrice: string | null): string {
   const name = displayProductName(product);
-  const brand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : product.brand;
-  if (!brand) return `${name} — ${offer}`;
-  const brandFirst = `${name} — ${brand} — ${offer}`;
-  return brandFirst.length <= TITLE_MAX ? brandFirst : `${name} — ${offer} — ${brand}`;
+  const own = (product.brand ?? "").trim();
+  // No brand on record names none — no empty part between dashes (G2-107).
+  const brand = !own || name.toLowerCase().includes(own.toLowerCase()) ? "" : own;
+  const full = productOfferLabel(product, lowestPrice);
+  const short = lowestPrice ? ((product.retailers?.length ?? 0) === 1 ? lowestPrice : `from ${lowestPrice}`) : "";
+  const join = (n: string, offer: string) => [n, brand, offer].filter(Boolean).join(" — ");
+  for (const offer of [full, short]) {
+    const title = join(name, offer);
+    if (title.length <= PRODUCT_TITLE_MAX) return title;
+  }
+  // What follows the name, with its " — ". A brand too long to leave the
+  // name 12 characters is cut instead; the price is never cut.
+  const priceTail = short ? short.length + 3 : 0;
+  const brandMax = Math.max(8, PRODUCT_TITLE_MAX - priceTail - 15 - 3);
+  const shownBrand = brand && cutAtWord(brand, brandMax);
+  const tail = [shownBrand, short].filter(Boolean).join(" — ");
+  const room = PRODUCT_TITLE_MAX - (tail ? tail.length + 3 : 0);
+  return [cutAtWord(name, Math.max(12, room)), tail].filter(Boolean).join(" — ");
 }
 
 /**
  * The meta description of a product page. It opens with the price and the
  * number of stores, so a snippet shows them wherever it is cut (G2-47). Then
  * the product's own copy when there is enough of it, otherwise a line built
- * from the product: what it is and who makes it.
+ * from the product: what it is and who makes it. No real price — no price.
  */
-export function productMetaDescription(product: Product, lowestPrice: string): string {
+export function productMetaDescription(product: Product, lowestPrice: string | null): string {
   const offer = productOfferLabel(product, lowestPrice);
   const own = (product.description ?? "").trim();
   if (own.replace(/\s+/g, " ").length >= MIN_OWN_DESCRIPTION && !isBoilerplateDescription(own)) {
-    return clipText(`${offer[0].toUpperCase()}${offer.slice(1)}. ${own}`);
+    return clipText(offer ? `${offer[0].toUpperCase()}${offer.slice(1)}. ${own}` : own);
   }
   const color = plainColor(product);
   const name = displayProductName(product);
-  const byBrand = name.toLowerCase().includes(product.brand.toLowerCase()) ? "" : ` by ${product.brand}`;
+  const brand = (product.brand ?? "").trim();
+  const byBrand = !brand || name.toLowerCase().includes(brand.toLowerCase()) ? "" : ` by ${brand}`;
   const inColor = color && !name.toLowerCase().includes(color.toLowerCase()) ? ` in ${color.toLowerCase()}` : "";
-  return clipText(`${name}${byBrand}${inColor}, ${offer}. Compare prices and buy from the original retailer on GOO.`);
+  return clipText(`${name}${byBrand}${inColor}${offer ? `, ${offer}` : ""}. Compare prices and buy from the original retailer on GOO.`);
 }
 
 // ── Product styling copy (thin-affiliate mitigation) ─────────────────────────
@@ -407,28 +480,52 @@ function availabilityUrl(a?: string): string {
  * A currency the storefront has no rate for keeps its own amount and code: the
  * page cannot show it in dollars either, and the markup should not invent one.
  */
-function displayedPrice(amount: number, currency?: string): { price: number; priceCurrency: string } {
+function displayedPrice(
+  amount: number,
+  currency?: string,
+  rates: Record<string, number> = DISPLAY_FALLBACK_RATES,
+): { price: number; priceCurrency: string } {
   const code = normalizeCurrencyCode(currency);
   if (code === "USD") return { price: Math.round(amount), priceCurrency: "USD" };
-  const rate = DISPLAY_FALLBACK_RATES[code];
+  const rate = rates[code];
   if (!rate || rate <= 0) return { price: Number(amount.toFixed(2)), priceCurrency: code };
   return { price: Math.round(amount / rate), priceCurrency: "USD" };
 }
 
-/** `displayedPrice` as text, the way the page prints it: "$250". */
-export function displayedPriceLabel(amount: number, currency?: string): string {
-  const { price, priceCurrency } = displayedPrice(amount, currency);
+/**
+ * `displayedPrice` as text, the way the page prints it: "$250". A product or
+ * outfit page passes `rates` — the table it is rendered with
+ * (`storefrontRates`, G2-107); without them the fallback table is used.
+ */
+export function displayedPriceLabel(amount: number, currency?: string, rates?: Record<string, number>): string {
+  const { price, priceCurrency } = displayedPrice(amount, currency, rates);
   return formatMetaPrice(price, priceCurrency);
 }
 
-/** Build an Offer / AggregateOffer block from a product's retailers. */
-function buildOffers(product: Product, productUrl: string): Record<string, unknown> {
-  const retailers = product.retailers ?? [];
+/**
+ * Whether a price may be quoted in the markup: a real one (`isRealPrice`,
+ * G2-98). A store with 0 or a misread "€1.407" is left out, as the page
+ * leaves it out of "From".
+ */
+function quotable(amount: number, currency?: string): boolean {
+  return isRealPrice(amount, normalizeCurrencyCode(currency), fallbackToUsd);
+}
+
+/**
+ * Build an Offer / AggregateOffer block from the product's stores that have a
+ * real price, or from its catalogue price when it has no store. Undefined when
+ * there is no real price to quote: the page then says "Price on the store's
+ * site", and markup with "price: 0" would contradict it (G2-98).
+ */
+function buildOffers(product: Product, productUrl: string, rates?: Record<string, number>): Record<string, unknown> | undefined {
+  const all = product.retailers ?? [];
+  const retailers = all.filter((r) => quotable(r.price, r.currency ?? product.currency));
 
   if (retailers.length === 0) {
+    if (!quotable(product.priceMin, product.currency)) return undefined;
     return {
       "@type": "Offer",
-      ...displayedPrice(product.priceMin, product.currency),
+      ...displayedPrice(product.priceMin, product.currency, rates),
       availability: "https://schema.org/InStock",
       url: productUrl,
     };
@@ -436,7 +533,7 @@ function buildOffers(product: Product, productUrl: string): Record<string, unkno
 
   const offers = retailers.map((r) => ({
     "@type": "Offer",
-    ...displayedPrice(r.price, r.currency ?? product.currency),
+    ...displayedPrice(r.price, r.currency ?? product.currency, rates),
     availability: availabilityUrl(r.availability),
     url: r.url || productUrl,
     seller: { "@type": "Organization", name: r.name },
@@ -471,7 +568,11 @@ function itemCondition(product: Product): string | undefined {
   return undefined;
 }
 
-export function productJsonLd(product: Product): Record<string, unknown> {
+/**
+ * `rates`: the table the page prints its prices with (`storefrontRates`), so
+ * the offers state the dollars the page shows (G2-107).
+ */
+export function productJsonLd(product: Product, rates?: Record<string, number>): Record<string, unknown> {
   const url = absoluteUrl(`/product/${product.id}`);
   const images = product.images?.length
     ? product.images
@@ -480,8 +581,10 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       : undefined;
   const color = plainColor(product);
   const condition = itemCondition(product);
-  const offers = buildOffers(product, url);
-  if (condition) {
+  const offers = buildOffers(product, url, rates);
+  // A product imported without a brand names none, rather than "" (G2-107).
+  const brand = (product.brand ?? "").trim();
+  if (offers && condition) {
     const list = (offers.offers as Record<string, unknown>[] | undefined) ?? [offers];
     for (const offer of list) offer.itemCondition = condition;
   }
@@ -490,7 +593,7 @@ export function productJsonLd(product: Product): Record<string, unknown> {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    brand: { "@type": "Brand", name: product.brand },
+    ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(images ? { image: images } : {}),
     ...(product.description ? { description: product.description } : {}),
     ...(product.category ? { category: product.category } : {}),
@@ -501,16 +604,19 @@ export function productJsonLd(product: Product): Record<string, unknown> {
     ...(product.gtin ? { gtin: product.gtin } : {}),
     ...(product.mpn ? { mpn: product.mpn } : {}),
     ...(product.sku ? { sku: product.sku } : {}),
-    offers,
+    ...(offers ? { offers } : {}),
     url,
   };
 }
 
-export function outfitJsonLd(outfit: Outfit, heading: string): Record<string, unknown> {
+export function outfitJsonLd(outfit: Outfit, heading: string, description?: string): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: heading,
+    url: absoluteUrl(`/outfit/${outfit.id}`),
+    ...(description ? { description } : {}),
+    ...(outfit.imageUrl && /^https?:\/\//.test(outfit.imageUrl) ? { image: outfit.imageUrl } : {}),
     numberOfItems: outfit.items.length,
     itemListElement: outfit.items.map((item, i) => ({
       "@type": "ListItem",

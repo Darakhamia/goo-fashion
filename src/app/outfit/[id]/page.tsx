@@ -15,10 +15,13 @@ import { ClampedHeading, ClampedDescription } from "@/components/ui/ClampedText"
 import Breadcrumbs, { type Crumb } from "@/components/ui/Breadcrumbs";
 import { getOutfitById, getLatestOutfits } from "@/lib/data/db";
 import { outfitStylePath } from "@/lib/landing-paths";
+import { storefrontRates } from "@/lib/server/fx";
 import { seasonsLabel } from "@/lib/seasons";
 import { genderLabel, outfitGenderOf } from "@/lib/outfit-gender";
 import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
 import { styleLabel } from "@/lib/style-keywords";
+import ByLocale from "@/components/i18n/ByLocale";
+import { ukGender, ukSeasons, ukStyle } from "@/lib/i18n/catalog-uk";
 import JsonLd from "@/components/seo/JsonLd";
 import {
   DEFAULT_OG_IMAGE,
@@ -28,6 +31,7 @@ import {
   fittedTitle,
   breadcrumbJsonLd,
   buildOutfitSeo,
+  isOutfitIndexable,
   outfitDisplayName,
   outfitJsonLd,
 } from "@/lib/seo";
@@ -53,13 +57,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!outfit) return {};
 
   // The outfit's own name with its piece count and price; its own description,
-  // or a sentence from its brands when it has none (lib/seo).
-  const { title, description } = buildOutfitSeo(outfit);
+  // or a sentence from its brands when it has none (lib/seo). The price is the
+  // page's "Total", added up with the table the page is rendered with (G2-107).
+  const { rates } = await storefrontRates();
+  const { title, description } = buildOutfitSeo(outfit, rates);
 
   return {
     title: fittedTitle(title),
     description,
     alternates: { canonical: `${SITE_URL}/outfit/${id}` },
+    // No pieces or no picture: an empty page in a result, and out of the sitemap too (G2-46).
+    ...(isOutfitIndexable(outfit) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title,
       description,
@@ -95,24 +103,29 @@ export default async function OutfitDetailPage({ params }: Props) {
   const q = (params: Record<string, string>) =>
     `/browse?${new URLSearchParams({ view: "outfits", ...params })}`;
   const outfitCrumbs: Crumb[] = [
-    { label: "Home", href: "/" },
-    { label: "Browse", href: "/browse" },
-    { label: "Outfits", href: q({}) },
+    { label: "Home", labelUk: "Головна", href: "/" },
+    { label: "Browse", labelUk: "Каталог", href: "/browse" },
+    { label: "Outfits", labelUk: "Образи", href: q({}) },
   ];
   const style = outfit.styleKeywords[0];
-  if (style) outfitCrumbs.push({ label: styleLabel(style), href: q({ style }) });
+  if (style) outfitCrumbs.push({ label: styleLabel(style), labelUk: ukStyle(style), href: q({ style }) });
   if (outfit.isAIGenerated) outfitCrumbs.push({ label: "AI", href: q({ ai: "1" }) });
-  outfitCrumbs.push({ label: heading });
+  outfitCrumbs.push({ label: heading, name: true });
 
+  // The style step points at that style's outfit ideas (/outfits/<style>), the
+  // page search should tie this outfit to (G2-46).
   const breadcrumb = breadcrumbJsonLd([
     { name: "Home", url: SITE_URL },
     { name: "Outfits", url: absoluteUrl("/browse?view=outfits") },
+    ...(style ? [{ name: `${styleLabel(style)} outfits`, url: absoluteUrl(outfitStylePath(style)) }] : []),
     { name: heading },
   ]);
+  const { rates } = await storefrontRates();
+  const seoDescription = buildOutfitSeo(outfit, rates).description;
 
   return (
     <div className="min-h-screen">
-      <JsonLd data={[outfitJsonLd(outfit, heading), breadcrumb]} />
+      <JsonLd data={[outfitJsonLd(outfit, heading, seoDescription), breadcrumb]} />
       <div className="max-w-[1440px] mx-auto px-3 md:px-12">
         <RecordRecentView kind="outfit" id={outfit.id} />
 
@@ -149,7 +162,7 @@ export default async function OutfitDetailPage({ params }: Props) {
                   data-outfit-kind={outfitKind(outfit)}
                   className="block rounded-full bg-white/80 md:bg-black/60 md:backdrop-blur-sm text-black md:text-white text-[11px] md:text-[9px] font-semibold md:font-medium md:tracking-[0.16em] md:uppercase px-[9px] py-1 md:px-3 md:py-1.5"
                 >
-                  {outfitKindLabel(outfitKind(outfit))}
+                  <ByLocale en={outfitKindLabel(outfitKind(outfit))} uk={outfit.isAIGenerated ? "Створено AI" : "Спільнота"} />
                 </span>
               </div>
 
@@ -162,7 +175,10 @@ export default async function OutfitDetailPage({ params }: Props) {
             {/* Header */}
             <div className="mb-3 md:mb-10">
               <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
-                {genderLabel(outfitGenderOf(outfit))} · {seasonsLabel(outfit.seasons)}
+                <ByLocale
+                  en={`${genderLabel(outfitGenderOf(outfit))} · ${seasonsLabel(outfit.seasons)}`}
+                  uk={`${ukGender(outfitGenderOf(outfit))} · ${ukSeasons(outfit.seasons)}`}
+                />
               </p>
               {/* Two lines for the name, one for the blurb, chevron for the rest:
                   both can run long and would otherwise push the bag button and
@@ -191,7 +207,7 @@ export default async function OutfitDetailPage({ params }: Props) {
               <div className="mt-6 hidden md:flex items-center gap-6">
                 <div>
                   <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-1">
-                    Total
+                    <ByLocale en="Total" uk="Разом" />
                   </p>
                   <p className="text-2xl font-bold text-[var(--foreground)]">
                     {/* The sum of the piece rows below; one price when both ends print the same. */}
@@ -200,7 +216,7 @@ export default async function OutfitDetailPage({ params }: Props) {
                 </div>
                 <div>
                   <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-1">
-                    Pieces
+                    <ByLocale en="Pieces" uk="Речі" />
                   </p>
                   <p className="text-2xl font-bold text-[var(--foreground)]">
                     {outfit.items.length}
@@ -217,7 +233,7 @@ export default async function OutfitDetailPage({ params }: Props) {
                   href={outfitStylePath(kw)}
                   className="max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2 inline-flex md:inline items-center h-7 md:h-auto px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[12px] md:text-[9px] md:tracking-[0.16em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] capitalize transition-colors duration-200"
                 >
-                  {kw}
+                  <ByLocale en={kw} uk={ukStyle(kw)} />
                 </Link>
               ))}
             </div>
@@ -235,10 +251,10 @@ export default async function OutfitDetailPage({ params }: Props) {
           <section className="mt-10 md:mt-28">
             <div className="mb-3 md:mb-8">
               <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
-                Similar outfits
+                <ByLocale en="Similar outfits" uk="Схожі образи" />
               </p>
               <h2 className="text-[20px] md:text-3xl font-semibold md:font-bold md:uppercase max-md:tracking-[-0.01em] text-[var(--foreground)]">
-                You might also like
+                <ByLocale en="You might also like" uk="Вам також може сподобатися" />
               </h2>
             </div>
 

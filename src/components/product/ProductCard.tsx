@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import ProductImage from "./ProductImage";
 import { motion } from "framer-motion";
 import { Product, ProductSwatch, CropData } from "@/lib/types";
@@ -9,8 +9,9 @@ import { photoBackdrop } from "@/lib/image";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
-import { useLocale } from "@/lib/context/locale-context";
-import { itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { SHOP } from "@/lib/i18n/shop";
+import { hasPrice, itemPriceRange, piecePrice, priceRangeText, storeCountText } from "@/lib/price";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
@@ -24,14 +25,18 @@ interface ProductCardProps {
    *  name and price under the photo, "small" is the photo and heart alone.
    *  Left out, the card keeps the look every other page uses. */
   size?: "large" | "small";
+  /** The card is in the first row: its first photo loads at once, with high
+   *  priority, instead of lazily (G2-102). */
+  priority?: boolean;
 }
 
-export default function ProductCard({ product, showBrand = true, initialVariant = null, size }: ProductCardProps) {
+export default function ProductCard({ product, showBrand = true, initialVariant = null, size, priority = false }: ProductCardProps) {
   const { isProductLiked, toggleProductLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
   const { locale } = useLocale();
+  const t = useDict(SHOP);
   const { addToCart, isInCart, removeFromCart } = useCart();
   const liked = isProductLiked(product.id);
 
@@ -70,6 +75,10 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   // As the shop window shows it (G2-93, via displayedProduct): no brand again,
   // no capitals, no article number.
   const displayName     = shown.name;
+  // A product can come in with no brand (G2-107): then no brand line, no
+  // empty <h3>, and no "by " with nothing after it.
+  const brand           = (product.brand ?? "").trim();
+  const photoAlt        = brand ? t.byBrand(displayName, brand) : displayName;
   const displayPriceMax = shown.priceMax;
   const linkHref        = `/product/${activeVariant ? activeVariant.id : product.id}`;
 
@@ -77,6 +86,22 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
   const [isHovered, setIsHovered] = useState(false);
   const activeIdx = useHoverImageCycle(allImages.length, isHovered, activeVariant?.id ?? product.id);
+
+  // Only the first photo is fetched until a pointer comes onto the card: the
+  // others are shown by a hover cycle alone, which a phone never starts, so
+  // fetching them up front cost a phone 2–3 photos per card (G2-104). The
+  // cycle waits 3 s before its first slide, time enough to fetch the next one.
+  const [loadRest, setLoadRest] = useState(false);
+  const hoverStart = () => { setLoadRest(true); setIsHovered(true); };
+
+  // A card that came in the server's HTML is there before any script runs: it
+  // gets no entrance animation, since that would hold it at opacity 0 until
+  // JS arrives. Cards mounted later (another page of results, a client-side
+  // visit) still rise in, unless the visitor asked for reduced motion (G2-104).
+  // Decided once, at mount: the store reads "hydrating" in the hydration pass.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const [animateIn] = useState(() => hydrated && !prefersReducedMotion());
+  const fadeIn = animateIn ? FADE_IN : {};
 
   const swatches  = product.variants;
   const hasSwatches = !!swatches?.length;
@@ -92,7 +117,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
     ? colorCount
     : new Set((product.colors ?? []).map(c => c.trim().toLowerCase()).filter(Boolean)).size;
   const phoneMeta = [
-    phoneColorCount > 1 && `${phoneColorCount} colors`,
+    phoneColorCount > 1 && t.colors(phoneColorCount),
     product.retailers.length > 1 && storeCountText(product.retailers.length, locale),
   ].filter(Boolean).join(" · ");
 
@@ -105,21 +130,21 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
         max: { amount: displayPriceMax, currency: product.currency },
       }
     : itemPriceRange(product, toUsd);
-  const priceText = priceRangeText(
-    formatPrice(range.min.amount, range.min.currency),
-    formatPrice(range.max.amount, range.max.currency),
-  );
+  // A piece with no real price says so instead of "$0" (G2-98).
+  const priceText = hasPrice(range.min)
+    ? priceRangeText(
+        formatPrice(range.min.amount, range.min.currency),
+        formatPrice(range.max.amount, range.max.currency),
+      )
+    : t.noPrice;
 
   if (size) {
     const small = size === "small";
     return (
       <motion.div
         className="group relative flex flex-col"
-        initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
-        whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ type: 'spring', bounce: 0.2, duration: 0.8 }}
-        onMouseEnter={() => setIsHovered(true)}
+        {...fadeIn}
+        onMouseEnter={hoverStart}
         onMouseLeave={() => setIsHovered(false)}
       >
         {/* Photo first and big: no frame, no shadow, the photo's own backdrop
@@ -127,7 +152,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             names the piece for screen readers only. */}
         <Link
           href={linkHref}
-          aria-label={small ? `${product.brand}, ${displayName}, ${priceText}` : undefined}
+          aria-label={small ? [brand, displayName, priceText].filter(Boolean).join(", ") : undefined}
           className="block"
         >
           <div
@@ -148,14 +173,15 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                   className="card-zoom-layer relative overflow-hidden"
                   style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
                 >
-                  <CroppedImage
+                  {(i === 0 || loadRest) && <CroppedImage
                     src={src}
-                    alt={`${displayName} by ${product.brand}`}
+                    alt={photoAlt}
                     cropData={activeVariant ? undefined : product.cropData}
+                    priority={priority && i === 0}
                     sizes={small
                       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
                       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px"}
-                  />
+                  />}
                 </div>
               ))}
             </div>
@@ -168,7 +194,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
             {product.isNew && !small && (
               <span className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10 rounded-full bg-white/80 text-black text-[10px] md:text-[11px] font-semibold px-2 py-[3px] md:px-2.5">
-                New
+                {t.isNew}
               </span>
             )}
           </div>
@@ -178,7 +204,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             target (docs/wiki/design-system.md §12.6). */}
         <button
           onClick={handleLike}
-          aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+          aria-label={t.likeItem(isLoggedIn, liked)}
           aria-pressed={isLoggedIn ? liked : undefined}
           className={`absolute z-20 w-11 h-11 flex items-center justify-center active:scale-[0.97] transition-transform duration-200 ${small ? "top-0 right-0" : "top-0.5 right-0.5 md:top-1.5 md:right-1.5"}`}
         >
@@ -197,12 +223,12 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
         {!small && (
           <Link href={linkHref} className="block px-0.5 pt-2.5 md:pt-3">
-            {showBrand && (
-              <h3 className="text-[13px] md:text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">
-                {product.brand}
+            {showBrand && brand && (
+              <h3 translate="no" className="text-[13px] md:text-[14px] font-semibold text-[var(--foreground)] truncate leading-snug">
+                {brand}
               </h3>
             )}
-            <p className="text-[13px] md:text-[14px] text-[var(--foreground-muted)] line-clamp-2 leading-snug">
+            <p translate="no" className="text-[13px] md:text-[14px] text-[var(--foreground-muted)] line-clamp-2 leading-snug">
               {displayName}
             </p>
             <p className="mt-1 md:mt-1.5 text-[13px] md:text-[14px] font-medium text-[var(--foreground)] truncate">
@@ -220,11 +246,8 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   return (
     <motion.div
       className="group relative flex flex-col overflow-hidden rounded-2xl md:rounded-xl bg-[var(--surface)] md:border md:border-[var(--border)] max-md:h-full"
-      initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ type: 'spring', bounce: 0.2, duration: 0.8 }}
-      onMouseEnter={() => setIsHovered(true)}
+      {...fadeIn}
+      onMouseEnter={hoverStart}
       onMouseLeave={() => setIsHovered(false)}
     >
       <Link href={linkHref} className="block">
@@ -250,12 +273,13 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                 className="card-zoom-layer relative overflow-hidden"
                 style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
               >
-                <CroppedImage
+                {(i === 0 || loadRest) && <CroppedImage
                   src={src}
-                  alt={`${displayName} by ${product.brand}`}
+                  alt={photoAlt}
                   cropData={activeVariant ? undefined : product.cropData}
+                  priority={priority && i === 0}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                />
+                />}
               </div>
             ))}
           </div>
@@ -270,7 +294,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           {product.isNew && (
             <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10">
               <span className="block rounded-full md:rounded-sm bg-white/80 text-black md:bg-[var(--foreground)] md:text-[var(--background)] text-[10px] md:text-[9px] font-semibold md:font-bold md:tracking-[0.18em] md:uppercase px-2 py-[3px] md:px-2.5 md:py-1">
-                New
+                {t.isNew}
               </span>
             </div>
           )}
@@ -280,7 +304,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             <div className="absolute bottom-0 left-0 right-0 hidden md:block md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-10">
               <div className="bg-[var(--bg-overlay-95)] backdrop-blur-sm px-3 py-2 rounded-b-xl">
                 <p className="text-[9px] tracking-[0.12em] uppercase text-[var(--foreground-muted)]">
-                  {product.retailers.length} stores
+                  {t.stores(product.retailers.length)}
                 </p>
               </div>
             </div>
@@ -292,7 +316,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           its own page (docs/wiki/design-system.md §12.5). */}
       <button
         onClick={handleAddToCart}
-        aria-label={inCart ? "Remove from bag" : "Add to bag"}
+        aria-label={t.bag(inCart)}
         className={`absolute ${product.isNew ? "top-11" : "top-3"} left-3 z-20 hidden md:flex md:w-7 md:h-7 items-center justify-center bg-black/80 backdrop-blur-sm rounded-full transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100`}
       >
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="text-white">
@@ -307,7 +331,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop. */}
       <button
         onClick={handleLike}
-        aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+        aria-label={t.likeItem(isLoggedIn, liked)}
         className={`absolute top-0.5 right-0.5 md:top-3 md:right-3 z-20 w-11 h-11 md:w-7 md:h-7 flex items-center justify-center md:bg-black/80 md:hover:bg-black md:backdrop-blur-sm md:rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 md:hover:scale-110 active:scale-[0.97]`}
       >
         <span className="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center md:contents">
@@ -333,12 +357,12 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
       {/* Info */}
       <Link href={linkHref} className="block px-3 pt-2.5 pb-3 md:px-5 md:pt-4 md:pb-5">
-        {showBrand && (
-          <h3 className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
-            {product.brand}
+        {showBrand && brand && (
+          <h3 translate="no" className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
+            {brand}
           </h3>
         )}
-        <p className="text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug">
+        <p translate="no" className="text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug">
           {displayName}
         </p>
         <div className="flex items-baseline justify-between md:justify-start gap-1.5 mt-1.5 md:mt-2">
@@ -349,7 +373,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             <>
               <span className="hidden md:inline text-[var(--foreground-subtle)] text-[12px] leading-none">·</span>
               <span className="hidden md:inline text-[12px] text-[var(--foreground-subtle)]">
-                {colorCount} colors
+                {t.colors(colorCount)}
               </span>
             </>
           )}
@@ -362,19 +386,35 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   );
 }
 
+/** The card's entrance, for cards mounted after the page was already running. */
+const FADE_IN = {
+  initial: { opacity: 0, y: 16, filter: "blur(8px)" },
+  whileInView: { opacity: 1, y: 0, filter: "blur(0px)" },
+  viewport: { once: true, margin: "-40px" },
+  transition: { type: "spring" as const, bounce: 0.2, duration: 0.8 },
+};
+
+const subscribeNever = () => () => {};
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+}
+
 function CroppedImage({
   src,
   alt,
   cropData,
   sizes,
+  priority = false,
 }: {
   src: string;
   alt: string;
   cropData?: CropData;
   sizes?: string;
+  priority?: boolean;
 }) {
   if (!cropData) {
-    return <ProductImage src={src} alt={alt} fill className="object-contain" sizes={sizes} />;
+    return <ProductImage src={src} alt={alt} fill className="object-contain" sizes={sizes} preload={priority} />;
   }
 
   // cropData zooms into a fraction of the image (e.g. width=0.3 → 3.3× zoom).
@@ -401,6 +441,7 @@ function CroppedImage({
         fill
         className="object-cover"
         sizes={scaledSizes}
+        preload={priority}
         style={{ objectPosition: `${cropData.focalX * 100}% ${cropData.focalY * 100}%` }}
       />
     </div>

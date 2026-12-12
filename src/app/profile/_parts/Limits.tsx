@@ -45,10 +45,10 @@ function Label({ children }: { children: React.ReactNode }) {
   return <p className="text-[13px] font-medium text-[var(--foreground-muted)]">{children}</p>;
 }
 
-function Big({ value, unit }: { value: string; unit?: string }) {
+function Big({ value, unit, name }: { value: string; unit?: string; name?: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5 mt-auto pt-3 min-w-0">
-      <span className="text-[32px] md:text-5xl font-bold md:font-black tracking-[-0.03em] leading-none text-[var(--foreground)] truncate">{value}</span>
+      <span translate={name ? "no" : undefined} className="text-[32px] md:text-5xl font-bold md:font-black tracking-[-0.03em] leading-none text-[var(--foreground)] truncate">{value}</span>
       {unit && <span className="text-[13px] md:text-sm text-[var(--foreground-muted)] truncate">{unit}</span>}
     </div>
   );
@@ -93,7 +93,8 @@ export function LimitsTiles({ usage: answer, loading, fallbackPlan }: { usage: U
     <section aria-label={t.yourLimits} className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-4">
       <div className={`${TILE} col-span-2 md:col-span-1`}>
         <Label>{t.yourPlan}</Label>
-        <Big value={paid ? PLANS[plan].name : t.freePlan} />
+        {/* The plan's name stays as it is (Free, Basic, Pro, Premium). */}
+        <Big value={paid ? PLANS[plan].name : t.freePlan} name />
         <div className="flex items-center justify-between gap-3 mt-2">
           <p className="text-[12px] md:text-[13px] text-[var(--foreground-muted)] truncate">
             {paid ? t.perMonth(planPriceLabel(plan)) : t.freeTileNote}

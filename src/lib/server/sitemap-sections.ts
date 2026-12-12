@@ -19,7 +19,7 @@ import { readSitemapProducts } from "@/lib/server/sitemap-products";
 import { withTimeout } from "@/lib/server/with-timeout";
 import { allLandings } from "@/lib/server/landing";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL, isOutfitIndexable } from "@/lib/seo";
 import { FEATURE_IDS, featurePath } from "@/lib/feature-pages";
 
 /** The parts, in the order the index lists them. Each id is a file: /sitemap/<id>.xml. */
@@ -40,7 +40,7 @@ export function sitemapPartUrl(part: SitemapPart): string {
 const LEGAL_UPDATED: Record<string, string> = {
   "/privacy": "2026-10-14",
   "/terms": "2026-10-14",
-  "/cookie": "2026-10-14",
+  "/cookie": "2026-12-11",
   "/refund": "2026-10-14",
 };
 
@@ -81,7 +81,8 @@ async function buildSections(): Promise<SitemapSections> {
     ...(p.photos.length ? { images: p.photos.map(xmlUrl) } : {}),
   }));
 
-  const outfitRoutes: MetadataRoute.Sitemap = outfits.map((o) => ({
+  // Outfits without pieces or a picture answer noindex (G2-46); none in the sitemap.
+  const outfitRoutes: MetadataRoute.Sitemap = outfits.filter(isOutfitIndexable).map((o) => ({
     url: `${SITE_URL}/outfit/${o.id}`,
     lastModified: toDate(o.updatedAt ?? o.createdAt),
     changeFrequency: "weekly",

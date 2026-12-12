@@ -9,9 +9,12 @@
 //      request; when the guest's free messages run out (the chat reply is faked
 //      as the 429 the server sends), the message carries a button, and the
 //      button opens the window with "Sign up to keep chatting".
+//   4. In Ukrainian (G2-106), dark theme, both widths: the heart opens the
+//      window with «Зареєструйтеся, щоб зберегти цю річ», and Clerk's own text
+//      in it — the title, the Google button, the email hint — is Ukrainian too.
 //
 //   NODE_PATH=$(npm root -g) node scripts/guest-signup-check.mjs \
-//     [--base=https://goo-fashion.com] [--map=127.0.0.1] [--shots=dir] [--look=outerwear=p-001]
+//     [--base=https://goo-fashion.com] [--map=127.0.0.1] [--shots=dir] [--look=outerwear=<piece id>]
 //
 // --map serves the base host from that address instead (a local `next start`
 // behind HTTPS on :443): Clerk's production instance only answers its own site,
@@ -35,9 +38,11 @@ const opt = Object.fromEntries(
 );
 const BASE = (opt.base || "https://goo-fashion.com").replace(/\/$/, "");
 const HOST = new URL(BASE).hostname;
-// A look in the address: one slot=piece pair. The default piece is in the demo
-// catalogue a build without a database falls back to.
-const LOOK = opt.look || "outerwear=p-001";
+// A look in the address: one slot=piece pair. By default the first piece in
+// /browse, so the check works on any catalogue: production's and the demo one a
+// build without a database falls back to. The builder takes any piece in any
+// slot.
+let LOOK = opt.look || "";
 const VIEWPORTS = { phone: { width: 390, height: 844 }, laptop: { width: 1280, height: 800 } };
 const THEMES = ["dark", "light"];
 // What the window's card should be filled with: `--surface` of each theme.
@@ -106,6 +111,11 @@ async function shot(page, name) {
       // 1. The heart on a piece.
       await page.goto(`${BASE}/browse`, { waitUntil: "load", timeout: 60000 });
       await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30000 });
+      if (!LOOK) {
+        const href = await page.locator('a[href^="/product/"]').first().getAttribute("href");
+        LOOK = `outerwear=${encodeURIComponent(href.slice("/product/".length))}`;
+        console.log(`  (builder look: ${LOOK})`);
+      }
       await page.locator('button[aria-label="Sign in to save item"]:visible').first().click();
       let w = await readWindow(page);
       check(w.subtitle === "Sign up to save this piece", `heart → "${w.subtitle}"`);
@@ -163,6 +173,41 @@ async function shot(page, name) {
       }
       await context.close();
     }
+  }
+
+  // 4. The same window in Ukrainian.
+  for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+    console.log(`${vpName}-uk:`);
+    const context = await browser.newContext({ viewport, ignoreHTTPSErrors: Boolean(opt.map) });
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem("goo-theme", "dark");
+        localStorage.setItem("goo-lang", "uk");
+        localStorage.setItem("goo-cookie-consent", "declined");
+      } catch {}
+    });
+    const page = await context.newPage();
+    await page.goto(`${BASE}/browse`, { waitUntil: "load", timeout: 60000 });
+    await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30000 });
+    // The heart's label for screen readers is not translated yet; any heart will do.
+    await page.locator('button[aria-label="Sign in to save item"]:visible').first().click();
+    const w = await readWindow(page);
+    check(w.subtitle === "Зареєструйтеся, щоб зберегти цю річ", `heart → "${w.subtitle}"`);
+    const text = await page.evaluate(() => {
+      const q = (sel) => document.querySelector(`.cl-modalContent ${sel}`);
+      return {
+        title: q(".cl-headerTitle")?.textContent?.trim(),
+        google: q(".cl-socialButtonsBlockButton")?.textContent?.trim(),
+        email: q('input[name="emailAddress"]')?.getAttribute("placeholder"),
+      };
+    });
+    const cyrillic = (t) => Boolean(t) && /[А-Яа-яІіЇїЄєҐґ]/.test(t) && !/[A-Za-z]{4,}/.test(t.replace(/Google|GOO-Fashion|GOO/g, ""));
+    check(cyrillic(text.title), `window title "${text.title}"`);
+    check(cyrillic(text.google), `Google button "${text.google}"`);
+    check(cyrillic(text.email), `email hint "${text.email}"`);
+    await shot(page, `heart--${vpName}-dark-uk`);
+    await closeWindow(page);
+    await context.close();
   }
 
   await browser.close();

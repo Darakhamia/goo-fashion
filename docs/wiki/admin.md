@@ -151,7 +151,7 @@ NODE_PATH=/tmp/goo-admin-screens/pw/node_modules \
   node scripts/admin-screens/shoot.js --only=settings,activity --theme=both --vp=both --lang=ru
 ```
 
-Подробно — `scripts/admin-screens/README.md`. Стенд работает на временной копии: заглушку Clerk и открытый `proxy.ts` в `src/` не переносить.
+Подробно — `scripts/admin-screens/README.md`. Стенд работает на временной копии: заглушку Clerk и открытый `proxy.ts` в `src/` не переносить. Заглушка (`clerk-stub.tsx`) — вошедший супер-админ; с кукой `harness-guest=1` в браузере она отвечает как гость (G2-117: шапка гостя в `scripts/header-check.mjs`).
 
 ## Подводные камни
 

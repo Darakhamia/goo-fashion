@@ -662,6 +662,7 @@ function detailLine(r: CrawlItemResult, t: T): string {
   if (r.genderNote) parts.push(r.genderNote);
   if (r.styleNote) parts.push(r.styleNote);
   if (r.languageNote) parts.push(r.languageNote);
+  if (r.categoryNote) parts.push(r.categoryNote);
   if (r.variantsLinked) parts.push(t("parser.note.grouped", { count: r.variantsLinked }));
   // A merge is the interesting outcome on this row: the page did not create a
   // product, it added a place to buy one we already had.

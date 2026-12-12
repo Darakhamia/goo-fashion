@@ -21,6 +21,7 @@ import { isWeakColourOrigin } from "./colour-choice";
 import { storeBrand } from "./store-brand";
 import { garmentLabel, garmentLabelIn, matchGarment } from "@/lib/taxonomy/garments";
 import { inferStyleKeywords } from "@/lib/taxonomy/styles";
+import { notCatalogueKind } from "@/lib/taxonomy/not-catalogue";
 import { genderFromPage } from "@/lib/taxonomy/gender";
 import {
   isBuiltInBucket,
@@ -177,6 +178,16 @@ export function normalizeExtract(
     matchCategory(safePath(sourceUrl)) ??
     "accessories";
 
+  // Goods the catalogue has no bucket for — powder, pencils, a towel, an
+  // underwear pack. "accessories" above was the junk-drawer answer for them
+  // (G2-113). Asked only when that is where they landed, of a name that names
+  // no garment, and never over an admin's override: a "Lindie Bra" whose trail
+  // says Swimwear is a bikini top and keeps its category.
+  const notCatalogue =
+    category === "accessories" && !config?.categoryOverride && !matchCategory(name)
+      ? notCatalogueKind(name)
+      : undefined;
+
   // `resolveSubcategory` drops a label the tree does not claim for this
   // category, so a disagreement — an override that says footwear over a name
   // that says bomber jacket — resolves rather than persists: the next source
@@ -290,6 +301,7 @@ export function normalizeExtract(
     sizes,
     variantUrls,
     ...(subcategory ? { subcategory } : {}),
+    ...(notCatalogue ? { notCatalogue } : {}),
     styleKeywords,
     // Validated here rather than trusted: a GTIN that fails its check digit is
     // a digit string the page happened to carry, and matching products on one

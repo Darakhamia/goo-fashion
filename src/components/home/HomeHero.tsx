@@ -167,7 +167,7 @@ function LookOfTheDay({ look }: { look: Outfit }) {
 
       <div className="flex items-center justify-between gap-4 p-4 md:px-5 md:py-4">
         <div className="min-w-0">
-          <p className="text-[16px] md:text-[17px] font-semibold text-[var(--foreground)] truncate">{name}</p>
+          <p translate="no" className="text-[16px] md:text-[17px] font-semibold text-[var(--foreground)] truncate">{name}</p>
           <p className="mt-0.5 text-[13px] md:text-[14px] text-[var(--foreground-muted)]">
             {t.pieces(look.items.length)}
             {look.totalPriceMin > 0 && (

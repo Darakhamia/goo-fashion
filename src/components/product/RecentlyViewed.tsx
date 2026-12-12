@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Outfit, Product } from "@/lib/types";
 import { getRecentlyViewed, type ViewKind } from "@/lib/recently-viewed";
+import { useLocale } from "@/lib/context/locale-context";
 import ProductCard from "./ProductCard";
 import OutfitCard from "@/components/outfit/OutfitCard";
 
@@ -22,6 +23,7 @@ const ENDPOINT: Record<ViewKind, string> = {
  * there is something to show, so a first-time visitor sees no empty heading.
  */
 export default function RecentlyViewed({ kind, currentId }: Props) {
+  const uk = useLocale().locale === "uk";
   const [items, setItems] = useState<(Product | Outfit)[]>([]);
 
   useEffect(() => {
@@ -62,10 +64,10 @@ export default function RecentlyViewed({ kind, currentId }: Props) {
       {/* Phones: the section heading of docs/wiki/design-system.md §12 — a 13px label, a 20px title. */}
       <div className="mb-3 md:mb-8">
         <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
-          Picked up where you left off
+          {uk ? "Продовжте з того ж місця" : "Picked up where you left off"}
         </p>
         <h2 className="text-[20px] md:text-3xl font-semibold md:font-bold md:uppercase max-md:tracking-[-0.01em] text-[var(--foreground)]">
-          Recently viewed
+          {uk ? "Ви нещодавно дивилися" : "Recently viewed"}
         </h2>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">

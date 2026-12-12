@@ -25,6 +25,10 @@ import { downloadLookPhoto } from "@/lib/download-look-photo";
 import { isProductAvailable } from "@/lib/availability";
 import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/components/upgrade/UpgradeModal";
 import { track } from "@/lib/analytics/track";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { SAVED } from "@/lib/i18n/saved";
+import { LOOK } from "@/lib/i18n/look";
+import { ukColor, ukStyle, isBasicColor } from "@/lib/i18n/catalog-uk";
 import {
   loadLocalLooks,
   saveLocalLooks,
@@ -133,6 +137,9 @@ function LookCard({
   /** An admin publishes straight to the catalogue instead of submitting. */
   isAdmin: boolean;
 }) {
+  const t = useDict(SAVED);
+  const lk = useDict(LOOK);
+  const { locale } = useLocale();
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { formatPrice } = useCurrency();
@@ -194,7 +201,7 @@ function LookCard({
       seasons: draft.seasons,
       gender: draft.gender,
     });
-    if ("error" in result) return result.error;
+    if ("error" in result) return t.suggestFailed(result.error);
     setDraft((d) => ({ ...d, name: result.name, description: result.description }));
     return null;
   };
@@ -227,12 +234,12 @@ function LookCard({
 
   // System name by content type — used whenever the user hasn't named the look
   const autoName = !look.generatedImage
-    ? "Created look"
+    ? t.autoName.created
     : look.generatedStyle === "tryon"
-    ? "Generated look"
+    ? t.autoName.tryon
     : look.generatedStyle === "flatlay"
-    ? "Flat lay look"
-    : "Mannequin look";
+    ? t.autoName.flatlay
+    : t.autoName.mannequin;
   const displayName = look.name || autoName;
   const [nameValue, setNameValue] = useState(look.name || autoName);
 
@@ -316,10 +323,10 @@ function LookCard({
       if (res.ok) onSubmitted(look.id, look.generatedImage ?? null);
       else {
         const err = await res.json().catch(() => ({}));
-        setSubmitError(err.error ?? `Could not submit (${res.status}).`);
+        setSubmitError(t.submitError(err.error, res.status));
       }
     } catch {
-      setSubmitError("Could not submit: network error.");
+      setSubmitError(t.submitNetwork);
     }
     setSubmitState("idle");
   };
@@ -327,11 +334,6 @@ function LookCard({
   // Priority order for display layout
   const SLOT_PRIORITY: Record<string, number> = {
     outerwear: 0, top: 1, bottom: 2, shoes: 3, accessories: 4, accessories2: 5,
-  };
-
-  const SLOT_LABEL: Record<string, string> = {
-    outerwear: "Outerwear", top: "Top", bottom: "Bottom", shoes: "Shoes",
-    accessories: "Accessory", accessories2: "Accessory",
   };
 
   const pieces = [...look.pieces]
@@ -366,7 +368,7 @@ function LookCard({
     setPhotoBusy("download");
     setPhotoError(null);
     const failed = await downloadLookPhoto(look.generatedImage);
-    if (failed) setPhotoError(failed);
+    if (failed) setPhotoError(t.downloadFailed(failed));
     else setPhotoMenu(false);
     setPhotoBusy(null);
   };
@@ -397,7 +399,7 @@ function LookCard({
     const payload = generationPieces(look.pieces, allProducts);
 
     if (!payload.length) {
-      setPhotoError("This look has no pieces to photograph.");
+      setPhotoError(t.noPiecesToShoot);
       return;
     }
 
@@ -429,7 +431,8 @@ function LookCard({
       const json = await res.json();
       if (!res.ok || !json?.imageUrl) {
         track("generate_error", { source: "my_looks", reason: "failed", targetId: look.id });
-        setPhotoError(json?.error ?? "Could not regenerate the photo.");
+        // English keeps the server's sentence; Ukrainian says it by the reply's code (G2-114).
+        setPhotoError(lk.photoError(json?.code, json?.error) ?? t.photoFailed(json?.error));
         return;
       }
 
@@ -441,11 +444,11 @@ function LookCard({
       // `persisted: false` means the picture is Replicate's temporary copy and
       // stops loading within the hour. Saying so beats finding out tomorrow.
       if (json.persisted === false) {
-        setPhotoError("New photo saved, but it could not be stored permanently — regenerate later if it disappears.");
+        setPhotoError(t.notStored);
       }
     } catch {
       track("generate_error", { source: "my_looks", reason: "network", targetId: look.id });
-      setPhotoError("Network error. Check your connection.");
+      setPhotoError(t.networkError);
     } finally {
       setPhotoBusy(null);
       setDrawingStyle(null);
@@ -592,32 +595,36 @@ function LookCard({
 
   const shareLabel =
     shareState === "working"
-      ? "Preparing link…"
+      ? t.preparingLink
       : shareState === "copied"
-      ? "Link copied ✓"
+      ? t.linkCopied
       : shareState === "error"
-      ? "Couldn't copy — tap to retry"
-      : "Share link";
+      ? t.copyFailed
+      : t.shareLink;
 
   // Metadata segment: publication status > availability > origin. The origin
   // is the shopper, picture or not: it read "AI generated" for a look with a
   // generated photo, though the shopper chose every piece (CEO, 2026-10-29).
   const statusSegment =
     publication === "approved"
-      ? { label: "Published to GOO", dot: "bg-green-500" }
+      ? { label: t.published, dot: "bg-green-500" }
       : publication === "pending"
-      ? { label: "Pending approval", dot: "bg-orange-400" }
+      ? { label: t.pending, dot: "bg-orange-400" }
       : publication === "rejected"
-      ? { label: "Rejected", dot: "bg-red-400" }
+      ? { label: t.rejected, dot: "bg-red-400" }
       : partial
-      ? { label: `${availableCount}/${totalPieces} available`, dot: "bg-orange-400" }
-      : { label: "Created by you", dot: null };
+      ? { label: t.available(availableCount, totalPieces), dot: "bg-orange-400" }
+      : { label: t.createdByYou, dot: null };
+  // A style the shopper picked, in the reader's language ("minimal" → "мінімалізм").
+  const styleText = (kw: string) => (locale === "uk" ? ukStyle(kw) : kw);
+  // A piece's colour: a basic one in the reader's language, a store's own name as it is.
+  const colorText = (c: string) => (locale === "uk" ? ukColor(c) : c);
 
   return (
     <>
       <div className="group relative flex flex-col max-md:h-full rounded-2xl md:border md:border-[var(--border)] bg-[var(--surface)]">
         {/* Main image — click opens detail modal */}
-        <button onClick={() => setOpen(true)} className="img-zoom block w-full text-left relative overflow-hidden rounded-t-2xl aspect-[3/4]">
+        <button data-look-card onClick={() => setOpen(true)} className="img-zoom block w-full text-left relative overflow-hidden rounded-t-2xl aspect-[3/4]">
           {look.generatedImage ? (
             <div className="absolute inset-0 overflow-hidden bg-[var(--surface)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -722,14 +729,14 @@ function LookCard({
                 <rect x="3" y="3" width="18" height="18" rx="1" stroke="currentColor" strokeWidth="1.2" />
                 <path d="M8 12h8M12 8v8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
               </svg>
-              <span className="text-[12px] md:font-mono md:text-[9px] md:uppercase text-[var(--foreground-subtle)] opacity-50">Empty look</span>
+              <span className="text-[12px] md:font-mono md:text-[9px] md:uppercase text-[var(--foreground-subtle)] opacity-50">{t.emptyLook}</span>
             </div>
           )}
           {/* Type badge */}
           {look.generatedImage && (
             // Phones: a light pill, like every control on the photo (docs/wiki/design-system.md §12.6)
             <span className="absolute top-2.5 left-2.5 z-10 text-[11px] font-semibold bg-white/80 text-black px-[9px] py-1 rounded-full md:font-mono md:text-[8px] md:font-normal md:tracking-[0.18em] md:uppercase md:bg-black/55 md:text-white md:px-2 md:py-0.5 md:rounded-md backdrop-blur-sm">
-              {generationStyleLabel(look.generatedStyle)}
+              {lk.style[(look.generatedStyle ?? "mannequin") as GenerationStyle] ?? generationStyleLabel(look.generatedStyle)}
             </span>
           )}
           <div className="absolute inset-0 bg-transparent group-hover:bg-[var(--fg-overlay-08)] transition-colors duration-500 z-10" />
@@ -752,18 +759,18 @@ function LookCard({
             <button
               onClick={() => { setNameValue(look.name || autoName); setEditingName(true); }}
               className="text-[14px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug w-full text-left hover:opacity-70 transition-opacity"
-              title="Click to rename"
+              title={t.clickToRename}
             >
-              {toReader(displayName)}
+              <span translate={look.name ? "no" : undefined}>{toReader(displayName)}</span>
             </button>
           )}
 
           {/* Metadata */}
           <p className="text-[13px] text-[var(--foreground-muted)] mt-0.5 md:mt-1 truncate">
-            {formatPrice(look.totalPrice)} total
+            {t.total(formatPrice(look.totalPrice))}
           </p>
           <p className="flex items-center gap-1.5 text-[12px] md:text-[11px] text-[var(--foreground-subtle)] mt-0.5 truncate">
-            <span className="shrink-0">{totalPieces} {totalPieces === 1 ? "piece" : "pieces"}</span>
+            <span className="shrink-0">{t.pieces(totalPieces)}</span>
             <span className="opacity-50">•</span>
             {statusSegment.dot && <StatusDot className={statusSegment.dot} />}
             <span className="truncate">{statusSegment.label}</span>
@@ -784,13 +791,13 @@ function LookCard({
           >
             {bagAdded ? (
               <>
-                <span className="md:hidden">Added ✓</span>
-                <span className="hidden md:inline">Added to bag ✓</span>
+                <span className="md:hidden">{t.added}</span>
+                <span className="hidden md:inline">{t.addedToBag}</span>
               </>
             ) : (
               <>
-                <span className="md:hidden">{partial ? "Add available" : "Add to bag"}</span>
-                <span className="hidden md:inline">{partial ? "Add available items" : "Add all to bag"}</span>
+                <span className="md:hidden">{partial ? t.addAvailable : t.addToBag}</span>
+                <span className="hidden md:inline">{partial ? t.addAvailableItems : t.addAllToBag}</span>
                 <span className="hidden md:inline-flex"><BagIcon /></span>
               </>
             )}
@@ -818,11 +825,11 @@ function LookCard({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Edit look details"
+            aria-label={t.editLookLabel}
           >
             {/* Phones: a sheet from the bottom (docs/wiki/design-system.md §12.7). */}
             <div aria-hidden="true" className="md:hidden mx-auto -mt-2 mb-3 w-9 h-1 rounded-full bg-[var(--border-strong)]" />
-            <p className="text-[18px] md:text-sm font-semibold md:font-medium text-[var(--foreground)] mb-4 md:mb-5">Edit look</p>
+            <p className="text-[18px] md:text-sm font-semibold md:font-medium text-[var(--foreground)] mb-4 md:mb-5">{t.editLook}</p>
 
             <LookDetailsFields
               value={draft}
@@ -833,7 +840,7 @@ function LookCard({
 
             {publication === "pending" && (
               <p className="text-[11px] text-[var(--foreground-subtle)] mb-4">
-                Already submitted — these edits apply to your copy, and to the next submission.
+                {t.alreadySubmitted}
               </p>
             )}
 
@@ -842,13 +849,13 @@ function LookCard({
                 onClick={commitDetails}
                 className="flex-1 h-12 md:h-9 text-[15px] md:text-[11px] md:tracking-[0.1em] md:uppercase font-semibold md:font-medium rounded-full md:rounded-xl bg-[var(--foreground)] text-[var(--background)] hover:opacity-80 transition-opacity"
               >
-                Save
+                {t.save}
               </button>
               <button
                 onClick={() => setEditing(false)}
                 className="flex-1 h-12 md:h-9 text-[15px] md:text-[11px] md:tracking-[0.1em] md:uppercase font-medium rounded-full md:rounded-xl bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[var(--foreground)] md:text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
               >
-                Cancel
+                {t.cancel}
               </button>
             </div>
           </motion.div>
@@ -872,25 +879,25 @@ function LookCard({
             onClick={(e) => e.stopPropagation()}
             role="alertdialog"
             aria-modal="true"
-            aria-label="Delete this look?"
+            aria-label={t.deleteQuestion}
           >
             <div aria-hidden="true" className="md:hidden mx-auto -mt-2 mb-3 w-9 h-1 rounded-full bg-[var(--border-strong)]" />
-            <p className="text-[18px] md:text-sm font-semibold md:font-medium text-[var(--foreground)] mb-1">Delete this look?</p>
-            <p className="text-[14px] md:text-[11px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-5">This action cannot be undone.</p>
+            <p className="text-[18px] md:text-sm font-semibold md:font-medium text-[var(--foreground)] mb-1">{t.deleteQuestion}</p>
+            <p className="text-[14px] md:text-[11px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-5">{t.cannotUndo}</p>
             <div className="flex gap-2">
               <button
                 onClick={() => { onDelete(); setConfirmDelete(false); }}
                 className="flex-1 h-12 md:h-9 text-[15px] md:text-[11px] md:tracking-[0.1em] md:uppercase font-semibold md:font-medium rounded-full md:rounded-xl bg-[var(--foreground)] text-[var(--background)] hover:opacity-80 transition-opacity"
               >
-                <span className="md:hidden">Delete</span>
-                <span className="hidden md:inline">Yes</span>
+                <span className="md:hidden">{t.delete}</span>
+                <span className="hidden md:inline">{t.yes}</span>
               </button>
               <button
                 onClick={() => setConfirmDelete(false)}
                 className="flex-1 h-12 md:h-9 text-[15px] md:text-[11px] md:tracking-[0.1em] md:uppercase font-medium rounded-full md:rounded-xl bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[var(--foreground)] md:text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
               >
-                <span className="md:hidden">Cancel</span>
-                <span className="hidden md:inline">No</span>
+                <span className="md:hidden">{t.cancel}</span>
+                <span className="hidden md:inline">{t.no}</span>
               </button>
             </div>
           </motion.div>
@@ -937,16 +944,16 @@ function LookCard({
                       if (e.key === "Escape") { setNameValue(look.name || autoName); setModalEditingName(false); }
                     }}
                     className="w-full text-base md:text-[17px] font-semibold md:font-bold bg-transparent outline-none border-b border-[var(--foreground)] pb-0.5 text-[var(--foreground)] leading-snug"
-                    placeholder="Name this look…"
+                    placeholder={t.namePlaceholder}
                     autoFocus
                   />
                 ) : (
                   <button
                     onClick={(e) => { e.stopPropagation(); setNameValue(look.name || autoName); setModalEditingName(true); }}
                     className="flex items-center gap-2 group/rename max-w-full"
-                    title="Rename"
+                    title={t.rename}
                   >
-                    <span className="text-[18px] md:text-[17px] font-semibold md:font-bold text-[var(--foreground)] leading-snug truncate">
+                    <span translate={look.name ? "no" : undefined} className="text-[18px] md:text-[17px] font-semibold md:font-bold text-[var(--foreground)] leading-snug truncate">
                       {toReader(displayName)}
                     </span>
                     <svg
@@ -958,14 +965,14 @@ function LookCard({
                   </button>
                 )}
                 <p className="flex items-center gap-1.5 text-[12px] text-[var(--foreground-muted)] mt-1 truncate">
-                  <span>{formatPrice(look.totalPrice)} total</span>
+                  <span>{t.total(formatPrice(look.totalPrice))}</span>
                   <span className="opacity-50">•</span>
-                  <span>{totalPieces} {totalPieces === 1 ? "piece" : "pieces"}</span>
+                  <span>{t.pieces(totalPieces)}</span>
                   {partial && (
                     <>
                       <span className="opacity-50">•</span>
                       <StatusDot className="bg-orange-400" />
-                      <span>{availableCount}/{totalPieces} available</span>
+                      <span>{t.available(availableCount, totalPieces)}</span>
                     </>
                   )}
                 </p>
@@ -974,7 +981,7 @@ function LookCard({
                     them in, so the absence is visible rather than papered over
                     with a placeholder that reads like real copy. */}
                 {look.description && (
-                  <p className="text-[12px] text-[var(--foreground-muted)] mt-2.5 whitespace-pre-line">
+                  <p translate="no" className="text-[12px] text-[var(--foreground-muted)] mt-2.5 whitespace-pre-line">
                     {toReader(look.description)}
                   </p>
                 )}
@@ -985,18 +992,22 @@ function LookCard({
                         key={kw}
                         className="inline-flex md:inline items-center h-7 md:h-auto px-3 md:px-2.5 md:py-1 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[12px] md:text-[9px] md:tracking-[0.12em] capitalize md:uppercase md:font-medium text-[var(--foreground)] md:text-[var(--foreground-muted)]"
                       >
-                        {kw}
+                        {styleText(kw)}
                       </span>
                     ))}
                   </div>
                 )}
                 <p className="mt-2 text-[12px] md:text-[11px] text-[var(--foreground-muted)]">
-                  {genderLabel(lookGender)} · {seasonsLabel(look.seasons ?? [])}
+                  {locale === "uk"
+                    ? `${lk.gender[lookGender] ?? genderLabel(lookGender)} · ${
+                        (look.seasons ?? []).length ? (look.seasons ?? []).map((s) => lk.season[s] ?? s).join(", ") : lk.allSeasons
+                      }`
+                    : `${genderLabel(lookGender)} · ${seasonsLabel(look.seasons ?? [])}`}
                 </p>
               </div>
               <button
                 onClick={() => { setOpen(false); setModalEditingName(false); setModalShare(false); }}
-                aria-label="Close"
+                aria-label={t.close}
                 className="max-md:-mr-3 max-md:-mt-1.5 max-md:w-11 max-md:h-11 max-md:flex max-md:items-center max-md:justify-center md:mt-1 text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors"
               >
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="max-md:w-4 max-md:h-4">
@@ -1019,7 +1030,7 @@ function LookCard({
                     />
                     {look.generatedStyle && (
                       <span className="absolute top-3 left-3 md:font-mono text-[11px] md:text-[8px] font-semibold md:font-normal md:tracking-[0.18em] md:uppercase bg-white/80 md:bg-black/55 text-black md:text-white px-[9px] md:px-2 py-1 rounded-full md:rounded-md md:backdrop-blur-sm">
-                        {generationStyleLabel(look.generatedStyle)}
+                        {lk.style[(look.generatedStyle ?? "mannequin") as GenerationStyle] ?? generationStyleLabel(look.generatedStyle)}
                       </span>
                     )}
                   </>
@@ -1034,12 +1045,12 @@ function LookCard({
                             <img src={piece.imageUrl} alt={piece.name} className={`absolute inset-0 w-full h-full object-contain ${pad}`} />
                           ) : (
                             <div className="absolute inset-0 flex items-center justify-center">
-                              <span className="font-mono text-[8px] uppercase text-gray-400 capitalize">{piece.slot}</span>
+                              <span className="font-mono text-[8px] uppercase text-gray-400 capitalize">{t.slot(piece.slot)}</span>
                             </div>
                           )}
                         </div>
                       );
-                      if (n === 0) return <div className="flex-1 flex items-center justify-center"><p className="font-mono text-[9px] uppercase text-gray-400">No pieces</p></div>;
+                      if (n === 0) return <div className="flex-1 flex items-center justify-center"><p className="font-mono text-[9px] uppercase text-gray-400">{t.noPieces2}</p></div>;
                       if (n === 1) return cell(pieces[0], "p-8");
                       if (n === 2) return <div className="flex gap-px flex-1">{pieces.slice(0, 2).map(p => cell(p))}</div>;
                       if (n === 3) return (
@@ -1120,11 +1131,14 @@ function LookCard({
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="md:font-mono text-[12px] md:text-[8px] md:tracking-[0.12em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-0.5">{SLOT_LABEL[slot] ?? slot}</p>
-                        <p className="text-[14px] md:text-xs text-[var(--foreground)] leading-snug line-clamp-2">{name}</p>
+                        <p className="md:font-mono text-[12px] md:text-[8px] md:tracking-[0.12em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-0.5">{t.slot(slot)}</p>
+                        <p translate="no" className="text-[14px] md:text-xs text-[var(--foreground)] leading-snug line-clamp-2">{name}</p>
                         {(price !== null || color) && (
                           <p className="text-[12px] md:text-[11px] text-[var(--foreground-muted)] mt-0.5 truncate">
-                            {[price !== null ? formatPrice(price) : null, color].filter(Boolean).join(" • ")}
+                            {price !== null && formatPrice(price)}
+                            {price !== null && color && " • "}
+                            {/* A basic colour is said in the reader's language; a store's own name stays. */}
+                            {color && <span translate={isBasicColor(color) ? undefined : "no"}>{colorText(color)}</span>}
                           </p>
                         )}
                       </div>
@@ -1134,7 +1148,7 @@ function LookCard({
                     </Link>
                   )) : (
                     <div className="flex items-center justify-center h-full py-12">
-                      <p className="md:font-mono text-[13px] md:text-[9px] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">No pieces</p>
+                      <p className="md:font-mono text-[13px] md:text-[9px] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">{t.noPieces2}</p>
                     </div>
                   )}
                 </div>
@@ -1143,7 +1157,7 @@ function LookCard({
                     Phones pin it to the foot of the sheet while the rest scrolls. */}
                 <div className="shrink-0 max-md:sticky max-md:bottom-0 max-md:bg-[var(--surface)] border-t border-[var(--border)] px-4 pt-3.5 pb-[calc(env(safe-area-inset-bottom)+16px)] md:pb-4">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-[13px] font-medium text-[var(--foreground)]">Total</span>
+                    <span className="text-[13px] font-medium text-[var(--foreground)]">{t.totalLabel}</span>
                     <span className="text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(look.totalPrice)}</span>
                   </div>
 
@@ -1158,13 +1172,13 @@ function LookCard({
                   >
                     {bagAdded ? (
                       <>
-                        <span className="md:hidden">Added ✓</span>
-                        <span className="hidden md:inline">Added to bag ✓</span>
+                        <span className="md:hidden">{t.added}</span>
+                        <span className="hidden md:inline">{t.addedToBag}</span>
                       </>
                     ) : (
                       <>
-                        <span className="md:hidden">{partial ? "Add available" : "Add to bag"}</span>
-                        <span className="hidden md:inline">{partial ? "Add available items" : "Add all to bag"}</span>
+                        <span className="md:hidden">{partial ? t.addAvailable : t.addToBag}</span>
+                        <span className="hidden md:inline">{partial ? t.addAvailableItems : t.addAllToBag}</span>
                         <span className="hidden md:inline-flex"><BagIcon /></span>
                       </>
                     )}
@@ -1181,20 +1195,22 @@ function LookCard({
                     <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" className="hidden md:block">
                       <path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.609Z" />
                     </svg>
-                    Edit pieces
+                    {t.editPieces}
                   </Link>
 
                   <div className="relative flex items-center gap-2 md:gap-1.5 mt-2 md:mt-2.5">
                     <button
+                      data-look-edit
                       onClick={openEditor}
                       className="flex-1 h-11 md:h-8 rounded-full md:rounded-lg bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] flex items-center justify-center gap-1.5 text-[14px] md:text-[11px] font-medium text-[var(--foreground)] md:text-[var(--foreground-muted)] hover:text-[var(--foreground)] md:hover:border-[var(--border-strong)] transition-colors"
                     >
                       <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" className="hidden md:block">
                         <path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.609Z" />
                       </svg>
-                      Edit info
+                      {t.editInfo}
                     </button>
                     <button
+                      data-look-share
                       onClick={() => setModalShare((v) => { const next = !v; if (next) void ensureShared(); return next; })}
                       className="flex-1 h-11 md:h-8 rounded-full md:rounded-lg bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] flex items-center justify-center gap-1.5 text-[14px] md:text-[11px] font-medium text-[var(--foreground)] md:text-[var(--foreground-muted)] hover:text-[var(--foreground)] md:hover:border-[var(--border-strong)] transition-colors"
                     >
@@ -1202,7 +1218,7 @@ function LookCard({
                         <path d="M12 3v12M12 3 8 7m4-4 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                       </svg>
-                      Share
+                      {t.share}
                     </button>
                     {/* Two kinds of sharing, which is why this is a menu and
                         not a button: a link for a friend, and a submission for
@@ -1229,19 +1245,20 @@ function LookCard({
                         }
                       >
                         {publication === "pending"
-                          ? "Pending approval"
+                          ? t.pending
                           : publication === "approved"
-                          ? "Published to GOO"
+                          ? t.published
                           : submitState === "submitting"
-                          ? "Submitting…"
-                          : "Submit for publication"}
+                          ? t.submitting
+                          : t.submit}
                       </MenuItem>
                       <MenuCaption>
-                        Publication requires admin approval.
-                        {!look.generatedImage && !isAdmin && " Generate an image for this look to submit it."}
+                        {t.submitCaption}
+                        {!look.generatedImage && !isAdmin && t.submitNeedsImage}
                       </MenuCaption>
                     </ActionMenu>
                     <button
+                      data-look-delete
                       onClick={() => setConfirmDelete(true)}
                       className="flex-1 h-11 md:h-8 rounded-full md:rounded-lg bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] flex items-center justify-center gap-1.5 text-[14px] md:text-[11px] font-medium text-red-500 md:hover:border-red-500 transition-colors"
                     >
@@ -1253,7 +1270,7 @@ function LookCard({
                         <path d="M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M10 11v5M14 11v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                       </svg>
-                      Delete
+                      {t.delete}
                     </button>
                   </div>
 
@@ -1267,8 +1284,8 @@ function LookCard({
                         </svg>
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[13px] font-semibold text-[var(--foreground)]">Published to GOO</span>
-                        <span className="block text-[11px] text-[var(--foreground-subtle)]">This look is live on the site.</span>
+                        <span className="block text-[13px] font-semibold text-[var(--foreground)]">{t.published}</span>
+                        <span className="block text-[11px] text-[var(--foreground-subtle)]">{t.publishedText}</span>
                       </span>
                     </div>
                   ) : publication === "pending" ? (
@@ -1280,8 +1297,8 @@ function LookCard({
                         </svg>
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[13px] font-semibold text-[var(--foreground)]">Pending approval</span>
-                        <span className="block text-[11px] text-[var(--foreground-subtle)]">Your look is awaiting admin review.</span>
+                        <span className="block text-[13px] font-semibold text-[var(--foreground)]">{t.pending}</span>
+                        <span className="block text-[11px] text-[var(--foreground-subtle)]">{t.pendingText}</span>
                       </span>
                     </div>
                   ) : publication === "rejected" ? (
@@ -1293,8 +1310,8 @@ function LookCard({
                         </svg>
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[13px] font-semibold text-[var(--foreground)]">Rejected</span>
-                        <span className="block text-[11px] text-[var(--foreground-subtle)]">This look wasn&apos;t approved for publication.</span>
+                        <span className="block text-[13px] font-semibold text-[var(--foreground)]">{t.rejected}</span>
+                        <span className="block text-[11px] text-[var(--foreground-subtle)]">{t.rejectedText}</span>
                       </span>
                     </div>
                   ) : look.generatedImage || isAdmin ? (
@@ -1311,9 +1328,9 @@ function LookCard({
                       </span>
                       <span className="min-w-0">
                         <span className="block text-[13px] font-semibold text-[var(--foreground)]">
-                          {submitState === "submitting" ? "Submitting…" : "Submit for publication"}
+                          {submitState === "submitting" ? t.submitting : t.submit}
                         </span>
-                        <span className="block text-[11px] text-[var(--foreground-subtle)]">Send this look for admin approval before it appears on GOO.</span>
+                        <span className="block text-[11px] text-[var(--foreground-subtle)]">{t.submitText}</span>
                       </span>
                     </button>
                     {submitError && <p role="alert" className="mt-2 text-[11px] text-red-500">{submitError}</p>}
@@ -1333,8 +1350,8 @@ function LookCard({
       <StylePicker
         open={stylePicker}
         onClose={() => setStylePicker(false)}
-        title={look.generatedImage ? "Regenerate photo" : "Generate photo"}
-        collage={look.generatedImage ? { label: "Without generation", hint: "Show the pieces as a collage" } : null}
+        title={look.generatedImage ? t.regeneratePhoto : t.generatePhoto}
+        collage={look.generatedImage ? { label: t.withoutGeneration, hint: t.asCollage } : null}
         onCollage={clearPhoto}
         onGenerate={regeneratePhoto}
       />
@@ -1349,6 +1366,7 @@ function LookCard({
 // with the account) rather than taking it from the page, so it can be mounted
 // wherever the looks need to appear.
 export function MyLooksPanel({ onCountChange }: { onCountChange?: (count: number) => void } = {}) {
+  const t = useDict(SAVED);
   const { user, isLoaded } = useUser();
   const [myLooks, setMyLooks] = useState<SavedLook[]>([]);
   // Set when the account saves a look but not the name it was given, which
@@ -1500,8 +1518,7 @@ export function MyLooksPanel({ onCountChange }: { onCountChange?: (count: number
            other device keeps showing the automatic title with nothing
            anywhere explaining why. */
         <p className="mb-3 md:mb-4 px-3.5 py-2.5 rounded-2xl md:rounded-xl md:border md:border-[var(--border)] bg-[var(--surface)] text-[13px] text-[var(--foreground-muted)] leading-relaxed">
-          Names are being saved on this device only — your account can&apos;t store them yet, so
-          they won&apos;t appear on your other devices.
+          {t.namesNotStored}
         </p>
       )}
 
@@ -1532,19 +1549,19 @@ export function MyLooksPanel({ onCountChange }: { onCountChange?: (count: number
         </motion.div>
       ) : (
         <>
-        <PhoneEmpty icon={<NewLookIcon />} title="No looks built yet" text="Use the builder to put an outfit together — tap Save and it appears here." href="/builder" action="Open the builder" />
+        <PhoneEmpty icon={<NewLookIcon />} title={t.noLooks} text={t.noLooksPhone} href="/builder" action={t.openBuilder} />
         <div className="hidden md:block py-20 px-8 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)]">
           <p className="text-2xl font-bold text-[var(--foreground)] mb-3">
-            No looks built yet
+            {t.noLooks}
           </p>
           <p className="text-sm text-[var(--foreground-muted)] mb-8">
-            Use the Builder to assemble outfits — hit Save and they appear here.
+            {t.noLooksDesktop}
           </p>
           <Link
             href="/builder"
             className="text-xs tracking-[0.14em] uppercase font-medium text-[var(--background)] bg-[var(--foreground)] px-8 py-3.5 rounded-xl hover:opacity-90 transition-opacity duration-200 inline-block"
           >
-            Open Builder
+            {t.openBuilderDesktop}
           </Link>
         </div>
         </>

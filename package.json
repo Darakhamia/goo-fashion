@@ -13,9 +13,12 @@
     "onboarding:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/onboarding-check.mjs",
     "price:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/price-check.mjs",
     "name:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/product-name-check.mjs",
-    "analytics:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/analytics-check.mjs"
+    "category:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./scripts/category-check/load.mjs scripts/category-check/check.mjs",
+    "analytics:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/analytics-check.mjs",
+    "cookie:check": "node scripts/cookie-keys-check.mjs"
   },
   "dependencies": {
+    "@clerk/localizations": "3.37.2",
     "@clerk/nextjs": "^6.39.0",
     "@supabase/supabase-js": "^2.98.0",
     "@upstash/ratelimit": "^2.0.8",

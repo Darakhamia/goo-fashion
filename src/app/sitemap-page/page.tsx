@@ -6,7 +6,9 @@ import { allLandings } from "@/lib/server/landing";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
 import { outfitDisplayName, pageMetadata } from "@/lib/seo";
 import MoneyText from "@/components/ui/MoneyText";
-import { FEATURE_IDS, FEATURE_SEO, featurePath } from "@/lib/feature-pages";
+import { FEATURE_DICT, FEATURE_IDS, FEATURE_SEO, featurePath } from "@/lib/feature-pages";
+import ByLocale from "@/components/i18n/ByLocale";
+import { pluralUk } from "@/lib/i18n/locale";
 import { productPages, sitemapProducts } from "./products";
 import LinkList from "./LinkList";
 
@@ -18,27 +20,49 @@ export const metadata: Metadata = pageMetadata({
   path: "/sitemap-page",
 });
 
-const SITE_SECTIONS = [
+/**
+ * Text in both languages (G2-106). The page is rendered on the server, in
+ * English, like every page; `ByLocale` swaps in the Ukrainian after mount.
+ * Names from the catalogue — brands, categories, styles, products, articles —
+ * stay as the catalogue has them.
+ */
+function T({ en, uk }: { en: string; uk: string }) {
+  return <ByLocale en={en} uk={uk} />;
+}
+
+/** "12 items" / «12 товарів». */
+function count(n: number, en: string, one: string, few: string, many: string) {
+  const num = n.toLocaleString("en-US");
+  return <T en={`${num} ${en}`} uk={`${n.toLocaleString("uk-UA")} ${pluralUk(n, one, few, many)}`} />;
+}
+
+type SiteLink = { href: string; en: string; uk: string };
+
+const SITE_SECTIONS: { key: string; en: string; uk: string; links: SiteLink[] }[] = [
   {
-    label: "Main",
+    key: "main",
+    en: "Main",
+    uk: "Головне",
     links: [
-      { href: "/", label: "Home" },
-      { href: "/browse", label: "Browse Outfits" },
-      { href: "/brands", label: "All Brands" },
-      ...FEATURE_IDS.map((id) => ({ href: featurePath(id), label: FEATURE_SEO[id].name })),
-      { href: "/plans", label: "Plans & Pricing" },
-      { href: "/about", label: "About" },
-      { href: "/contacts", label: "Contacts" },
-      { href: "/blog", label: "Journal" },
+      { href: "/", en: "Home", uk: "Головна" },
+      { href: "/browse", en: "Browse Outfits", uk: "Каталог образів" },
+      { href: "/brands", en: "All Brands", uk: "Усі бренди" },
+      ...FEATURE_IDS.map((id) => ({ href: featurePath(id), en: FEATURE_SEO[id].name, uk: FEATURE_DICT.uk.names[id] })),
+      { href: "/plans", en: "Plans & Pricing", uk: "Тарифи" },
+      { href: "/about", en: "About", uk: "Про нас" },
+      { href: "/contacts", en: "Contacts", uk: "Контакти" },
+      { href: "/blog", en: "Journal", uk: "Журнал" },
     ],
   },
   {
-    label: "Legal",
+    key: "legal",
+    en: "Legal",
+    uk: "Правова інформація",
     links: [
-      { href: "/privacy", label: "Privacy Policy" },
-      { href: "/terms", label: "Terms of Service" },
-      { href: "/cookie", label: "Cookie Policy" },
-      { href: "/refund", label: "Refund Policy" },
+      { href: "/privacy", en: "Privacy Policy", uk: "Політика конфіденційності" },
+      { href: "/terms", en: "Terms of Service", uk: "Умови користування" },
+      { href: "/cookie", en: "Cookie Policy", uk: "Політика cookie" },
+      { href: "/refund", en: "Refund Policy", uk: "Політика повернення" },
     ],
   },
 ];
@@ -64,9 +88,9 @@ export default async function SitemapPage() {
   // Outfit ideas by style, the ones with enough outfits to be indexed.
   const styleLinks = outfitLandingsFrom(outfits)
     .filter((l) => l.indexable)
-    .map((l) => ({ href: l.path, label: `${l.label} outfits` }));
+    .map((l) => ({ href: l.path, en: `${l.label} outfits`, uk: `Образи: ${l.label}` }));
   const sections = styleLinks.length
-    ? [SITE_SECTIONS[0], { label: "Outfit ideas", links: styleLinks }, ...SITE_SECTIONS.slice(1)]
+    ? [SITE_SECTIONS[0], { key: "ideas", en: "Outfit ideas", uk: "Ідеї образів", links: styleLinks }, ...SITE_SECTIONS.slice(1)]
     : SITE_SECTIONS;
 
   return (
@@ -75,13 +99,13 @@ export default async function SitemapPage() {
       {/* Hero */}
       <section className="max-w-[1440px] mx-auto px-5 md:px-12 pt-6 md:pt-24 pb-8 md:pb-16">
         <p className="text-[10px] tracking-[0.22em] uppercase font-medium text-[var(--foreground-subtle)] mb-4 max-md:hidden">
-          Navigation
+          <T en="Navigation" uk="Навігація" />
         </p>
         <h1 className="text-5xl md:text-6xl font-black uppercase text-[var(--foreground)] leading-[1.05] max-md:text-[28px] max-md:font-semibold max-md:normal-case max-md:leading-[1.15]">
-          Sitemap
+          <T en="Sitemap" uk="Карта сайту" />
         </h1>
         <p className="mt-4 text-sm text-[var(--foreground-muted)] max-w-sm max-md:mt-1.5 max-md:text-[15px]">
-          Every page on GOO — organised by section.
+          <T en="Every page on GOO — organised by section." uk="Усі сторінки GOO за розділами." />
         </p>
       </section>
 
@@ -90,9 +114,9 @@ export default async function SitemapPage() {
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-8 md:py-20">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border)] max-md:gap-2.5 max-md:bg-transparent">
             {sections.map((section) => (
-              <div key={section.label} className="bg-[var(--background)] p-8 max-md:rounded-2xl max-md:bg-[var(--surface)] max-md:px-4 max-md:pt-3.5 max-md:pb-1">
+              <div key={section.key} className="bg-[var(--background)] p-8 max-md:rounded-2xl max-md:bg-[var(--surface)] max-md:px-4 max-md:pt-3.5 max-md:pb-1">
                 <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-6 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
-                  {section.label}
+                  <T en={section.en} uk={section.uk} />
                 </p>
                 <ul className="space-y-3 max-md:space-y-0">
                   {section.links.map((link) => (
@@ -101,7 +125,7 @@ export default async function SitemapPage() {
                         href={link.href}
                         className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors duration-150 max-md:flex max-md:h-11 max-md:items-center max-md:text-base max-md:text-[var(--foreground)]"
                       >
-                        {link.label}
+                        <T en={link.en} uk={link.uk} />
                       </Link>
                     </li>
                   ))}
@@ -112,7 +136,7 @@ export default async function SitemapPage() {
             {/* Outfits count tile */}
             <div className="bg-[var(--background)] p-8 flex flex-col justify-between max-md:rounded-2xl max-md:bg-[var(--surface)] max-md:p-4">
               <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-6 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
-                Outfits
+                <T en="Outfits" uk="Образи" />
               </p>
               <p className="text-5xl font-black text-[var(--foreground)] max-md:text-[32px] max-md:font-semibold">
                 {outfits.length}
@@ -121,14 +145,14 @@ export default async function SitemapPage() {
                 href="/browse"
                 className="mt-6 self-start text-[10px] tracking-[0.14em] uppercase text-[var(--foreground)] border border-[var(--border)] px-4 py-2 hover:border-[var(--foreground)] transition-colors duration-200 max-md:mt-3 max-md:inline-flex max-md:h-11 max-md:items-center max-md:px-4 max-md:py-0 max-md:rounded-full max-md:border-0 max-md:bg-[var(--fg-overlay-08)] max-md:text-[15px] max-md:normal-case max-md:tracking-normal"
               >
-                Browse all →
+                <T en="Browse all →" uk="Дивитися всі →" />
               </Link>
             </div>
 
             {/* Products count tile */}
             <div className="bg-[var(--surface)] p-8 flex flex-col justify-between max-md:rounded-2xl max-md:p-4">
               <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-6 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
-                Products
+                <T en="Products" uk="Товари" />
               </p>
               <p className="text-5xl font-black text-[var(--foreground)] max-md:text-[32px] max-md:font-semibold">
                 {products.length}
@@ -137,7 +161,7 @@ export default async function SitemapPage() {
                 href="/browse"
                 className="mt-6 self-start text-[10px] tracking-[0.14em] uppercase text-[var(--foreground)] border border-[var(--border)] px-4 py-2 hover:border-[var(--foreground)] transition-colors duration-200 max-md:mt-3 max-md:inline-flex max-md:h-11 max-md:items-center max-md:px-4 max-md:py-0 max-md:rounded-full max-md:border-0 max-md:bg-[var(--fg-overlay-08)] max-md:text-[15px] max-md:normal-case max-md:tracking-normal"
               >
-                Explore →
+                <T en="Explore →" uk="Перейти →" />
               </Link>
             </div>
           </div>
@@ -151,10 +175,10 @@ export default async function SitemapPage() {
             <div className="grid grid-cols-1 md:grid-cols-[1fr_3fr] gap-4 md:gap-20 items-start">
               <div>
                 <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-2 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
-                  Outfits
+                  <T en="Outfits" uk="Образи" />
                 </p>
                 <p className="text-3xl font-bold text-[var(--foreground)] max-md:text-2xl max-md:font-semibold">
-                  {outfits.length} looks
+                  {count(outfits.length, "looks", "образ", "образи", "образів")}
                 </p>
               </div>
               <div className="columns-1 sm:columns-2 lg:columns-3 gap-px">
@@ -191,12 +215,15 @@ export default async function SitemapPage() {
 
       {/* Categories */}
       {categories.length > 0 && (
-        <ListSection label="Categories" title={`${categories.filter((c) => c.kind === "category").length} categories`}>
+        <ListSection
+          label={<T en="Categories" uk="Категорії" />}
+          title={count(categories.filter((c) => c.kind === "category").length, "categories", "категорія", "категорії", "категорій")}
+        >
           <LinkList
             rows={categories.map((c) => ({
               href: c.path,
               title: c.kind === "category" ? c.name : `${c.parent?.name ?? ""} · ${c.name}`,
-              note: `${c.count} items`,
+              note: itemsNote(c.count),
             }))}
           />
         </ListSection>
@@ -204,21 +231,27 @@ export default async function SitemapPage() {
 
       {/* Brands */}
       {brands.length > 0 && (
-        <ListSection label="Brands" title={`${brands.length} brands`} surface>
-          <LinkList rows={brands.map((b) => ({ href: b.path, title: b.name, note: `${b.count} items` }))} />
+        <ListSection label={<T en="Brands" uk="Бренди" />} title={count(brands.length, "brands", "бренд", "бренди", "брендів")} surface>
+          <LinkList rows={brands.map((b) => ({ href: b.path, title: b.name, note: itemsNote(b.count) }))} />
           <Link
             href="/brands"
             className="mt-8 inline-block text-[10px] tracking-[0.14em] uppercase text-[var(--foreground)] border border-[var(--border)] px-4 py-2 hover:border-[var(--foreground)] transition-colors duration-200 max-md:mt-5 max-md:inline-flex max-md:h-11 max-md:items-center max-md:px-4 max-md:py-0 max-md:rounded-full max-md:border-0 max-md:bg-[var(--fg-overlay-08)] max-md:text-[15px] max-md:normal-case max-md:tracking-normal"
           >
-            All brands →
+            <T en="All brands →" uk="Усі бренди →" />
           </Link>
         </ListSection>
       )}
 
       {/* Products, a page per PRODUCTS_PER_PAGE */}
       {pages.length > 0 && (
-        <ListSection label="Products" title={`${products.length.toLocaleString("en-US")} items`}>
-          <LinkList rows={pages.map((p) => ({ href: p.path, title: p.label, note: `Products ${p.from}–${p.to}` }))} />
+        <ListSection label={<T en="Products" uk="Товари" />} title={count(products.length, "items", "товар", "товари", "товарів")}>
+          <LinkList
+            rows={pages.map((p) => ({
+              href: p.path,
+              title: p.label,
+              note: <T en={`Products ${p.from}–${p.to}`} uk={`Товари ${p.from}–${p.to}`} />,
+            }))}
+          />
         </ListSection>
       )}
 
@@ -229,10 +262,10 @@ export default async function SitemapPage() {
             <div className="grid grid-cols-1 md:grid-cols-[1fr_3fr] gap-4 md:gap-20 items-start">
               <div>
                 <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-[var(--foreground-subtle)] mb-2 max-md:font-sans max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
-                  Journal
+                  <T en="Journal" uk="Журнал" />
                 </p>
                 <p className="text-3xl font-bold text-[var(--foreground)] max-md:text-2xl max-md:font-semibold">
-                  {blogPosts.length} articles
+                  {count(blogPosts.length, "articles", "стаття", "статті", "статей")}
                 </p>
               </div>
               <div className="space-y-0">
@@ -251,11 +284,7 @@ export default async function SitemapPage() {
                         </p>
                         {post.publishedAt && (
                           <p className="text-[10px] text-[var(--foreground-subtle)] mt-1 max-md:text-[13px] max-md:text-[var(--foreground-muted)]">
-                            {new Date(post.publishedAt).toLocaleDateString("en-US", {
-                              year: "numeric",
-                              month: "long",
-                              day: "numeric",
-                            })}
+                            <T en={formatDate(post.publishedAt, "en-US")} uk={formatDate(post.publishedAt, "uk-UA")} />
                           </p>
                         )}
                       </div>
@@ -275,7 +304,7 @@ export default async function SitemapPage() {
       <section className="border-t border-[var(--border)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-6 md:py-10 flex items-center justify-between gap-4 flex-wrap">
           <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)]">
-            goo-fashion.com · Updated hourly
+            goo-fashion.com · <T en="Updated hourly" uk="Оновлюється щогодини" />
           </p>
           <a
             href="/sitemap.xml"
@@ -283,13 +312,21 @@ export default async function SitemapPage() {
             rel="noopener noreferrer"
             className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors max-md:py-3 max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)]"
           >
-            XML Sitemap ↗
+            <T en="XML Sitemap ↗" uk="XML-карта сайту ↗" />
           </a>
         </div>
       </section>
 
     </div>
   );
+}
+
+function itemsNote(n: number) {
+  return count(n, "items", "товар", "товари", "товарів");
+}
+
+function formatDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" });
 }
 
 /** A titled list of links, as every list on this page is laid out. */
@@ -299,8 +336,8 @@ function ListSection({
   surface,
   children,
 }: {
-  label: string;
-  title: string;
+  label: React.ReactNode;
+  title: React.ReactNode;
   surface?: boolean;
   children: React.ReactNode;
 }) {

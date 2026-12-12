@@ -14,6 +14,7 @@ import ShareRow from "@/components/blog/ShareRow";
 import ShopTheSection, { type SectionProduct } from "@/components/blog/ShopTheSection";
 import JournalCard, { BlogCategoryName, JournalDate, ReadTime } from "@/components/blog/JournalCard";
 import ByLocale from "@/components/i18n/ByLocale";
+import { cheapestOffer, storefrontRates } from "@/lib/server/fx";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fittedTitle, blogPostingJsonLd, breadcrumbJsonLd, displayedPriceLabel } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -35,19 +36,23 @@ interface Props {
  * bought: sold out everywhere, no price, no photo. The price is the cheapest
  * store that still has it, as the product page prints it.
  */
-function toSectionProduct(p: Product): SectionProduct | null {
+async function toSectionProduct(p: Product, rates: Record<string, number>): Promise<SectionProduct | null> {
   if (!isProductAvailable(p)) return null;
   const imageUrl = p.imageUrl || p.images?.[0] || "";
   if (!imageUrl) return null;
-  const live = (p.retailers ?? []).filter((r) => r.availability !== "sold out" && Number(r.price) > 0);
-  const best = live.length ? live.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a)) : null;
-  const amount = best ? Number(best.price) : Number(p.priceMin);
-  if (!(amount > 0)) return null;
+  // The cheapest store that still has it, picked as the product page picks
+  // (`cheapestOffer`: across currencies, a misread price left out) and printed
+  // with the page's rates (G2-108).
+  const live = (p.retailers ?? [])
+    .filter((r) => r.availability !== "sold out")
+    .map((r) => ({ price: Number(r.price), currency: r.currency ?? p.currency }));
+  const best = await cheapestOffer(live, { amount: Number(p.priceMin), currency: p.currency ?? "USD" });
+  if (!(best.amount > 0)) return null;
   return {
     id: p.id,
     brand: p.brand,
     name: p.name,
-    priceLabel: displayedPriceLabel(amount, best?.currency ?? p.currency),
+    priceLabel: displayedPriceLabel(best.amount, best.currency, rates),
     imageUrl,
     bgColor: p.bgColor,
   };
@@ -68,14 +73,15 @@ async function bodySections(html: string): Promise<{ html: string; products: Sec
       return true;
     }),
   );
-  const products = seen.size
-    ? await withTimeout(getProductsByIds([...seen]), [], "journal section products")
-    : [];
+  // The rates the product page prints with (G2-108), so "$250" here is the
+  // "From $250" there. storefrontRates gives up on the provider after 3 s.
+  const [products, { rates }] = await Promise.all([
+    seen.size ? withTimeout(getProductsByIds([...seen]), [], "journal section products") : Promise.resolve([]),
+    storefrontRates(),
+  ]);
   const byId = new Map<string, SectionProduct>();
-  for (const p of products) {
-    const shown = toSectionProduct(p);
-    if (shown) byId.set(p.id, shown);
-  }
+  const shown = await Promise.all(products.map((p) => toSectionProduct(p, rates)));
+  for (const s of shown) if (s) byId.set(s.id, s);
   return sections.map((section, i) => ({
     html: section,
     products: idsBySection[i].map((id) => byId.get(id)).filter((p): p is SectionProduct => Boolean(p)),

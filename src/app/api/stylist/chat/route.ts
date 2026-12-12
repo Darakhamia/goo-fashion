@@ -995,6 +995,8 @@ export async function POST(req: Request) {
         error: ru
           ? "Слишком быстро — подождите немного и попробуйте снова."
           : "Too fast — wait a moment and try again.",
+        // For the page to say it in the reader's language (G2-114).
+        code: "too_fast",
         remaining: 0,
         limit: null,
       },
@@ -1041,6 +1043,7 @@ export async function POST(req: Request) {
           error: ru
             ? "Дневной бесплатный лимит исчерпан. Войдите в аккаунт, чтобы продолжить общение со стилистом."
             : "You've reached today's free limit. Sign in to keep chatting with the stylist.",
+          code: "guest_limit",
           remaining: 0,
           limit: anonLimit,
         },
@@ -1059,6 +1062,7 @@ export async function POST(req: Request) {
           error: ru
             ? `Вы использовали все ${dailyLimit} сообщений на сегодня. Оформите ${planLabel}, чтобы получить больше.`
             : `You've used all ${dailyLimit} messages for today. Upgrade to ${planLabel} for more.`,
+          code: "daily_limit",
           remaining: 0,
           limit: dailyLimit,
         },

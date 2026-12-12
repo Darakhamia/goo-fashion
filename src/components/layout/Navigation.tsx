@@ -9,6 +9,7 @@ import { useCurrency, CURRENCIES } from "@/lib/context/currency-context";
 import { SignedIn as ClerkSignedIn, SignedOut as ClerkSignedOut, useClerk, useUser } from "@clerk/nextjs";
 import { useStylist } from "@/lib/context/stylist-context";
 import { useTheme } from "@/lib/context/theme-context";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { useHydrated } from "@/lib/hooks/useHydrated";
@@ -118,9 +119,14 @@ const DICT = defineDict({
     openStylist: "Open AI Stylist",
     dismiss: "Dismiss",
     stylistTitle: "AI Stylist",
+    stylistShort: "AI Stylist",
     stylistHint: "Personal outfit picks and ideas powered by AI",
     openBag: "Open bag",
+    // With a count on the button the spoken name holds the same digits, so
+    // voice control finds it by what is on screen (WCAG 2.5.3, G2-119).
+    openBagCount: (shown: string) => `Open bag, ${shown} ${shown === "1" ? "item" : "items"}`,
     openLikes: "Open your likes",
+    openLikesCount: (shown: string) => `Open your likes, ${shown} new`,
     profileMenu: "Profile menu",
     currency: "Currency",
     myProfile: "My profile",
@@ -150,12 +156,19 @@ const DICT = defineDict({
     mainNav: "Головне меню",
     openMenu: "Відкрити меню",
     closeMenu: "Закрити меню",
-    openStylist: "Відкрити AI-стиліста",
+    // Starts with the visible «AI-стиліст» (WCAG 2.5.3, G2-119): «Відкрити
+    // AI-стиліста» declines the word, and voice control no longer matched it.
+    openStylist: "AI-стиліст: відкрити",
     dismiss: "Закрити",
     stylistTitle: "AI-стиліст",
+    // Tablets (768–1023 px): the Ukrainian words are longer and the full
+    // label pushed «Реєстрація» off the screen (G2-117).
+    stylistShort: "AI",
     stylistHint: "Персональні добірки та ідеї образів від AI",
     openBag: "Відкрити кошик",
+    openBagCount: (shown: string) => `Відкрити кошик, ${shown} ${shown === "9+" ? "товарів" : pluralUk(Number(shown), "товар", "товари", "товарів")}`,
     openLikes: "Відкрити вподобане",
+    openLikesCount: (shown: string) => `Відкрити вподобане, ${shown} нових`,
     profileMenu: "Меню профілю",
     currency: "Валюта",
     myProfile: "Мій профіль",
@@ -171,7 +184,7 @@ const DICT = defineDict({
     items: (n: number) => `${n} ${pluralUk(n, "товар", "товари", "товарів")}`,
     pieces: (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`,
     bagEmpty: "Кошик порожній",
-    bagEmptyHint: "Зберіть образ у конструкторі й натисніть\u00a0«Shop the Look», щоб додати речі сюди.",
+    bagEmptyHint: "Зберіть образ у конструкторі й натисніть\u00a0«Купити образ», щоб додати речі сюди.",
     total: (n: number) => `Разом (${n} ${pluralUk(n, "товар", "товари", "товарів")})`,
     viewBag: "Відкрити кошик повністю",
     signOutTitle: "Вийти?",
@@ -218,6 +231,8 @@ export default function Navigation() {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
   const menuOv = useOverlayPresence(menuOpen);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const closeMenu = () => setMenuPath(null);
 
   useEffect(() => {
@@ -241,6 +256,9 @@ export default function Navigation() {
   const isLikes = pathname === "/saved";
 
   const cartCount = cartItems.length;
+  // What the count badges show, and the spoken names that contain it (G2-119).
+  const cartShown = cartCount > 9 ? "9+" : String(cartCount);
+  const bagName = cartCount > 0 ? t.openBagCount(cartShown) : t.openBag;
   const cartTotalUsd = cartItems.reduce(
     (sum, item) => sum + convertToUsd(item.price, item.currency || "USD"),
     0,
@@ -252,15 +270,10 @@ export default function Navigation() {
   // Lock background scroll while the cart drawer or logout modal is open
   useScrollLock(cartOpen || logoutConfirmOpen || menuOpen);
 
-  // The phone menu closes on Escape, like the sheets.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setMenuPath(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  // The phone menu closes on Escape, like the sheets. It is modal (G2-117):
+  // Tab and Shift+Tab go round the menu and the header above it (close, bag,
+  // AI) and never reach the page underneath.
+  useDialogFocus(menuOpen, { containers: [menuRef], alsoReachable: [headerRef], onEscape: () => setMenuPath(null) });
 
   // Close the bag on click/tap outside (pointerdown fires reliably on touch).
   // Only one of the two roots is on screen; a tap inside either one stays.
@@ -275,17 +288,15 @@ export default function Navigation() {
     return () => document.removeEventListener("pointerdown", handler);
   }, [cartOpen]);
 
-  // The phone sheet takes focus and closes on Escape, like the other sheets
-  // (docs/wiki/design-system.md §12.7). An open store menu inside uses the key first.
-  useEffect(() => {
-    if (!cartOpen || !window.matchMedia("(max-width: 767px)").matches) return;
-    bagCloseRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setCartOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [cartOpen]);
+  // The bag — the phone sheet and the desktop drawer alike — takes focus, keeps
+  // Tab inside, closes on Escape and gives focus back to the button that opened
+  // it (docs/wiki/design-system.md §12.7, G2-101). An open store menu inside
+  // uses the key first.
+  useDialogFocus(cartOpen, {
+    containers: [bagSheetRef, cartDrawerRef],
+    initialFocus: bagCloseRef,
+    onEscape: () => setCartOpen(false),
+  });
 
   // Close profile dropdown on click/tap outside
   useEffect(() => {
@@ -306,13 +317,13 @@ export default function Navigation() {
         capsule. The background is the page's own, a touch see-through, and a
         hairline marks where the page scrolls under it. Phones 56px (the bag
         sheet and the cart's sticky strip sit under it), desktop 64px. */}
-    <header className={`sticky top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--bg-overlay-95)] backdrop-blur-md ${isBuilder ? "hidden md:block" : ""}`}>
+    <header ref={headerRef} className={`sticky top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--bg-overlay-95)] backdrop-blur-md ${isBuilder ? "hidden md:block" : ""}`}>
       {/* Three tracks from md, not space-between: the side tracks share the
           leftover width equally (1fr each), so the links in the middle sit on
           the bar's true centre however wide the right-hand cluster grows. */}
       <nav
         aria-label={t.mainNav}
-        className={`max-w-[1440px] mx-auto h-14 md:h-16 flex items-center ${backHref ? "pl-1" : "pl-4"} pr-1 md:px-12 md:grid md:grid-cols-[1fr_auto_1fr]`}
+        className={`max-w-[1440px] mx-auto h-14 md:h-16 flex items-center ${backHref ? "pl-1" : "pl-4"} pr-1 md:px-6 lg:px-12 md:grid md:grid-cols-[1fr_auto_1fr]`}
       >
         {/* Back — phones only, on inner pages */}
         {backHref && (
@@ -349,9 +360,9 @@ export default function Navigation() {
               key={link.href}
               href={link.href}
               aria-current={link.active ? "page" : undefined}
-              className={`relative px-3 flex items-center text-[14px] transition-colors duration-200 ${
+              className={`relative px-2 lg:px-3 flex items-center text-[14px] whitespace-nowrap transition-colors duration-200 ${
                 link.active
-                  ? "text-[var(--foreground)] font-semibold after:absolute after:inset-x-3 after:-bottom-px after:h-[2px] after:rounded-full after:bg-[var(--foreground)]"
+                  ? "text-[var(--foreground)] font-semibold after:absolute after:inset-x-2 lg:after:inset-x-3 after:-bottom-px after:h-[2px] after:rounded-full after:bg-[var(--foreground)]"
                   : "text-[var(--foreground-muted)] font-medium hover:text-[var(--foreground)]"
               }`}
             >
@@ -360,8 +371,11 @@ export default function Navigation() {
           ))}
         </div>
 
-        {/* Right actions, desktop */}
-        <div className="hidden md:flex items-center justify-end gap-1 shrink-0">
+        {/* Right actions, desktop. Nothing here wraps: a squeezed 1fr track
+            would otherwise break "AI Stylist" and "Sign up" onto two lines and
+            push the last button off a tablet screen (G2-117). The track takes
+            its full width and the links in the middle give way instead. */}
+        <div className="hidden md:flex items-center justify-end gap-1 shrink-0 whitespace-nowrap">
           {/* AI Stylist — the one labelled button, so a new visitor sees what it is */}
           <div className="relative mr-1">
             <button
@@ -375,7 +389,8 @@ export default function Navigation() {
               }`}
             >
               <SparkIcon />
-              {t.stylistTitle}
+              <span className="lg:hidden">{t.stylistShort}</span>
+              <span className="hidden lg:inline">{t.stylistTitle}</span>
             </button>
 
             {/* First-visit hint under the button */}
@@ -400,18 +415,19 @@ export default function Navigation() {
           {/* Bag */}
           <button
             onClick={() => setCartOpen(true)}
-            aria-label={t.openBag}
+            aria-label={bagName}
+            data-bag-button
             className={`${ICON_BTN} ${cartOpen ? "bg-[var(--fg-overlay-08)]" : ""}`}
           >
             <BagIcon />
-            {cartCount > 0 && <span className={COUNT_BADGE}>{cartCount > 9 ? "9+" : cartCount}</span>}
+            {cartCount > 0 && <span className={COUNT_BADGE}>{cartShown}</span>}
           </button>
 
           {/* Likes — the one place every hearted piece and outfit lives. */}
           <SignedIn>
             <Link
               href="/saved"
-              aria-label={t.openLikes}
+              aria-label={unseenCount > 0 ? t.openLikesCount(unseenCount > 9 ? "9+" : String(unseenCount)) : t.openLikes}
               aria-current={isLikes ? "page" : undefined}
               className={`${ICON_BTN} ${isLikes ? "bg-[var(--fg-overlay-08)]" : ""}`}
             >
@@ -550,12 +566,12 @@ export default function Navigation() {
           </SignedIn>
           <SignedOut>
             <Link href="/login"
-              className="h-11 px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
+              className="h-11 px-2 lg:px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
               {t.signIn}
             </Link>
             {/* Registering is its own door — /register is where ads and bookmarks land. */}
             <Link href="/register"
-              className="ml-1 h-11 px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80">
+              className="ml-1 h-11 px-4 lg:px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80">
               {t.signUp}
             </Link>
           </SignedOut>
@@ -576,7 +592,7 @@ export default function Navigation() {
             }`}>
             AI
           </button>
-          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={t.openBag}
+          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={bagName} data-bag-button
             className="relative w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -584,7 +600,7 @@ export default function Navigation() {
             </svg>
             {cartCount > 0 && (
               <span className="absolute top-2 right-[7px] min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[9px] font-bold leading-[15px] text-center">
-                {cartCount > 9 ? "9+" : cartCount}
+                {cartShown}
               </span>
             )}
           </button>
@@ -608,6 +624,7 @@ export default function Navigation() {
       {menuOv.rendered && (
         <MobileMenu
           id="site-menu"
+          ref={menuRef}
           links={navLinks}
           className={menuOv.cls("ov-scrim")}
           onTransitionEnd={menuOv.onTransitionEnd}

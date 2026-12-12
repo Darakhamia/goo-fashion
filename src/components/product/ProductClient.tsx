@@ -6,8 +6,12 @@ import Image from "@/components/ui/Image";
 import type { ColorGroup, Outfit, Product, ProductSwatch } from "@/lib/types";
 import { primaryColorGroup } from "@/lib/color-groups";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
-import { useLocale } from "@/lib/context/locale-context";
-import { storeCountText } from "@/lib/price";
+import { useDict, useLocale } from "@/lib/context/locale-context";
+import { formatCount, isRealPrice, storeCountText } from "@/lib/price";
+import { defineDict } from "@/lib/i18n/locale";
+import { SHOP } from "@/lib/i18n/shop";
+import { ukCategory, ukColor, ukGender } from "@/lib/i18n/catalog-uk";
+import { stylingTextUk } from "@/lib/i18n/styling-uk";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCart } from "@/lib/context/cart-context";
@@ -30,6 +34,62 @@ import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 import { displayProductName } from "@/lib/product-name";
 
+/** The product page's own words (G2-105); the shared ones are in lib/i18n/shop. */
+const PAGE = defineDict({
+  en: {
+    home: "Home",
+    browse: "Browse",
+    photos: (name: string) => `${name} photos`,
+    viewIn: (colour: string) => `View in ${colour}`,
+    colours: "Colours",
+    priceNote: "Price varies by retailer · All prices include tax",
+    material: "Material",
+    colour: "Color",
+    availableIn: "Available in",
+    sizes: "Sizes",
+    whereToBuy: "Where to buy",
+    availability: { "in stock": "In stock", "low stock": "Low stock", "sold out": "Sold out" } as Record<string, string>,
+    officialStore: "Official store",
+    officialStoreDesktop: "Official Store",
+    bestPrice: "Best price",
+    best: "Best",
+    viewOnStore: "View on Store",
+    pricesUpdated: "Prices updated regularly. GOO is not responsible for pricing changes.",
+    howToWear: "How to wear it",
+    pairsWith: "Pairs with",
+    styleItWith: "Style it with",
+    outfitsWithPiece: "Outfits with this piece",
+    more: (category: string) => `More ${category}`,
+    youMayLike: "You may also like",
+  },
+  uk: {
+    home: "Головна",
+    browse: "Каталог",
+    photos: (name: string) => `Фото: ${name}`,
+    viewIn: (colour: string) => `Колір ${colour}`,
+    colours: "Кольори",
+    priceNote: "Ціна залежить від магазину · Усі ціни з податками",
+    material: "Матеріал",
+    colour: "Колір",
+    availableIn: "Є в кольорах",
+    sizes: "Розміри",
+    whereToBuy: "Де купити",
+    availability: { "in stock": "У наявності", "low stock": "Закінчується", "sold out": "Немає" },
+    officialStore: "Офіційний магазин",
+    officialStoreDesktop: "Офіційний магазин",
+    bestPrice: "Найкраща ціна",
+    best: "Вигідно",
+    viewOnStore: "До магазину",
+    pricesUpdated: "Ціни регулярно оновлюються. GOO не відповідає за зміни цін.",
+    howToWear: "Як носити",
+    pairsWith: "Пасує до",
+    styleItWith: "Поєднайте",
+    outfitsWithPiece: "Образи з цією річчю",
+    more: (category: string) => `Більше: ${ukCategory(category).toLowerCase()}`,
+    youMayLike: "Вам також може сподобатися",
+  },
+});
+
 interface Props {
   product: Product;
   relatedProducts: Product[];
@@ -49,6 +109,9 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
   const { locale } = useLocale();
+  const uk = locale === "uk";
+  const t = useDict(PAGE);
+  const s = useDict(SHOP);
   const { isProductLiked, toggleProductLike } = useLikes();
   const categoryGroups = useCategoryTree();
   const { isLoggedIn, signUp } = useAuth();
@@ -65,6 +128,13 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const inBag = isInCart(product.id);
   const toggleBag = () => (inBag ? removeFromCart(product.id) : addToCart(toCartItem(product, {}, toUsd)));
   const storeCount = product.retailers.length;
+  // "From $X", or — when no store has a real price — say so instead of "$0" (G2-98).
+  const fromText = lowestPrice > 0 ? `${s.from} ${formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}` : s.noPrice;
+  // A store's row: its price when real, the note otherwise; real prices first, cheapest on top.
+  const realPrice = (r: { price: number; currency?: string }) => isRealPrice(r.price, r.currency, toUsd);
+  const storeRows = [...product.retailers].sort(
+    (a, b) => Number(realPrice(b)) - Number(realPrice(a)) || a.price - b.price,
+  );
   const defaultColor = useMemo(() => {
     if (!product.colorImages) return null;
     return product.colors.find((c) => (product.colorImages![c]?.length ?? 0) > 0) ?? null;
@@ -145,23 +215,24 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
       `/browse?${new URLSearchParams({ view: "pieces", ...params })}`;
 
     const items: Crumb[] = [
-      { label: "Home", href: "/" },
-      { label: "Browse", href: "/browse" },
+      { label: "Home", labelUk: "Головна", href: "/" },
+      { label: "Browse", labelUk: "Каталог", href: "/browse" },
     ];
-    if (group) items.push({ label: group.label, href: categoryPath(group.id) });
-    if (subcategory && group) items.push({ label: subcategory, href: subcategoryPath(group.id, subcategory) });
-    if (product.gender) items.push({ label: product.gender, href: q({ gender: product.gender }) });
+    if (group) items.push({ label: group.label, labelUk: ukCategory(group.label), href: categoryPath(group.id) });
+    if (subcategory && group) items.push({ label: subcategory, labelUk: ukCategory(subcategory), href: subcategoryPath(group.id, subcategory) });
+    if (product.gender) items.push({ label: product.gender, labelUk: ukGender(product.gender), href: q({ gender: product.gender }) });
     // No colour filter set, or only ids of groups since deleted: the crumb is
     // dropped rather than filled with something that leads nowhere.
-    if (colour) items.push({ label: colour.name, href: q({ color: colour.name }) });
-    if (landingSlug(product.brand ?? "")) items.push({ label: product.brand, href: brandPath(product.brand) });
-    items.push({ label: shownName });
+    if (colour) items.push({ label: colour.name, labelUk: ukColor(colour.name), href: q({ color: colour.name }) });
+    if (landingSlug(product.brand ?? "")) items.push({ label: product.brand, href: brandPath(product.brand), name: true });
+    items.push({ label: shownName, name: true });
     return items;
   }, [product, shownName, categoryGroups, colorGroups]);
 
   // Unique, data-derived styling copy so the page isn't a thin duplicate of the
   // source catalog feed.
   const styling = useMemo(() => buildStylingNotes(product), [product]);
+  const stylingText = uk ? stylingTextUk(product, styling.pairWith) : styling.text;
   // A "pairs with" bucket leads to its group's landing page; one the tree has
   // no group for still filters the catalog.
   const pairHref = (cat: string) => {
@@ -188,21 +259,40 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               place of the thumbnail rail; only light controls sit on the photo
               (docs/wiki/design-system.md §12.6, mockup v1 «Б · Товар»). */}
           <div className="md:hidden relative rounded-3xl overflow-hidden bg-white" style={photoBackdrop(product.bgColor)}>
+            {/* Reachable by keyboard (G2-101): Tab lands on the strip, the arrow
+                keys and Home/End turn the photos one at a time. */}
             <div
               ref={slidesRef}
+              tabIndex={0}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={t.photos(shownName)}
               onScroll={(e) => {
                 const el = e.currentTarget;
                 const i = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
                 if (i !== slide) setSlide(i);
               }}
-              className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar"
+              onKeyDown={(e) => {
+                const last = Math.max(displayImages.length - 1, 0);
+                const to =
+                  e.key === "ArrowRight" ? Math.min(slide + 1, last)
+                  : e.key === "ArrowLeft" ? Math.max(slide - 1, 0)
+                  : e.key === "Home" ? 0
+                  : e.key === "End" ? last
+                  : null;
+                if (to === null) return;
+                e.preventDefault();
+                const el = e.currentTarget;
+                el.scrollTo({ left: to * el.clientWidth, behavior: "smooth" });
+              }}
+              className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar rounded-3xl! outline-offset-[-3px]!"
             >
               {(displayImages.length ? displayImages : [""]).map((img, i) => (
                 <div key={`${img}-${i}`} className="relative w-full shrink-0 snap-center aspect-[3/4]">
                   {img && (
                     <Image
                       src={img}
-                      alt={i === 0 ? `${shownName} by ${product.brand}` : `${shownName} ${i + 1}`}
+                      alt={i === 0 ? s.byBrand(shownName, product.brand) : `${shownName} ${i + 1}`}
                       fill
                       priority={i === 0}
                       sizes="(max-width: 768px) 100vw, 480px"
@@ -213,11 +303,11 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               ))}
             </div>
             {product.isNew && (
-              <span className="absolute top-3.5 left-3.5 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-semibold text-black">New</span>
+              <span className="absolute top-3.5 left-3.5 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-semibold text-black">{s.isNew}</span>
             )}
             <button
               onClick={handleLike}
-              aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+              aria-label={s.likeItem(isLoggedIn, liked)}
               className="absolute top-1 right-1 w-12 h-12 flex items-center justify-center"
             >
               <span className="w-[34px] h-[34px] rounded-full bg-white/80 flex items-center justify-center text-black">
@@ -233,7 +323,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </span>
             </button>
             {displayImages.length > 1 && (
-              <span className="absolute bottom-3 right-3 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-medium text-black tabular-nums">
+              <span aria-live="polite" className="absolute bottom-3 right-3 rounded-full bg-white/80 px-[9px] py-1 text-[11px] font-medium text-black tabular-nums">
                 {slide + 1} / {displayImages.length}
               </span>
             )}
@@ -292,7 +382,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {mainImage ? (
                 <Image
                   src={mainImage}
-                  alt={`${shownName} by ${product.brand}`}
+                  alt={s.byBrand(shownName, product.brand)}
                   fill
                   priority
                   sizes="(max-width: 768px) 100vw, 480px"
@@ -305,7 +395,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {product.isNew && (
                 <div className="absolute top-4 left-4">
                   <span className="text-[9px] tracking-[0.16em] uppercase font-medium bg-[var(--bg-overlay-90)] backdrop-blur-sm text-[var(--foreground)] rounded-full px-3 py-1.5 block">
-                    New
+                    {s.isNew}
                   </span>
                 </div>
               )}
@@ -313,7 +403,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {/* Like button */}
               <button
                 onClick={handleLike}
-                aria-label={!isLoggedIn ? "Sign in to save item" : liked ? "Unlike item" : "Like item"}
+                aria-label={s.likeItem(isLoggedIn, liked)}
                 className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center bg-black/80 hover:bg-black backdrop-blur-sm rounded-full transition-[scale,background-color] duration-200 hover:scale-110 active:scale-[0.97]"
               >
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="text-white">
@@ -336,7 +426,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           <div className="mb-6">
             {/* The brand leads to its page — on phones, where the breadcrumb
                 trail is hidden, the one way there from a product. */}
-            <p className="text-[13px] md:text-[10px] md:tracking-[0.2em] md:uppercase font-semibold md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-0.5 md:mb-2">
+            <p translate="no" className="text-[13px] md:text-[10px] md:tracking-[0.2em] md:uppercase font-semibold md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-0.5 md:mb-2">
               {landingSlug(product.brand ?? "") ? (
                 <Link href={brandPath(product.brand)} className="hover:text-[var(--foreground)] transition-colors duration-200">
                   {product.brand}
@@ -362,7 +452,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     <Link
                       key={swatch.id}
                       href={`/product/${swatch.id}`}
-                      aria-label={`View in ${swatch.colorName}`}
+                      aria-label={t.viewIn(swatch.colorName)}
                       aria-current={isCurrent ? "page" : undefined}
                       className="w-11 h-11 flex items-center justify-center"
                     >
@@ -378,18 +468,19 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     </Link>
                   );
                 })}
-                <span className="ml-1.5 text-[14px] text-[var(--foreground-muted)]">
+                <span translate="no" className="ml-1.5 text-[14px] text-[var(--foreground-muted)]">
                   {product.variants.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0]}
                 </span>
               </div>
             ) : product.colors.length > 0 && (
-              <div className="md:hidden mt-3.5 flex flex-wrap gap-2" role="group" aria-label="Colours">
+              <div className="md:hidden mt-3.5 flex flex-wrap gap-2" role="group" aria-label={t.colours}>
                 {product.colors.map((color) => {
                   const on = selectedColor === color;
                   const hasImages = !!(product.colorImages?.[color]?.length);
                   return (
                     <button
                       key={color}
+                      translate="no"
                       onClick={() => setSelectedColor(color)}
                       aria-pressed={on}
                       className={`relative h-9 px-3.5 rounded-full text-[13px] transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${
@@ -408,10 +499,10 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           {/* Price — phones read it in the buy bar */}
           <div className="hidden md:block mb-8 pb-8 border-b border-[var(--border)]">
             <p className="text-2xl font-bold text-[var(--foreground)]">
-              From {formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}
+              {fromText}
             </p>
             <p className="text-xs text-[var(--foreground-muted)] mt-1">
-              Price varies by retailer · All prices include tax
+              {t.priceNote}
             </p>
           </div>
 
@@ -426,9 +517,9 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           {product.material && (
             <div className="mb-6 md:mb-8 md:pb-8 md:border-b md:border-[var(--border)]">
               <p className="text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-2">
-                Material
+                {t.material}
               </p>
-              <p className="text-sm text-[var(--foreground-muted)]">{product.material}</p>
+              <p translate="no" className="text-sm text-[var(--foreground-muted)]">{product.material}</p>
             </div>
           )}
 
@@ -436,8 +527,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           {product.variants && product.variants.length > 1 && (
             <div className="hidden md:block mb-6">
               <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-3">
-                Color
-                <span className="ml-2 normal-case text-[var(--foreground)]">
+                {t.colour}
+                <span translate="no" className="ml-2 normal-case text-[var(--foreground)]">
                   — {product.variants.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0]}
                 </span>
               </p>
@@ -449,7 +540,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                       key={swatch.id}
                       href={`/product/${swatch.id}`}
                       title={swatch.colorName}
-                      aria-label={`View in ${swatch.colorName}`}
+                      aria-label={t.viewIn(swatch.colorName)}
                       className={`w-7 h-7 rounded-full transition-transform duration-150 shrink-0 inline-block ${isCurrent ? "scale-110" : "hover:scale-105"}`}
                       style={{
                         backgroundColor: swatch.colorHex,
@@ -468,9 +559,9 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           {product.colors.length > 0 && !(product.variants && product.variants.length > 1) && (
             <div className="hidden md:block mb-8">
               <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-3">
-                Available in
+                {t.availableIn}
                 {selectedColor && (
-                  <span className="ml-2 normal-case text-[var(--foreground)]">— {selectedColor}</span>
+                  <span translate="no" className="ml-2 normal-case text-[var(--foreground)]">— {selectedColor}</span>
                 )}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -479,6 +570,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   return (
                     <button
                       key={color}
+                      translate="no"
                       onClick={() => setSelectedColor(color)}
                       className={`relative rounded-full px-4 py-1.5 text-xs border transition-colors duration-200 ${
                         selectedColor === color
@@ -501,7 +593,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           {product.sizes.length > 0 && (
             <div className="mb-7 md:mb-10 md:pb-8 md:border-b md:border-[var(--border)]">
               <p className="text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-2.5 md:mb-3">
-                Sizes
+                {t.sizes}
               </p>
               {/* Informational only: nothing on the site picks a size, so these
                   are plain chips, not buttons that do nothing when pressed.
@@ -510,6 +602,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                 {product.sizes.map((size) => (
                   <span
                     key={size}
+                    translate="no"
                     className="inline-flex md:inline items-center justify-center h-9 md:h-auto max-md:min-w-9 px-3 md:px-4 md:py-2 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border-strong)] text-[13px] md:text-[11px] md:tracking-[0.12em] md:uppercase md:font-medium text-[var(--foreground)] md:text-[var(--foreground-muted)]"
                   >
                     {size}
@@ -524,7 +617,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
             <div id="where-to-buy" className="scroll-mt-20">
               <div className="flex items-baseline md:items-center justify-between gap-3 mb-2.5 md:mb-5">
                 <h2 className="text-[18px] md:text-sm font-semibold md:uppercase max-md:tracking-[-0.01em] md:tracking-[0.12em] text-[var(--foreground)]">
-                  Where to buy
+                  {t.whereToBuy}
                 </h2>
                 <span className="shrink-0 text-[13px] md:text-[10px] md:tracking-[0.12em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] md:border md:border-[var(--border)] md:rounded-full md:px-2.5 md:py-1">
                   {storeCountText(product.retailers.length, locale)}
@@ -534,13 +627,12 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {/* Phones: one plaque of rows — the whole row is the link
                   (docs/wiki/design-system.md §12.11, mockup v1 «Б · Где купить»). */}
               <div className="md:hidden rounded-2xl bg-[var(--surface)] overflow-hidden">
-                {[...product.retailers]
-                  .sort((a, b) => a.price - b.price)
+                {storeRows
                   .map((retailer, i) => {
                     const soldOut = retailer.availability === "sold out";
                     const note = [
-                      retailer.availability.charAt(0).toUpperCase() + retailer.availability.slice(1),
-                      retailer.isOfficial ? "Official store" : null,
+                      t.availability[retailer.availability] ?? retailer.availability.charAt(0).toUpperCase() + retailer.availability.slice(1),
+                      retailer.isOfficial ? t.officialStore : null,
                       retailer.rating != null ? `★ ${retailer.rating.toFixed(1)}` : null,
                     ].filter(Boolean).join(" · ");
                     return (
@@ -559,7 +651,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                           className="w-[38px] h-[38px]"
                         />
                         <span className="flex-1 min-w-0">
-                          <span className="block truncate text-[15px] font-medium text-[var(--foreground)]">{retailer.name}</span>
+                          <span translate="no" className="block truncate text-[15px] font-medium text-[var(--foreground)]">{retailer.name}</span>
                           <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">
                             <span
                               aria-hidden="true"
@@ -571,8 +663,12 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                           </span>
                         </span>
                         <span className="shrink-0 text-right">
-                          <span className="block text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(retailer.price, retailer.currency)}</span>
-                          {i === 0 && <span className="block text-[11px] font-medium text-[var(--foreground)]">Best price</span>}
+                          {realPrice(retailer) ? (
+                            <span className="block text-[15px] font-semibold text-[var(--foreground)]">{formatPrice(retailer.price, retailer.currency)}</span>
+                          ) : (
+                            <span className="block text-[12px] text-[var(--foreground-muted)]">{s.noPrice}</span>
+                          )}
+                          {i === 0 && realPrice(retailer) && <span className="block text-[11px] font-medium text-[var(--foreground)]">{t.bestPrice}</span>}
                         </span>
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-[var(--foreground-muted)]">
                           <path d="M9 6l6 6-6 6" />
@@ -583,8 +679,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               </div>
 
               <div className="hidden md:block space-y-2">
-                {[...product.retailers]
-                  .sort((a, b) => a.price - b.price)
+                {storeRows
                   .map((retailer, i) => {
                     const libraryLogo = retailerLogos[retailer.name.trim().toLowerCase()] ?? null;
                     return (
@@ -601,16 +696,16 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                         <RetailerLogo name={retailer.name} url={retailer.url} libraryLogo={libraryLogo} className="w-10 h-10" />
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm text-[var(--foreground)] truncate">{retailer.name}</p>
-                            {i === 0 && (
+                            <p translate="no" className="text-sm text-[var(--foreground)] truncate">{retailer.name}</p>
+                            {i === 0 && realPrice(retailer) && (
                               <span className="shrink-0 text-[8px] tracking-[0.14em] uppercase font-medium text-[var(--foreground)] bg-[var(--fg-overlay-08)] rounded-full px-2 py-0.5">
-                                Best
+                                {t.best}
                               </span>
                             )}
                           </div>
                           {retailer.isOfficial && (
                             <p className="text-[11px] text-[var(--foreground-subtle)] mt-0.5">
-                              Official Store
+                              {t.officialStoreDesktop}
                             </p>
                           )}
                           {retailer.rating != null && (
@@ -621,7 +716,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                                 </svg>
                               ))}
                               {retailer.reviewCount != null && (
-                                <span className="text-[10px] text-[var(--foreground-subtle)] ml-1">{retailer.reviewCount.toLocaleString()}</span>
+                                <span className="text-[10px] text-[var(--foreground-subtle)] ml-1">{formatCount(retailer.reviewCount, locale)}</span>
                               )}
                             </div>
                           )}
@@ -639,7 +734,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                                 ? "text-[var(--foreground-subtle)] line-through"
                                 : "text-[var(--foreground-muted)]"
                             }`}>
-                              {retailer.availability}
+                              {uk ? t.availability[retailer.availability] ?? retailer.availability : retailer.availability}
                             </span>
                             <span className={`w-1 h-1 rounded-full shrink-0 ${
                               retailer.availability === "in stock"
@@ -649,14 +744,18 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                                 : "bg-[var(--foreground-subtle)]"
                             }`} />
                           </div>
-                          <p className="text-base font-medium text-[var(--foreground)] mt-0.5">
-                            {formatPrice(retailer.price, retailer.currency)}
-                          </p>
+                          {realPrice(retailer) ? (
+                            <p className="text-base font-medium text-[var(--foreground)] mt-0.5">
+                              {formatPrice(retailer.price, retailer.currency)}
+                            </p>
+                          ) : (
+                            <p className="text-sm text-[var(--foreground-muted)] mt-0.5">{s.noPrice}</p>
+                          )}
                         </div>
 
                         {/* Outlined CTA — reads as a button without competing with the page */}
                         <span className="shrink-0 flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] text-[var(--foreground-muted)] text-xs px-3.5 py-2 group-hover:border-[var(--foreground)] group-hover:text-[var(--foreground)] transition-colors duration-200">
-                          View on Store
+                          {t.viewOnStore}
                           <svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden>
                             <path d="M4 10L10 4M10 4H5M10 4V9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
@@ -667,7 +766,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   })}
               </div>
               <p className="mt-2.5 md:mt-4 px-1 md:px-0 text-[12px] md:text-[10px] max-md:leading-relaxed text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">
-                Prices updated regularly. GOO is not responsible for pricing changes.
+                {t.pricesUpdated}
               </p>
             </div>
           )}
@@ -678,15 +777,15 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
       <section className="mt-5 md:mt-20">
         <div className="rounded-2xl md:border md:border-[var(--border)] bg-[var(--surface)] p-4 md:px-10 md:py-10">
           <p className="text-[15px] md:text-[10px] font-semibold md:font-medium md:tracking-[0.18em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-subtle)] mb-1.5 md:mb-3">
-            How to wear it
+            {t.howToWear}
           </p>
           <p className="text-sm md:text-base text-[var(--foreground-muted)] leading-relaxed max-w-2xl">
-            {styling.text}
+            {stylingText}
           </p>
           {styling.pairWith.length > 0 && (
             <div className="mt-4 md:mt-5 flex flex-wrap items-center gap-2">
               <span className="basis-full md:basis-auto text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mr-1">
-                Pairs with
+                {t.pairsWith}
               </span>
               {styling.pairWith.map((cat) => (
                 <Link
@@ -694,7 +793,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   href={pairHref(cat)}
                   className="max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 inline-flex md:inline items-center h-9 md:h-auto px-3.5 md:px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[13px] md:text-[11px] capitalize text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] transition-colors duration-200"
                 >
-                  {cat}
+                  {uk ? ukCategory(cat) : cat}
                 </Link>
               ))}
             </div>
@@ -707,10 +806,10 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
         <section className="mt-10 md:mt-28 mb-4">
           <div className="mb-3 md:mb-8">
             <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
-              Style it with
+              {t.styleItWith}
             </p>
             <h2 className="text-[20px] md:text-3xl font-semibold md:font-bold md:uppercase max-md:tracking-[-0.01em] text-[var(--foreground)]">
-              Outfits with this piece
+              {t.outfitsWithPiece}
             </h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
@@ -728,10 +827,10 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
         <section className="mt-10 md:mt-28 mb-4">
           <div className="mb-3 md:mb-8">
             <p className="text-[13px] md:text-[10px] md:tracking-[0.18em] md:uppercase md:font-medium text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mb-1 md:mb-3">
-              More {product.category}
+              {t.more(product.category)}
             </p>
             <h2 className="text-[20px] md:text-3xl font-semibold md:font-bold md:uppercase max-md:tracking-[-0.01em] text-[var(--foreground)]">
-              You may also like
+              {t.youMayLike}
             </h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
@@ -751,7 +850,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
       <div className="md:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6px)] z-40 h-16 rounded-3xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md flex items-center gap-2 pl-[18px] pr-2.5">
         <div className="flex-1 min-w-0">
           <p className="truncate text-[15px] font-semibold text-[var(--foreground)]">
-            From {formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}
+            {fromText}
           </p>
           {storeCount > 0 && (
             <p className="text-[12px] text-[var(--foreground-muted)]">{storeCountText(storeCount, locale)}</p>
@@ -759,7 +858,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
         </div>
         <button
           onClick={toggleBag}
-          aria-label={inBag ? "Remove from bag" : "Add to bag"}
+          aria-label={s.bag(inBag)}
           className="shrink-0 w-11 h-11 rounded-full bg-[var(--fg-overlay-08)] text-[var(--foreground)] flex items-center justify-center"
         >
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -774,7 +873,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
             onClick={(e) => { e.preventDefault(); document.getElementById("where-to-buy")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
             className="shrink-0 h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold flex items-center"
           >
-            Where to buy
+            {t.whereToBuy}
           </a>
         )}
       </div>

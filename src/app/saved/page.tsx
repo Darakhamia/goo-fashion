@@ -15,6 +15,8 @@ import ProductCard from "@/components/product/ProductCard";
 import { StatusDot, BagIcon, HeartIcon, PhoneEmpty } from "@/components/look/CardBits";
 import { MyLooksPanel } from "@/components/look/MyLooksPanel";
 import { loadLocalLooks } from "@/lib/looks-storage";
+import { useDict } from "@/lib/context/locale-context";
+import { SAVED } from "@/lib/i18n/saved";
 
 type View = "outfits" | "pieces" | "looks";
 
@@ -24,6 +26,7 @@ type View = "outfits" | "pieces" | "looks";
 // Edit / Share / ⋯ are gone — everything they held lives on the outfit page the
 // card already opens, which is where a card that is a *link* should send you.
 function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
+  const t = useDict(SAVED);
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
   const { addManyToCart } = useCart();
@@ -46,8 +49,8 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
   };
 
   const statusSegment = partial
-    ? { label: `${availableCount}/${totalPieces} available`, dot: "bg-orange-400" }
-    : { label: "Ready to shop", dot: "bg-green-500" };
+    ? { label: t.available(availableCount, totalPieces), dot: "bg-orange-400" }
+    : { label: t.readyToShop, dot: "bg-green-500" };
 
   return (
     <div className="group relative flex flex-col max-md:h-full rounded-2xl md:border md:border-[var(--border)] bg-[var(--surface)]">
@@ -55,7 +58,7 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
       <Link href={outfitUrl} className="img-zoom block w-full relative overflow-hidden rounded-t-2xl aspect-[3/4]">
         {outfit.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={outfit.imageUrl} alt={outfit.name || "Saved outfit"} className="absolute inset-0 w-full h-full object-cover" />
+          <img src={outfit.imageUrl} alt={outfit.name || t.savedOutfit} className="absolute inset-0 w-full h-full object-cover" />
         ) : (
           <div className="absolute inset-0 grid grid-cols-2 gap-px bg-white md:bg-gray-200">
             {outfit.items.slice(0, 4).map(({ product }) => (
@@ -68,7 +71,7 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
         )}
         {/* Phones: a light pill, like every control on the photo (docs/wiki/design-system.md §12.6) */}
         <span className="absolute top-2.5 left-2.5 z-10 text-[11px] font-semibold bg-white/80 text-black px-[9px] py-1 rounded-full md:font-mono md:text-[8px] md:font-normal md:tracking-[0.18em] md:uppercase md:bg-black/55 md:text-white md:px-2 md:py-0.5 md:rounded-md backdrop-blur-sm">
-          Outfit
+          {t.outfit}
         </span>
         <div className="absolute inset-0 bg-transparent group-hover:bg-[var(--fg-overlay-08)] transition-colors duration-500 z-10" />
       </Link>
@@ -81,13 +84,13 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
             every liked outfit read "Saved outfit" no matter what it is called.
             The constant stays as a floor for an outfit with a blank name. */}
         <Link href={outfitUrl} className="text-[14px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug hover:opacity-70 transition-opacity">
-          {outfit.name || "Saved outfit"}
+          <span translate={outfit.name ? "no" : undefined}>{outfit.name || t.savedOutfit}</span>
         </Link>
         <p className="text-[13px] text-[var(--foreground-muted)] mt-0.5 md:mt-1 truncate">
-          {formatPrice(outfit.totalPriceMin)} total
+          {t.total(formatPrice(outfit.totalPriceMin))}
         </p>
         <p className="flex items-center gap-1.5 text-[12px] md:text-[11px] text-[var(--foreground-subtle)] mt-0.5 truncate">
-          <span className="shrink-0">{totalPieces} {totalPieces === 1 ? "piece" : "pieces"}</span>
+          <span className="shrink-0">{t.pieces(totalPieces)}</span>
           <span className="opacity-50">•</span>
           <StatusDot className={statusSegment.dot} />
           <span className="truncate">{statusSegment.label}</span>
@@ -108,13 +111,13 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
         >
           {bagAdded ? (
             <>
-              <span className="md:hidden">Added ✓</span>
-              <span className="hidden md:inline">Added to bag ✓</span>
+              <span className="md:hidden">{t.added}</span>
+              <span className="hidden md:inline">{t.addedToBag}</span>
             </>
           ) : (
             <>
-              <span className="md:hidden">{partial ? "Add available" : "Add to bag"}</span>
-              <span className="hidden md:inline">{partial ? "Add available items" : "Add all to bag"}</span>
+              <span className="md:hidden">{partial ? t.addAvailable : t.addToBag}</span>
+              <span className="hidden md:inline">{partial ? t.addAvailableItems : t.addAllToBag}</span>
               <span className="hidden md:inline-flex"><BagIcon /></span>
             </>
           )}
@@ -127,6 +130,7 @@ function SavedOutfitCard({ outfit }: { outfit: Outfit }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 function SavedInner() {
+  const t = useDict(SAVED);
   const [view, setView] = useState<View>("pieces");
   const { likedOutfits, likedProducts, unseenOutfits, unseenProducts, markCategorySeen } = useLikes();
   // Seeded from the local cache so the tab can print a count before the panel
@@ -202,9 +206,9 @@ function SavedInner() {
   // Counts mirror what's actually rendered: a liked id whose product/outfit is
   // no longer in the catalog isn't shown, so it must not inflate the tab count.
   const tabs: { id: View; label: string; count: number; unseen: number }[] = [
-    { id: "pieces", label: "Pieces", count: savedProducts.length, unseen: unseenProducts },
-    { id: "outfits", label: "Outfits", count: savedOutfits.length, unseen: unseenOutfits },
-    { id: "looks", label: "My looks", count: looksCount, unseen: 0 },
+    { id: "pieces", label: t.tab.pieces, count: savedProducts.length, unseen: unseenProducts },
+    { id: "outfits", label: t.tab.outfits, count: savedOutfits.length, unseen: unseenOutfits },
+    { id: "looks", label: t.tab.looks, count: looksCount, unseen: 0 },
   ];
 
   return (
@@ -212,11 +216,11 @@ function SavedInner() {
       <div className="max-w-[1440px] mx-auto px-3 md:px-12">
         <div className="px-1 pt-4 mb-3 md:px-0 md:pt-16 md:mb-10">
           <p className="hidden md:block text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mb-3">
-            Saved
+            {t.kicker}
           </p>
           {/* Desktop keeps the -0.015em the size rule gave text-4xl (§12.13, tracking trap). */}
           <h1 className="text-2xl font-semibold tracking-[-0.015em] md:text-5xl md:font-black md:uppercase text-[var(--foreground)]">
-            Your likes
+            {t.title}
           </h1>
         </div>
 
@@ -286,19 +290,19 @@ function SavedInner() {
             </motion.div>
           ) : (
             <>
-            <PhoneEmpty icon={<HeartIcon />} title="No saved outfits yet" text="Tap the heart on any outfit to save it here." href="/browse" action="Browse outfits" />
+            <PhoneEmpty icon={<HeartIcon />} title={t.noOutfits} text={t.noOutfitsText} href="/browse" action={t.browseOutfits} />
             <div className="hidden md:block py-20 px-8 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)]">
               <p className="text-2xl font-bold text-[var(--foreground)] mb-3">
-                No saved outfits yet
+                {t.noOutfits}
               </p>
               <p className="text-sm text-[var(--foreground-muted)] mb-8">
-                Tap the heart on any outfit to save it here.
+                {t.noOutfitsText}
               </p>
               <Link
                 href="/browse"
                 className="text-xs tracking-[0.14em] uppercase font-medium text-[var(--background)] bg-[var(--foreground)] px-8 py-3.5 rounded-xl hover:opacity-90 transition-opacity duration-200 inline-block"
               >
-                Browse Outfits
+                {t.browseOutfitsDesktop}
               </Link>
             </div>
             </>
@@ -329,19 +333,19 @@ function SavedInner() {
             </motion.div>
           ) : (
             <>
-            <PhoneEmpty icon={<HeartIcon />} title="No saved pieces yet" text="Tap the heart on any item to save it here." href="/browse?view=pieces" action="Browse pieces" />
+            <PhoneEmpty icon={<HeartIcon />} title={t.noPieces} text={t.noPiecesText} href="/browse?view=pieces" action={t.browsePieces} />
             <div className="hidden md:block py-20 px-8 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)]">
               <p className="text-2xl font-bold text-[var(--foreground)] mb-3">
-                No saved pieces yet
+                {t.noPieces}
               </p>
               <p className="text-sm text-[var(--foreground-muted)] mb-8">
-                Tap the heart on any item to save it here.
+                {t.noPiecesText}
               </p>
               <Link
                 href="/browse?view=pieces"
                 className="text-xs tracking-[0.14em] uppercase font-medium text-[var(--background)] bg-[var(--foreground)] px-8 py-3.5 rounded-xl hover:opacity-90 transition-opacity duration-200 inline-block"
               >
-                Browse Pieces
+                {t.browsePiecesDesktop}
               </Link>
             </div>
             </>

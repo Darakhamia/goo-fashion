@@ -10,7 +10,9 @@ import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
 import OutfitCollage from "./OutfitCollage";
 import { outfitDisplayName } from "@/lib/seo";
-import { outfitKind, outfitKindLabel } from "@/lib/outfit-kind";
+import { outfitKind } from "@/lib/outfit-kind";
+import { useDict } from "@/lib/context/locale-context";
+import { SHOP } from "@/lib/i18n/shop";
 
 interface OutfitCardProps {
   outfit: Outfit;
@@ -43,6 +45,9 @@ function SparkIcon() {
 
 export default function OutfitCard({ outfit, size }: OutfitCardProps) {
   const kind = outfitKind(outfit);
+  const t = useDict(SHOP);
+  // Who put it together, as the site reads it (lib/outfit-kind).
+  const kindLabel = kind === "ai" ? t.aiGenerated : t.community;
   const { isOutfitLiked, toggleOutfitLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
   const liked = isOutfitLiked(outfit.id);
@@ -63,7 +68,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
 
   if (size) {
     const small = size === "small";
-    const pieces = `${pieceCount} ${pieceCount === 1 ? "piece" : "pieces"}`;
+    const pieces = t.pieces(pieceCount);
     const sizes = small
       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px";
@@ -92,7 +97,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
                 the icon alone. Light, like every control on the photo. */}
             <span
               data-outfit-kind={kind}
-              title={outfitKindLabel(kind)}
+              title={kindLabel}
               className={`absolute z-10 inline-flex items-center rounded-full bg-white/85 text-black ${
                 small
                   ? "top-1.5 left-1.5 w-7 h-7 justify-center"
@@ -101,7 +106,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
             >
               {kind === "ai" ? <SparkIcon /> : <PeopleIcon />}
               <span className={small ? "sr-only" : ""}>
-                {small ? outfitKindLabel(kind) : <>Look · {pieces}<span className="sr-only">, {outfitKindLabel(kind)}</span></>}
+                {small ? kindLabel : <>{t.look} · {pieces}<span className="sr-only">, {kindLabel}</span></>}
               </span>
             </span>
           </div>
@@ -110,7 +115,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
         {/* Heart: always on show, a light circle inside a 44px target, as on the piece card. */}
         <button
           onClick={handleLike}
-          aria-label={!isLoggedIn ? "Sign in to save outfit" : liked ? "Unlike outfit" : "Like outfit"}
+          aria-label={t.likeOutfit(isLoggedIn, liked)}
           aria-pressed={isLoggedIn ? liked : undefined}
           className={`absolute z-20 w-11 h-11 flex items-center justify-center active:scale-[0.97] transition-transform duration-200 ${small ? "top-0 right-0" : "top-0.5 right-0.5 md:top-1.5 md:right-1.5"}`}
         >
@@ -129,7 +134,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
 
         {!small && (
           <Link href={`/outfit/${outfit.id}`} className="block px-0.5 pt-2.5 md:pt-3">
-            <h3 className="text-[13px] md:text-[14px] text-[var(--foreground)] line-clamp-2 leading-snug">
+            <h3 translate="no" className="text-[13px] md:text-[14px] text-[var(--foreground)] line-clamp-2 leading-snug">
               {displayName}
             </h3>
             <p className="mt-1 md:mt-1.5 text-[13px] md:text-[14px] font-medium text-[var(--foreground)] truncate">
@@ -176,7 +181,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
           <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10">
             <div
               data-outfit-kind={kind}
-              title={outfitKindLabel(kind)}
+              title={kindLabel}
               className="group/cm inline-flex items-center md:border md:border-[var(--border-strong)] bg-white/80 text-black md:bg-[var(--bg-overlay-90)] md:text-[var(--foreground)] backdrop-blur-sm rounded-full overflow-hidden h-7"
             >
               <span className="w-7 h-7 flex items-center justify-center flex-shrink-0">
@@ -184,7 +189,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
               </span>
               <span className="max-w-0 overflow-hidden group-hover/cm:max-w-[110px] transition-[max-width] duration-300 ease-out">
                 <span className="pr-2.5 text-[9px] tracking-[0.14em] uppercase font-bold whitespace-nowrap">
-                  {outfitKindLabel(kind)}
+                  {kindLabel}
                 </span>
               </span>
             </div>
@@ -198,7 +203,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
           the product card (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop. */}
       <button
         onClick={handleLike}
-        aria-label={!isLoggedIn ? "Sign in to save outfit" : liked ? "Unlike outfit" : "Like outfit"}
+        aria-label={t.likeOutfit(isLoggedIn, liked)}
         className="absolute top-0.5 right-0.5 md:top-3 md:right-3 z-20 w-11 h-11 md:w-8 md:h-8 flex items-center justify-center md:bg-[var(--bg-overlay-90)] md:hover:bg-[var(--background)] md:backdrop-blur-sm md:rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 md:hover:scale-110 active:scale-[0.97]"
       >
         <span className="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center md:contents">
@@ -225,7 +230,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
 
       {/* Info. Phones put the piece count beside the price, as on the product card. */}
       <Link href={`/outfit/${outfit.id}`} className="block px-3 pt-2.5 pb-3 md:px-5 md:pt-4 md:pb-5">
-        <h3 className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
+        <h3 translate="no" className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
           {displayName}
         </h3>
         <p className="mt-1.5 md:mt-1 flex max-md:flex-wrap items-baseline justify-between gap-x-1.5 max-md:gap-y-0.5 md:block text-[13px] font-medium md:font-normal text-[var(--foreground)] md:text-[var(--foreground-muted)]">
@@ -233,7 +238,7 @@ export default function OutfitCard({ outfit, size }: OutfitCardProps) {
             {priceText}
           </span>
           <span className="md:hidden shrink-0 text-[11px] font-normal text-[var(--foreground-muted)]">
-            {pieceCount} {pieceCount === 1 ? "piece" : "pieces"}
+            {t.pieces(pieceCount)}
           </span>
         </p>
       </Link>

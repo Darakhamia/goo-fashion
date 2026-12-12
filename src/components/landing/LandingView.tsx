@@ -1,11 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import Breadcrumbs, { type Crumb } from "@/components/ui/Breadcrumbs";
 import JsonLd from "@/components/seo/JsonLd";
 import ByLocale from "@/components/i18n/ByLocale";
-import { absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, clipText, pageMetadata } from "@/lib/seo";
 import { pluralUk } from "@/lib/i18n/locale";
-import type { Landing, LandingCopy, LandingLink } from "@/lib/server/landing";
+import { formatCount } from "@/lib/price";
+import { LANDING_MAX_PRODUCTS, landingPagePath, type Landing, type LandingCopy, type LandingLink } from "@/lib/server/landing";
 
 interface ShellProps {
   path: string;
@@ -25,6 +27,8 @@ interface ShellProps {
   browseLabelUk?: string;
   /** The grid of cards. */
   children: React.ReactNode;
+  /** Links to the other pages of the list, under the grid (G2-97). */
+  pager?: React.ReactNode;
 }
 
 /**
@@ -45,6 +49,7 @@ export function LandingShell({
   browseLabel,
   browseLabelUk,
   children,
+  pager,
 }: ShellProps) {
   // The server renders English; the visitor's language takes over after load
   // (G2-84). Each text with a Ukrainian version goes through ByLocale.
@@ -91,9 +96,10 @@ export function LandingShell({
           </p>
         </header>
 
-        {related.map((section) => (
-          <nav key={section.title} aria-label={section.title} className="mt-5 md:mt-8 px-1 md:px-0">
-            <p className="text-[15px] md:text-[10px] font-semibold md:font-medium md:tracking-[0.18em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-subtle)] mb-2 md:mb-3">
+        {/* Named by its visible title, which follows the language (G2-105). */}
+        {related.map((section, i) => (
+          <nav key={section.title} aria-labelledby={`related-${i}`} className="mt-5 md:mt-8 px-1 md:px-0">
+            <p id={`related-${i}`} className="text-[15px] md:text-[10px] font-semibold md:font-medium md:tracking-[0.18em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-subtle)] mb-2 md:mb-3">
               {tr(section.title, section.titleUk)}
             </p>
             <ul className="flex flex-wrap gap-2">
@@ -103,7 +109,8 @@ export function LandingShell({
                     href={link.path}
                     className="max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 inline-flex items-center gap-1.5 h-9 md:h-auto px-3.5 md:px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[13px] md:text-[11px] text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] transition-colors duration-200"
                   >
-                    {tr(link.name, link.nameUk)}
+                    {/* No Ukrainian name: a brand or a line — a name, not words (G2-110). */}
+                    {link.nameUk ? tr(link.name, link.nameUk) : <span translate="no">{link.name}</span>}
                     {link.count > 0 && <span className="text-[var(--foreground-subtle)]">{link.count}</span>}
                   </Link>
                 </li>
@@ -115,6 +122,8 @@ export function LandingShell({
         <div className="mt-5 md:mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4">
           {children}
         </div>
+
+        {pager}
 
         <div className="mt-6 md:mt-10 md:pb-16 px-1 md:px-0">
           <Link
@@ -136,18 +145,114 @@ interface Props {
   eyebrowUk?: string;
   crumbs: Crumb[];
   related: { title: string; titleUk?: string; links: LandingLink[] }[];
-  /** Most products to list; the rest are behind the "see all" link. */
-  limit?: number;
 }
 
-/** A landing page of products: a brand, a category, a brand's kind of thing. */
-export default function LandingView({ page, copy, eyebrow, eyebrowUk, crumbs, related, limit }: Props) {
-  const shown = limit ? page.products.slice(0, limit) : page.products;
-  const hidden = page.count - shown.length;
+/**
+ * The tags of page `page.pageNo` of a landing. Each page is its own canonical
+ * (`/brands/x?page=2`) with "Page 2" in its title, so a results page tells
+ * them apart; the first page keeps the address without a number.
+ */
+export function landingMetadata(page: Landing, copy: LandingCopy): Metadata {
+  const n = page.pageNo;
+  const cover = page.cover;
+  return pageMetadata({
+    title: n > 1 ? `${copy.title} — Page ${n}` : copy.title,
+    description: clipText(n > 1 ? `Page ${n} of ${page.pages}. ${copy.intro}` : copy.intro),
+    path: landingPagePath(page.path, n),
+    noindex: !page.indexable,
+    ...(cover ? { images: [{ url: cover.imageUrl, alt: `${page.name} — ${cover.name}` }] } : {}),
+  });
+}
+
+/**
+ * The page numbers a row shows: all of them up to seven, else the first, the
+ * last and the current with its neighbours; -1 is a gap ("…").
+ */
+function pageSlots(page: number, total: number): number[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (page <= 4) return [1, 2, 3, 4, 5, -1, total];
+  if (page >= total - 3) return [1, -1, total - 4, total - 3, total - 2, total - 1, total];
+  return [1, -1, page - 1, page, page + 1, -1, total];
+}
+
+/**
+ * Links to the other pages of a landing — the catalogue's row of page numbers
+ * (/browse), as real links a crawler follows. Every product of the landing is
+ * two clicks from its first page (G2-97).
+ */
+function LandingPager({ page }: { page: Landing }) {
+  const { pageNo, pages, path, count } = page;
+  if (pages <= 1) return null;
+  const href = (n: number) => landingPagePath(path, n);
+  const from = (pageNo - 1) * LANDING_MAX_PRODUCTS + 1;
+  const to = Math.min(count, pageNo * LANDING_MAX_PRODUCTS);
+  const arrow =
+    "w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] transition-colors";
+  return (
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-1 md:gap-4 pt-3 md:pt-8 md:pb-2 md:border-t md:border-[var(--border)] mt-4 md:mt-10">
+      <span className="order-last sm:order-none text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">
+        <ByLocale en={`Showing ${from}–${to} of ${count} pieces`} uk={`${from}–${to} з ${formatCount(count, "uk")}`} />
+      </span>
+      {/* The labels are text, not aria-label, so they follow the language (G2-105). */}
+      <span id="landing-pages" hidden><ByLocale en="Pages" uk="Сторінки" /></span>
+      <nav aria-labelledby="landing-pages" className="flex flex-wrap items-center justify-center gap-1 max-w-full">
+        {pageNo > 1 ? (
+          <Link href={href(pageNo - 1)} rel="prev" className={arrow}>
+            <span className="sr-only"><ByLocale en="Previous page" uk="Попередня сторінка" /></span>
+            <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true"><path d="M6 1L1 5.5L6 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </Link>
+        ) : (
+          <span aria-hidden="true" className={`${arrow} opacity-30`}>
+            <svg width="7" height="11" viewBox="0 0 7 11" fill="none"><path d="M6 1L1 5.5L6 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+        )}
+        {pageSlots(pageNo, pages).map((n, i) =>
+          n === -1 ? (
+            <span key={`gap-${i}`} aria-hidden="true" className="w-6 md:w-8 h-11 md:h-8 flex items-center justify-center text-[13px] md:text-[9px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">…</span>
+          ) : n === pageNo ? (
+            <span
+              key={n}
+              aria-current="page"
+              className="w-11 h-11 md:w-8 md:h-8 rounded-full md:rounded-lg flex items-center justify-center text-[14px] md:text-[10px] md:tracking-[0.08em] font-semibold md:font-normal bg-[var(--foreground)] text-[var(--background)]"
+            >
+              {n}
+            </span>
+          ) : (
+            <Link
+              key={n}
+              href={href(n)}
+              className="w-11 h-11 md:w-8 md:h-8 rounded-full md:rounded-lg flex items-center justify-center text-[14px] md:text-[10px] md:tracking-[0.08em] text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] transition-colors duration-150"
+            >
+              {n}
+            </Link>
+          ),
+        )}
+        {pageNo < pages ? (
+          <Link href={href(pageNo + 1)} rel="next" className={arrow}>
+            <span className="sr-only"><ByLocale en="Next page" uk="Наступна сторінка" /></span>
+            <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true"><path d="M1 1L6 5.5L1 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </Link>
+        ) : (
+          <span aria-hidden="true" className={`${arrow} opacity-30`}>
+            <svg width="7" height="11" viewBox="0 0 7 11" fill="none"><path d="M1 1L6 5.5L1 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+        )}
+      </nav>
+    </div>
+  );
+}
+
+/**
+ * A landing page of products: a brand, a category, a brand's kind of thing.
+ * One page of them — `LANDING_MAX_PRODUCTS` — with links to the others.
+ */
+export default function LandingView({ page, copy, eyebrow, eyebrowUk, crumbs, related }: Props) {
+  const shown = page.products;
+  const many = page.pages > 1;
 
   return (
     <LandingShell
-      path={page.path}
+      path={landingPagePath(page.path, page.pageNo)}
       copy={copy}
       eyebrow={eyebrow}
       eyebrowUk={eyebrowUk}
@@ -155,12 +260,13 @@ export default function LandingView({ page, copy, eyebrow, eyebrowUk, crumbs, re
       related={related}
       items={shown.map((p) => ({ url: `/product/${p.id}`, name: p.name }))}
       browseHref={page.browseHref}
-      browseLabel={hidden > 0 ? `See all ${page.count} in the catalog` : "Filter and sort in the catalog"}
+      browseLabel={many ? `See all ${page.count} in the catalog` : "Filter and sort in the catalog"}
       browseLabelUk={
-        hidden > 0
+        many
           ? `Усі ${page.count} ${pluralUk(page.count, "річ", "речі", "речей")} у каталозі`
           : "Фільтри й сортування в каталозі"
       }
+      pager={<LandingPager page={page} />}
     >
       {shown.map((product) => (
         <div key={product.id} className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200">

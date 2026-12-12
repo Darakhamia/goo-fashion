@@ -10,10 +10,11 @@ import {
 import {
   CURRENCIES,
   DISPLAY_FALLBACK_RATES as FALLBACK_RATES,
-  withCurrencySymbol,
+  applyFormat,
   type CurrencyCode,
 } from "@/lib/currency";
 import type { ToUsd } from "@/lib/price";
+import { useLocale } from "@/lib/context/locale-context";
 
 // ── Supported currencies ───────────────────────────────────────────────────
 // The table lives in lib/currency, where the server's meta prices read it too;
@@ -21,31 +22,9 @@ import type { ToUsd } from "@/lib/price";
 export { CURRENCIES, type CurrencyCode, type CurrencyInfo } from "@/lib/currency";
 
 // ── Format helper ──────────────────────────────────────────────────────────
-// amount     – price in sourceCurrency (default "USD")
-// currency   – target display currency
-// rates      – USD-based rates: rates["GBP"] = 0.74 means 1 USD = 0.74 GBP
-export function applyFormat(
-  amount: number,
-  currency: CurrencyCode,
-  rates: Record<string, number>,
-  sourceCurrency = "USD",
-): string {
-  const info = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
-
-  // Step 1: convert source → USD
-  let usdAmount = amount;
-  const src = sourceCurrency.toUpperCase();
-  if (src !== "USD") {
-    const srcRate = rates[src];
-    if (srcRate && srcRate > 0) usdAmount = amount / srcRate;
-  }
-
-  // Step 2: convert USD → target
-  const rate = currency === "USD" ? 1 : (rates[currency] ?? 1);
-  const value = Math.round(usdAmount * rate);
-  const numStr = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
-  return withCurrencySymbol(numStr, info);
-}
+// Lives in lib/currency so the server's meta prices use the same formula
+// (G2-107); re-exported for the components that import it from here.
+export { applyFormat } from "@/lib/currency";
 
 // ── Cache keys ─────────────────────────────────────────────────────────────
 const RATES_CACHE_KEY = "goo-exchange-rates";
@@ -79,9 +58,23 @@ const CurrencyContext = createContext<CurrencyContextValue>({
 });
 
 // ── Provider ───────────────────────────────────────────────────────────────
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+/**
+ * `initialRates` is the table the server priced the page with (the root layout
+ * passes `storefrontRates()`), so the first HTML — all a crawler sees, /api/
+ * being closed to it in robots.txt — prints the same dollars as the title and
+ * the JSON-LD (G2-107). The browser then asks /api/exchange-rates, which hands
+ * out the same table.
+ */
+export function CurrencyProvider({
+  children,
+  initialRates,
+}: {
+  children: React.ReactNode;
+  initialRates?: Record<string, number>;
+}) {
   const [currency, setCurrencyState] = useState<CurrencyCode>("USD");
-  const [rates, setRates]           = useState<Record<string, number>>(FALLBACK_RATES);
+  const [rates, setRates]           = useState<Record<string, number>>(initialRates ?? FALLBACK_RATES);
+  const { locale } = useLocale();
 
   // Restore saved currency preference
   useEffect(() => {
@@ -114,11 +107,13 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         setRates(rates);
         localStorage.setItem(RATES_CACHE_KEY, JSON.stringify({ rates, ts: Date.now() } satisfies RateCache));
       } catch {
-        setRates(FALLBACK_RATES);
+        // Keep what the page was rendered with; the fallback table only when
+        // there was none (G2-107).
+        if (!initialRates) setRates(FALLBACK_RATES);
       }
     };
     load();
-  }, []);
+  }, [initialRates]);
 
   const setCurrency = useCallback((c: CurrencyCode) => {
     setCurrencyState(c);
@@ -146,8 +141,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const formatPrice = useCallback(
     (amount: number, sourceCurrency?: string) =>
-      applyFormat(amount, currency, rates, sourceCurrency ?? "USD"),
-    [currency, rates],
+      applyFormat(amount, currency, rates, sourceCurrency ?? "USD", locale),
+    [currency, rates, locale],
   );
 
   return (
