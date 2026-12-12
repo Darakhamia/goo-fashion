@@ -142,5 +142,24 @@ for (const [name, want] of NOT_CATALOGUE) {
   check(`G2-125: ${picks.length} category and subcategory picks — page and catalogue list the same pieces`, differ === 0);
 }
 
+// G2-125: a page's numbers when the grid hides pieces (no photo). The database
+// pages through every row, the hidden too, so the pages follow the rows and
+// the count the cards: 97 rows with one hidden on page 1 — two pages (95 + 1
+// cards), the last piece on /page/2, and "96 pieces".
+{
+  const { landingNumbers } = await import(path.join(ROOT, "src/lib/landing-numbers.ts"));
+  const PER = 96;
+  for (const [rows, hiddenAt] of [[97, [0]], [96, [5]], [193, [0, 100, 192]], [10, []], [1, [0]]]) {
+    const { count, pages } = landingNumbers(rows, hiddenAt.length, PER);
+    const shown = [];
+    for (let n = 1; n <= pages; n++) {
+      for (let i = (n - 1) * PER; i < Math.min(rows, n * PER); i++) if (!hiddenAt.includes(i)) shown.push(i);
+    }
+    // Every card the database has is on some page, and the count is the cards.
+    const ok = shown.length === count && count === rows - hiddenAt.length;
+    check(`${rows} rows, ${hiddenAt.length} hidden → ${count} pieces on ${pages} page(s), every card on a page`, ok, ok ? "" : ` (cards on pages ${shown.length})`);
+  }
+}
+
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
