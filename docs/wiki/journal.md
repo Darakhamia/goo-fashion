@@ -92,6 +92,7 @@ curl -sS --fail-with-body --max-time 320 -H "Authorization: Bearer $CRON_SECRET"
 - `/blog` — старых статей нет.
 - Адрес любой старой статьи — открывается журнал.
 - `/sitemap.xml` — нет адресов `/blog/<slug>` старых статей.
+- Картинка для ссылок статьи (`og:image`/`twitter:image`) — через `socialImageUrl` (`src/lib/image.ts`): наше фото уходит JPEG через `/_next/image`, AVIF соцсети не показывают (G2-130, [seo.md](seo.md)).
 
 ## Подводные камни
 - Не менять slug строки плана, по которой уже есть статья: тема напишется второй раз. Новые темы — в конец списка, порядок не менять.

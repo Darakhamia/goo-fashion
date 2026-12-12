@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { socialImageUrl } from "@/lib/image";
 import Image from "@/components/ui/Image";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -98,7 +99,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // The root layout's title template adds the site name.
   const title = post.metaTitle || post.title;
   const description = post.metaDescription || post.excerpt;
-  const image = post.ogImage || post.coverImageUrl;
+  // In a format the networks show (G2-130); none → the site card.
+  const image = socialImageUrl(post.ogImage || post.coverImageUrl);
   return {
     title: fittedTitle(title),
     description,

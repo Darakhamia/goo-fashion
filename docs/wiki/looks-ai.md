@@ -190,6 +190,7 @@ Anthropic в коде нет: SDK убран в сентябре 2026, `ANTHROPI
 - Векторы: `GET /api/admin/embeddings` показывает, у скольких товаров вектора нет.
 - Картинки и генератор проверяются только на проде или стенде с ключами OpenAI и Replicate.
 - Скорость конструктора (G2-120): вес `/builder` на ноутбуке и LCP на медленном телефоне — Playwright с `Network.emulateNetworkConditions` (1,6 Мбит/с, 150 мс) и `Emulation.setCPUThrottlingRate` 4, как в `scripts/db-speed/slow-phone.mjs`. В HTML `/builder` должны быть фото `/_next/image?…` первых карточек.
+- Картинка для ссылок look `/look/…` (`og:image`/`twitter:image`) — через `socialImageUrl` (`src/lib/image.ts`): наше фото уходит JPEG через `/_next/image`, AVIF соцсети не показывают (G2-130, [seo.md](seo.md)).
 
 ## Подводные камни
 

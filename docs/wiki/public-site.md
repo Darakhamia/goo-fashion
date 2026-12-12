@@ -121,6 +121,7 @@
 - Клавиатура (G2-101): `bash scripts/site-screens/setup.sh`, затем `NODE_PATH=<папка стенда>/pw/node_modules node scripts/site-screens/keyboard.js --theme=light` (и `dark`). Проверяет «Skip to content», корзину, меню, фильтры, конструктор и галерею на 390 и 1280, плюс axe на `/builder`, товаре и открытой корзине: нет critical и serious, кроме контраста. Код выхода 0.
 - Политика cookie: `npm run cookie:check` (по коду, есть в CI) и `NODE_PATH=$(npm root -g) node scripts/cookie-keys-check.mjs --prod https://goo-fashion.com` (гость на проде), код выхода 0 (G2-118).
 - Нет #418: `NODE_PATH=$(npm root -g) node scripts/hydration-check.mjs` — по 20 открытий главной, каталога и конструктора в чистом браузере, код выхода 0. Для другого адреса — `--base=`, для других страниц — пути в конце. Ошибка зависит от скорости сети, поэтому одно открытие ничего не доказывает. Локально она почти не видна: всё качается мгновенно, а Clerk без настоящего ключа не грузится.
+- Картинка для ссылок образа `/outfit/…`, товара и лендингов (`og:image`/`twitter:image`) — через `socialImageUrl` (`src/lib/image.ts`): наше фото уходит JPEG через `/_next/image`, AVIF соцсети не показывают (G2-130, [seo.md](seo.md)).
 
 ## Подводные камни
 
