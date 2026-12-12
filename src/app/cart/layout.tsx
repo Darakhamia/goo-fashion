@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
-// The page itself is a client component, so its metadata lives here. It is one
+// The page is a thin server part over the client CartView; metadata lives here. It is one
 // visitor's own bag with nothing worth a search result, so it stays out of the index.
 export const metadata: Metadata = pageMetadata({
   title: "Your Bag",

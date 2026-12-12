@@ -322,6 +322,44 @@ summary:not(.no-press):not([class*="active:scale"]):active {
   animation: fadeUp 0.5s var(--ease-out) forwards;
 }
 
+/* The same rise for text that should count as painted at once (G2-122).
+   Chrome's LCP skips text painted at opacity 0 and does not come back to it
+   when an animation reveals it — only at the next repaint, which on /plans was
+   hydration, 3.3 s on a slow phone. Starting at 0.01 looks the same and the
+   text counts from its first paint. */
+@keyframes fadeUpPainted {
+  from {
+    opacity: 0.01;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up-painted {
+  animation: fadeUpPainted 0.5s var(--ease-out) forwards;
+}
+
+/* /plans cards (G2-122): the rise framer-motion gave them (24px, 0.4 s), in
+   CSS so it runs from the first paint instead of after hydration. Starts at
+   0.01 for the reason above; the delay is set per card. */
+@keyframes planCardIn {
+  from {
+    opacity: 0.01;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-plan-card {
+  animation: planCardIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
