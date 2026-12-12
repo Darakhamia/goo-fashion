@@ -1770,6 +1770,8 @@
 - Список пар: на проде 12.12 из 45 адресов `/c/` в sitemap такая одна — `dresses/dresses`; в дереве по умолчанию (`DEFAULT_CATEGORY_GROUPS`) тоже одна.
 - Проверено на стенде: `next dev` — `/c/dresses/dresses` 308 → `/c/dresses`, `?page=2` 308 → `/c/dresses?page=2`, `/c/footwear/boots` 200; `landingsFrom` на дереве по умолчанию не отдаёт `/c/dresses/dresses`; `tsc`, `eslint`, `npm run title:check` — без ошибок. Замер до деплоя 12.12: `/c/dresses` — «193 pieces», `/c/dresses/dresses` — 200. Осталось после деплоя: `npm run title:check -- https://goo-fashion.com` — 0 FAIL, на `/c/dresses` те же 193.
 - Находка (не правилось, не мои файлы): меню телефона и крошки товара строят ссылку `/c/dresses/dresses` через `subcategoryPath` и идут через 308; в разметке крошек товара два «Dresses» подряд. Записано в `known-issues.md`. Предложение — правка `subcategoryPath` в `src/lib/landing-paths.ts` отдельной задачей.
+- Менеджер Дамира 12.12: PR #1180 слит; находку доделать в G2-132 вторым PR.
+- Сделано 12.12 (второй PR): правило `isTwinSubcategory` перенесено в `src/lib/landing-paths.ts`, `subcategoryPath` для такого подраздела сразу отдаёт адрес раздела — плитка «Dresses» в меню телефона ведёт на `/c/dresses` без 308. Крошки товара на странице и в BreadcrumbList — Home → Browse → Dresses → товар, без второго «Dresses». Пункт из `known-issues.md` убран. Проверено: `subcategoryPath("dresses","Dresses")` → `/c/dresses`, Jumpsuits и Boots — свои адреса; `tsc`, `eslint`, `title:check` — без ошибок.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

@@ -25,6 +25,7 @@ import {
   brandPath,
   brandSubcategoryPath,
   categoryPath,
+  isTwinSubcategory,
   landingSlug,
   subcategoryPath,
 } from "@/lib/landing-paths";
@@ -416,16 +417,9 @@ function categoryPage(group: CategoryGroup, facets: Facet[]): Landing {
   return landing("category", group.label, categoryPath(group.id), facets, browseQuery({ category: group.id }), selectionOf(facets, { pair: true }));
 }
 
-/**
- * A subcategory named like its group — "Dresses" in Dresses (G2-132). Its page
- * would be the group's page again under a second address (`/c/dresses/dresses`
- * next to `/c/dresses`), so it gets none: the address answers 308 to the
- * group, and the sitemap and the subcategory chips leave it out.
- */
-export function isTwinSubcategory(group: CategoryGroup, label: string): boolean {
-  const slug = landingSlug(label);
-  return slug === group.id || slug === landingSlug(group.label);
-}
+// A subcategory named like its group ("Dresses" in Dresses, `isTwinSubcategory`
+// in landing-paths.ts) gets no page (G2-132): its address answers 308 to the
+// group, and the sitemap and the subcategory chips leave it out.
 
 /** The group's address when `/c/<groupId>/<slug>` is its twin (G2-132), else undefined. */
 export async function twinSubcategoryRedirect(groupId: string, slug: string): Promise<string | undefined> {

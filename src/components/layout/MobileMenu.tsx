@@ -32,7 +32,7 @@ export function menuCategories(tree: CategoryGroup[], limit = TILES): { href: st
     for (const group of tree) {
       const item = group.items[round];
       if (!item || out.length >= limit) continue;
-      const href = subcategoryPath(group.id, item.label);
+      const href = subcategoryPath(group.id, item.label, group.label);
       if (seen.has(href)) continue;
       seen.add(href);
       out.push({ href, label: item.label });

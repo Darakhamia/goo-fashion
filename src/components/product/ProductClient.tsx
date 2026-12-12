@@ -28,7 +28,7 @@ import { buildStylingNotes } from "@/lib/seo";
 import { ClampedHeading, ClampedDescription } from "@/components/ui/ClampedText";
 import Breadcrumbs, { type Crumb } from "@/components/ui/Breadcrumbs";
 import { groupForCategory, groupForProduct, resolveSubcategory } from "@/lib/categories";
-import { brandPath, categoryPath, landingSlug, subcategoryPath } from "@/lib/landing-paths";
+import { brandPath, categoryPath, isTwinSubcategory, landingSlug, subcategoryPath } from "@/lib/landing-paths";
 import { photoBackdrop } from "@/lib/image";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { RETAILER_LINK_REL } from "@/lib/stores";
@@ -219,7 +219,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
       { label: "Browse", labelUk: "Каталог", href: "/browse" },
     ];
     if (group) items.push({ label: group.label, labelUk: ukCategory(group.label), href: categoryPath(group.id) });
-    if (subcategory && group) items.push({ label: subcategory, labelUk: ukCategory(subcategory), href: subcategoryPath(group.id, subcategory) });
+    // "Dresses" in Dresses is the group's own page: one crumb, not two (G2-132).
+    if (subcategory && group && !isTwinSubcategory(group, subcategory)) items.push({ label: subcategory, labelUk: ukCategory(subcategory), href: subcategoryPath(group.id, subcategory) });
     if (product.gender) items.push({ label: product.gender, labelUk: ukGender(product.gender), href: q({ gender: product.gender }) });
     // No colour filter set, or only ids of groups since deleted: the crumb is
     // dropped rather than filled with something that leads nowhere.

@@ -30,8 +30,19 @@ export function categoryPath(groupId: string): string {
   return `/c/${encodeURIComponent(groupId)}`;
 }
 
-/** /c/footwear/boots — a subcategory, under its group. */
-export function subcategoryPath(groupId: string, label: string): string {
+/**
+ * A subcategory named like its group — "Dresses" in Dresses (G2-132). It has no
+ * page of its own (it would be the group's page again), so every link to it
+ * goes to the group: `/c/dresses`, not `/c/dresses/dresses`.
+ */
+export function isTwinSubcategory(group: { id: string; label?: string }, label: string): boolean {
+  const slug = landingSlug(label);
+  return slug === group.id || (!!group.label && slug === landingSlug(group.label));
+}
+
+/** /c/footwear/boots — a subcategory, under its group; a twin of its group is the group's page (G2-132). */
+export function subcategoryPath(groupId: string, label: string, groupLabel?: string): string {
+  if (isTwinSubcategory({ id: groupId, label: groupLabel }, label)) return categoryPath(groupId);
   return `${categoryPath(groupId)}/${landingSlug(label)}`;
 }
 
