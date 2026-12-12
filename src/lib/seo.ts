@@ -592,7 +592,8 @@ export function productJsonLd(product: Product, rates?: Record<string, number>):
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
+    // As the page shows it: no store tail, no brand again (G2-123).
+    name: displayProductName(product),
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(images ? { image: images } : {}),
     ...(product.description ? { description: product.description } : {}),
@@ -622,7 +623,7 @@ export function outfitJsonLd(outfit: Outfit, heading: string, description?: stri
       "@type": "ListItem",
       position: i + 1,
       url: absoluteUrl(`/product/${item.product.id}`),
-      name: item.product.name,
+      name: displayProductName(item.product),
       ...(item.product.imageUrl ? { image: item.product.imageUrl } : {}),
     })),
   };

@@ -14,6 +14,7 @@ import ShareRow from "@/components/blog/ShareRow";
 import ShopTheSection, { type SectionProduct } from "@/components/blog/ShopTheSection";
 import JournalCard, { BlogCategoryName, JournalDate, ReadTime } from "@/components/blog/JournalCard";
 import ByLocale from "@/components/i18n/ByLocale";
+import { displayProductName } from "@/lib/product-name";
 import { cheapestOffer, storefrontRates } from "@/lib/server/fx";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fittedTitle, blogPostingJsonLd, breadcrumbJsonLd, displayedPriceLabel } from "@/lib/seo";
 
@@ -51,7 +52,7 @@ async function toSectionProduct(p: Product, rates: Record<string, number>): Prom
   return {
     id: p.id,
     brand: p.brand,
-    name: p.name,
+    name: displayProductName(p),
     priceLabel: displayedPriceLabel(best.amount, best.currency, rates),
     imageUrl,
     bgColor: p.bgColor,

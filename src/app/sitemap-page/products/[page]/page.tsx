@@ -3,6 +3,7 @@ import ByLocale from "@/components/i18n/ByLocale";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/seo";
+import { displayProductName } from "@/lib/product-name";
 import LinkList from "../../LinkList";
 import { productPages, productsOnPage, sitemapProducts, type ProductPage } from "../../products";
 
@@ -67,7 +68,7 @@ export default async function SitemapProductsPage({ params }: Props) {
 
       <section className="border-t border-[var(--border)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-8 md:py-20">
-          <LinkList rows={products.map((p) => ({ href: `/product/${p.id}`, title: p.name, note: p.brand }))} />
+          <LinkList rows={products.map((p) => ({ href: `/product/${p.id}`, title: displayProductName(p), note: p.brand }))} />
         </div>
       </section>
 

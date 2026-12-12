@@ -53,6 +53,17 @@ const TITLE_SPLIT = /(\s+[|—–·•]\s+|\s+-\s+)/;
 const BOILERPLATE =
   /^(?:buy(?:\s+online)?|shop(?:\s+online)?|online(?:\s+(?:store|shop))?|official(?:\s+(?:site|store))?|free\s+shipping|fast\s+delivery|sale|discounts?|price|best\s+price|new\s+arrivals?|купить(?:\s+\S+)*|цена|доставка|интернет-магазин|магазин|заказать|недорого)$/i;
 
+/**
+ * Words a store puts after its own name in a title (G2-123): "| Burberry®
+ * Official", "- HellStar Clothing". Only removed together with the store's
+ * name, so a "Clothing Rail Tote" keeps its name.
+ */
+const STORE_NAME_WORDS =
+  /^(?:clothing|official(?:\s*(?:site|store|shop|online))?|store|shop|online(?:\s*(?:store|shop))?)$/i;
+
+/** The size on a one-off piece: "Size XL", "Size L/XL", "Size 10" (G2-123). */
+const SIZE_SEGMENT = /^size\s+[\p{L}\p{N}./]{1,8}$/iu;
+
 function slug(s: string): string {
   return (s ?? "").toLowerCase().replace(/[^a-z0-9а-яё]/gi, "");
 }
@@ -121,10 +132,24 @@ export function tidyProductName(raw: string, opts: TidyNameOptions = {}): string
   //    grouping reads a colourway off "Nebula Jacket - Black" by its hyphen, and
   //    a name rewritten to "Nebula Jacket — Black" would stop matching its camel
   //    twin.
+  //    The shop's name may carry a mark and a store word: "Burberry® Official",
+  //    "HellStar Clothing" — the brand's own store says it with the brand.
+  //    The brand alone is not enough ("Dunk Low - Nike" keeps it): only with
+  //    a store word after it.
+  const shopNames = new Set([...storeWords, slug(opts.brand ?? "")].filter((w) => w.length >= 3));
+  const isStoreSegment = (seg: string): boolean => {
+    if (storeWords.has(slug(seg))) return true;
+    const words = seg.replace(/[®™©]/g, " ").trim().split(/\s+/);
+    for (let i = 1; i < words.length; i++) {
+      const head = slug(words.slice(0, i).join(" "));
+      if (shopNames.has(head) && STORE_NAME_WORDS.test(words.slice(i).join(" "))) return true;
+    }
+    return false;
+  };
   const pieces = name.split(TITLE_SPLIT);
   while (pieces.length > 1) {
     const last = pieces[pieces.length - 1].trim();
-    if (BOILERPLATE.test(last) || storeWords.has(slug(last))) {
+    if (BOILERPLATE.test(last) || SIZE_SEGMENT.test(last) || isStoreSegment(last)) {
       pieces.splice(-2, 2);
       continue;
     }

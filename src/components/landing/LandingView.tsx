@@ -7,6 +7,7 @@ import ByLocale from "@/components/i18n/ByLocale";
 import { absoluteUrl, breadcrumbJsonLd, clipText, pageMetadata } from "@/lib/seo";
 import { pluralUk } from "@/lib/i18n/locale";
 import { formatCount } from "@/lib/price";
+import { displayProductName } from "@/lib/product-name";
 import { LANDING_MAX_PRODUCTS, landingPagePath, type Landing, type LandingCopy, type LandingLink } from "@/lib/server/landing";
 
 interface ShellProps {
@@ -258,7 +259,7 @@ export default function LandingView({ page, copy, eyebrow, eyebrowUk, crumbs, re
       eyebrowUk={eyebrowUk}
       crumbs={crumbs}
       related={related}
-      items={shown.map((p) => ({ url: `/product/${p.id}`, name: p.name }))}
+      items={shown.map((p) => ({ url: `/product/${p.id}`, name: displayProductName(p) }))}
       browseHref={page.browseHref}
       browseLabel={many ? `See all ${page.count} in the catalog` : "Filter and sort in the catalog"}
       browseLabelUk={

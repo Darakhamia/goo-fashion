@@ -117,6 +117,13 @@ function withoutBrand(name: string, brand: string): string {
 /** A fit note that is not part of the name: "The Iconic Oxford Shirt - All Fits". */
 const FIT_TAIL = /\s+[-–—]\s+all fits$/i;
 
+/**
+ * The size a store hangs on a one-off piece (G2-123): "1998 Embroidered
+ * Sweater - Size XL", "… - Size L/XL". The size is shown with the store's
+ * offer, not in the name.
+ */
+export const SIZE_TAIL = /\s+[-–—]\s+size\s+[\p{L}\p{N}./]{1,8}$/iu;
+
 /** Words a store adds after its own name: "HellStar Clothing", "Burberry Official". */
 const STORE_WORDS = new Set(["", "clothing", "official", "officialstore", "officialsite", "store", "shop", "online", "onlinestore"]);
 
@@ -138,7 +145,8 @@ function isStoreTail(tail: string, brand: string): boolean {
  * The name without what the store's page title added to it (G2-98):
  * "Check Trousers in Knight - Men | Burberry® Official" → "Check Trousers in
  * Knight - Men", "Hellstar Ept Shirt Cream - HellStar Clothing" → "Hellstar
- * Ept Shirt Cream". Who the piece is for stays: "Tee - Men" and "Tee - Women"
+ * Ept Shirt Cream", "1998 Embroidered Sweater - Size XL" → "1998 Embroidered
+ * Sweater" (G2-123). Who the piece is for stays: "Tee - Men" and "Tee - Women"
  * are two pieces. A " | " that is left is part of the name ("Long Sleeve |
  * Heaven On Earth", a print's name) and reads as a dash: a page title already
  * uses "|" to separate the site.
@@ -153,7 +161,7 @@ export function withoutStoreTails(name: string, brand: string): string {
     if (dash && dash.index > 0 && isStoreTail(dash[1], brand) && bare(dash[1]) !== bare(out.slice(0, dash.index))) {
       out = out.slice(0, dash.index);
     }
-    out = out.replace(FIT_TAIL, "").trim();
+    out = out.replace(FIT_TAIL, "").replace(SIZE_TAIL, "").trim();
     if (out === before) break;
   }
   return (out || name).replace(/\s+\|\s+/g, " – ").replace(/\u200b/g, "").trim();
