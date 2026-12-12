@@ -93,6 +93,14 @@ const DICT = defineDict({
 });
 type FooterStrings = typeof DICT.en;
 
+// The build's day and short commit, e.g. "v2026-12-10 · 1a2b3c4". Both are
+// written into the bundle by next.config.ts; the commit is empty on a build
+// without git or SOURCE_COMMIT, and then only the day is shown.
+const BUILD_STAMP = [
+  `v${process.env.GOO_BUILD_DATE ?? ""}`,
+  (process.env.GOO_BUILD_COMMIT ?? "").slice(0, 7),
+].filter((part) => part && part !== "v").join(" · ");
+
 export default function Footer() {
   const t = useDict(DICT);
   return (
@@ -134,7 +142,7 @@ export default function Footer() {
 
           <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-[12px] text-[var(--foreground-muted)]">
             <p>© {new Date().getFullYear()} GOO. {t.rights}</p>
-            <span className="opacity-60">v{new Date().toISOString().slice(0, 10)}</span>
+            <span className="text-[var(--foreground-subtle)]">{BUILD_STAMP}</span>
           </div>
         </div>
 
@@ -189,9 +197,7 @@ export default function Footer() {
                 {t.taxes}
               </span>
               <LanguageSwitch />
-              <span className="text-xs text-[var(--foreground-subtle)] opacity-40">
-                v{new Date().toISOString().slice(0, 10)}
-              </span>
+              <span className="text-xs text-[var(--foreground-subtle)]">{BUILD_STAMP}</span>
 
             </div>
           </div>

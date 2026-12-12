@@ -46,8 +46,11 @@
   --background: #F4F2EE;
   --surface: #FFFFFF;
   --foreground: #0A0A0A;
-  --foreground-muted: #6B6B6B;
-  --foreground-subtle: #A8A8A8;
+  /* Muted and subtle text pass 4.5:1 on every fill they sit on: the page,
+     cards, and the chips (--fg-overlay-08 over the page). Subtle stays the
+     lighter step of the two (G2-100: they were 4.0:1 and 1.8:1 on a chip). */
+  --foreground-muted: #525252;
+  --foreground-subtle: #636363;
   --border: #E8E6E0;
   --border-strong: #C0BEB8;
 
@@ -68,8 +71,8 @@
   --background: #0A0A0A;
   --surface: #141414;
   --foreground: #F0EEE8;
-  --foreground-muted: #888884;
-  --foreground-subtle: #6E6E6A;
+  --foreground-muted: #A8A8A4;
+  --foreground-subtle: #8C8C88;
   --border: #222220;
   --border-strong: #3A3A38;
 
@@ -102,8 +105,11 @@
      text the admin used on its own tinted fill was 2:1 to 2.5:1 in the light
      theme ("PRO", "SUPER ADMIN"). Light uses the 700 shades (amber-800 for
      warn: amber-700 on its own fill over the canvas was 4.2:1), dark the 400s.
-     --*-line is the border of a status badge or banner. */
+     --*-line is the border of a status badge or banner.
+   - --foreground-muted keeps the admin's own value: the site darkened its
+     muted/subtle pair for chips (G2-100), the admin has its own scale. */
 .admin-theme-light {
+  --foreground-muted: #6B6B6B;
   --foreground-subtle: #706E6A;
   --ok: #047857;
   --ok-bg: rgba(52, 211, 153, 0.14);
@@ -120,6 +126,7 @@
   --err-on-inverse: #F87171;
 }
 .admin-theme-dark {
+  --foreground-muted: #888884;
   --foreground-subtle: #80807C;
   --ok: #34D399;
   --ok-bg: rgba(52, 211, 153, 0.12);
