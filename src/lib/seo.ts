@@ -9,6 +9,7 @@ import { CURRENCIES, DISPLAY_FALLBACK_RATES, applyFormat, currencyInfo, fallback
 import { seasonsPhrase } from "@/lib/seasons";
 import { displayProductName } from "@/lib/product-name";
 import { isRealPrice, totalUsdRange } from "@/lib/price";
+import { styleLabel } from "@/lib/style-keywords";
 
 /** Canonical site origin — always the non-www apex domain. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
@@ -169,7 +170,22 @@ export function buildOutfitSeo(outfit: Outfit, rates: Record<string, number> = D
   const offer = price ? `${piecesLabel ? `${piecesLabel} ` : ""}from ${price}` : piecesLabel;
   // The piece count goes first when the whole title would be cut off in results.
   const full = [heading, offer].filter(Boolean).join(" — ");
-  const title = full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : price ? `${heading} from ${price}` : heading;
+  const plain = full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : price ? `${heading} from ${price}` : heading;
+
+  // "Pink Layers — Streetwear outfit, 4 pieces from $894": the style and the
+  // word "outfit" are what people search for ("streetwear outfits", G2-46),
+  // and the studio's name rarely says both. A style the name already says
+  // is not repeated ("Black Cargo Streetwear — outfit, …"). With the brand
+  // suffix when it fits, without it when not; past 60 characters the title
+  // falls back to the name, pieces and price as before.
+  const styleName = style ? styleLabel(style) : "";
+  const what = styleName && !heading.toLowerCase().includes(styleName.toLowerCase()) ? `${styleName} outfit` : "outfit";
+  const keyed = [
+    `${heading} — ${what}${offer ? `, ${offer}` : ""}`,
+    ...(price ? [`${heading} — ${what} from ${price}`] : []),
+  ];
+  const title =
+    keyed.find((t) => t.length + TITLE_SUFFIX.length <= TITLE_MAX) ?? keyed.find((t) => t.length <= TITLE_MAX) ?? plain;
 
   const own = (outfit.description ?? "").trim();
   const byBrands = brands.length ? ` featuring ${brands.slice(0, 3).join(", ")}` : "";
@@ -227,6 +243,16 @@ export function primaryVariantId(product: Product): string {
  */
 export function outfitDisplayName(outfit: Pick<Outfit, "name">): string {
   return (outfit.name ?? "").trim() || "Outfit";
+}
+
+/**
+ * Whether an outfit's page belongs in search (G2-46): it has pieces, and a
+ * picture — its own or one of a piece's, which its collage is made of. One
+ * without either is an empty page in a result: `noindex`, and out of the sitemap.
+ */
+export function isOutfitIndexable(outfit: Pick<Outfit, "items" | "imageUrl">): boolean {
+  if (!outfit.items?.length) return false;
+  return Boolean(outfit.imageUrl?.trim()) || outfit.items.some((i) => Boolean(i.product?.imageUrl));
 }
 
 // ── Product meta description ─────────────────────────────────────────────────
@@ -583,11 +609,14 @@ export function productJsonLd(product: Product, rates?: Record<string, number>):
   };
 }
 
-export function outfitJsonLd(outfit: Outfit, heading: string): Record<string, unknown> {
+export function outfitJsonLd(outfit: Outfit, heading: string, description?: string): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: heading,
+    url: absoluteUrl(`/outfit/${outfit.id}`),
+    ...(description ? { description } : {}),
+    ...(outfit.imageUrl && /^https?:\/\//.test(outfit.imageUrl) ? { image: outfit.imageUrl } : {}),
     numberOfItems: outfit.items.length,
     itemListElement: outfit.items.map((item, i) => ({
       "@type": "ListItem",
