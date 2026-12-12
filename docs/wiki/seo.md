@@ -10,6 +10,7 @@
 `Loose Tapered Pant — Gramicci — from $120 at 3 stores`.
 
 - Название — то, что показывает страница (`displayProductName`, G2-93, [catalog.md](catalog.md)): без бренда в начале, без КАПСА, перед артикулом — цвет и подкатегория, код остаётся («Black Boots M-994-C19 — New Rock — from …»). То же название идёт в описание, в последнюю крошку разметки и в подпись картинки Open Graph. В разметке `Product` — исходное название.
+- JSON-LD `Product` на странице товара и список вещей образа (ItemList на `/outfit/<id>`) — тоже название с витрины (`productJsonLd`, `outfitJsonLd`, G2-123): до этого в разметке оставались «| Burberry® Official», «- HellStar Clothing», «- Size XL», хотя `<title>` был чистым. Проверка — `npm run name:check`.
 - Список товаров в разметке страниц категорий и брендов (ItemList), лента «Shop this section» в журнале и `/sitemap-page/products/<n>` тоже берут название из `displayProductName` (G2-123): хвосты магазина («| Burberry® Official», «- Size XL») в разметку не попадают.
 - Бренд не повторяется, если он уже есть в названии (у коллабораций: «Nike x Off-White …»).
 - Порядок всегда один: название — бренд — цена (G2-98). Раньше длинный заголовок ставил цену перед брендом, и у соседних товаров порядок прыгал.
