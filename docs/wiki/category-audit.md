@@ -39,7 +39,7 @@ AI категорию не ставит. После сбора её меняют
 
 Проверка — `npm run category:check` (в CI): все примеры прохода и ловушки («Pillow Slide», «Towelling Polo», «Biker Shorts», «Nike Book 1», «'Cocoa Powder'»). На всём каталоге новые правила меняют ответ у 32 названий, все 32 — в верную сторону.
 
-В том же `category:check` с G2-125 — сверка правила страниц `/c/…` (`answersToSubcategories`, `src/lib/categories.ts`) с фильтром каталога (`inCategory`): на всех группах и подкатегориях встроенного дерева обе стороны должны отобрать одни и те же вещи. Подробнее — [public-site.md](public-site.md).
+В том же `category:check` с G2-125 — сверка правила страниц `/c/…` (`answersToSubcategories`, `src/lib/categories.ts`) с фильтром каталога (`inCategory`): на всех группах и подкатегориях встроенного дерева обе стороны должны отобрать одни и те же вещи. Подробнее — [public-site.md](public-site.md). Там же лежит `prod-counts.mjs` — та же сверка на живом сайте по всем страницам `/c/…` (не входит в `category:check`: нужен сайт).
 
 ## Сколько сейчас не на месте
 

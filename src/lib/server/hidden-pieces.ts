@@ -16,7 +16,7 @@
  */
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { hasPhoto } from "@/lib/data/db";
-import { gonePhotoUrls } from "@/lib/data/photo-check";
+import { gonePhotoUrls, photoChecksReady } from "@/lib/data/photo-check";
 
 /** A hidden listed piece, as a facet counts it: [brand, category, subcategory]. */
 export type HiddenPiece = { brand: string; category: string; sub: string | null };
@@ -52,6 +52,7 @@ const quoted = (v: string) => `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}
  */
 export async function hiddenListedPieces(): Promise<HiddenPiece[]> {
   if (!isSupabaseConfigured || !supabase) return [];
+  await photoChecksReady();
   const gone = gonePhotoUrls();
   const filters = ["image_url.is.null", 'image_url.eq.""'];
   if (gone.length) filters.push(`image_url.in.(${gone.map(quoted).join(",")})`);
