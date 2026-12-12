@@ -106,7 +106,10 @@ export function normalizeCurrencyCode(currency?: string): string {
   const bySymbol = CURRENCIES.find((c) => c.symbol === raw);
   if (bySymbol) return bySymbol.code;
   const code = raw.toUpperCase();
-  return currencyInfo(code) ? code : "USD";
+  // Any ISO code is kept, not only the switcher's seven (G2-128): an
+  // Australian store's "AUD" read as "USD" put "$35 at 1 store" in the title of
+  // a piece the page itself prints at $23.
+  return /^[A-Z]{3}$/.test(code) ? code : "USD";
 }
 
 /**
@@ -115,8 +118,10 @@ export function normalizeCurrencyCode(currency?: string): string {
  * Deterministic (does not depend on server locale).
  */
 export function formatMetaPrice(amount: number, currency?: string): string {
-  const info = currencyInfo(normalizeCurrencyCode(currency)) ?? CURRENCIES[0];
+  const code = normalizeCurrencyCode(currency);
   const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(amount));
+  // A currency without a sign of ours keeps its code ("35 AUD"), never "$".
+  const info = currencyInfo(code) ?? { symbol: code, position: "suffix" as const };
   return withCurrencySymbol(num, info);
 }
 
