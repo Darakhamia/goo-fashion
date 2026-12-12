@@ -8,7 +8,7 @@ import { STRINGS_UK, SECTIONS_UK, type CookieStrings } from "./uk";
 import { OPERATOR } from "@/lib/legal-entity";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Cookie Policy",
+  title: "Cookie Policy & Browser Storage",
   description: "Every cookie and browser-storage key Goo Fashion uses, and how to manage them.",
   path: "/cookie",
 });

@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({
-  title: "All Brands",
+  title: "All Brands A–Z: Compare Prices Across Stores",
   description:
     "Every brand in the GOO catalog, A to Z, with how many pieces of each — compare prices across stores and buy from the original retailer.",
   path: "/brands",

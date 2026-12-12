@@ -86,6 +86,11 @@ jobs:
       - name: Cookie policy keys
         run: npm run cookie:check
 
+      # Длина заголовков страниц (G2-131): 30–65 знаков, сначала меньше
+      # брендов, потом без « | GOO Fashion» — landingTitle в src/lib/seo.ts.
+      - name: Page title length
+        run: npm run title:check
+
       - name: Build
         run: npm run build
 

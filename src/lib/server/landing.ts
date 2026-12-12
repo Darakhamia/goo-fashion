@@ -28,7 +28,7 @@ import {
   landingSlug,
   subcategoryPath,
 } from "@/lib/landing-paths";
-import { displayedPriceLabel } from "@/lib/seo";
+import { displayedPriceLabel, landingTitle } from "@/lib/seo";
 import { storefrontRates } from "@/lib/server/fx";
 import { formatCount, hasPrice, isRealPrice, itemPrice } from "@/lib/price";
 import { DISPLAY_FALLBACK_RATES, fallbackToUsd, ratesToUsd } from "@/lib/currency";
@@ -741,6 +741,11 @@ export function landingCopy(page: Landing, tree: CategoryGroup[], rates?: Record
   const storeBit = stores.length ? ` Sold by ${listPhrase(stores, moreStores)}.` : "";
   const genders = top(new Map([...stats.genders].filter(([g]) => g !== "unisex")), 2);
   const forWhom = genders.length === 2 ? " for men and women" : genders.length === 1 ? ` for ${genders[0]}` : "";
+  const forWhomTitle = genders.length === 2 ? " for Men & Women" : genders.length === 1 ? ` for ${genders[0] === "men" ? "Men" : "Women"}` : "";
+  // What LandingView adds to the title of page 2 on; the title leaves room for it.
+  const reserve = page.pageNo > 1 ? ` — Page ${page.pageNo}` : "";
+  const titled = (options: string[], more: string[] = [forWhomTitle, " — Compare Prices"]) =>
+    landingTitle(options, more.filter(Boolean), reserve);
 
   const [fromUk, toUk] = range ? [ukGrouping(range.from), ukGrouping(range.to)] : [];
   const pricesUk = range ? (fromUk === toUk ? ` за ${fromUk}` : `, ціни від ${fromUk} до ${toUk}`) : "";
@@ -757,7 +762,9 @@ export function landingCopy(page: Landing, tree: CategoryGroup[], rates?: Record
     const lineOf = page.parent ? ` — a line of ${page.parent.name}` : "";
     const kindsUk = kinds.map(kindUk);
     return {
-      title: kindTitle.length ? `${name} ${listPhrase(kindTitle).replace(" and ", " & ")}` : name,
+      title: titled(
+        kindTitle.length ? [kindTitle, kindTitle.slice(0, 1)].map((k) => `${name} ${listPhrase(k).replace(" and ", " & ")}`) : [name],
+      ),
       heading: name,
       intro:
         `${n} ${name} ${n === 1 ? "piece" : "pieces"}${lineOf}${lines}${kinds.length ? `, mostly ${listPhrase(kinds)}` : ""}${forWhom}${prices}.` +
@@ -775,7 +782,7 @@ export function landingCopy(page: Landing, tree: CategoryGroup[], rates?: Record
 
   if (page.kind === "brand-subcategory" && page.parent && page.facet) {
     return {
-      title: `${name}${genders.length === 2 ? " for Men & Women" : genders.length === 1 ? ` for ${genders[0] === "men" ? "Men" : "Women"}` : ""}`,
+      title: titled([`${name}${forWhomTitle}`, name], [" — Compare Prices"]),
       heading: name,
       intro:
         `${n} ${page.parent.name} ${page.facet.label.toLowerCase()}${forWhom}${prices}.` +
@@ -793,7 +800,9 @@ export function landingCopy(page: Landing, tree: CategoryGroup[], rates?: Record
   const what = name.toLowerCase();
   const parentBit = page.parent ? ` in ${page.parent.name.toLowerCase()}` : "";
   return {
-    title: brands.length ? `${name} from ${listPhrase(brands).replace(" and ", " & ")}` : name,
+    // Fewer brands before the suffix goes: "Jeans from Purple Brand, Racer
+    // Worldwide® & Polo Ralph Lauren | GOO Fashion" was 75 characters.
+    title: titled(brands.length ? [3, 2, 1].filter((k) => k <= brands.length).map((k) => `${name} from ${listPhrase(brands.slice(0, k)).replace(" and ", " & ")}`) : [name]),
     heading: name,
     intro:
       `${n} ${n === 1 ? "piece" : "pieces"} of ${what}${parentBit}${forWhom}${brands.length ? ` from ${listPhrase(brands, moreBrands)}` : ""}${prices}.` +

@@ -7,7 +7,7 @@ import ByLocale from "@/components/i18n/ByLocale";
 export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({
-  title: "Journal",
+  title: "Journal: Style Essays & Shopping Guides",
   description:
     "Style essays, shopping guides, product updates and announcements from GOO. Filter by topic or year.",
   path: "/blog",

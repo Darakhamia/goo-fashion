@@ -7,7 +7,7 @@ import { STRINGS_UK, SECTIONS_UK, type PrivacyStrings } from "./uk";
 import { OPERATOR } from "@/lib/legal-entity";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Privacy Policy",
+  title: "Privacy Policy: How We Use Your Data",
   description: "How Goo Fashion collects, uses, shares, and protects your personal data.",
   path: "/privacy",
 });
