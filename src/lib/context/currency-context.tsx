@@ -97,7 +97,11 @@ export function CurrencyProvider({
         const cached = localStorage.getItem(RATES_CACHE_KEY);
         if (cached) {
           const parsed: RateCache = JSON.parse(cached);
-          if (Date.now() - parsed.ts < CACHE_TTL) {
+          // A copy saved before G2-128 has only the switcher's six currencies:
+          // taking it would drop A$ and friends back to "no price" for an hour.
+          // Only a copy that covers every currency the page was given is used.
+          const complete = Object.keys(initialRates ?? FALLBACK_RATES).every((c) => parsed.rates?.[c] > 0);
+          if (complete && Date.now() - parsed.ts < CACHE_TTL) {
             setRates(parsed.rates);
             return;
           }
