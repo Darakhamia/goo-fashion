@@ -1727,6 +1727,28 @@
 - Для менеджера: в «My looks» (`MyLooksPanel.tsx`) строки показывают `priceMin` из каталога, а итог — сумму, сохранённую в день сборки образа. Это не округление, а другая сумма — вне G2-129, просится отдельной задачей.
 - Проверено (менеджер Дамира): прод 12.12 (PR #1172; ревью агентом — итог билдера по цене выбранного цвета и концы диапазона на страницах стилей поправлены до слияния): корзина с 5 вещами образа — строки $38 + $23 + $69 + $395 + $440 = итог $965, итог образа $965.
 
+### G2-130 · Картинки для ссылок (og:image) в формате, который понимают соцсети
+- Зачем: проход 10 (12.12). У 9 из 46 страниц `og:image`/`twitter:image` — `.avif` (`image/avif`), Facebook, X и LinkedIn такие не показывают: `/blog/winter-streetwear-outfits`, `/c/bottoms`, `/c/outerwear`, `/c/accessories`, `/c/tops/hoodies`, `/c/bottoms/jeans`, `/brands/billionaire-boys-club`, `/brands/sunflower`, `/product/ec5b5084-f956-476b-a97e-de7a2fe8beb0`. Источник — `landingMetadata` (`src/components/landing/LandingView.tsx`, `cover.imageUrl` как есть) и `openGraph` в `src/app/blog/[slug]/page.tsx`, `src/app/product/[id]/page.tsx`.
+- Готово, когда: на всех страницах `og:image` и `twitter:image` отдают JPEG/PNG/WebP (через `/_next/image` или запасную `/opengraph-image`), отвечают 200, ширина ≥ 600; скрипт-проверка по 9 страницам и выборке из sitemap — 0 AVIF; вид страниц не меняется.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/components/landing/LandingView.tsx` (только картинка в метаданных), `openGraph` в `src/app/blog/[slug]/page.tsx`, `src/app/product/[id]/page.tsx`, `src/app/outfit/**` (если там так же). Заголовки — G2-131, не трогать. Wiki — `seo.md`.
+
+### G2-131 · Длина заголовков страниц: категории не длиннее 65, служебные не короче 30
+- Зачем: проход 10 (12.12). Заголовки категорий до 75 знаков: `/c/bottoms/jeans` «Jeans from Purple Brand, Racer Worldwide® & Polo Ralph Lauren | GOO Fashion» (75), `/c/tops/hoodies` (74), `/c/outerwear` (67), `/c/tops` (66), `/c/tops/knitwear` — `src/lib/server/landing.ts:796` собирает «X from A, B & C» без предела, `pageMetadata` (`src/lib/seo.ts`) не зовёт `fittedTitle` (`TITLE_MAX` = 60). Короче 30: `/about` (19), `/blog` (21), `/sitemap-page` (21), `/contacts` (22), `/brands` (24), `/cookie` (27), `/privacy` (28).
+- Готово, когда: все заголовки из прохода (и все страницы `/c/…`, брендов — скриптом) 30–65 знаков; длинные укорачиваются по одному правилу (меньше брендов, потом без « | GOO Fashion»); короткие служебные — осмысленные, без набивки; заголовки уникальны, как были; юридические названия («Goo Fashion» в текстах) не трогать.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/lib/server/landing.ts` (только заголовок), `pageMetadata`/`fittedTitle` в `src/lib/seo.ts`, статичные `metadata` страниц `/about`, `/blog`, `/sitemap-page`, `/contacts`, `/brands`, `/cookie`, `/privacy`. Картинки og — G2-130, не трогать. Wiki — `seo.md`.
+
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
 - Проверено (менеджер Дамира, 10.12): прод: `GET /report` без входа → 307 на `/login?redirect_url=%2Freport`. PR #1084.
