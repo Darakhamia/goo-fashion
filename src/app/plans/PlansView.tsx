@@ -1,14 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
 import Image from "@/components/ui/Image";
 import { IMAGE_MONTHLY_LIMITS, PLANS as PLAN_DEFS, STYLIST_DAILY_LIMITS, type PlanId } from "@/lib/plans";
 import { defineDict } from "@/lib/i18n/locale";
 import { useDict, useLocale } from "@/lib/context/locale-context";
 import { useAuth } from "@/lib/context/auth-context";
+import { PLAN_CARDS_ID, riseOnView } from "./rise-on-view";
 
 /*
  * /plans, mockup «Тарифы А» (G2-17, Давид 06.12): your limits on top in tiles
@@ -375,7 +375,7 @@ function useUsage(): { usage: Usage | null; loading: boolean } {
 // people to /plans?highlight=<plan> for the plan the feature actually needs.
 const DEFAULT_HIGHLIGHT: PaidPlan = "pro";
 
-function PlansContent({ highlightId, pricesUah, example }: { highlightId: PaidPlan; pricesUah: Record<PaidPlan, number>; example: ExampleLook | null }) {
+function PlansContent({ highlightId, quiet, pricesUah, example }: { highlightId: PaidPlan; quiet: boolean; pricesUah: Record<PaidPlan, number>; example: ExampleLook | null }) {
   const router = useRouter();
   const t = useDict(DICT);
   const { usage, loading } = useUsage();
@@ -383,12 +383,16 @@ function PlansContent({ highlightId, pricesUah, example }: { highlightId: PaidPl
 
   const price = (p: PaidPlan) => ({ usd: PLAN_DEFS[p].price, uah: pricesUah[p] });
 
+  // Cards below the first screen wait until scrolled to (rise-on-view.ts).
+  // On a full load page.tsx's inline script has already done this.
+  useLayoutEffect(() => { riseOnView(document.getElementById(PLAN_CARDS_ID)); }, []);
+
   return (
     <div className="min-h-screen">
       <div className="max-w-[1100px] mx-auto px-3 md:px-12">
 
         {/* ── Header ── Phones: a calm left-aligned title (§12.1). */}
-        <div className="px-1 pt-5 mb-5 md:px-0 md:pt-24 md:mb-16 md:text-center animate-fade-up">
+        <div className="px-1 pt-5 mb-5 md:px-0 md:pt-24 md:mb-16 md:text-center animate-fade-up-painted">
           <p className="hidden md:block font-mono text-[10px] tracking-[0.22em] uppercase text-[var(--foreground-subtle)] mb-4">{t.pricing}</p>
           {/* Desktop keeps the -0.022em the size rule gave text-5xl (§12.13). */}
           <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] md:text-6xl md:leading-[1.05] md:font-black md:uppercase md:tracking-[-0.022em] text-[var(--foreground)] mb-2 md:mb-5">
@@ -401,25 +405,23 @@ function PlansContent({ highlightId, pricesUah, example }: { highlightId: PaidPl
         {usage ? <LimitsTiles usage={usage} pricesUah={pricesUah} /> : loading ? <LimitsSkeleton /> : null}
 
         {/* ── Plan cards ── */}
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-3 gap-2.5 md:gap-5"
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-60px" }}
-          variants={{ show: { transition: { staggerChildren: 0.1 } } }}
-        >
+        {/* The cards rise in with a CSS animation, 0.1 s apart: those on the
+            first screen from the first paint, the rest when scrolled to
+            (rise-on-view.ts). framer-motion's entrance started them all at
+            opacity 0 and showed them only once the page's JavaScript had run
+            (G2-122). */}
+        <div id={PLAN_CARDS_ID} className="grid grid-cols-1 md:grid-cols-3 gap-2.5 md:gap-5">
           {PAID.map((id) => {
             const highlighted = id === highlightId;
             const isCurrent = currentPlan === id;
             const badge = isCurrent ? t.current : t.badge[id];
             return (
-              <motion.div
+              <div
                 key={id}
-                variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0 } }}
-                transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+                style={{ animationDelay: `${PAID.indexOf(id) * 100}ms` }}
                 // Phones: every card is a plaque; the highlighted one gets a ring
                 // rather than the desktop's dark fill.
-                className={`flex flex-col p-[18px] md:p-10 relative rounded-[20px] md:rounded-2xl bg-[var(--surface)] md:border transition-colors duration-200 ${
+                className={`animate-plan-card flex flex-col p-[18px] md:p-10 relative rounded-[20px] md:rounded-2xl bg-[var(--surface)] md:border ${quiet ? "" : "transition-colors duration-200 "}${
                   highlighted
                     ? "shadow-[inset_0_0_0_1.5px_var(--foreground)] md:bg-[var(--foreground)] md:border-[var(--foreground)] md:shadow-lg"
                     : "md:bg-[var(--background)] md:border-[var(--border)] md:hover:border-[var(--foreground-muted)]"
@@ -479,10 +481,10 @@ function PlansContent({ highlightId, pricesUah, example }: { highlightId: PaidPl
                 >
                   {isCurrent ? t.manage : t.cta[id]}
                 </button>
-              </motion.div>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
         <p className="mt-3 md:mt-6 mb-9 md:mb-24 px-1 md:px-0 md:text-center text-[12px] md:text-xs leading-relaxed text-[var(--foreground-muted)]">{t.chargeNote}</p>
 
         {/* ── Example outfit image ── */}
@@ -550,18 +552,45 @@ function PlansContent({ highlightId, pricesUah, example }: { highlightId: PaidPl
   );
 }
 
-function PlansWithHighlight(props: { pricesUah: Record<PaidPlan, number>; example: ExampleLook | null }) {
+/**
+ * Reads ?highlight= for the page. It sits in its own Suspense boundary with
+ * nothing as the fallback: useSearchParams in a page that is built ahead of
+ * time makes React drop the boundary's server HTML and draw it again in the
+ * browser. When that boundary held the whole page, the title, the plans and
+ * their text were painted a second time at hydration, and that late paint was
+ * the phone LCP (3.3–3.6 s, G2-122). Now only this empty reader is redrawn.
+ *
+ * A layout effect, so after a move inside the site the right card is set
+ * before the first paint, never Pro first.
+ */
+function HighlightFromUrl({ onChange }: { onChange: (plan: PaidPlan) => void }) {
   const highlight = useSearchParams().get("highlight");
-  const highlightId = PAID.find((p) => p === highlight) ?? DEFAULT_HIGHLIGHT;
-  return <PlansContent highlightId={highlightId} {...props} />;
+  useLayoutEffect(() => {
+    onChange(PAID.find((p) => p === highlight) ?? DEFAULT_HIGHLIGHT);
+  }, [highlight, onChange]);
+  return null;
 }
 
-// useSearchParams needs a Suspense boundary. The fallback is the same page with
-// the default highlight, so the prerendered HTML still carries the full content.
 export function PlansView(props: { pricesUah: Record<PaidPlan, number>; example: ExampleLook | null }) {
+  // `quiet`: the card colours change without their 0.2 s transition, so a
+  // highlight taken from the link jumps into place instead of flowing over
+  // from Pro. Hover transitions come back two frames later.
+  const [hl, setHl] = useState<{ id: PaidPlan; quiet: boolean }>({ id: DEFAULT_HIGHLIGHT, quiet: false });
+  const onChange = useCallback((id: PaidPlan) => setHl((prev) => (prev.id === id ? prev : { id, quiet: true })), []);
+  useEffect(() => {
+    if (!hl.quiet) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setHl((prev) => ({ ...prev, quiet: false })));
+    });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [hl]);
   return (
-    <Suspense fallback={<PlansContent highlightId={DEFAULT_HIGHLIGHT} {...props} />}>
-      <PlansWithHighlight {...props} />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <HighlightFromUrl onChange={onChange} />
+      </Suspense>
+      <PlansContent highlightId={hl.id} quiet={hl.quiet} {...props} />
+    </>
   );
 }
