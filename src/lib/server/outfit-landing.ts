@@ -9,8 +9,8 @@ import { readAllOutfits } from "@/lib/data/db";
 import { outfitStylePath } from "@/lib/landing-paths";
 import { STYLE_KEYWORD_LIST, styleLabel } from "@/lib/style-keywords";
 import { outfitTotalLabel } from "@/lib/seo";
-import { DISPLAY_FALLBACK_RATES, ratesToUsd } from "@/lib/currency";
-import { totalUsdRange } from "@/lib/price";
+import { DISPLAY_FALLBACK_RATES } from "@/lib/currency";
+import { shownEnds } from "@/lib/shown-total";
 import { storefrontRates } from "@/lib/server/fx";
 import { LANDING_MIN_PRODUCTS, listPhrase, type LandingCopy, type LandingLink } from "@/lib/server/landing";
 import type { Outfit, StyleKeyword } from "@/lib/types";
@@ -57,17 +57,6 @@ export async function outfitLanding(style: string): Promise<OutfitLanding | unde
 }
 
 /**
- * An outfit's total in dollars as its card adds it (`OutfitTotal`): the sum
- * of its pieces' cheapest stores with `rates`; the stored total when it has no
- * pieces. The same sum `outfitTotalLabel` prints.
- */
-function liveTotalUsd(outfit: Outfit, rates: Record<string, number>): number {
-  return outfit.items.length
-    ? totalUsdRange(outfit.items.map((it) => it.product), ratesToUsd(rates)).min
-    : outfit.totalPriceMin;
-}
-
-/**
  * Title, heading and opening paragraph from the outfits themselves. `rates`
  * is the table the page prints its prices with (`storefrontRates`, G2-108):
  * "complete looks from $X" is the cheapest card's total, summed the way the
@@ -84,16 +73,17 @@ export function outfitLandingCopy(page: OutfitLanding, rates: Record<string, num
   const brands = [...brandCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([b]) => b);
   const top = brands.slice(0, 3);
   // Only looks whose total is a real price (`outfitTotalLabel` is null otherwise).
-  const priced = page.outfits
-    .map((o) => ({ usd: liveTotalUsd(o, rates), label: outfitTotalLabel(o, rates) }))
-    .filter((t): t is { usd: number; label: string } => t.label !== null);
-  const low = priced.length ? priced.reduce((a, b) => (a.usd <= b.usd ? a : b)) : undefined;
-  const high = priced.length ? priced.reduce((a, b) => (a.usd >= b.usd ? a : b)) : undefined;
+  // The cheapest and dearest are picked by the very figure printed (G2-129):
+  // picked by the unrounded sum, two looks a dollar apart could read
+  // "from $102 to $100".
+  const ends = shownEnds(page.outfits.map((o) => outfitTotalLabel(o, rates)).filter((l): l is string => l !== null));
+  const low = ends?.low;
+  const high = ends?.high;
   const prices =
     low && high
-      ? low.label === high.label
-        ? `, a complete look for ${low.label}`
-        : `, complete looks from ${low.label} to ${high.label}`
+      ? low === high
+        ? `, a complete look for ${low}`
+        : `, complete looks from ${low} to ${high}`
       : "";
   const what = page.label.toLowerCase();
   return {

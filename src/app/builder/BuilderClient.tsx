@@ -10,7 +10,7 @@ import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { useAuth } from "@/lib/context/auth-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
-import { itemPrice, piecePrice, totalUsd } from "@/lib/price";
+import { piecePrice, totalUsd } from "@/lib/price";
 import { shownTotal } from "@/lib/shown-total";
 import { UpgradeModal, parseUpgradePrompt, type UpgradePrompt } from "@/components/upgrade/UpgradeModal";
 import { StylePicker, type GenerationStyle } from "@/components/look/StylePicker";
@@ -647,10 +647,22 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
     [selection, toUsd],
   );
   // What the "Total" and "Shop" buttons print: the piece rows as printed,
-  // added up (G2-129). `totalPrice` stays the dollar figure saved with a look.
+  // added up (G2-129) — each at the price its row shows, the picked colour's
+  // when one is picked (`priceText`). `totalPrice` stays the dollar figure
+  // saved with a look.
   const totalText = useMemo(
-    () => shownTotal((Object.values(selection).filter(Boolean) as Product[]).map((p) => itemPrice(p, toUsd)), formatPrice, currency),
-    [selection, toUsd, formatPrice, currency],
+    () =>
+      shownTotal(
+        SLOTS.flatMap(({ id }) => {
+          const p = selection[id];
+          if (!p) return [];
+          const variant = p.variants?.find((v) => v.id === variantOverrides[id]);
+          return [piecePrice(p, variant, toUsd)];
+        }),
+        formatPrice,
+        currency,
+      ),
+    [selection, variantOverrides, toUsd, formatPrice, currency],
   );
 
   const selectedCount = Object.values(selection).filter(Boolean).length;

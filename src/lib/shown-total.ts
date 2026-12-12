@@ -50,3 +50,20 @@ export function shownSum(lines: ShownLine[], format: FormatPrice): number {
 export function shownTotal(lines: ShownLine[], format: FormatPrice, display: string): string {
   return format(shownSum(lines, format), display);
 }
+
+/**
+ * The lowest and highest of several printed totals, compared by the figures
+ * they print — never by the unrounded sums behind them, which can order two
+ * totals a dollar apart the other way round ("from $102 to $100"). Undefined
+ * for an empty list.
+ */
+export function shownEnds(labels: string[]): { low: string; high: string } | undefined {
+  if (!labels.length) return undefined;
+  let low = labels[0];
+  let high = labels[0];
+  for (const label of labels) {
+    if (shownAmount(label) < shownAmount(low)) low = label;
+    if (shownAmount(label) > shownAmount(high)) high = label;
+  }
+  return { low, high };
+}

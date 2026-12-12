@@ -27,7 +27,7 @@
 - `/api/exchange-rates` отдаёт браузеру после загрузки — ту же самую;
 - страница товара берёт для `<title>`, описания и JSON-LD (`displayedPriceLabel(…, rates)`, `productJsonLd(product, rates)`), страница образа — для `<title>` и описания (`buildOutfitSeo(outfit, rates)`).
 - страницы категорий и брендов (`/c/*`, `/brands/*`) — для «priced from $X to $Y» в описании и первом абзаце (`landingPageCopy` в `landing.ts`, G2-108);
-- образы по стилю (`/outfits/*`) — для «complete looks from $X to $Y» (`outfitLandingPageCopy` в `outfit-landing.ts`): края диапазона — суммы вещей, как на карточке образа (`outfitTotalLabel`), а не сохранённые при публикации;
+- образы по стилю (`/outfits/*`) — для «complete looks from $X to $Y» (`outfitLandingPageCopy` в `outfit-landing.ts`): края диапазона — суммы вещей, как на карточке образа (`outfitTotalLabel`), а не сохранённые при публикации; самый дешёвый и дорогой образ выбираются по напечатанной сумме (`shownEnds`, G2-129), поэтому «from $102 to $100» не бывает;
 - карточки «Shop this section» в статье (`src/app/blog/[slug]/page.tsx`): магазин выбирается как на странице товара (`cheapestOffer`), цена печатается по этой таблице.
 Новых запросов к источнику курсов это не добавляет: `storefrontRates()` кэширован на час, а корневой layout зовёт его на каждой странице.
 

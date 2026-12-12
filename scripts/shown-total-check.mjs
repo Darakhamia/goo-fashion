@@ -11,7 +11,8 @@
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const { shownAmount, shownSum, shownTotal } = await import(path.join(ROOT, "src/lib/shown-total.ts"));
+const { shownAmount, shownEnds, shownSum, shownTotal } = await import(path.join(ROOT, "src/lib/shown-total.ts"));
+const { piecePrice } = await import(path.join(ROOT, "src/lib/price.ts"));
 const { applyFormat } = await import(path.join(ROOT, "src/lib/currency.ts"));
 
 let failed = 0;
@@ -75,6 +76,39 @@ for (const [name, lines] of Object.entries(BASKETS)) {
 }
 // The baskets are worth checking only if the old sum got some of them wrong.
 check("the old single rounding misses the row sum in some of these cases", oldWouldDiffer > 0, `${oldWouldDiffer} cases`);
+
+// ── Builder with a colour picked: the total takes the colour's price ─────────
+// The row of a piece with a picked colour prints the variant's catalogue price
+// (`piecePrice`), not the base piece's store price; the total adds that row.
+{
+  const toUsd = (amount, c) => (c === "USD" ? amount : RATES[c] ? amount / RATES[c] : null);
+  const format = (amount, source) => applyFormat(amount, "USD", RATES, source ?? "USD");
+  const jacket = { id: "base", priceMin: 199, currency: "EUR", retailers: [{ price: 182.5, currency: "EUR" }] };
+  const black = { id: "black", priceMin: 231.4 };
+  const tee = { id: "tee", priceMin: 54.5, currency: "EUR", retailers: [{ price: 54.5, currency: "EUR" }] };
+  const rows = [piecePrice(jacket, black, toUsd), piecePrice(tee, null, toUsd)];
+  const printed = rows.map((o) => format(o.amount, o.currency));
+  const total = shownTotal(rows, format, "USD");
+  check("builder: a picked colour's row is in the total", shownAmount(total) === printed.reduce((s, r) => s + shownAmount(r), 0),
+    `${printed.join(" + ")} = ${total}`);
+  // The variant keeps the piece's currency: €231.40 → $271; the base piece's store is €182.50 → $214.
+  check("builder: the colour's price, not the base piece's", printed[0] === "$271" && printed[1] === "$64" && total === "$335",
+    `${printed[0]} (base piece would be ${format(182.5, "EUR")})`);
+}
+
+// ── Style pages: "from … to …" picks its ends by the printed totals ──────────
+// Each printed total is a sum of rounded rows, so it can be up to half a dollar
+// per row off the unrounded sum: a look summing $100.9 unrounded can print
+// $102, one summing $101.2 can print $100. Picked by the unrounded sums, the
+// page read "from $102 to $100"; picked by the printed figures, it cannot.
+{
+  const ends = shownEnds(["$102", "$100", "$1,016", "$99"]);
+  check('style page: low end is the smallest printed total', ends?.low === "$99", ends?.low);
+  check('style page: high end is the largest printed total', ends?.high === "$1,016", ends?.high);
+  const two = shownEnds(["$102", "$100"]);
+  check('style page: never "from $102 to $100"', two?.low === "$100" && two?.high === "$102", `from ${two?.low} to ${two?.high}`);
+  check("style page: nothing priced → no range", shownEnds([]) === undefined);
+}
 
 // ── Rows themselves are untouched ────────────────────────────────────────────
 check("a row prints as before (€54.50 read in dollars)", applyFormat(54.5, "USD", RATES, "EUR") === "$64");
