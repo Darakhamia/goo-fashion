@@ -1,6 +1,7 @@
 import { getLatestOutfits } from "@/lib/data/db";
 import type { Outfit } from "@/lib/types";
 import type { FeatureId } from "@/lib/feature-pages";
+import { displayProductName } from "@/lib/product-name";
 
 /*
  * The live example on the feature pages (G2-27): a real published look with
@@ -55,7 +56,7 @@ function piecesOf(look: Outfit): ExamplePiece[] {
       if (slot) taken.add(slot);
       return {
         id: i.product.id,
-        name: i.product.name,
+        name: displayProductName(i.product),
         brand: String(i.product.brand),
         imageUrl: i.product.imageUrl,
         price: i.product.priceMin,

@@ -5,10 +5,13 @@
 // src/lib/product-name.ts is loaded as is (Node strips the types). The 30 names
 // below (and the G2-98 tails) are real catalogue rows (prod, 10.12.2026) with what the shop window
 // shows for them. Exits 1 if any check failed, after printing every result.
+// The import's own cleaning (`tidyProductName`, G2-123) is checked at the end;
+// it needs the "@/…" loader `npm run name:check` registers.
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const { displayProductName, isArticleCode } = await import(path.join(ROOT, "src/lib/product-name.ts"));
+const { tidyProductName, cleanName } = await import(path.join(ROOT, "src/lib/server/product-fields.ts"));
 
 let failed = 0;
 const check = (name, ok, extra = "") => {
@@ -55,7 +58,11 @@ const CATALOGUE = [
   {"name": "Hellstar Ept Shirt Cream - HellStar Clothing", "brand": "Hellstar", "category": "tops", "subcategory": "T-Shirts", "colors": [], "expect": "Ept Shirt Cream"},
   {"name": "Studios Records Star Shorts By Hellstar - Black - HellStar Clothing", "brand": "Hellstar", "category": "shorts", "subcategory": "Shorts", "colors": [], "expect": "Studios Records Star Shorts By Hellstar - Black"},
   {"name": "The Iconic Oxford Shirt - All Fits", "brand": "Polo Ralph Lauren", "category": "shirts", "subcategory": "Shirts", "colors": [], "expect": "The Iconic Oxford Shirt"},
-  {"name": "1998 Embroidered Sweater - Size XL", "brand": "Polo Ralph Lauren", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "1998 Embroidered Sweater - Size XL"},
+  // The size on a one-off piece goes too (G2-123, 71 Ralph Lauren rows on 12.12).
+  {"name": "1998 Embroidered Sweater - Size XL", "brand": "Polo Ralph Lauren", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "1998 Embroidered Sweater"},
+  {"name": "1988 Hand-Knit Reindeer Sweater - Size L", "brand": "Ralph Lauren Vintage", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "1988 Hand-Knit Reindeer Sweater"},
+  {"name": "Cable-Knit Cashmere Sweater - Size L/XL", "brand": "Ralph Lauren", "category": "knitwear", "subcategory": "Sweaters", "colors": [], "expect": "Cable-Knit Cashmere Sweater"},
+  {"name": "Plus Size Wrap Dress", "brand": "Ralph Lauren", "category": "dresses", "subcategory": "Dresses", "colors": [], "expect": "Plus Size Wrap Dress"},
   // Not the store: a material, a line or a collaboration stays (review G2-98).
   {"name": "Fleece Jacket - Polartec® 200", "brand": "Patagonia", "category": "outerwear", "subcategory": "Jackets", "colors": [], "expect": "Fleece Jacket - Polartec® 200"},
   {"name": "Shell | GORE-TEX™ Pro", "brand": "Arc'teryx", "category": "outerwear", "subcategory": "Jackets", "colors": [], "expect": "Shell – GORE-TEX™ Pro"},
@@ -91,6 +98,27 @@ check("single capitals word is left alone", displayProductName({ name: "BAPE", b
 check("model numbers are not codes", !isArticleCode("P-6000") && !isArticleCode("Gel-NYC") && !isArticleCode("990v6"));
 check("real words beside a code are a name", !isArticleCode("V5C TEE WHITE"));
 check("article numbers are codes", isArticleCode("M-MILI083CCT-C122") && isArticleCode("UTFOA30A") && isArticleCode("RC56 (URC562L1)"));
+
+// ── The import's cleaning (G2-123) ─────────────────────────────────────────
+// The same three tails, cut when a product is imported, so new rows arrive
+// without them. Host and brand as the import passes them.
+const IMPORT = [
+  ["Check Trousers in Knight - Men | Burberry® Official", "uk.burberry.com", "Burberry", "Check Trousers in Knight - Men"],
+  ["Mini Check Cotswolds Tote in Black - Women, Leather | Burberry® Official", "us.burberry.com", "Burberry", "Mini Check Cotswolds Tote in Black - Women, Leather"],
+  ["Hellstar Ept Shirt Cream - HellStar Clothing", "hellstar.com", "Hellstar", "Hellstar Ept Shirt Cream"],
+  ["Studios Records Star Shorts By Hellstar - Black - HellStar Clothing", "www.hellstar.com", "Hellstar", "Studios Records Star Shorts By Hellstar - Black"],
+  ["1998 Embroidered Sweater - Size XL", "www.ralphlauren.com", "Polo Ralph Lauren", "1998 Embroidered Sweater"],
+  ["Cable-Knit Cashmere Sweater - Size L/XL", "www.ralphlauren.com", "Ralph Lauren", "Cable-Knit Cashmere Sweater"],
+  // Not the store: the brand alone, a line, a word that only looks like one.
+  ["Dunk Low - Nike", "www.example.com", "Nike", "Dunk Low - Nike"],
+  ["Dunk Low - Nike SB", "www.example.com", "Nike", "Dunk Low - Nike SB"],
+  ["Clothing Rail Tote", "hellstar.com", "Hellstar", "Clothing Rail Tote"],
+  ["Plus Size Wrap Dress", "www.ralphlauren.com", "Ralph Lauren", "Plus Size Wrap Dress"],
+];
+for (const [raw, host, brand, expect] of IMPORT) {
+  const got = tidyProductName(cleanName(raw), { host, brand });
+  check(`import · ${raw} → ${expect}`, got === expect, got === expect ? "" : `  (got: ${got})`);
+}
 
 if (failed) {
   console.log(`\n${failed} check(s) failed`);

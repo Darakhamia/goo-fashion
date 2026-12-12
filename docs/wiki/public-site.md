@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/page.tsx src/components/home/ src/app/layout.tsx src/app/not-found.tsx src/app/error.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/app/manifest.ts src/app/opengraph-image.tsx src/app/brands/ src/app/c/ src/app/cart/ src/app/about/ src/app/contacts/ src/app/privacy/ src/app/terms/ src/app/refund/ src/app/cookie/ scripts/cookie-keys-check.mjs src/app/report/ src/app/sitemap-page/ src/app/api/report-bug/ src/app/api/upload/ src/app/api/health/ src/lib/landing-paths.ts src/lib/server/landing.ts src/lib/server/sitemap-products.ts src/lib/server/sitemap-sections.ts src/lib/server/outfit-landing.ts src/lib/legal-entity.ts src/lib/cart-item.ts src/lib/image.ts src/components/cart/ src/components/internal/BugReportButton.tsx src/components/layout/ConditionalSiteLayout.tsx src/components/layout/Navigation.tsx src/components/layout/MobileMenu.tsx src/components/layout/MobileBottomNav.tsx src/lib/hooks/useHydrated.ts scripts/hydration-check.mjs src/app/outfit/ src/components/outfit/OutfitPieces.tsx -->
 # Публичный сайт
-Сверено с кодом: 2026-12-11, G2-80, G2-84, G2-86, G2-87, G2-97, G2-98, G2-105, G2-106, G2-107, G2-108, G2-110, G2-112, G2-119
+Сверено с кодом: 2026-12-12, G2-123, G2-80, G2-84, G2-86, G2-87, G2-97, G2-98, G2-105, G2-106, G2-107, G2-108, G2-110, G2-112, G2-119
 
 Карта страниц, которые видит посетитель, и того, что у них общее. Заголовки и описания товара и каталога для Google — в [seo.md](seo.md). Журнал — [journal.md](journal.md), образы и билдер — [looks-ai.md](looks-ai.md), вход и профиль — [auth-users.md](auth-users.md), планы и оплата — [billing.md](billing.md).
 
@@ -34,7 +34,7 @@
 | `/about`, `/contacts` | О нас, контакты | статичные |
 | `/privacy`, `/terms`, `/refund`, `/cookie` | Юридические страницы | статичные |
 | `/sitemap-page` | Карта сайта для людей: разделы, категории, бренды, образы, статьи и ссылки на страницы товаров. Английский и украинский (`ByLocale`, G2-106, [seo.md](seo.md)) | раз в час |
-| `/sitemap-page/products/<n>` | Товары карты сайта, по 500 на страницу (G2-86, [seo.md](seo.md)) | раз в час |
+| `/sitemap-page/products/<n>` | Товары карты сайта, по 500 на страницу (G2-86, [seo.md](seo.md)); названия — как на витрине (`displayProductName`, G2-123) | раз в час |
 | `/report` | Форма бага для команды | не индексируется |
 | 404, ошибка | `not-found.tsx`, `error.tsx` | — |
 
