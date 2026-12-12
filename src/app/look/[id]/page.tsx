@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImageUrl } from "@/lib/image";
 import { cache, Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -76,6 +77,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     look.description?.trim() ||
     `A look with ${look.pieces.length} ${look.pieces.length === 1 ? "piece" : "pieces"}, shared on GOO.`;
 
+  const ogImage = socialImageUrl(look.generatedImage);
   return {
     title,
     description,
@@ -92,7 +94,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       siteName: SITE_NAME,
       url: `${SITE_URL}/look/${id}`,
       type: "website",
-      images: look.generatedImage ? [{ url: look.generatedImage, alt: lookHeading(look) }] : [DEFAULT_OG_IMAGE],
+      // In a format the networks show (G2-130): AVIF goes out as JPEG.
+      images: ogImage
+        ? [{ url: ogImage, alt: lookHeading(look) }]
+        : [DEFAULT_OG_IMAGE],
     },
   };
 }

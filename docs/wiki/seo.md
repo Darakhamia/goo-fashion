@@ -1,4 +1,4 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs scripts/outfits-seo-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs scripts/outfits-seo-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql scripts/og-image-check.mjs src/lib/image.ts src/app/look/[id]/page.tsx -->
 # Публичный сайт и SEO: товар и каталог в выдаче
 Сверено с кодом: 2026-12-12, G2-125, G2-123 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей; G2-110 — нижняя цена категории и бренда считается по карточкам)
 
@@ -186,6 +186,20 @@
 
 **Как проверить после правки.** Через 6 недель строка «Crawled — currently not indexed» в Search Console меньше 1 523, картинок в её примерах меньше 987 из 1 000. В отчёте «Индексирование → Картинки» (если есть) или в Google Картинках по `site:goo-fashion.com` появляются фото товаров.
 
+## Картинки для ссылок (G2-130)
+
+Когда ссылкой делятся в Facebook, X, LinkedIn или мессенджере, карточку рисуют по `og:image` и `twitter:image`. Формат AVIF эти сети не показывают: карточка выходит без картинки. А многие фото в нашем хранилище — `.avif` (так их сохраняет сбор товаров). До 12.12 такие адреса шли в теги как есть: у 9 из 46 страниц прохода и у 7 из 10 случайных товаров.
+
+Теперь адрес картинки для тегов даёт `socialImageUrl` (`src/lib/image.ts`):
+
+- фото из нашего хранилища (Supabase, Replicate) идёт через оптимизатор Next: `/_next/image?url=…&w=1200&q=75`. Роботу соцсети, который не просит WebP, он отдаёт JPEG 1200 px, в AVIF не отдаёт никогда (`images.formats` в `next.config.ts` не трогаем — по умолчанию там только WebP). Меньше исходника картинку не растягивает;
+- фото чужого магазина остаётся как есть, кроме явных `.avif`/`.heic`: тогда — общая карточка сайта (`/opengraph-image`);
+- нет фото — та же общая карточка.
+
+Зовут её: страницы брендов и категорий (`landingMetadata`), стили `/outfits/…`, статья журнала, товар, образ `/outfit/…`, look `/look/…`.
+
+Проверка: `node scripts/og-image-check.mjs https://goo-fashion.com` — 9 страниц прохода и 40 случайных из sitemap (`--sample=N`). Для каждой берёт оба тега, качает картинку как робот (`Accept: */*`) и ждёт: 200, JPEG/PNG/WebP/GIF, ширина от 600 px.
+
 ## Товарные карточки Google (Merchant Center)
 
 Проверено по справке Google 2026-12-06 (G2-31). Вывод: **напрямую нельзя.** GOO не продаёт сам, покупка идёт в магазине. Merchant Center такого не пускает:
@@ -265,6 +279,7 @@
 - карта сайта: `curl -s https://goo-fashion.com/sitemap-page | wc -c` — меньше 1 МБ; `/sitemap-page/products/1` — 500 ссылок на товары, меньше 1 МБ;
 - страницы бренда: `node scripts/landing-pages-check.mjs https://goo-fashion.com /brands/new-rock /c/outerwear` — проходит все `?page=N` по ссылке «дальше» и проверяет: не больше 96 вещей на странице, ни одна не повторяется, всего столько, сколько написано «of N pieces», свой canonical у каждой, за последней — 404. Вещи без фото сетка пропускает (G2-85), а в «of N» они есть: такую разницу скрипт пишет как `warn`, не ошибку. `--all-brands --min=97` — все бренды, где больше одной страницы;
 - образы: `node scripts/outfits-seo-check.mjs https://goo-fashion.com [--verbose]` — все адреса `/sitemap/outfits.xml`: 200, нет `noindex`, canonical на себя, `<title>`, описание, один `h1`, JSON-LD, ссылки образ ↔ стиль ↔ вещи, нет одинаковых заголовков и описаний;
+- картинки для ссылок: `node scripts/og-image-check.mjs https://goo-fashion.com` — 0 строк `FAIL` (раздел «Картинки для ссылок» выше);
 - главная: в двух блоках `application/ld+json` название `GOO Fashion`, `alternateName` и `sameAs` со ссылками на Instagram и TikTok. Проверка Google: [Rich Results Test](https://search.google.com/test/rich-results) по адресу главной.
 
 ## Подводные камни

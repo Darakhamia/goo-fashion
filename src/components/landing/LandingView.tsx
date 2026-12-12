@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImageUrl } from "@/lib/image";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import Breadcrumbs, { type Crumb } from "@/components/ui/Breadcrumbs";
@@ -156,12 +157,14 @@ interface Props {
 export function landingMetadata(page: Landing, copy: LandingCopy): Metadata {
   const n = page.pageNo;
   const cover = page.cover;
+  // og:image in a format the networks show (G2-130); none → the site card.
+  const coverImage = socialImageUrl(cover?.imageUrl);
   return pageMetadata({
     title: n > 1 ? `${copy.title} — Page ${n}` : copy.title,
     description: clipText(n > 1 ? `Page ${n} of ${page.pages}. ${copy.intro}` : copy.intro),
     path: landingPagePath(page.path, n),
     noindex: !page.indexable,
-    ...(cover ? { images: [{ url: cover.imageUrl, alt: `${page.name} — ${cover.name}` }] } : {}),
+    ...(cover && coverImage ? { images: [{ url: coverImage, alt: `${page.name} — ${cover.name}` }] } : {}),
   });
 }
 

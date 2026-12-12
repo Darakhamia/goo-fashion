@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImageUrl } from "@/lib/image";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getProductById, getRelatedProducts, getOutfitsByProductId, getBrandLogos, getAllColorGroups } from "@/lib/data/db";
@@ -69,6 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonical = `${SITE_URL}/product/${primaryVariantId(product)}`;
   const description = productMetaDescription(product, price);
 
+  const ogImage = socialImageUrl(product.imageUrl);
   return {
     title: fittedTitle(title),
     description,
@@ -82,8 +84,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       // Fall back to the site-wide branded card when the product has no photo,
       // so shared links always render with an image.
-      images: product.imageUrl
-        ? [{ url: product.imageUrl, alt: displayProductName(product) }]
+      // In a format the networks show (G2-130): AVIF goes out as JPEG.
+      images: ogImage
+        ? [{ url: ogImage, alt: displayProductName(product) }]
         : [DEFAULT_OG_IMAGE],
     },
   };

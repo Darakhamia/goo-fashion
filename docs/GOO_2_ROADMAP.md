@@ -1737,6 +1737,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 12.12: вид не меняется — макет не нужен. Твои файлы: `src/components/landing/LandingView.tsx` (только картинка в метаданных), `openGraph` в `src/app/blog/[slug]/page.tsx`, `src/app/product/[id]/page.tsx`, `src/app/outfit/**` (если там так же). Заголовки — G2-131, не трогать. Wiki — `seo.md`.
+- Сделано (исполнитель, 12.12): адрес картинки для `og:image`/`twitter:image` даёт `socialImageUrl` (`src/lib/image.ts`): наше хранилище — через `/_next/image?…&w=1200` (JPEG роботу, AVIF никогда), чужой `.avif` — общая карточка. Подключено в `landingMetadata`, `/outfits/…`, статье, товаре, `/outfit/…`, `/look/…`. Вид страниц не меняется. Проверка — `scripts/og-image-check.mjs`.
+- Проверено (исполнитель, 12.12): прод до слияния — `og-image-check.mjs --sample=10`: 13 FAIL из 19 (все 9 страниц прохода + 4 из 10 случайных товаров, `image/avif`). Те же адреса, обёрнутые новым правилом, на проде отвечают 200 `image/jpeg`, 1200 px (один — 1000). После деплоя: `node scripts/og-image-check.mjs https://goo-fashion.com` — ждём 0 FAIL.
 
 ### G2-131 · Длина заголовков страниц: категории не длиннее 65, служебные не короче 30
 - Зачем: проход 10 (12.12). Заголовки категорий до 75 знаков: `/c/bottoms/jeans` «Jeans from Purple Brand, Racer Worldwide® & Polo Ralph Lauren | GOO Fashion» (75), `/c/tops/hoodies` (74), `/c/outerwear` (67), `/c/tops` (66), `/c/tops/knitwear` — `src/lib/server/landing.ts:796` собирает «X from A, B & C» без предела, `pageMetadata` (`src/lib/seo.ts`) не зовёт `fittedTitle` (`TITLE_MAX` = 60). Короче 30: `/about` (19), `/blog` (21), `/sitemap-page` (21), `/contacts` (22), `/brands` (24), `/cookie` (27), `/privacy` (28).
