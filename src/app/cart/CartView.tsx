@@ -31,7 +31,8 @@ export function CartView() {
             {t.pageEyebrow}
           </p>
           {/* Desktop keeps the -0.015em the size rule gave text-4xl (§12.13, tracking trap). */}
-          <h1 className="text-2xl font-semibold tracking-[-0.015em] md:text-5xl md:font-black md:uppercase text-[var(--foreground)]">
+          {/* Where focus lands when the last piece is removed (G2-137). */}
+          <h1 data-bag-heading tabIndex={-1} className="outline-none! text-2xl font-semibold tracking-[-0.015em] md:text-5xl md:font-black md:uppercase text-[var(--foreground)]">
             {t.pageTitle}
           </h1>
         </div>
@@ -46,10 +47,10 @@ export function CartView() {
           <div className={hydrated ? undefined : "[[data-bag=full]_&]:hidden"}>
           {/* Phone: the empty state on a plaque (§12.12) */}
           <div className="md:hidden mb-8 rounded-2xl bg-[var(--surface)] px-6 py-12">
-            <BagEmpty />
+            <BagEmpty headingLevel={2} />
           </div>
           <div className="hidden md:block py-20 px-8 text-center bg-[var(--surface)] rounded-2xl border border-[var(--border)] mb-24">
-            <p className="text-2xl font-bold text-[var(--foreground)] mb-2">{t.emptyTitle}</p>
+            <h2 className="text-2xl font-bold text-[var(--foreground)] mb-2">{t.emptyTitle}</h2>
             <p className="text-sm text-[var(--foreground-muted)] mb-8">
               {t.emptyText}
             </p>
