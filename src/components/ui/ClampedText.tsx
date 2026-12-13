@@ -191,8 +191,9 @@ export function ClampedDescription({
         )}
       </div>
 
+      {/* 32 px on phones: 28 was too small a target there (G2-133). */}
       {overflows && (
-        <Toggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label={label} />
+        <Toggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label={label} className="max-md:w-8 max-md:h-8" />
       )}
     </div>
   );

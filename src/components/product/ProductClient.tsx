@@ -248,8 +248,11 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
         <Breadcrumbs items={productCrumbs} />
       </div>
 
-      {/* Main grid */}
-      <div className="mt-3 md:mt-12 grid grid-cols-1 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] gap-4 md:gap-10">
+      {/* Main grid. Tablets (768–1023) stack the gallery over the info card:
+          beside a photo the card was ~130 px wide and the page ran off the
+          screen (G2-133). 1024–1279 split the width evenly; from 1280 the photo
+          column takes up to 620 px, as before. */}
+      <div className="mt-3 md:mt-12 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,620px)_minmax(0,1fr)] gap-4 md:gap-10">
 
         {/* ── Left: Image gallery. Phones get the thumbnails as a row under the
             photo, so the photo keeps the full width; from md up they become the
@@ -386,7 +389,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   alt={s.byBrand(shownName, product.brand)}
                   fill
                   priority
-                  sizes="(max-width: 768px) 100vw, 480px"
+                  sizes="(max-width: 1023px) 100vw, 480px"
                   className="object-contain transition-opacity duration-[260ms] ease-in-out"
                   style={{ opacity: imgVisible ? 1 : 0 }}
                 />
@@ -457,13 +460,16 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                       aria-current={isCurrent ? "page" : undefined}
                       className="w-11 h-11 flex items-center justify-center"
                     >
+                      {/* The plain ring is --border; in the dark theme that is
+                          ~1.2:1 on the page and a black swatch vanished, so
+                          there it is --foreground-subtle (~5.8:1, G2-133). */}
                       <span
-                        className="w-7 h-7 rounded-full"
+                        className={`w-7 h-7 rounded-full ${isCurrent ? "" : "shadow-[0_0_0_1px_var(--border)] [.dark_&]:shadow-[0_0_0_1px_var(--foreground-subtle)]"}`}
                         style={{
                           backgroundColor: swatch.colorHex,
                           boxShadow: isCurrent
                             ? "0 0 0 2px var(--background), 0 0 0 3.5px var(--foreground)"
-                            : "0 0 0 1px var(--border)",
+                            : undefined,
                         }}
                       />
                     </Link>
@@ -690,7 +696,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                       target="_blank"
                       rel={RETAILER_LINK_REL}
                       onClick={() => track("shop_click", { targetId: product.id, store: retailer.name, source: "product" })}
-                      className="group flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 border border-[var(--border)] rounded-xl hover:border-[var(--border-strong)] hover:bg-[var(--surface)] transition-colors duration-200"
+                      className="group flex items-center lg:flex-col lg:items-stretch xl:flex-row xl:items-center gap-3 p-3.5 border border-[var(--border)] rounded-xl hover:border-[var(--border-strong)] hover:bg-[var(--surface)] transition-colors duration-200"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         {/* Retailer logo */}
@@ -725,9 +731,9 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                       </div>
 
                       {/* Divider between the store block and the buy block */}
-                      <div className="hidden sm:block self-stretch w-px bg-[var(--border)] shrink-0" />
+                      <div className="lg:hidden xl:block self-stretch w-px bg-[var(--border)] shrink-0" />
 
-                      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                      <div className="flex items-center justify-end lg:justify-between xl:justify-end gap-4 shrink-0">
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className={`text-[9px] tracking-[0.12em] uppercase ${

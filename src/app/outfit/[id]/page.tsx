@@ -139,9 +139,12 @@ export default async function OutfitDetailPage({ params }: Props) {
           <Breadcrumbs items={outfitCrumbs} />
         </div>
 
-        {/* Main layout — same column sizing as the product page, so the image
-            keeps a sane width and the info panel takes the rest. */}
-        <div className="mt-3 md:mt-12 grid grid-cols-1 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] gap-4 md:gap-10">
+        {/* Main layout — same column sizing as the product page: tablets
+            (768–1023) stack the image over the info panel, 1024–1279 split the
+            width evenly, from 1280 the image takes up to 620 px. Beside the
+            image on a tablet the panel was too narrow for the bag button and
+            the piece rows (G2-133). */}
+        <div className="mt-3 md:mt-12 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,620px)_minmax(0,1fr)] gap-4 md:gap-10">
           {/* Left: Editorial Image — on phones a borderless card (docs/wiki/design-system.md §12.2) */}
           <div className="rounded-3xl md:rounded-2xl overflow-hidden md:border md:border-[var(--border)] bg-[var(--background)] md:self-start">
             <div className="relative aspect-[3/4] overflow-hidden">
@@ -152,13 +155,13 @@ export default async function OutfitDetailPage({ params }: Props) {
                   fill
                   className="object-cover"
                   priority
-                  sizes="(max-width: 768px) 100vw, 50vw"
+                  sizes="(max-width: 1023px) 100vw, 50vw"
                 />
               ) : (
                 <OutfitCollage
                   outfit={outfit}
                   priority
-                  sizes="(max-width: 768px) 100vw, 50vw"
+                  sizes="(max-width: 1023px) 100vw, 50vw"
                 />
               )}
               {/* Who put it together, as on its card (lib/outfit-kind). */}
