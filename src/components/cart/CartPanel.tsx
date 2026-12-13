@@ -5,17 +5,17 @@ import Image from "@/components/ui/Image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { CartItem, CartRetailer } from "@/lib/context/cart-context";
-import type { Product } from "@/lib/types";
-import { toCartRetailers } from "@/lib/cart-item";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { isRealPrice } from "@/lib/price";
-import { shownTotal, type FormatPrice } from "@/lib/shown-total";
+import { CloseIcon, cartTotalText } from "@/components/cart/bag-basics";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 import { track } from "@/lib/analytics/track";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 import { SHOP } from "@/lib/i18n/shop";
+
+export { CloseIcon, cartTotalText, useCartStores } from "@/components/cart/bag-basics";
 
 /**
  * The bag's words (G2-112): the header's bag (drawer and phone sheet) and the
@@ -121,22 +121,6 @@ export function ExternalLinkIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-export function CloseIcon({ size = 12 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true">
-      <path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/**
- * A cart's total as printed under its rows: each row's printed price added up
- * (G2-129), so "$64 + $130 + $214" totals "$408", never "$407".
- */
-export function cartTotalText(items: CartItem[], format: FormatPrice, display: string) {
-  return shownTotal(items.map((item) => ({ amount: item.price, currency: item.currency })), format, display);
-}
-
 /** Readable name for a store, falling back to its domain when unnamed. */
 function storeLabel(store: CartRetailer, fallback = "Store") {
   if (store.name?.trim()) return store.name.trim();
@@ -159,46 +143,6 @@ export function storesOf(item: CartItem): CartRetailer[] {
 /** Where the buy step sends a piece: its first store, else its page here. */
 function openTarget(item: CartItem) {
   return storesOf(item)[0]?.url ?? `/product/${item.id}`;
-}
-
-/**
- * Fills in the stores of pieces saved before the cart kept them — one request
- * for the whole cart, answered from the CDN for five minutes, so an existing
- * cart offers a choice of stores without being emptied and refilled first.
- *
- * `enabled` keeps the request tied to the cart actually being on screen: the
- * header mounts on every page, and a closed drawer has nothing to ask about.
- */
-export function useCartStores(items: CartItem[], enabled = true): CartItem[] {
-  const [fetched, setFetched] = useState<Record<string, CartRetailer[]>>({});
-
-  // `ids=` resolves at most 24, which is also more pieces than a cart holds.
-  const missing = enabled
-    ? items.filter((item) => !item.retailers && !(item.id in fetched)).map((item) => item.id).slice(0, 24)
-    : [];
-  const key = missing.join(",");
-
-  useEffect(() => {
-    if (!key) return;
-    let alive = true;
-    fetch(`/api/products?ids=${encodeURIComponent(key)}`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((products: Product[]) => {
-        if (!alive || !Array.isArray(products)) return;
-        // Every id asked for is recorded, found or not, so a piece the catalog
-        // no longer carries is not re-requested on each render.
-        const next: Record<string, CartRetailer[]> = {};
-        for (const id of key.split(",")) next[id] = [];
-        for (const product of products) next[product.id] = toCartRetailers(product.retailers);
-        setFetched((prev) => ({ ...prev, ...next }));
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [key]);
-
-  return items.map((item) =>
-    item.retailers || !fetched[item.id]?.length ? item : { ...item, retailers: fetched[item.id] },
-  );
 }
 
 /** The phone row's store control: a soft pill, 34 px tall with a 44 px target. */
