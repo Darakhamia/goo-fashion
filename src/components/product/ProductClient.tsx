@@ -12,6 +12,7 @@ import { defineDict } from "@/lib/i18n/locale";
 import { SHOP } from "@/lib/i18n/shop";
 import { isBasicColor, ukCategory, ukColor, ukGender } from "@/lib/i18n/catalog-uk";
 import { orderSizes } from "@/lib/size-order";
+import { shownColourName } from "@/lib/colour-name";
 import { stylingTextUk } from "@/lib/i18n/styling-uk";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
@@ -139,7 +140,11 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   // A basic colour in the reader's language ("Black" → "Чорний"), a store's own name as written (G2-145).
   const colourName = (name: string) => (uk ? ukColor(name) : name);
   const colourTranslate = (name: string) => (uk && isBasicColor(name) ? undefined : ("no" as const));
-  const currentColour = product.variants?.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0] ?? "";
+  // A name nobody here can read ("纯灰") or that names a thing ("SPORTS BOTTLE")
+  // is not shown: the caption is left out, the dot by hex stays (G2-159).
+  const currentColour = shownColourName(product.variants?.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0]);
+  const shownColours = product.colors.filter((c) => shownColourName(c));
+  const swatchLabel = (name: string) => (shownColourName(name) ? t.viewIn(colourName(name)) : t.colour);
   // A store's row: its price when real, the note otherwise; real prices first, cheapest on top.
   const realPrice = (r: { price: number; currency?: string }) => isRealPrice(r.price, r.currency, toUsd);
   const storeRows = [...product.retailers].sort(
@@ -466,7 +471,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     <Link
                       key={swatch.id}
                       href={`/product/${swatch.id}`}
-                      aria-label={t.viewIn(colourName(swatch.colorName))}
+                      aria-label={swatchLabel(swatch.colorName)}
                       aria-current={isCurrent ? "page" : undefined}
                       className="w-11 h-11 flex items-center justify-center"
                     >
@@ -485,13 +490,15 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     </Link>
                   );
                 })}
-                <span translate={colourTranslate(currentColour)} className="ml-1.5 text-[14px] text-[var(--foreground-muted)]">
-                  {colourName(currentColour)}
-                </span>
+                {currentColour && (
+                  <span translate={colourTranslate(currentColour)} className="ml-1.5 text-[14px] text-[var(--foreground-muted)]">
+                    {colourName(currentColour)}
+                  </span>
+                )}
               </div>
-            ) : product.colors.length > 0 && (
+            ) : shownColours.length > 0 && (
               <div className="md:hidden mt-3.5 flex flex-wrap gap-2" role="group" aria-label={t.colours}>
-                {product.colors.map((color) => {
+                {shownColours.map((color) => {
                   const on = selectedColor === color;
                   const hasImages = !!(product.colorImages?.[color]?.length);
                   return (
@@ -545,9 +552,11 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
             <div className="hidden md:block mb-6">
               <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-3">
                 {t.colour}
-                <span translate={colourTranslate(currentColour)} className="ml-2 normal-case text-[var(--foreground)]">
-                  — {colourName(currentColour)}
-                </span>
+                {currentColour && (
+                  <span translate={colourTranslate(currentColour)} className="ml-2 normal-case text-[var(--foreground)]">
+                    — {colourName(currentColour)}
+                  </span>
+                )}
               </p>
               <div className="flex flex-wrap gap-2">
                 {product.variants.map((swatch: ProductSwatch) => {
@@ -556,8 +565,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     <Link
                       key={swatch.id}
                       href={`/product/${swatch.id}`}
-                      title={colourName(swatch.colorName)}
-                      aria-label={t.viewIn(colourName(swatch.colorName))}
+                      title={shownColourName(swatch.colorName) ? colourName(swatch.colorName) : undefined}
+                      aria-label={swatchLabel(swatch.colorName)}
                       className={`w-7 h-7 rounded-full transition-transform duration-150 shrink-0 inline-block ${isCurrent ? "scale-110" : "hover:scale-105"}`}
                       style={{
                         backgroundColor: swatch.colorHex,
@@ -573,16 +582,16 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
           )}
 
           {/* Colors — only shown when there are no variant swatches */}
-          {product.colors.length > 0 && !(product.variants && product.variants.length > 1) && (
+          {shownColours.length > 0 && !(product.variants && product.variants.length > 1) && (
             <div className="hidden md:block mb-8">
               <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-3">
                 {t.availableIn}
-                {selectedColor && (
+                {selectedColor && shownColourName(selectedColor) && (
                   <span translate={colourTranslate(selectedColor)} className="ml-2 normal-case text-[var(--foreground)]">— {colourName(selectedColor)}</span>
                 )}
               </p>
               <div className="flex flex-wrap gap-2">
-                {product.colors.map((color) => {
+                {shownColours.map((color) => {
                   const hasImages = !!(product.colorImages?.[color]?.length);
                   return (
                     <button

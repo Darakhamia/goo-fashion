@@ -21,10 +21,14 @@
  * Before any of that, strings that are never a colour are dropped: the product
  * name and brand, badges and prices, Shopify's "Default Title", and sizes —
  * the picked size of a size row built from swatches reads exactly like a
- * picked colour.
+ * picked colour. So are names nobody here can read or that name a thing
+ * ("纯灰/粉笔白/核心黑", "SPORTS BOTTLE"): `looksLikeColourLabel` drops them by
+ * `isJunkColourName` (G2-159), the same rule the storefront readers (Shopify,
+ * Woo) pass through in `normalize` and the shop window uses to hide them.
  */
 import { canonicalColor, looksLikeColourLabel, looksLikeSize } from "@/lib/server/product-fields";
 import { MULTICOLOUR_WORDS } from "@/lib/taxonomy/colours";
+import { isJunkColourName } from "@/lib/colour-name";
 
 /**
  * Where a candidate came from.
@@ -94,6 +98,7 @@ export function isNotAColour(value: string, context: { name?: string; brand?: st
   if (!v) return true;
   if (NOT_A_COLOUR.test(v)) return true;
   if (/%|[$€£₴₽¥]/.test(value)) return true;
+  if (isJunkColourName(value)) return true;
   const name = key(context.name ?? "");
   const brand = key(context.brand ?? "");
   if (v === name || v === brand) return true;
