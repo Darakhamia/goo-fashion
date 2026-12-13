@@ -321,7 +321,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 ```tsx
 // src/components/product/ProductCard.tsx:79-84, 92-97, 161, 174-185
-<motion.div
+<m.div
   className="group relative flex flex-col overflow-hidden rounded-xl bg-[var(--surface)] border border-[var(--border)]"
   initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
   whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -346,7 +346,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
     <p className="text-[13px] text-[var(--foreground-muted)] truncate mt-0.5 leading-snug">{name}</p>
     <p className="text-[14px] font-medium text-[var(--foreground)] mt-2">{price}</p>
   </Link>
-</motion.div>
+</m.div>
 ```
 
 Ячейка грида вокруг карточки:
@@ -362,7 +362,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 ```tsx
 // src/components/outfit/OutfitCard.tsx:39-47, 81, 102-108
-<motion.div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+<m.div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
   <Link href={`/outfit/${outfit.id}`} className="block relative">
     <div className="img-zoom relative bg-[var(--surface)] overflow-hidden aspect-[3/4]">
       <OutfitCollage outfit={outfit} sizes="(max-width: 768px) 50vw, 25vw" />
@@ -373,7 +373,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
     <h3 className="text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">{outfit.name}</h3>
     <p className="text-[13px] text-[var(--foreground-muted)] mt-1">{price}</p>
   </Link>
-</motion.div>
+</m.div>
 ```
 
 Коллаж всегда через `OutfitCollage` (`src/components/outfit/OutfitCollage.tsx`) — в `saved/page.tsx`, `MyLooksPanel.tsx` и `builder/page.tsx` он переписан руками пять раз и копии разошлись, см. раздел 11.
@@ -471,7 +471,7 @@ className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg p
 // src/components/look/MyLooksPanel.tsx:892-902 (подтверждение удаления образа)
 <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
      onClick={close}>
-  <motion.div
+  <m.div
     initial={{ opacity: 0, scale: 0.92 }}
     animate={{ opacity: 1, scale: 1 }}
     exit={{ opacity: 0, scale: 0.92 }}
@@ -480,7 +480,7 @@ className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg p
     onClick={(e) => e.stopPropagation()}
   >
     {/* ... */}
-  </motion.div>
+  </m.div>
 </div>
 ```
 
@@ -490,7 +490,7 @@ className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg p
 
 ```tsx
 // src/app/browse/page.tsx:930-946
-<motion.div
+<m.div
   initial={{ x: -280, opacity: 0 }}
   animate={{ x: 0, opacity: 1 }}
   exit={{ x: -280, opacity: 0 }}
@@ -501,7 +501,7 @@ className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg p
   <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] shrink-0">
     {/* заголовок + круглая кнопка закрытия */}
   </div>
-</motion.div>
+</m.div>
 ```
 
 Плюс отдельный скрим на `z-40` с `transition={{ duration: 0.2 }}`, блокировка скролла через `useScrollLock(open)` и закрытие по Escape.
@@ -556,7 +556,7 @@ className="text-[9px] tracking-[0.16em] uppercase border border-[var(--border)]
       style={{ color: view === t.id ? "var(--background)" : "var(--foreground-muted)" }}
     >
       {view === t.id && (
-        <motion.div
+        <m.div
           layoutId="saved-tab-pill"
           className="absolute inset-0 rounded-full bg-[var(--foreground)]"
           transition={{ type: "spring", stiffness: 400, damping: 35 }}
@@ -575,7 +575,7 @@ className="text-[9px] tracking-[0.16em] uppercase border border-[var(--border)]
 
 ```tsx
 <AnimatePresence mode="wait">
-  <motion.div key={tab}
+  <m.div key={tab}
     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
     transition={{ duration: 0.18 }}>
 ```
@@ -686,7 +686,7 @@ className="absolute -top-1 -right-1 w-4 h-4 rounded-full
 
 Сырых `cubic-bezier(...)` в правилах `globals.css` больше нет — только в объявлениях токенов. Утилита Tailwind `ease-out` тоже теперь даёт `--ease-out` проекта, а не стандартную кривую Tailwind.
 
-В JS (framer-motion) живёт прежняя кривая `[0.25, 0.46, 0.45, 0.94]`: локальный `const EASE` в `OutfitExamplesCarousel.tsx:8` (в `AIStylistShowcase.tsx` ушёл вместе с `FadeCard` в мобильном треке) плюс инлайном в `FadeInView.tsx`, `OutfitCard.tsx`, `HeroSection.tsx`, `AuthForm.tsx`, `about`, `plans`, `browse` (ещё три копии жили в мёртвых `FeaturesBento.tsx`, `AIStylistChat.tsx`, `HowItWorksGrid.tsx`, удалённых 2026-09-27). Общего JS-модуля motion-токенов нет, и JS-кривая не совпадает с CSS-токеном `--ease-out`. Для нового framer-кода бери ту же `[0.25, 0.46, 0.45, 0.94]`, что у соседей, — выбор единой кривой для CSS и JS не сделан.
+В JS (framer-motion) живёт прежняя кривая `[0.25, 0.46, 0.45, 0.94]`: локальный `const EASE` в `OutfitExamplesCarousel.tsx:8` (в `AIStylistShowcase.tsx` ушёл вместе с `FadeCard` в мобильном треке) плюс инлайном в `OutfitCard.tsx`, `HeroSection.tsx`, `AuthForm.tsx`, `about`, `plans`, `browse` (ещё три копии жили в мёртвых `FeaturesBento.tsx`, `AIStylistChat.tsx`, `HowItWorksGrid.tsx`, удалённых 2026-09-27). Общего JS-модуля motion-токенов нет, и JS-кривая не совпадает с CSS-токеном `--ease-out`. Для нового framer-кода бери ту же `[0.25, 0.46, 0.45, 0.94]`, что у соседей, — выбор единой кривой для CSS и JS не сделан.
 
 #### Длительности
 
@@ -739,6 +739,14 @@ className="absolute -top-1 -right-1 w-4 h-4 rounded-full
 
 Удалены 2026-09-12 как мёртвые: `.animate-slide-in-left`, `.animate-overlay-in` (кейфреймы `overlayIn` оставлены — на них инлайновый стиль в `StylistDrawer`), `.animate-hero-fade-in` / `.animate-hero-fade-up`, `.hero-stagger`, `.noise-overlay`. Не ссылайся на них.
 
+#### Framer-motion: только `m.*`, библиотека частями (G2-155)
+
+framer-motion подключён через `LazyMotion` (`src/components/layout/MotionProvider.tsx`, обёртка в `src/app/layout.tsx`). В первом JS страницы — только лёгкий `m`; сами возможности анимации (`domMax` из `src/lib/motion/features.ts`) приходят отдельным файлом после старта страницы. Это сняло ~21,7 КБ gzip с первого JS каждой страницы.
+
+- Пиши `<m.div>`, `<m.span>` и т.д., импорт `import { m, AnimatePresence } from "framer-motion"`. `motion.*` внутри `LazyMotion strict` бросает ошибку: он вернул бы всю библиотеку в первый JS.
+- `domMax`, а не `domAnimation`: нужен `layoutId` нижней панели (`MobileBottomNav`) и `layout` чипов фильтров в `/browse`.
+- Пока возможности не догрузились, `m`-элемент стоит в своём `initial` и начинает анимацию, когда файл придёт. Карточки из HTML сервера анимации не имеют (G2-104), так что первый экран это не задевает.
+
 #### Framer-motion: появление карточек
 
 Канонический паттерн — spring с блюром, на самой карточке:
@@ -754,7 +762,7 @@ transition={{ type: 'spring', bounce: 0.2, duration: 0.8 }}
 Каскад в сетке задаётся на родителе, без повторного объявления анимации на детях:
 
 ```tsx
-<motion.div
+<m.div
   initial="hidden" animate="show"
   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
   className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
@@ -769,10 +777,9 @@ initial={{ opacity: 0, y: 20 }}
 whileInView={{ opacity: 1, y: 0 }}
 viewport={{ once: true, margin: "-60px" }}
 transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
-// src/components/ui/FadeInView.tsx:17-20
 ```
 
-**Правило:** для карточек товаров/образов — spring из `ProductCard`; для контентных секций — `FadeInView`. Локальная копия `FadeCard` была дубликатом `FadeInView` с разошедшимися значениями: в `AIStylistShowcase.tsx` её заменил `FadeInView` (мобильный трек, 2026-10-07), вторая жила в мёртвом `FeaturesBento.tsx`, удалённом 2026-09-27. Не возвращай её.
+**Правило:** для карточек товаров/образов — spring из `ProductCard`; для контентных секций — tween выше. Обёртка `FadeInView.tsx` (и `FloatLoop.tsx`) нигде не импортировалась и удалена 2026-12-13 (G2-155). Не возвращай её и копию `FadeCard`.
 
 Другие spring, реально применяемые: `{ stiffness: 400, damping: 35 }` — пилюля таба (`saved/page.tsx:234-236`); `{ stiffness: 380-500, damping: 38-42, mass: 0.8 }` — drawer и сегментированный переключатель.
 
@@ -798,7 +805,7 @@ transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
 
 Ещё два системных сигнала (`globals.css:701-720`): `prefers-reduced-transparency: reduce` снимает `backdrop-filter` со всего, что несёт `backdrop-blur`, и подкладывает `--background`; `prefers-contrast: more` делает то же, добавляет границу `--foreground` и утолщает кольцо фокуса до 3px.
 
-Дополнительно декоративные компоненты гасят себя сами: `FloatLoop.tsx:26`, `gooey-text-morphing.tsx:42-52`, `etheral-shadow.tsx:70`. **Любая новая непрерывная (loop) анимация обязана иметь такой же собственный guard** — глобальное правило обрежет длительность CSS-анимации, но логику rAF-цикла или framer-motion не остановит.
+Дополнительно декоративные компоненты гасят себя сами: `gooey-text-morphing.tsx:42-52`, `etheral-shadow.tsx:70`. **Любая новая непрерывная (loop) анимация обязана иметь такой же собственный guard** — глобальное правило обрежет длительность CSS-анимации, но логику rAF-цикла или framer-motion не остановит.
 
 ---
 
@@ -1089,7 +1096,7 @@ transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
 8. Контейнер — `max-w-[1440px] mx-auto px-6 md:px-12` (или `max-w-[1280px]` на главной), с шагом `md:` для паддинга.
 9. Кнопка собрана из одного из четырёх рецептов 5.3 (в админке — из рецептов раздела 9), а не из нового общего примитива со своими вариантами (раздел 6).
 10. Карточка товара/образа — импортирован `ProductCard` / `OutfitCard`, а не переписана разметка.
-11. Анимация — либо spring `{ type:'spring', bounce:0.2, duration:0.8 }` (карточки), либо `FadeInView` (секции), в framer easing `[0.25,0.46,0.45,0.94]`. В CSS кривая и длительность берутся токенами `var(--ease-out)` / `var(--ease-in-out)` и `var(--dur-*)`, а не литералами. Длительность из набора 150/200/300/500 (в CSS — токены `--dur-*`, раздел 7). Появление и уход хромы — через `.ov-*` + `useOverlayPresence` (раздел 7).
+11. framer-motion — только `m.*` (раздел 7, G2-155). Анимация — либо spring `{ type:'spring', bounce:0.2, duration:0.8 }` (карточки), либо tween `{ duration:0.45 }` (секции), в framer easing `[0.25,0.46,0.45,0.94]`. В CSS кривая и длительность берутся токенами `var(--ease-out)` / `var(--ease-in-out)` и `var(--dur-*)`, а не литералами. Длительность из набора 150/200/300/500 (в CSS — токены `--dur-*`, раздел 7). Появление и уход хромы — через `.ov-*` + `useOverlayPresence` (раздел 7).
 12. Непрерывная анимация имеет собственную проверку `prefers-reduced-motion`.
 13. Интерактивный элемент имеет `aria-label` / `aria-expanded` / `aria-pressed` там, где смысл не читается из текста; модальный слой — `role="dialog" aria-modal="true"`.
 14. Если поставил `outline-none` — рядом стоит видимая замена фокуса: `outline-none` отключает общее кольцо `:focus-visible` (раздел 5.12). Если замены нет — не ставь `outline-none`.

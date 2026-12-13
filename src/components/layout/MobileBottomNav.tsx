@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useUser } from "@clerk/nextjs";
 import { useLikes } from "@/lib/context/likes-context";
 import { useHydrated } from "@/lib/hooks/useHydrated";
@@ -75,7 +75,7 @@ export default function MobileBottomNav() {
               }`}
             >
               {active && (
-                <motion.span
+                <m.span
                   layoutId="bottomNavHighlight"
                   transition={{ type: "spring", stiffness: 500, damping: 42, mass: 0.8 }}
                   className="absolute inset-0 rounded-full bg-[var(--fg-overlay-08)]"
