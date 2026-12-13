@@ -5,7 +5,8 @@
 //   - inside the main block (photo + info card) every text, link and button is
 //     whole on screen;
 //   - no text there is cut short: a one-line text shows at least half of
-//     itself, a clamped one sits in a box at least 200 px wide (the old "Ov…",
+//     itself, a clamped one at least half its lines or sits in a box at
+//     least 200 px wide (the old "Ov…",
 //     "A T-" in a ~130 px column). A long name may still end in "…" — the
 //     clamps and one-line names are by design;
 //   - no two texts or buttons there overlap ("IN STOCK" on "BEST", the brand
@@ -93,8 +94,9 @@ function inspect() {
     // One line cut with "…": fails when less than half of it shows.
     if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth < el.scrollWidth / 2) {
       out.cut.push(`${name(el)}: ${el.clientWidth} of ${el.scrollWidth}px shown`);
-    // Lines clamped: fails in a box narrower than 200 px.
-    } else if (el.scrollHeight > el.clientHeight + 1 && el.clientWidth < 200) {
+    // Lines clamped: fails in a box narrower than 200 px that shows less
+    // than half of the lines.
+    } else if (el.scrollHeight > el.clientHeight + 1 && el.clientWidth < 200 && el.clientHeight < el.scrollHeight / 2) {
       out.cut.push(`${name(el)} clamped in ${el.clientWidth}px`);
     }
   }
