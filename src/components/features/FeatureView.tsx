@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "@/components/ui/Image";
 import Price from "@/components/ui/Price";
-import MoneyText from "@/components/ui/MoneyText";
+import MoneyText, { useMoneyText } from "@/components/ui/MoneyText";
+import { useCurrency } from "@/lib/context/currency-context";
+import { shownTotal } from "@/lib/shown-total";
 import { useDict } from "@/lib/context/locale-context";
 import { useStylist } from "@/lib/context/stylist-context";
 import { FEATURE_DICT, FEATURE_IDS, featurePath, type FeatureId } from "@/lib/feature-pages";
@@ -77,7 +79,10 @@ function StylistExample({ example, t }: { example: FeatureExample; t: Dict }) {
   const { open } = useStylist();
   const look = example.look;
   const pieces = look?.pieces ?? [];
-  const sum = Math.round(pieces.reduce((s, p) => s + p.price, 0));
+  const money = useMoneyText();
+  const { formatPrice, currency } = useCurrency();
+  // The rows' printed prices added up, as the outfit page adds them (OutfitTotal, G2-147).
+  const sum = shownTotal(pieces.map((p) => ({ amount: p.price, currency: p.currency })), formatPrice, currency);
   return (
     <div className={`${CARD} overflow-hidden flex flex-col`}>
       <div className="flex items-center gap-2.5 px-[18px] md:px-6 h-14 border-b border-[var(--border)]">
@@ -89,7 +94,7 @@ function StylistExample({ example, t }: { example: FeatureExample; t: Dict }) {
         {look ? (
           <>
             <p className="self-start max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] md:text-sm leading-snug bg-[var(--fg-overlay-08)] text-[var(--foreground)]">
-              <MoneyText text={t.stylistAnswer(look.name, sum)} />
+              {t.stylistAnswer(money(look.name), sum)}
             </p>
             <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3">
               {pieces.map((p) => (
@@ -126,11 +131,15 @@ function builderHref(pieces: ExamplePiece[]): string {
 }
 
 function BuilderExample({ example, t }: { example: FeatureExample; t: Dict }) {
+  const { formatPrice, currency } = useCurrency();
   const look = example.look;
   if (!look) return <div className={`${CARD} p-[18px] md:p-8 text-[14px] md:text-sm text-[var(--foreground-muted)]`}>{t.noExample}</div>;
   const bySlot = new Map(look.pieces.filter((p) => p.slot).map((p) => [p.slot as string, p]));
   const placed = bySlot.size;
-  const total = look.pieces.filter((p) => p.slot).reduce((sum, p) => sum + (p.price > 0 ? p.price : 0), 0);
+  // The placed pieces' printed prices added up, as the outfit page adds its rows (OutfitTotal, G2-147).
+  const placedPieces = look.pieces.filter((p) => p.slot);
+  const priced = placedPieces.some((p) => p.price > 0);
+  const total = shownTotal(placedPieces.map((p) => ({ amount: p.price, currency: p.currency })), formatPrice, currency);
   return (
     <div className={`${CARD} p-[18px] md:p-6`}>
       <ul className="grid grid-cols-3 gap-2 md:gap-3">
@@ -153,7 +162,7 @@ function BuilderExample({ example, t }: { example: FeatureExample; t: Dict }) {
           <p className="text-[16px] md:text-base font-semibold text-[var(--foreground)] leading-snug"><MoneyText text={look.name} /></p>
           <p className="text-[13px] md:text-xs text-[var(--foreground-muted)]">
             {t.builderFrom(look.total, placed)}
-            {total > 0 && <> · {t.builderTotal} <span className="font-semibold text-[var(--foreground)]"><Price amount={total} currency={look.currency} /></span></>}
+            {priced && <> · {t.builderTotal} <span className="font-semibold text-[var(--foreground)]">{total}</span></>}
           </p>
         </div>
         <Link href={builderHref(look.pieces)} className={SECONDARY}>{t.open}</Link>

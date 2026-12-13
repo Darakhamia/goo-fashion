@@ -2,11 +2,22 @@ import { getLatestOutfits } from "@/lib/data/db";
 import type { Outfit } from "@/lib/types";
 import type { FeatureId } from "@/lib/feature-pages";
 import { displayProductName } from "@/lib/product-name";
+import { applyFormat, ratesToUsd } from "@/lib/currency";
+import { itemPrice, type ToUsd } from "@/lib/price";
+import { shownSum, type FormatPrice } from "@/lib/shown-total";
+import { storefrontRates } from "@/lib/server/fx";
 
 /*
  * The live example on the feature pages (G2-27): a real published look with
  * its image and pieces, plus a few more look images. One read of the newest
- * looks, the same one /plans makes; the pages rebuild hourly.
+ * looks, the same one /plans makes; the pages rebuild every 5 minutes, like
+ * the product and outfit pages.
+ *
+ * Each piece's price is the one its product page and the outfit page print
+ * (G2-147): `itemPrice` — the cheapest store, in that store's currency —
+ * ranked with the rates the site prints with (`storefrontRates`). The stored
+ * `price_min` was turned into dollars on the day of import and drifted: the
+ * stylist quoted $475 for a pair the product page sold at $458.
  *
  * Each page picks its look by its own rule, so the example never argues with
  * the text next to it (G2-83):
@@ -23,6 +34,7 @@ export interface ExamplePiece {
   name: string;
   brand: string;
   imageUrl: string;
+  /** The price its product page prints: the cheapest store's (`itemPrice`), in that store's currency; 0 is no price. */
   price: number;
   currency: string;
   /** Builder slot the piece goes in, e.g. "top" — the same ids as /builder?top=… */
@@ -47,20 +59,21 @@ const SLOTS: [string, string[]][] = [
   ["accessories2", ["accessories", "bags", "swimwear"]],
 ];
 
-function piecesOf(look: Outfit): ExamplePiece[] {
+function piecesOf(look: Outfit, toUsd: ToUsd): ExamplePiece[] {
   const taken = new Set<string>();
   return look.items
     .filter((i) => i.product.imageUrl)
     .map((i) => {
       const slot = SLOTS.find(([id, cats]) => !taken.has(id) && cats.includes(i.product.category))?.[0] ?? null;
       if (slot) taken.add(slot);
+      const offer = itemPrice(i.product, toUsd);
       return {
         id: i.product.id,
         name: displayProductName(i.product),
         brand: String(i.product.brand),
         imageUrl: i.product.imageUrl,
-        price: i.product.priceMin,
-        currency: i.product.currency,
+        price: offer.amount,
+        currency: offer.currency,
         slot,
       };
     });
@@ -96,11 +109,13 @@ export function budgetFor(sum: number): number {
   return Math.max(step, Math.ceil(sum / step) * step);
 }
 
-const sumOf = (pieces: ExamplePiece[]) => pieces.reduce((s, p) => s + p.price, 0);
+/** The pieces' prices as the page prints them in dollars, added up (lib/shown-total, as `OutfitTotal` adds them). */
+const sumOf = (pieces: ExamplePiece[], format: FormatPrice) =>
+  shownSum(pieces.map((p) => ({ amount: p.price, currency: p.currency })), format);
 
-function pick(feature: FeatureId, looks: Outfit[]): { look: Outfit; pieces: ExamplePiece[] } | null {
+function pick(feature: FeatureId, looks: Outfit[], toUsd: ToUsd): { look: Outfit; pieces: ExamplePiece[] } | null {
   for (const look of looks) {
-    const pieces = piecesOf(look);
+    const pieces = piecesOf(look, toUsd);
     if (feature === "look-builder" && fillsMainSlots(pieces)) return { look, pieces };
     if (
       feature === "ai-stylist" &&
@@ -108,7 +123,7 @@ function pick(feature: FeatureId, looks: Outfit[]): { look: Outfit; pieces: Exam
       pieces.length === look.items.length &&
       pieces.length >= 3 &&
       pieces.length <= STYLIST_MAX_PIECES &&
-      pieces.every((p) => p.price > 0 && p.currency === look.currency) &&
+      pieces.every((p) => p.price > 0) &&
       fillsMainSlots(pieces)
     )
       return { look, pieces };
@@ -119,13 +134,16 @@ function pick(feature: FeatureId, looks: Outfit[]): { look: Outfit; pieces: Exam
 
 export async function readFeatureExample(feature: FeatureId): Promise<FeatureExample> {
   try {
-    const looks = await getLatestOutfits({ limit: 48 });
+    const [looks, { rates }] = await Promise.all([getLatestOutfits({ limit: 48 }), storefrontRates()]);
+    const toUsd = ratesToUsd(rates);
+    const format: FormatPrice = (amount, source) => applyFormat(amount, "USD", rates, source);
     const withImage = looks.filter((o) => o.imageUrl && isPicture(o.imageUrl));
     // The stylist tries looks up to $1 000 first: a modest budget reads more like a real question.
-    const modest = feature === "ai-stylist" ? pick(feature, withImage.filter((o) => sumOf(piecesOf(o)) <= 1000)) : null;
-    const chosen = modest ?? pick(feature, withImage);
+    const modest =
+      feature === "ai-stylist" ? pick(feature, withImage.filter((o) => sumOf(piecesOf(o, toUsd), format) <= 1000), toUsd) : null;
+    const chosen = modest ?? pick(feature, withImage, toUsd);
     return {
-      budget: feature === "ai-stylist" && chosen ? budgetFor(sumOf(chosen.pieces)) : undefined,
+      budget: feature === "ai-stylist" && chosen ? budgetFor(sumOf(chosen.pieces, format)) : undefined,
       look: chosen
         ? {
             id: chosen.look.id,
