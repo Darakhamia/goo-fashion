@@ -13,7 +13,7 @@ import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
 import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
 import { track } from "@/lib/analytics/track";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
-import { useDict } from "@/lib/context/locale-context";
+import { useDict, useLocale } from "@/lib/context/locale-context";
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 
 // ── Internal types ────────────────────────────────────────────────────────────
@@ -365,6 +365,7 @@ export function StylistDrawer({
   const [chatLoading, setChatLoading] = useState(false);
   const t = useDict(STYLIST);
   const shop = useDict(SHOP);
+  const { locale } = useLocale();
   const [view, setView] = useState<"chat" | "history">("chat");
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
@@ -660,6 +661,8 @@ export function StylistDrawer({
           conversationHistory,
           currentOutfit,
           surface,
+          // The interface language: the server answers in it (G2-148).
+          locale,
           ...(focusOutfitPiece && { focusProduct: focusOutfitPiece }),
           ...(browseContext && { browseContext }),
         }),
