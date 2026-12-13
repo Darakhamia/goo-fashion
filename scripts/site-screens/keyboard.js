@@ -6,6 +6,9 @@
 //     and the builder's filter column;
 //   - the builder's filter close button has a name, its cards nest no buttons;
 //   - the phone product gallery takes focus and turns with the arrow keys;
+//   - G2-138: the AI stylist (phone sheet and 1280 window) puts focus in the
+//     "Ask your stylist" field on open, keeps Tab inside, closes on Escape and
+//     gives focus back to the button that opened it; the field shows its focus;
 //   - axe on /builder, a product and the open bag: no critical or serious
 //     finding except colour contrast (that one is G2-100);
 //   - G2-119: on the home page, /browse, a product and the open phone menu, in
@@ -191,6 +194,51 @@ async function axe(page, name, only = null) {
     await page.waitForSelector('button[aria-label^="Add "]', { timeout: 15000 }).catch(() => {});
     await panelRoundTrip(page, "phone builder filters", 'button[aria-label^="Filters"]', 'section[aria-labelledby="builder-filters-title"]');
     await axe(page, "/builder (phone)");
+    await ctx.close();
+  }
+
+  // G2-138: the AI stylist — phone sheet and laptop window.
+  for (const vp of ["phone", "laptop"]) {
+    const { ctx, page } = await open(browser, vp, "/");
+    const opener = 'header button[aria-label="Open AI Stylist"]';
+    const panel = '[role="dialog"][aria-label="AI Stylist chat"]';
+    const btn = page.locator(opener).filter({ visible: true }).first();
+    await btn.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(800);
+    const inField = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Ask your stylist");
+    ok(inField, `${vp} stylist: focus lands in the field on open`, await focused(page));
+    // The field's own sign of focus: its capsule border turns --foreground.
+    const ring = await page.evaluate(() => {
+      const input = document.activeElement;
+      if (!input || input.tagName !== "INPUT") return "no field";
+      const own = getComputedStyle(input);
+      if (own.outlineStyle !== "none" && parseFloat(own.outlineWidth) > 0) return "";
+      const cap = getComputedStyle(input.parentElement);
+      const fg = getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim();
+      const probe = document.createElement("div");
+      probe.style.color = fg;
+      document.body.appendChild(probe);
+      const want = getComputedStyle(probe).color;
+      probe.remove();
+      return cap.borderTopColor === want && parseFloat(cap.borderTopWidth) > 0 ? "" : `border ${cap.borderTopWidth} ${cap.borderTopColor}, want ${want}`;
+    });
+    ok(ring === "", `${vp} stylist: the field shows it has focus`, ring);
+    // Tab and Shift+Tab, both ways around, stay inside.
+    let escaped = "";
+    for (let i = 0; i < 20 && !escaped; i++) {
+      await page.keyboard.press("Tab");
+      if (!(await focusInside(page, panel))) escaped = `Tab #${i + 1} → ${await focused(page)}`;
+    }
+    for (let i = 0; i < 20 && !escaped; i++) {
+      await page.keyboard.press("Shift+Tab");
+      if (!(await focusInside(page, panel))) escaped = `Shift+Tab #${i + 1} → ${await focused(page)}`;
+    }
+    ok(!escaped, `${vp} stylist: Tab and Shift+Tab stay inside`, escaped);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(800);
+    ok((await page.locator(panel).count()) === 0, `${vp} stylist: Escape closes it`);
+    ok(await btn.evaluate((el) => el === document.activeElement), `${vp} stylist: focus returns to the opener`, await focused(page));
     await ctx.close();
   }
 
