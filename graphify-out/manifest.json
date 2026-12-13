@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "src/app/error.tsx": {
-    "mtime": 1796825092.6196785,
-    "seen": 1797164169.2309363,
-    "ast_hash": "d7e0c917a6852e8d88c41d02d416ffc1",
+    "mtime": 1797165228.3822803,
+    "seen": 1797165234.9865432,
+    "ast_hash": "92fc19270b085b550082691bfdac8aba",
     "semantic_hash": ""
   },
   "src/app/goo-studio/activity/page.tsx": {
@@ -786,8 +786,8 @@
     "semantic_hash": ""
   },
   "src/lib/context/cart-context.tsx": {
-    "mtime": 1797164157.4382167,
-    "seen": 1797164169.2313676,
+    "mtime": 1797165228.8142805,
+    "seen": 1797165234.992729,
     "ast_hash": "ee97d5fe009d086e75be927601d1fa41",
     "semantic_hash": ""
   },
@@ -1400,8 +1400,8 @@
     "semantic_hash": ""
   },
   "src/components/cart/CartPanel.tsx": {
-    "mtime": 1797164157.4382167,
-    "seen": 1797164169.231221,
+    "mtime": 1797165228.8142805,
+    "seen": 1797165234.9910128,
     "ast_hash": "589ffccc985d8e8dad87dafc64adf5b5",
     "semantic_hash": ""
   },
@@ -2924,9 +2924,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1797164157.8102167,
-    "seen": 1797164169.2318003,
-    "ast_hash": "22a6a546c7cc6c0d200efffe58282e68",
+    "mtime": 1797165228.7782805,
+    "seen": 1797165234.9976737,
+    "ast_hash": "f48d3b61d6c1a9a22098c2469477f352",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3200,8 +3200,8 @@
     "semantic_hash": ""
   },
   "docs/wiki/auth-users.md": {
-    "mtime": 1797164157.4142168,
-    "seen": 1797164169.231833,
+    "mtime": 1797165228.7862804,
+    "seen": 1797165234.9981837,
     "ast_hash": "c0b3c5839d3e30669a60921af7cfcffd",
     "semantic_hash": ""
   },
@@ -3248,9 +3248,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1797164157.8102167,
-    "seen": 1797164169.231856,
-    "ast_hash": "985f833c3676ef6b59d8f9c7cf82efdd",
+    "mtime": 1797165228.7862804,
+    "seen": 1797165234.998681,
+    "ast_hash": "172236f7bfb6e74b5a8b30df2fdfc2f3",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
@@ -6836,8 +6836,8 @@
     "semantic_hash": ""
   },
   "src/app/cart/CartView.tsx": {
-    "mtime": 1797164157.4382167,
-    "seen": 1797164169.2309215,
+    "mtime": 1797165228.8142805,
+    "seen": 1797165234.9863331,
     "ast_hash": "d229db393c8c64c395448fd267a9c736",
     "semantic_hash": ""
   },
@@ -7202,9 +7202,15 @@
     "semantic_hash": ""
   },
   "scripts/site-screens/bag-keyboard.js": {
-    "mtime": 1797164157.4382167,
-    "seen": 1797164169.2306848,
+    "mtime": 1797165228.8142805,
+    "seen": 1797165234.9824612,
     "ast_hash": "b7fd8b52c5bb6ac975657b68bcd7014b",
+    "semantic_hash": ""
+  },
+  "scripts/error-retry-check.mjs": {
+    "mtime": 1797165228.3782804,
+    "seen": 1797165234.9817395,
+    "ast_hash": "a972c219c281018cfe07af632a806ef0",
     "semantic_hash": ""
   },
   "package-lock.json": {
