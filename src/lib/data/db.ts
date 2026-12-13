@@ -449,40 +449,83 @@ export async function readStorefrontCatalogue(): Promise<StorefrontCatalogue> {
   }
   const s = store();
   const now = Date.now();
-  if (!s.catalogue || now - s.catalogue.at > CATALOGUE_TTL_MS) {
-    // The photos found gone before this process started count from the first read (G2-125).
-    const read: CatalogueRead = Promise.all([readProductRows(), photoChecksReady()]).then(([{ rows, error }]) => {
-      if (error) return { products: [] as Product[], error, version: 0 };
-      const all = rows.map(dbToProduct);
-      const products = featuredOrder(groupVariants(visibleProducts(all)));
-      const hidden = all.length - all.filter(hasPhoto).length;
-      if (hidden > 0 && hidden !== s.hiddenWithoutPhoto) {
-        console.warn(`[db] ${hidden} products have no photo and are hidden from the storefront.`);
-      }
-      s.hiddenWithoutPhoto = hidden;
-      // Shops delete photos; the next read after this check leaves out the
-      // pieces whose only photo is gone.
-      checkOutsidePhotos(
-        all.flatMap((p) => [p.imageUrl, ...(p.images ?? [])]),
-        invalidateCatalogue,
-      );
-      // The same content read again keeps its version; anything that can move
-      // a card — a piece added, removed, edited, repriced, no longer new —
-      // makes a new one.
-      const fingerprint = catalogueFingerprint(products);
-      if (fingerprint !== s.fingerprint) {
-        s.fingerprint = fingerprint;
-        s.version = Math.max(Date.now(), s.version + 1);
-      }
-      return { products, error: null, version: s.version };
-    });
-    s.catalogue = { at: now, read };
-    // A failed read is answered to whoever is waiting on it, and not kept.
-    void read.then((r) => {
-      if (r.error && s.catalogue?.read === read) s.catalogue = null;
-    });
+  const cur = s.catalogue;
+  // Fresh, or still being read: everyone waits on the same read.
+  if (cur && (!cur.value || now - cur.at <= CATALOGUE_TTL_MS)) return cur.read;
+  // Expired: the old list answers at once and a new one is read behind it
+  // (G2-141). The first visitor after a quiet minute used to wait for the
+  // whole read — 18 requests to the database, about a second.
+  if (cur?.value) {
+    if (!s.refreshing) refreshInBackground(s, now);
+    return cur.read;
   }
-  return s.catalogue.read;
+  // Nothing to show yet, or the studio just dropped it: read and wait.
+  const read = loadCatalogue(s);
+  const entry: CatalogueEntry = { at: now, read };
+  s.catalogue = entry;
+  read.then(
+    (r) => {
+      if (s.catalogue !== entry) return;
+      // A failed read is answered to whoever is waiting on it, and not kept.
+      if (r.error) s.catalogue = null;
+      else entry.value = r;
+    },
+    () => {
+      if (s.catalogue === entry) s.catalogue = null;
+    },
+  );
+  return read;
+}
+
+/**
+ * Reads the catalogue anew while the expired one keeps answering — one such
+ * read per process at a time. Its list replaces the old one only if nothing
+ * dropped the cache meanwhile (a studio save starts its own, newer read). A
+ * failed read keeps the old list and the next request tries again.
+ */
+function refreshInBackground(s: CatalogueStore, startedAt: number): void {
+  const generation = s.generation;
+  const read = loadCatalogue(s);
+  s.refreshing = read;
+  const settle = (r: StorefrontCatalogue | null, err?: unknown) => {
+    if (s.refreshing === read) s.refreshing = null;
+    if (!r || r.error) {
+      console.error("[db] background catalogue read:", r?.error ?? err);
+      return;
+    }
+    if (s.generation === generation) s.catalogue = { at: startedAt, read, value: r };
+  };
+  read.then((r) => settle(r), (err) => settle(null, err));
+}
+
+/** One read of every product, grouped and ordered as the storefront shows it. */
+function loadCatalogue(s: CatalogueStore): CatalogueRead {
+  // The photos found gone before this process started count from the first read (G2-125).
+  return Promise.all([readProductRows(), photoChecksReady()]).then(([{ rows, error }]) => {
+    if (error) return { products: [] as Product[], error, version: 0 };
+    const all = rows.map(dbToProduct);
+    const products = featuredOrder(groupVariants(visibleProducts(all)));
+    const hidden = all.length - all.filter(hasPhoto).length;
+    if (hidden > 0 && hidden !== s.hiddenWithoutPhoto) {
+      console.warn(`[db] ${hidden} products have no photo and are hidden from the storefront.`);
+    }
+    s.hiddenWithoutPhoto = hidden;
+    // Shops delete photos; the next read after this check leaves out the
+    // pieces whose only photo is gone.
+    checkOutsidePhotos(
+      all.flatMap((p) => [p.imageUrl, ...(p.images ?? [])]),
+      invalidateCatalogue,
+    );
+    // The same content read again keeps its version; anything that can move
+    // a card — a piece added, removed, edited, repriced, no longer new —
+    // makes a new one.
+    const fingerprint = catalogueFingerprint(products);
+    if (fingerprint !== s.fingerprint) {
+      s.fingerprint = fingerprint;
+      s.version = Math.max(Date.now(), s.version + 1);
+    }
+    return { products, error: null, version: s.version };
+  });
 }
 
 /** The demo catalogue, grouped as the database's is, for a run without one. */
@@ -543,6 +586,8 @@ function catalogueFingerprint(products: readonly Product[]): string {
  * few times an hour, so one read now serves every view for a minute, and a
  * save in the studio drops it at once (`invalidateCatalogue`). Kept in the
  * server's memory, not Next's data cache, which refuses entries over 2 MB.
+ * Once a minute is up, the old list still answers while a new one is read in
+ * the background (G2-141); only a dropped cache makes a visitor wait.
  */
 const CATALOGUE_TTL_MS = 60_000;
 
@@ -557,8 +602,19 @@ type CatalogueRead = Promise<StorefrontCatalogue>;
  * full reads a minute), and a save in the studio, made through a route
  * handler, dropped only the route handlers' copy.
  */
+type CatalogueEntry = {
+  /** When the read behind this list started. */
+  at: number;
+  read: CatalogueRead;
+  /** Set once the read has answered without an error. */
+  value?: StorefrontCatalogue;
+};
 type CatalogueStore = {
-  catalogue: { at: number; read: CatalogueRead } | null;
+  catalogue: CatalogueEntry | null;
+  /** The read that will replace an expired list, while it runs. */
+  refreshing: CatalogueRead | null;
+  /** Grows each time the cache is dropped, so a read begun before is not kept. */
+  generation: number;
   /** The content the current version stands for, and that version. */
   fingerprint: string;
   version: number;
@@ -568,12 +624,19 @@ type CatalogueStore = {
 const STORE_KEY = Symbol.for("goo.catalogue");
 function store(): CatalogueStore {
   const g = globalThis as { [STORE_KEY]?: CatalogueStore };
-  return (g[STORE_KEY] ??= { catalogue: null, fingerprint: "", version: 0 });
+  return (g[STORE_KEY] ??= { catalogue: null, refreshing: null, generation: 0, fingerprint: "", version: 0 });
 }
 
-/** Drops the cached storefront catalogue, so the next read sees a product just saved. */
+/**
+ * Drops the cached storefront catalogue, so the next read sees a product just
+ * saved: it waits for a new read rather than taking the old list, and a
+ * background read begun before this is thrown away.
+ */
 export function invalidateCatalogue(): void {
-  store().catalogue = null;
+  const s = store();
+  s.catalogue = null;
+  s.refreshing = null;
+  s.generation = (s.generation || 0) + 1;
 }
 
 /**
