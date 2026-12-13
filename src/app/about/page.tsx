@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { defineDict } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 
@@ -123,7 +123,7 @@ export default function AboutPage() {
 
       {/* ── Hero ───────────────────────────────────────────────────────────── */}
       <section className="max-w-[1440px] mx-auto px-5 md:px-12 pt-6 md:pt-32 pb-12 md:pb-32">
-        <motion.div
+        <m.div
           className="max-w-3xl"
           initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
@@ -138,7 +138,7 @@ export default function AboutPage() {
           <p className="text-lg md:text-xl text-[var(--foreground-muted)] leading-relaxed max-w-xl max-md:text-[17px] max-md:leading-[1.5]">
             {t.heroLead}
           </p>
-        </motion.div>
+        </m.div>
       </section>
 
       {/* ── Origin ─────────────────────────────────────────────────────────── */}
@@ -150,7 +150,7 @@ export default function AboutPage() {
                 {t.ideaLabel}
               </p>
             </div>
-            <motion.div
+            <m.div
               className="space-y-5"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -163,7 +163,7 @@ export default function AboutPage() {
               <p className="text-base text-[var(--foreground-muted)] leading-relaxed">
                 {t.ideaBody}
               </p>
-            </motion.div>
+            </m.div>
           </div>
         </div>
       </section>
@@ -181,7 +181,7 @@ export default function AboutPage() {
               <p className="text-base text-[var(--foreground-muted)] leading-relaxed mb-10 max-md:mb-6">
                 {t.whatLead}
               </p>
-              <motion.div
+              <m.div
                 className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                 initial="hidden"
                 whileInView="show"
@@ -189,7 +189,7 @@ export default function AboutPage() {
                 variants={{ show: { transition: { staggerChildren: 0.09 } } }}
               >
                 {t.cards.map((item) => (
-                  <motion.div
+                  <m.div
                     key={item.number}
                     variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}
                     transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
@@ -200,9 +200,9 @@ export default function AboutPage() {
                     </p>
                     <p className="text-sm font-medium text-[var(--foreground)] mb-2 max-md:text-base max-md:mb-1">{item.title}</p>
                     <p className="text-xs text-[var(--foreground-muted)] leading-relaxed max-md:text-[15px] max-md:leading-[1.5]">{item.body}</p>
-                  </motion.div>
+                  </m.div>
                 ))}
-              </motion.div>
+              </m.div>
             </div>
           </div>
         </div>
@@ -261,7 +261,7 @@ export default function AboutPage() {
       {/* ── Mission ────────────────────────────────────────────────────────── */}
       <section className="border-t border-[var(--border)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-10 md:py-28">
-          <motion.div
+          <m.div
             className="max-w-2xl mx-auto text-center"
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -277,7 +277,7 @@ export default function AboutPage() {
             <p className="text-base text-[var(--foreground-muted)] leading-relaxed max-w-lg mx-auto">
               {t.missionBody}
             </p>
-          </motion.div>
+          </m.div>
         </div>
       </section>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
@@ -62,7 +62,7 @@ function ActionMenu({ open, onClose, children }: { open: boolean; onClose: () =>
           {/* On phones the menu is a bottom sheet pinned to the viewport, so it
               can never clip off-screen for cards in the left column. From sm: up
               it returns to an anchored dropdown above the trigger. */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.98 }}
@@ -70,7 +70,7 @@ function ActionMenu({ open, onClose, children }: { open: boolean; onClose: () =>
             className="fixed left-3 right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[56] w-auto rounded-2xl border border-[var(--border)] bg-[var(--background)] shadow-xl py-1.5 sm:absolute sm:left-auto sm:right-0 sm:bottom-full sm:mb-2 sm:w-60 sm:rounded-xl sm:z-50"
           >
             {children}
-          </motion.div>
+          </m.div>
         </>
       )}
     </AnimatePresence>
@@ -816,7 +816,7 @@ function LookCard({
           className="fixed inset-0 z-[60] flex items-end md:items-center justify-center md:p-4 bg-black/60 md:bg-black/50 backdrop-blur-sm"
           {...editorBackdrop}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.92 }}
@@ -858,7 +858,7 @@ function LookCard({
                 {t.cancel}
               </button>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
       </AnimatePresence>
@@ -870,7 +870,7 @@ function LookCard({
           className="fixed inset-0 z-[60] flex items-end md:items-center justify-center md:p-4 bg-black/60 md:bg-black/50 backdrop-blur-sm"
           {...deleteBackdrop}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.92 }}
@@ -900,7 +900,7 @@ function LookCard({
                 <span className="hidden md:inline">{t.no}</span>
               </button>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
       </AnimatePresence>
@@ -908,7 +908,7 @@ function LookCard({
       {/* ── Look preview modal ── */}
       <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4 bg-black/60 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -916,7 +916,7 @@ function LookCard({
           transition={{ duration: 0.15 }}
           onClick={() => { setOpen(false); setModalEditingName(false); }}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
@@ -1339,8 +1339,8 @@ function LookCard({
                 </div>
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
       </AnimatePresence>
 
@@ -1523,14 +1523,14 @@ export function MyLooksPanel({ onCountChange }: { onCountChange?: (count: number
       )}
 
       {myLooks.length > 0 ? (
-        <motion.div
+        <m.div
           className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
           initial="hidden"
           animate="show"
         >
           {myLooks.map((look) => (
-            <motion.div
+            <m.div
               key={look.id}
               variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }}
             >
@@ -1544,9 +1544,9 @@ export function MyLooksPanel({ onCountChange }: { onCountChange?: (count: number
                 onUpgradePrompt={setUpgradePrompt}
                 isAdmin={isAdmin}
               />
-            </motion.div>
+            </m.div>
           ))}
-        </motion.div>
+        </m.div>
       ) : (
         <>
         <PhoneEmpty icon={<NewLookIcon />} title={t.noLooks} text={t.noLooksPhone} href="/builder" action={t.openBuilder} />

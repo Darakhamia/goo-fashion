@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useLikes } from "@/lib/context/likes-context";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
@@ -235,7 +235,7 @@ function SavedInner() {
               style={{ color: view === t.id ? "var(--background)" : "var(--foreground-muted)" }}
             >
               {view === t.id && (
-                <motion.div
+                <m.div
                   layoutId="saved-tab-pill"
                   className="absolute inset-[3px] md:inset-0 rounded-full bg-[var(--foreground)]"
                   transition={{ type: "spring", stiffness: 400, damping: 35 }}
@@ -262,7 +262,7 @@ function SavedInner() {
 
         {/* ── Tab content ── */}
         <AnimatePresence mode="wait">
-        <motion.div
+        <m.div
           key={view}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -273,21 +273,21 @@ function SavedInner() {
         {/* ── Outfits (liked) ── */}
         {view === "outfits" && (
           savedOutfits.length > 0 ? (
-            <motion.div
+            <m.div
               className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4"
               variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
               initial="hidden"
               animate="show"
             >
               {savedOutfits.map((outfit) => (
-                <motion.div
+                <m.div
                   key={outfit.id}
                   variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }}
                 >
                   <SavedOutfitCard outfit={outfit} />
-                </motion.div>
+                </m.div>
               ))}
-            </motion.div>
+            </m.div>
           ) : (
             <>
             <PhoneEmpty icon={<HeartIcon />} title={t.noOutfits} text={t.noOutfitsText} href="/browse" action={t.browseOutfits} />
@@ -315,22 +315,22 @@ function SavedInner() {
         {/* ── Pieces (liked) ── */}
         {view === "pieces" && (
           savedProducts.length > 0 ? (
-            <motion.div
+            <m.div
               className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4"
               variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
               initial="hidden"
               animate="show"
             >
               {savedProducts.map((product) => (
-                <motion.div
+                <m.div
                   key={product.id}
                   className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200"
                   variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }}
                 >
                   <ProductCard product={product} />
-                </motion.div>
+                </m.div>
               ))}
-            </motion.div>
+            </m.div>
           ) : (
             <>
             <PhoneEmpty icon={<HeartIcon />} title={t.noPieces} text={t.noPiecesText} href="/browse?view=pieces" action={t.browsePieces} />
@@ -352,7 +352,7 @@ function SavedInner() {
           )
         )}
 
-        </motion.div>
+        </m.div>
         </AnimatePresence>
         <div aria-hidden="true" className="h-8 md:hidden" />
       </div>

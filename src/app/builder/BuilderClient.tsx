@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Product, ProductSwatch, StyleKeyword, Brand, Gender, Season } from "@/lib/types";
@@ -1935,7 +1935,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                     </button>
                   </div>
                 )}
-                <motion.div
+                <m.div
                   className="grid grid-cols-4 gap-3"
                   // No staggerChildren: at 0.05s each, the last of a few hundred
                   // cards began appearing sixteen seconds in, which is the
@@ -1978,7 +1978,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                       const hasVariants = (product.variants?.length ?? 0) > 1;
 
                       return (
-                        <motion.div
+                        <m.div
                           key={item.key}
                           onMouseEnter={() => setHoveredCard(item.key)}
                           onMouseLeave={() => setHoveredCard(c => (c === item.key ? null : c))}
@@ -2175,10 +2175,10 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                               );
                             })()}
                           </div>
-                        </motion.div>
+                        </m.div>
                       );
                     })}
-                </motion.div>
+                </m.div>
               </>)}
               {/* The next batch is drawn as this comes within a screen of view. */}
               {gridCount < catalogTotal && <div ref={gridEndRef} aria-hidden="true" className="h-px" />}
@@ -3051,7 +3051,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
               className="fixed inset-0 z-[80] hidden md:flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
               {...nameBackdrop}
             >
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
@@ -3103,7 +3103,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </m.div>
             </div>
 
             {/* Phones: a sheet from the bottom (docs/wiki/design-system.md §12.7). The

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
 import ProductImage from "./ProductImage";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Product, ProductSwatch, CropData } from "@/lib/types";
 import { photoBackdrop } from "@/lib/image";
 import { useLikes } from "@/lib/context/likes-context";
@@ -165,7 +165,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   if (size) {
     const small = size === "small";
     return (
-      <motion.div
+      <m.div
         className="group relative flex flex-col"
         {...fadeIn}
         onMouseEnter={hoverStart}
@@ -263,12 +263,12 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             )}
           </Link>
         )}
-      </motion.div>
+      </m.div>
     );
   }
 
   return (
-    <motion.div
+    <m.div
       className={`group ${css.card}`}
       {...fadeIn}
       onFocus={focusStart}
@@ -410,7 +410,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           <p className={css.meta}>{phoneMeta}</p>
         )}
       </Link>
-    </motion.div>
+    </m.div>
   );
 }
 
