@@ -5,10 +5,10 @@
 //                                      [--ids=home:/,product:<id>,outfit:<id>,landing:/brands/x,style:/outfits/x,post:/blog/x,…]
 //
 // For each product page: the price in <title>, in the meta description, in the
-// JSON-LD offer (lowPrice or price) and the page's "From $X" — once as the
-// first HTML has it (JavaScript off: what a crawler reads) and once after the
-// browser has loaded live rates (JavaScript on: what a visitor reads). For
-// each outfit page: the price in <title> and the "Total" the page prints, the
+// JSON-LD offer (lowPrice or price) and the page's "From $X" ("$X" with one
+// store, G2-145) — once as the first HTML has it (JavaScript off: what a
+// crawler reads) and once after the browser has loaded live rates (JavaScript
+// on: what a visitor reads). For each outfit page: the price in <title> and the "Total" the page prints, the
 // same two ways. Every figure must be the same.
 //
 // G2-108 — pages that quote a range over their cards:
@@ -80,10 +80,13 @@ function readPage(kind) {
         }
       } catch { /* not ours */ }
     }
-    const from = [...document.querySelectorAll("body *")]
-      .filter((el) => el.children.length === 0)
-      .map((el) => el.textContent.trim())
-      .find((t) => /^From \$[\d,]+$/.test(t));
+    // The price line over "Price varies by retailer": "From $X", or just "$X"
+    // when one store sells it (G2-145). Not any "$" on the page — the store
+    // rows carry prices too.
+    const priceLine = /^(?:From )?\$[\d,]+(?:\.\d+)?$/;
+    const note = [...document.querySelectorAll("p")].find((p) => p.textContent.trim().startsWith("Price varies by retailer"));
+    const line = note?.previousElementSibling?.textContent.trim();
+    const from = line && priceLine.test(line) ? line : undefined;
     const h1 = document.querySelector("h1")?.textContent ?? "";
     return { ...head, offer, page: from ?? null, h1 };
   }
