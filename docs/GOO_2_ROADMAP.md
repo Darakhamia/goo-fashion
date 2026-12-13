@@ -1924,6 +1924,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 13.12: вид не меняется — макет не нужен. Твои файлы: `src/app/api/brands/**`, `src/app/api/categories/**`, `src/app/api/color-groups/**`, иконки (`src/app/favicon.ico`, `src/app/icon.png` / настройки заголовков в `next.config.ts` — только для иконок). `/api/outfits` — G2-142. Wiki — `database-deploy.md` или `catalog.md`.
+- Сделано 13.12 (исполнитель G2-144): `/api/brands`, `/api/categories`, `/api/color-groups` отдают `public, max-age=60, s-maxage=300, stale-while-revalidate=600` — как `/api/products/list`. Срок: правка в админке видна посетителю примерно через минуту (браузер), до 6 минут, если между ними общий кэш; редакторы Brands и Categories читают без кэша и видят правку сразу. Ошибки и `?counts=1` не кэшируются. Иконки (`favicon.ico`, `icon.png`, `apple-icon.png`) — `public, max-age=604800, stale-while-revalidate=86400` через `next.config.ts`; страницы ссылаются на них с хэшем, новая иконка видна со следующей страницей. Проверено на `next start` (сборка прода): у трёх API и иконок новые заголовки, ответы те же; 503/401 — без кэша. На проде до слияния: у API заголовка нет, иконки `max-age=0, must-revalidate`.
+- Осталось по «Готово, когда»: проверить заголовки на проде после деплоя (`curl -I https://goo-fashion.com/api/brands`, `/api/categories`, `/api/color-groups`, `/favicon.ico`, `/icon.png`).
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

@@ -25,6 +25,7 @@ import { refreshCatalogue } from "@/lib/server/refresh-catalogue";
 import { isMissingTableLoose } from "@/lib/server/db-errors";
 import { invalidateCategoryTree, loadCategoryTree, loadSubcategoryCounts } from "@/lib/server/category-tree";
 import { normalizeSlug, isValidSlug } from "@/lib/categories";
+import { PUBLIC_LIST_CACHE } from "@/lib/server/cache-headers";
 
 export const dynamic = "force-dynamic";
 
@@ -187,7 +188,10 @@ export async function GET(req: Request) {
   const wantCounts = new URL(req.url).searchParams.get("counts") === "1";
   if (!wantCounts) {
     const { groups, source, reason } = await loadCategoryTree();
-    return NextResponse.json({ groups, source, ...(reason ? { reason } : {}) });
+    return NextResponse.json(
+      { groups, source, ...(reason ? { reason } : {}) },
+      { headers: { "Cache-Control": PUBLIC_LIST_CACHE } },
+    );
   }
 
   // Counts page through the whole products table, and only the editor needs them.
