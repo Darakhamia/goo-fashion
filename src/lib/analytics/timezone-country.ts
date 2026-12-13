@@ -6,6 +6,7 @@
 // Browsers name some zones by their new names and some by the old ones: Chrome
 // and Firefox say "Europe/Kyiv" since 2022, older ones "Europe/Kiev". Both are
 // here (TZ_ALIASES), or a Ukrainian visitor got no country at all (G2-92).
+// Europe/Simferopol (Crimea) counts as UA (G2-135).
 
 const TZ_COUNTRY: Record<string, string> = {
   "Africa/Abidjan":"CI","Africa/Accra":"GH","Africa/Addis_Ababa":"ET","Africa/Algiers":"DZ",
@@ -103,7 +104,7 @@ const TZ_COUNTRY: Record<string, string> = {
   "Europe/Moscow":"RU","Europe/Nicosia":"CY","Europe/Oslo":"NO","Europe/Paris":"FR",
   "Europe/Podgorica":"ME","Europe/Prague":"CZ","Europe/Riga":"LV","Europe/Rome":"IT",
   "Europe/Samara":"RU","Europe/San_Marino":"SM","Europe/Sarajevo":"BA","Europe/Saratov":"RU",
-  "Europe/Simferopol":"RU","Europe/Skopje":"MK","Europe/Sofia":"BG","Europe/Stockholm":"SE",
+  "Europe/Simferopol":"UA","Europe/Skopje":"MK","Europe/Sofia":"BG","Europe/Stockholm":"SE",
   "Europe/Tallinn":"EE","Europe/Tirane":"AL","Europe/Ulyanovsk":"RU","Europe/Uzhgorod":"UA",
   "Europe/Vaduz":"LI","Europe/Vatican":"VA","Europe/Vienna":"AT","Europe/Vilnius":"LT",
   "Europe/Volgograd":"RU","Europe/Warsaw":"PL","Europe/Zagreb":"HR","Europe/Zaporozhye":"UA",

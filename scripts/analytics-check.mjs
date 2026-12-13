@@ -27,7 +27,7 @@ const check = (name, ok) => {
 
 // ── 1. Country from the time zone ───────────────────────────────────────────
 const zones = {
-  "Europe/Kyiv": "UA", "Europe/Kiev": "UA",
+  "Europe/Kyiv": "UA", "Europe/Kiev": "UA", "Europe/Simferopol": "UA",
   "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US",
   "America/Los_Angeles": "US", "America/Phoenix": "US", "Pacific/Honolulu": "US",
   "Europe/London": "GB", "Europe/Berlin": "DE", "America/Toronto": "CA",
