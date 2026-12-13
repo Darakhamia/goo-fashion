@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/globals.css src/lib/context/theme-context.tsx postcss.config.mjs -->
 # Дизайн-система
-Сверено с кодом: 2026-12-12, G2-122 (классы движения `/plans`)
+Сверено с кодом: 2026-12-13, G2-143 (классы карточки товара в `ProductCard.module.css`); 2026-12-12, G2-122 (классы движения `/plans`)
 
 ## Как работает
 
@@ -316,6 +316,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 #### 5.1 Карточка товара — `ProductCard`
 
 Канон. Не дублируй разметку, импортируй компонент: `import ProductCard from "@/components/product/ProductCard"`.
+
+С G2-143 классы обычной карточки (рамка, фото, сердечко, строки бренда, названия и цены, бейдж New) записаны в `src/components/product/ProductCard.module.css` теми же утилитами через `@apply` — фрагмент рецепта ищи и там. Так HTML страницы на 96 карточек стал легче на ~100 КБ. `group-hover:` в модуле не работает, такие классы остаются в разметке.
 
 ```tsx
 // src/components/product/ProductCard.tsx:79-84, 92-97, 161, 174-185

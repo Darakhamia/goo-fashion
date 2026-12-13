@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
 import ProductImage from "./ProductImage";
 import { motion } from "framer-motion";
 import { Product, ProductSwatch, CropData } from "@/lib/types";
@@ -16,6 +16,7 @@ import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
 import { useHoverImageCycle, ImageCycleDots, CYCLE_SLIDE_MS } from "@/lib/hooks/useHoverImageCycle";
+import css from "./ProductCard.module.css";
 
 interface ProductCardProps {
   product: Product;
@@ -61,7 +62,9 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           product,
           activeVariant
             ? { id: currentId, name: activeVariant.name, imageUrl: activeVariant.imageUrl, price: activeVariant.priceMin, color: activeVariant.colorName }
-            : {},
+            // A landing card leaves `imageUrl` out when it is the first of
+            // `images` (G2-143): then that first photo.
+            : { imageUrl: product.imageUrl || product.images?.[0] },
           toUsd,
         ),
       );
@@ -93,6 +96,27 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   // cycle waits 3 s before its first slide, time enough to fetch the next one.
   const [loadRest, setLoadRest] = useState(false);
   const hoverStart = () => { setLoadRest(true); setIsHovered(true); };
+  // Until then — or until the keyboard comes onto the card — nothing that only
+  // shows on hover is drawn at all: the other slides (empty boxes), the pips,
+  // and on desktop the bag button, the heart's desktop icon and the stores
+  // strip, all at opacity 0 until hover. They were about 3 KB of HTML a card,
+  // over a third of a landing page of 96 (G2-143). The strip keeps its full
+  // width, so the first photo sits exactly where it did.
+  const shownSlides = loadRest ? allImages : allImages.slice(0, 1);
+  // What mounts on the first hover mounts under the pointer, where
+  // `group-hover` would show it at once. It is held hidden for a frame and
+  // then let go, so it fades in over its 200–300 ms as it always did.
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!loadRest) return;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setRevealed(true));
+    });
+    return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
+  }, [loadRest]);
+  const onHover = revealed ? " md:group-hover:opacity-100" : "";
+  const focusStart = () => setLoadRest(true);
 
   // A card that came in the server's HTML is there before any script runs: it
   // gets no entrance animation, since that would hold it at opacity 0 until
@@ -167,13 +191,13 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                 transition: `transform ${CYCLE_SLIDE_MS}ms cubic-bezier(0.4,0,0.2,1)`,
               }}
             >
-              {allImages.map((src, i) => (
+              {shownSlides.map((src, i) => (
                 <div
                   key={i}
                   className="card-zoom-layer relative overflow-hidden"
                   style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
                 >
-                  {(i === 0 || loadRest) && <CroppedImage
+                  <CroppedImage
                     src={src}
                     alt={photoAlt}
                     cropData={activeVariant ? undefined : product.cropData}
@@ -181,14 +205,14 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
                     sizes={small
                       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
                       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px"}
-                  />}
+                  />
                 </div>
               ))}
             </div>
 
-            {!small && (
+            {!small && loadRest && (
               <div className="hidden md:contents">
-                <ImageCycleDots count={allImages.length} activeIdx={activeIdx} />
+                <ImageCycleDots count={allImages.length} activeIdx={activeIdx} hidden={!revealed} />
               </div>
             )}
 
@@ -245,8 +269,9 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
   return (
     <motion.div
-      className="group relative flex flex-col overflow-hidden rounded-2xl md:rounded-xl bg-[var(--surface)] md:border md:border-[var(--border)] max-md:h-full"
+      className={`group ${css.card}`}
       {...fadeIn}
+      onFocus={focusStart}
       onMouseEnter={hoverStart}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -256,52 +281,55 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             product row that may have been shot on a different wall. Unmeasured
             photos keep `bg-white`. */}
         <div
-          className="relative bg-white overflow-hidden aspect-[3/4]"
+          className={css.photo}
           style={photoBackdrop(shown.bgColor)}
         >
+          {/* Until the cycle can start, the one slide simply fills the box:
+              the same place and size the first of n slides has in a strip
+              n boxes wide, without the inline styles. */}
           <div
             className="absolute inset-0 flex"
-            style={{
+            style={loadRest ? {
               width: `${allImages.length * 100}%`,
               transform: `translateX(-${(activeIdx * 100) / allImages.length}%)`,
               transition: `transform ${CYCLE_SLIDE_MS}ms cubic-bezier(0.4,0,0.2,1)`,
-            }}
+            } : undefined}
           >
-            {allImages.map((src, i) => (
+            {shownSlides.map((src, i) => (
               <div
                 key={i}
-                className="card-zoom-layer relative overflow-hidden"
-                style={{ width: `${100 / allImages.length}%`, flexShrink: 0 }}
+                className={`card-zoom-layer relative overflow-hidden shrink-0${loadRest ? "" : " w-full"}`}
+                style={loadRest ? { width: `${100 / allImages.length}%` } : undefined}
               >
-                {(i === 0 || loadRest) && <CroppedImage
+                <CroppedImage
                   src={src}
                   alt={photoAlt}
                   cropData={activeVariant ? undefined : product.cropData}
                   priority={priority && i === 0}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                />}
+                  widths={CARD_WIDTHS}
+                />
               </div>
             ))}
           </div>
 
           {/* The pips follow a hover cycle, which a phone never starts. */}
-          <div className="hidden md:contents">
-            <ImageCycleDots count={allImages.length} activeIdx={activeIdx} />
-          </div>
+          {loadRest && (
+            <div className="hidden md:contents">
+              <ImageCycleDots count={allImages.length} activeIdx={activeIdx} hidden={!revealed} />
+            </div>
+          )}
 
-          {/* Below md the badge is a light pill, like every control on the
-              photo (docs/wiki/design-system.md §12.6). */}
+          {/* Below md the badge is a light pill (ProductCard.module.css). */}
           {product.isNew && (
-            <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10">
-              <span className="block rounded-full md:rounded-sm bg-white/80 text-black md:bg-[var(--foreground)] md:text-[var(--background)] text-[10px] md:text-[9px] font-semibold md:font-bold md:tracking-[0.18em] md:uppercase px-2 py-[3px] md:px-2.5 md:py-1">
-                {t.isNew}
-              </span>
+            <div className={css.badge}>
+              <span className={css.badgeText}>{t.isNew}</span>
             </div>
           )}
 
           {/* Desktop hover strip. Phones show the store count under the price. */}
-          {product.retailers.length > 1 && (
-            <div className="absolute bottom-0 left-0 right-0 hidden md:block md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-10">
+          {loadRest && product.retailers.length > 1 && (
+            <div className={`absolute bottom-0 left-0 right-0 hidden md:block md:opacity-0 transition-opacity duration-300 z-10${onHover}`}>
               <div className="bg-[var(--bg-overlay-95)] backdrop-blur-sm px-3 py-2 rounded-b-xl">
                 <p className="text-[9px] tracking-[0.12em] uppercase text-[var(--foreground-muted)]">
                   {t.stores(product.retailers.length)}
@@ -314,10 +342,10 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
       {/* Cart button — desktop only: on a phone a piece goes into the bag from
           its own page (docs/wiki/design-system.md §12.5). */}
-      <button
+      {loadRest && <button
         onClick={handleAddToCart}
         aria-label={t.bag(inCart)}
-        className={`absolute ${product.isNew ? "top-11" : "top-3"} left-3 z-20 hidden md:flex md:w-7 md:h-7 items-center justify-center bg-black/80 backdrop-blur-sm rounded-full transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100`}
+        className={`absolute ${product.isNew ? "top-11" : "top-3"} left-3 z-20 hidden md:flex md:w-7 md:h-7 items-center justify-center bg-black/80 backdrop-blur-sm rounded-full transition-opacity duration-200 md:opacity-0${onHover}`}
       >
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="text-white">
           <path d="M1 1h2l1.5 7.5" />
@@ -325,16 +353,16 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           <circle cx="6.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
           <circle cx="11.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
         </svg>
-      </button>
+      </button>}
 
       {/* Like button. Below md: a 44px target around a small light circle
           (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop. */}
       <button
         onClick={handleLike}
         aria-label={t.likeItem(isLoggedIn, liked)}
-        className={`absolute top-0.5 right-0.5 md:top-3 md:right-3 z-20 w-11 h-11 md:w-7 md:h-7 flex items-center justify-center md:bg-black/80 md:hover:bg-black md:backdrop-blur-sm md:rounded-full transition-[opacity,scale,background-color] duration-200 md:opacity-0 md:group-hover:opacity-100 md:hover:scale-110 active:scale-[0.97]`}
+        className={`${css.like} md:opacity-0 md:group-hover:opacity-100`}
       >
-        <span className="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center md:contents">
+        <span className={css.likeCircle}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="md:hidden text-black" aria-hidden="true">
             <path
               d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"
@@ -344,29 +372,29 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
               fill={liked ? "currentColor" : "none"}
             />
           </svg>
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="hidden md:block text-white">
+          {loadRest && <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="hidden md:block text-white">
             <path
               d="M8 13.5C8 13.5 2 9.5 2 5.5C2 3.567 3.567 2 5.5 2C6.695 2 7.739 2.6 8.368 3.531C8.997 2.6 10.041 2 11.236 2C13.169 2 14.736 3.567 14.736 5.5C14.736 9.5 8 13.5 8 13.5Z"
               stroke="currentColor"
               strokeWidth="1.3"
               fill={liked ? "currentColor" : "none"}
             />
-          </svg>
+          </svg>}
         </span>
       </button>
 
       {/* Info */}
-      <Link href={linkHref} className="block px-3 pt-2.5 pb-3 md:px-5 md:pt-4 md:pb-5">
+      <Link href={linkHref} className={css.info}>
         {showBrand && brand && (
-          <h3 translate="no" className="text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug">
+          <h3 translate="no" className={css.brand}>
             {brand}
           </h3>
         )}
-        <p translate="no" className="text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug">
+        <p translate="no" className={css.name}>
           {displayName}
         </p>
-        <div className="flex items-baseline justify-between md:justify-start gap-1.5 mt-1.5 md:mt-2">
-          <p className="text-[13px] md:text-[14px] font-medium text-[var(--foreground)] max-md:min-w-0 max-md:truncate">
+        <div className={css.priceRow}>
+          <p className={css.price}>
             {priceText}
           </p>
           {colorCount > 1 && (
@@ -379,7 +407,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           )}
         </div>
         {phoneMeta && (
-          <p className="md:hidden mt-0.5 text-[12px] text-[var(--foreground-muted)] truncate">{phoneMeta}</p>
+          <p className={css.meta}>{phoneMeta}</p>
         )}
       </Link>
     </motion.div>
@@ -400,21 +428,33 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
+/**
+ * The widths a card photo's srcset offers (G2-143). With the card's `sizes`
+ * (half the screen on a phone, a quarter from 1024px) a browser needs at most
+ * ~650px on a phone and ~1300px on a 2560px screen at 2×; 2048 and 3840 were
+ * never picked, and the steps between are wide enough. The four of
+ * next/image's ten left out were ~700 bytes of HTML a card.
+ */
+const CARD_WIDTHS = [256, 384, 640, 750, 1080, 1920] as const;
+
 function CroppedImage({
   src,
   alt,
   cropData,
   sizes,
   priority = false,
+  widths,
 }: {
   src: string;
   alt: string;
   cropData?: CropData;
   sizes?: string;
   priority?: boolean;
+  /** A short srcset for an uncropped photo; a crop zooms in and keeps them all. */
+  widths?: readonly number[];
 }) {
   if (!cropData) {
-    return <ProductImage src={src} alt={alt} fill className="object-contain" sizes={sizes} preload={priority} />;
+    return <ProductImage src={src} alt={alt} fill className="object-contain" sizes={sizes} preload={priority} widths={widths} />;
   }
 
   // cropData zooms into a fraction of the image (e.g. width=0.3 → 3.3× zoom).

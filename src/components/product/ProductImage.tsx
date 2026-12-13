@@ -1,10 +1,18 @@
 "use client";
 
-import Image, { type ImageProps } from "@/components/ui/Image";
-import { useState } from "react";
+import Image, { imageAttributes, type ImageProps } from "@/components/ui/Image";
+import { useCallback, useState } from "react";
+import { preload } from "react-dom";
 import { shouldOptimizeImage, upscaleImageUrl } from "@/lib/image";
 
-type ProductImageProps = Omit<ImageProps, "src" | "onError"> & { src: string };
+type ProductImageProps = Omit<ImageProps, "src" | "onError"> & {
+  src: string;
+  /**
+   * The only widths the srcset offers (configured ones). Left out, it lists
+   * every width `next/image` does — ten for a card (G2-143, `imageAttributes`).
+   */
+  widths?: readonly number[];
+};
 
 /**
  * The tries a photo goes through, best first:
@@ -24,7 +32,7 @@ type Stage = 0 | 1 | 2 | 3;
  * A failed rewrite or a busy optimizer can therefore never leave a product with
  * a blank tile.
  */
-export default function ProductImage({ src, ...rest }: ProductImageProps) {
+export default function ProductImage({ src, widths, ...rest }: ProductImageProps) {
   const upscaled = upscaleImageUrl(src);
   const [stage, setStage] = useState<Stage>(src ? 0 : 3);
 
@@ -59,6 +67,23 @@ export default function ProductImage({ src, ...rest }: ProductImageProps) {
     if (stage < 2 && !rest.unoptimized && shouldOptimizeImage(src)) return 2;
     return 3;
   };
+  const fetchPriority = rest.fetchPriority ?? (rest.preload ? "high" : undefined);
+
+  // A short srcset: the <img> is written here, the way next/image writes it.
+  const attrs = widths && stage < 2 ? imageAttributes({ ...rest, src: current, fetchPriority }, widths) : undefined;
+  if (attrs) {
+    const { preload: isPreload, ...img } = attrs;
+    if (isPreload) {
+      preload(img.src, { as: "image", imageSrcSet: img.srcSet, imageSizes: img.sizes, fetchPriority });
+    }
+    return (
+      <TrimmedImg
+        key={`${stage}:${current}`}
+        {...img}
+        onError={() => setStage(next())}
+      />
+    );
+  }
 
   return (
     // `alt` is required by ImageProps and always supplied via {...rest}.
@@ -70,8 +95,35 @@ export default function ProductImage({ src, ...rest }: ProductImageProps) {
       unoptimized={rest.unoptimized || stage === 2}
       // A preloaded photo is one the visitor sees first (the first row on
       // Browse): it also goes ahead of other images in the browser's queue.
-      fetchPriority={rest.fetchPriority ?? (rest.preload ? "high" : undefined)}
+      fetchPriority={fetchPriority}
       onError={() => setStage(next())}
+    />
+  );
+}
+
+type ImgAttrs = Omit<NonNullable<ReturnType<typeof imageAttributes>>, "preload">;
+
+/**
+ * The `<img>` next/image would write, with the attributes in its order:
+ * `loading` before `src`, and `src` last, so Safari does not fetch `src`
+ * before it has read the srcset.
+ */
+function TrimmedImg({ src, srcSet, sizes, loading, onError, ...rest }: ImgAttrs & { onError: () => void }) {
+  // An error before hydration has no handler to hear it. Setting `src` again
+  // once the element is ours fires it again — next/image does the same.
+  const ref = useCallback((el: HTMLImageElement | null) => {
+    if (el) el.src = el.src;
+  }, []);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+    <img
+      {...rest}
+      loading={loading}
+      sizes={sizes}
+      srcSet={srcSet}
+      src={src}
+      ref={ref}
+      onError={onError}
     />
   );
 }
