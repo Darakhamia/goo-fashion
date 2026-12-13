@@ -2786,7 +2786,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 <div className="flex gap-2 px-3 pt-3 pb-1 items-start">
                   {catalogOldFailed && (
                     <div role="alert" className="shrink-0 w-[140px] flex flex-col items-center justify-center gap-3 px-2 text-center">
-                      <p className="text-[13px] text-[var(--foreground-muted)]">{t.moreFailedShort}</p>
+                      <p className="text-[13px] text-[var(--foreground-muted)]">{t.loadFailed}</p>
                       <button
                         type="button"
                         onClick={retryCatalog}
