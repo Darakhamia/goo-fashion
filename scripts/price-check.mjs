@@ -111,6 +111,41 @@ check("uk 21 магазин", p.storeCountText(21, "uk") === "21 магазин"
 check("14318 → 14,318", p.formatCount(14318) === "14,318");
 check("uk 14318 has a separator", /^14\s318$/u.test(p.formatCount(14318, "uk")));
 
+// ── formatters made once, not per price (G2-153) ────────────────────────────
+// The same strings as when every call built its own Intl.NumberFormat
+// (outputs taken before the change; " " is Ukrainian's thin space).
+const c = await import(path.join(ROOT, "src/lib/currency.ts"));
+const fxr = { EUR: 0.92, UAH: 41.3, JPY: 151 };
+const NB = " ";
+const sample = (l) => [
+  c.applyFormat(1016, "USD", fxr, "USD", l),
+  c.applyFormat(49, "UAH", fxr, "EUR", l),
+  c.applyFormat(14318.4, "JPY", fxr, "USD", l),
+  c.applyFormat(1234.567, "USD", fxr, "XYZ", l),
+  p.formatCount(14318, l),
+];
+check("en prices print as before", same(sample("en"), ["$1,016", "2,200 ₴", "¥2,162,078", "1,234.57 XYZ", "14,318"]));
+check("uk prices print as before",
+  same(sample("uk"), [`$1${NB}016`, `2${NB}200 ₴`, `¥2${NB}162${NB}078`, `1${NB}234,57 XYZ`, `14${NB}318`]));
+{
+  const Real = Intl.NumberFormat;
+  let made = 0;
+  Intl.NumberFormat = function (...a) { made++; return new Real(...a); };
+  try {
+    for (let i = 0; i < 500; i++) {
+      for (const l of ["en", "uk"]) {
+        c.applyFormat(i * 3.7, "EUR", fxr, "UAH", l);
+        c.applyFormat(i, "USD", fxr, "XYZ", l);
+        p.formatCount(i, l);
+        p.storeCountText(i, l);
+      }
+    }
+  } finally {
+    Intl.NumberFormat = Real;
+  }
+  check(`2000 prices and counts reuse their formatters (made ${made})`, made === 0);
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);
