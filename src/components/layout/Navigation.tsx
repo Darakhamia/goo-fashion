@@ -13,7 +13,7 @@ import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
 import { useOverlayPresence } from "@/lib/hooks/useOverlayPresence";
 import { useHydrated } from "@/lib/hooks/useHydrated";
-import { BagCheckout, BagEmpty, BagRow, CartRow, CloseIcon, OpenAllPanel, cartTotalText, useCartStores } from "@/components/cart/CartPanel";
+import { CloseIcon, cartTotalText, useCartStores } from "@/components/cart/bag-basics";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 import MobileMenu from "@/components/layout/MobileMenu";
@@ -28,6 +28,21 @@ function SignedIn({ children }: { children: React.ReactNode }) {
 function SignedOut({ children }: { children: React.ReactNode }) {
   return useHydrated() ? <ClerkSignedOut>{children}</ClerkSignedOut> : null;
 }
+
+// What the bag shows inside — its rows and the buy step — loads on the way to
+// the first open, not with every page (G2-156). The bag opens once the code is
+// here, so it opens full, never empty for a frame; pointing at or focusing the
+// bag button starts the load, so a tap rarely waits for it.
+type BagParts = typeof import("@/components/cart/CartPanel");
+let bagParts: Promise<BagParts> | null = null;
+function loadBag(): Promise<BagParts> {
+  bagParts ??= import("@/components/cart/CartPanel").catch((err) => {
+    bagParts = null; // a failed load is tried again on the next tap
+    throw err;
+  });
+  return bagParts;
+}
+const preloadBag = () => { loadBag().catch(() => {}); };
 
 /** The outline figure the profile button has always shown. */
 function PersonIcon({ size = 15 }: { size?: number }) {
@@ -210,6 +225,10 @@ export default function Navigation() {
     else if (backHref) router.push(backHref);
   };
   const [cartOpen, setCartOpen] = useState(false);
+  const [bag, setBag] = useState<BagParts | null>(null);
+  const openBag = () => {
+    loadBag().then((parts) => { setBag(parts); setCartOpen(true); }, () => {});
+  };
   const [profileOpen, setProfileOpen] = useState(false);
   const [currencySubmenu, setCurrencySubmenu] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -412,7 +431,10 @@ export default function Navigation() {
 
           {/* Bag */}
           <button
-            onClick={() => setCartOpen(true)}
+            onClick={openBag}
+            onPointerEnter={preloadBag}
+            onPointerDown={preloadBag}
+            onFocus={preloadBag}
             aria-label={bagName}
             data-bag-button
             className={`${ICON_BTN} ${cartOpen ? "bg-[var(--fg-overlay-08)]" : ""}`}
@@ -590,7 +612,7 @@ export default function Navigation() {
             }`}>
             AI
           </button>
-          <button onClick={() => { closeMenu(); setCartOpen(true); }} aria-label={bagName} data-bag-button
+          <button onClick={() => { closeMenu(); openBag(); }} onPointerDown={preloadBag} onFocus={preloadBag} aria-label={bagName} data-bag-button
             className="relative w-11 h-11 rounded-full flex items-center justify-center text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-colors duration-200">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -631,7 +653,7 @@ export default function Navigation() {
       )}
 
       {/* Bag drawer — desktop. Phones get the sheet below. */}
-      {cartOpen && (
+      {cartOpen && bag && (
         <>
           <div className="hidden md:block fixed inset-0 z-40 bg-black/20" onClick={() => setCartOpen(false)} aria-hidden="true" />
           <div ref={cartDrawerRef} role="dialog" aria-modal="true" aria-label={t.bag}
@@ -664,11 +686,11 @@ export default function Navigation() {
                 <>
                   <ul className="flex flex-col gap-2">
                     {cartRows.map(item => (
-                      <CartRow key={item.id} item={item} onRemove={removeFromCart} onNavigate={() => setCartOpen(false)} />
+                      <bag.CartRow key={item.id} item={item} onRemove={removeFromCart} onNavigate={() => setCartOpen(false)} />
                     ))}
                   </ul>
                   <div className="mt-3">
-                    <OpenAllPanel items={cartRows} />
+                    <bag.OpenAllPanel items={cartRows} />
                   </div>
                 </>
               )}
@@ -695,7 +717,7 @@ export default function Navigation() {
       )}
 
       {/* Bag — phones: a sheet from the bottom (docs/wiki/design-system.md §12.7, mockup v2 «Б · Корзина») */}
-      {bagOv.rendered && (
+      {bagOv.rendered && bag && (
         <div className="md:hidden">
           <div aria-hidden="true" className={bagOv.cls("ov-scrim fixed inset-0 z-50 bg-black/60 backdrop-blur-sm")} onClick={() => setCartOpen(false)} />
           <section
@@ -723,17 +745,17 @@ export default function Navigation() {
             </div>
             {cartCount === 0 ? (
               <div className="flex-1 flex flex-col justify-center px-9 pb-[120px]">
-                <BagEmpty onNavigate={() => setCartOpen(false)} />
+                <bag.BagEmpty onNavigate={() => setCartOpen(false)} />
               </div>
             ) : (
               <>
                 <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4">
                   {cartRows.map(item => (
-                    <BagRow key={item.id} item={item} onRemove={removeFromCart} onNavigate={() => setCartOpen(false)} />
+                    <bag.BagRow key={item.id} item={item} onRemove={removeFromCart} onNavigate={() => setCartOpen(false)} />
                   ))}
                 </ul>
                 <div className="shrink-0 px-4 pt-3.5 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[inset_0_1px_0_var(--border)]">
-                  <BagCheckout items={cartRows} total={cartTotal} />
+                  <bag.BagCheckout items={cartRows} total={cartTotal} />
                 </div>
               </>
             )}
