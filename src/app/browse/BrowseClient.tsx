@@ -21,7 +21,7 @@ import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup } from "@/lib/categories";
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
-import { useCardSize, type CardSize } from "./card-size";
+import { useCardSize, useGridColumns, type CardSize } from "./card-size";
 import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
 import { formatCount } from "@/lib/price";
 import { defineDict, type Locale } from "@/lib/i18n/locale";
@@ -694,10 +694,20 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const [brandList, setBrandList] = useState<string[]>(initial.pieces?.page.brands ?? []);
   // One object for the mount: the server's answer is used once (use-catalogue-pages).
   const [initialPieces] = useState(() => (initial.pieces ? { ...initial.pieces, offset: 0 } : null));
+  // A page ends on a full row (G2-136). Twenty cards don't fill rows of 3 or 7,
+  // so the last row of the grid was short, and every "Show more" carried the gap
+  // down the page. Each page edge is rounded up to the next full row instead:
+  // 7 a row, page 1 is cards 1–21 and page 2 starts at 22, so no card is
+  // skipped or shown twice. The server and the first paint don't know the
+  // screen and keep the plain 20; the chunks fetched stay 20 either way.
+  const columns = useGridColumns(cardSize);
+  const toFullRow = (n: number) => (columns ? Math.ceil(n / columns) * columns : n);
+  const pageStart = toFullRow((page - 1) * PAGE_SIZE);
+  const pageEnd = toFullRow((page + extraPages) * PAGE_SIZE);
   const piecesPages = useCataloguePages(pieces, {
     chunk: PAGE_SIZE,
-    start: (page - 1) * PAGE_SIZE,
-    end: (page + extraPages) * PAGE_SIZE,
+    start: pageStart,
+    end: pageEnd,
     facets: brandList.length === 0,
     liked: likedOnly ? likedProducts : null,
     initial: initialPieces,
@@ -790,14 +800,21 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     setExtraPages(0);
   }
 
-  const totalPages = Math.ceil(count / PAGE_SIZE);
+  // A page counts only if it starts before the end: rounded to full rows, the
+  // one before it can already reach the last card (41 cards, 7 a row: page 2
+  // runs to card 42).
+  const plainPages = Math.ceil(count / PAGE_SIZE);
+  const totalPages = plainPages > 1 && toFullRow((plainPages - 1) * PAGE_SIZE) >= count ? plainPages - 1 : plainPages;
+  // That last page, left empty by a new row width (card size switched, phone
+  // turned): back to the page that now ends the list.
+  if (count > 0 && page > totalPages) setPage(totalPages);
   // One index past the last item on screen — the current page plus anything
   // "Show more" has appended.
-  const shownEnd = Math.min((page + extraPages) * PAGE_SIZE, count);
+  const shownEnd = Math.min(pageEnd, count);
   const hasMore = shownEnd < count;
   const pagedOutfits = useMemo(
-    () => filteredOutfits.slice((page - 1) * PAGE_SIZE, (page + extraPages) * PAGE_SIZE),
-    [filteredOutfits, page, extraPages]
+    () => filteredOutfits.slice(pageStart, pageEnd),
+    [filteredOutfits, pageStart, pageEnd]
   );
 
   // ── The filters in the address (G2-91) ─────────────────────────────────────
@@ -2198,7 +2215,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-1 md:gap-4 pt-3 md:pt-8 md:pb-6 md:border-t md:border-[var(--border)] md:mt-6">
                   {/* Phones: the page numbers first and this line under them (mockup v2 «Б · Подвал»). */}
                   <span className="order-last sm:order-none text-[13px] md:text-[10px] md:tracking-[0.14em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)]">
-                    {t.showing((page - 1) * PAGE_SIZE + 1, shownEnd, count, view)}
+                    {t.showing(pageStart + 1, shownEnd, count, view)}
                   </span>
                   <nav aria-label={t.pages} className="flex flex-wrap items-center justify-center gap-1 max-w-full">
                     <button
@@ -2316,7 +2333,8 @@ function AnimateLaterCards({ children }: { children: ReactNode }) {
 
 /** The grid per card size (G2-20), pieces and outfits alike (G2-21): large is
  *  2 a row on a phone, 3 on a tablet, 4 from a laptop up; small is 3, 5 and 7,
- *  photo only. */
+ *  photo only. Pages end on a full row by these numbers (`COLUMNS` in
+ *  card-size.ts): change them together. */
 const PIECES_GRID: Record<CardSize, string> = {
   large: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-2.5 gap-y-5 md:gap-x-4 md:gap-y-9",
   small: "grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-1.5 md:gap-2",
