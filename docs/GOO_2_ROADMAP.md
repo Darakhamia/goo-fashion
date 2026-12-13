@@ -1944,8 +1944,10 @@
 - Кто: Claude
 - Зависит от: —
 - Ведёт: Дамир
-- Статус: In Progress
+- Статус: Auto Check
 - Заметки менеджера Дамира 13.12: исправление ошибок текста — макет не нужен. Твои файлы: `src/components/product/ProductClient.tsx`, `src/components/outfit/OutfitPieces.tsx`, `src/lib/i18n/catalog-uk.ts` (если нужен новый перевод). `ProductCard.tsx` — G2-143, не трогать. Русские названия Farfetch (689), цвета «纯灰/…» и «SPORTS BOTTLE» — данные, в предложение Давиду. Wiki — `product-language.md` или `public-site.md`.
+- Сделано 13.12 (исполнитель G2-145): (а) цвета на странице товара идут через `ukColor`: на uk «Black/grey/Cream» → «Чорний/Сірий/Кремовий» в кружках, чипах, подписи «Колір — …», подсказке и имени для диктора; «Eriskay grey melange» — как у магазина, `translate="no"`. (б) размеры — `orderSizes` (`src/lib/size-order.ts`): буквы XXS…3XL, «S/M» между S и M, числа как числа, «EU/US» по системам, «One Size» в конце; 12 примеров в `npm run size:check` (в CI), первый — реальная строка прохода 14. (в) «Пасує до» на uk без CSS `capitalize`, первая буква заглавная: «Верхній одяг». (г) один магазин — цена без «From/Від» на товаре (над ценой, полоса покупки на телефоне) и в строках вещей образа; при 2+ — как было. Wiki — `public-site.md`.
+- Проверено на стенде (`scripts/site-screens`, в копии у p-001 один магазин, цвета Black/grey/Cream/Eriskay grey melange, размеры 12, 12.5, 13, 14, 20, 3, 3.5, 4, 10, 11.5): en и uk, 390 и 1280 — «Чорний | Сірий | Кремовий | Eriskay grey melange», размеры «3 | 3.5 | 4 | 10 | 11.5 | 12 | 12.5 | 13 | 14 | 20», цена «$980 · 1 магазин»; p-003 (3 магазини) — «Від $790», «Пасує до: Верхній одяг»; образ o-001 — «Від $1 100 · 3 магазини». Снимки — `docs/wiki/shots/g2-145/`. tsc и lint без ошибок.
 
 ### G2-146 · «Our pick» на главной: цена как у образа
 - Зачем: проход 15 (13.12). Карточка на главной — «Monochrome Urban Edge · 5 pieces · from $1,033», а образ, который она открывает (`/outfit/6cb98bcf-…`), — «TOTAL $1,011». `src/components/home/HomeHero.tsx` (~175) печатает сохранённый `look.totalPriceMin`, а страница образа и `OutfitCard` складывают текущие цены вещей (`useOutfitTotalText` / `OutfitTotal`).

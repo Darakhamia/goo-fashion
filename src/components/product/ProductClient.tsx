@@ -10,7 +10,8 @@ import { useDict, useLocale } from "@/lib/context/locale-context";
 import { formatCount, isRealPrice, storeCountText } from "@/lib/price";
 import { defineDict } from "@/lib/i18n/locale";
 import { SHOP } from "@/lib/i18n/shop";
-import { ukCategory, ukColor, ukGender } from "@/lib/i18n/catalog-uk";
+import { isBasicColor, ukCategory, ukColor, ukGender } from "@/lib/i18n/catalog-uk";
+import { orderSizes } from "@/lib/size-order";
 import { stylingTextUk } from "@/lib/i18n/styling-uk";
 import { useLikes } from "@/lib/context/likes-context";
 import { useAuth } from "@/lib/context/auth-context";
@@ -33,6 +34,9 @@ import { photoBackdrop } from "@/lib/image";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { RETAILER_LINK_REL } from "@/lib/stores";
 import { displayProductName } from "@/lib/product-name";
+
+/** "верхній одяг" → "Верхній одяг": only the first letter, as the dictionary writes it. */
+const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The product page's own words (G2-105); the shared ones are in lib/i18n/shop. */
 const PAGE = defineDict({
@@ -129,7 +133,13 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const toggleBag = () => (inBag ? removeFromCart(product.id) : addToCart(toCartItem(product, {}, toUsd)));
   const storeCount = product.retailers.length;
   // "From $X", or — when no store has a real price — say so instead of "$0" (G2-98).
-  const fromText = lowestPrice > 0 ? `${s.from} ${formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency)}` : s.noPrice;
+  // One store has one price, so no "From" (G2-145).
+  const shownPrice = formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency);
+  const fromText = lowestPrice > 0 ? (storeCount > 1 ? `${s.from} ${shownPrice}` : shownPrice) : s.noPrice;
+  // A basic colour in the reader's language ("Black" → "Чорний"), a store's own name as written (G2-145).
+  const colourName = (name: string) => (uk ? ukColor(name) : name);
+  const colourTranslate = (name: string) => (uk && isBasicColor(name) ? undefined : ("no" as const));
+  const currentColour = product.variants?.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0] ?? "";
   // A store's row: its price when real, the note otherwise; real prices first, cheapest on top.
   const realPrice = (r: { price: number; currency?: string }) => isRealPrice(r.price, r.currency, toUsd);
   const storeRows = [...product.retailers].sort(
@@ -456,7 +466,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     <Link
                       key={swatch.id}
                       href={`/product/${swatch.id}`}
-                      aria-label={t.viewIn(swatch.colorName)}
+                      aria-label={t.viewIn(colourName(swatch.colorName))}
                       aria-current={isCurrent ? "page" : undefined}
                       className="w-11 h-11 flex items-center justify-center"
                     >
@@ -475,8 +485,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     </Link>
                   );
                 })}
-                <span translate="no" className="ml-1.5 text-[14px] text-[var(--foreground-muted)]">
-                  {product.variants.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0]}
+                <span translate={colourTranslate(currentColour)} className="ml-1.5 text-[14px] text-[var(--foreground-muted)]">
+                  {colourName(currentColour)}
                 </span>
               </div>
             ) : product.colors.length > 0 && (
@@ -487,14 +497,14 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   return (
                     <button
                       key={color}
-                      translate="no"
+                      translate={colourTranslate(color)}
                       onClick={() => setSelectedColor(color)}
                       aria-pressed={on}
                       className={`relative h-9 px-3.5 rounded-full text-[13px] transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${
                         on ? "bg-[var(--foreground)] text-[var(--background)] font-semibold" : "bg-[var(--fg-overlay-08)] text-[var(--foreground)]"
                       }`}
                     >
-                      {color}
+                      {colourName(color)}
                       {hasImages && !on && <span aria-hidden="true" className="absolute top-1 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--foreground)]" />}
                     </button>
                   );
@@ -535,8 +545,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
             <div className="hidden md:block mb-6">
               <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-3">
                 {t.colour}
-                <span translate="no" className="ml-2 normal-case text-[var(--foreground)]">
-                  — {product.variants.find((v: ProductSwatch) => v.id === product.id)?.colorName ?? product.colors?.[0]}
+                <span translate={colourTranslate(currentColour)} className="ml-2 normal-case text-[var(--foreground)]">
+                  — {colourName(currentColour)}
                 </span>
               </p>
               <div className="flex flex-wrap gap-2">
@@ -546,8 +556,8 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                     <Link
                       key={swatch.id}
                       href={`/product/${swatch.id}`}
-                      title={swatch.colorName}
-                      aria-label={t.viewIn(swatch.colorName)}
+                      title={colourName(swatch.colorName)}
+                      aria-label={t.viewIn(colourName(swatch.colorName))}
                       className={`w-7 h-7 rounded-full transition-transform duration-150 shrink-0 inline-block ${isCurrent ? "scale-110" : "hover:scale-105"}`}
                       style={{
                         backgroundColor: swatch.colorHex,
@@ -568,7 +578,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] mb-3">
                 {t.availableIn}
                 {selectedColor && (
-                  <span translate="no" className="ml-2 normal-case text-[var(--foreground)]">— {selectedColor}</span>
+                  <span translate={colourTranslate(selectedColor)} className="ml-2 normal-case text-[var(--foreground)]">— {colourName(selectedColor)}</span>
                 )}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -577,7 +587,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   return (
                     <button
                       key={color}
-                      translate="no"
+                      translate={colourTranslate(color)}
                       onClick={() => setSelectedColor(color)}
                       className={`relative rounded-full px-4 py-1.5 text-xs border transition-colors duration-200 ${
                         selectedColor === color
@@ -585,7 +595,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                           : "border-[var(--border)] text-[var(--foreground-muted)] hover:border-[var(--foreground)] hover:text-[var(--foreground)]"
                       }`}
                     >
-                      {color}
+                      {colourName(color)}
                       {hasImages && (
                         <span className="absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full bg-[var(--foreground)]" />
                       )}
@@ -606,7 +616,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   are plain chips, not buttons that do nothing when pressed.
                   Phones: soft pills (docs/wiki/design-system.md §12.14, info chip). */}
               <div className="flex flex-wrap gap-2">
-                {product.sizes.map((size) => (
+                {orderSizes(product.sizes).map((size) => (
                   <span
                     key={size}
                     translate="no"
@@ -798,9 +808,10 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                 <Link
                   key={cat}
                   href={pairHref(cat)}
-                  className="max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 inline-flex md:inline items-center h-9 md:h-auto px-3.5 md:px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[13px] md:text-[11px] capitalize text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] transition-colors duration-200"
+                  className={`max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 inline-flex md:inline items-center h-9 md:h-auto px-3.5 md:px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[13px] md:text-[11px] ${uk ? "" : "capitalize"} text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] transition-colors duration-200`}
                 >
-                  {uk ? ukCategory(cat) : cat}
+                  {/* Ukrainian as the dictionary writes it, first letter up: "Верхній одяг", not "Верхній Одяг" (G2-145). */}
+                  {uk ? upperFirst(ukCategory(cat)) : cat}
                 </Link>
               ))}
             </div>

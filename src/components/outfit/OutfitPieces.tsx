@@ -74,7 +74,8 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
               </div>
               <div className="text-right shrink-0">
                 <p className="text-sm max-md:font-semibold text-[var(--foreground)]">
-                  {s.from} <Price amount={offer.amount} currency={offer.currency} />
+                  {/* One store has one price, so no "From" (G2-145). */}
+                  {product.retailers.length > 1 && <>{s.from} </>}<Price amount={offer.amount} currency={offer.currency} />
                 </p>
                 <p className="text-[11px] md:text-[9px] text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] mt-0.5">
                   {storeCountText(product.retailers.length, locale)}
