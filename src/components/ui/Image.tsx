@@ -1,4 +1,4 @@
-import NextImage, { type ImageProps } from "next/image";
+import NextImage, { getImageProps, type ImageProps } from "next/image";
 import { shouldOptimizeImage } from "@/lib/image";
 
 export type { ImageProps };
@@ -35,4 +35,53 @@ export default function Image({ src, unoptimized, referrerPolicy, ...rest }: Ima
       referrerPolicy={referrerPolicy ?? (foreign ? "no-referrer" : undefined)}
     />
   );
+}
+
+/**
+ * The attributes of an optimized `<img>` whose srcset lists only `widths`, for
+ * a caller that renders the element itself; `undefined` when the photo is not
+ * optimized (a partner CDN, or `unoptimized`) — then render `<Image>` as usual.
+ *
+ * `next/image` lists every configured width from the smallest the `sizes` can
+ * use up to 3840, ten addresses of ~165 characters for a product card. A card
+ * is never wider than 340px, so most of them can never be picked; on a landing
+ * page of 96 cards they were a quarter of the HTML (G2-143). The widths kept
+ * must be configured ones (`deviceSizes`/`imageSizes`) — the optimizer
+ * refuses any other — so the addresses stay the ones `<Image>` writes.
+ */
+export function imageAttributes(
+  props: ImageProps,
+  widths: readonly number[],
+): (ReturnType<typeof getImageProps>["props"] & { preload: boolean }) | undefined {
+  const { src, unoptimized } = props;
+  if (unoptimized || typeof src !== "string" || !shouldOptimizeImage(src)) return undefined;
+  // next/image serves an SVG as it is, past the optimizer; so does `<Image>`.
+  if (src.split("?", 1)[0].endsWith(".svg")) return undefined;
+  const { props: img } = getImageProps({ ...props, loader: shortLoader });
+  if (!img.srcSet) return undefined;
+  const kept = img.srcSet.split(", ").filter((entry) => widths.includes(Number(entry.slice(entry.lastIndexOf(" ") + 1, -1))));
+  if (!kept.length) return undefined;
+  const largest = kept[kept.length - 1];
+  // `fill` writes the same eight declarations on every photo; the classes say
+  // the same in a quarter of the bytes.
+  const fill = props.fill && !props.style;
+  return {
+    ...img,
+    ...(fill && { style: undefined, className: `${img.className ?? ""} absolute inset-0 size-full text-transparent`.trim() }),
+    srcSet: kept.join(", "),
+    // Like `<Image>`: the largest listed width, for a browser without srcset.
+    src: largest.slice(0, largest.lastIndexOf(" ")),
+    preload: !!(props.preload || props.priority),
+  };
+}
+
+/**
+ * next/image's own address for a width, with the photo's address escaped only
+ * where a query needs it: `:` and `/` may stand as they are, and the optimizer
+ * reads the same `url` either way, so it serves its cached copy. Percent-
+ * escaping them cost 22 characters per address, seven addresses a card.
+ */
+function shortLoader({ src, width, quality }: { src: string; width: number; quality?: number }): string {
+  const url = src.replace(/[^A-Za-z0-9\-._~:/]/g, (c) => encodeURIComponent(c));
+  return `/_next/image?url=${url}&w=${width}&q=${quality ?? 75}`;
 }

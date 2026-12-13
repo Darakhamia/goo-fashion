@@ -13,6 +13,19 @@ export const metadata: Metadata = pageMetadata({
   path: "/brands",
 });
 
+/**
+ * A letter's list: a column of links on desktop, a card of 44px rows with
+ * hairlines between them on a phone. `*:` styles each row, `[&_a]:` the link and
+ * `[&_span]:` its count.
+ */
+const LIST = [
+  "space-y-2 max-md:space-y-0 max-md:rounded-2xl max-md:bg-[var(--surface)] max-md:px-4",
+  "*:max-md:not-first:shadow-[inset_0_1px_0_var(--border)]",
+  "[&_a]:text-sm [&_a]:text-[var(--foreground-muted)] [&_a]:hover:text-[var(--foreground)] [&_a]:transition-colors [&_a]:duration-150",
+  "[&_a]:max-md:flex [&_a]:max-md:h-11 [&_a]:max-md:items-center [&_a]:max-md:justify-between [&_a]:max-md:text-base [&_a]:max-md:text-[var(--foreground)]",
+  "[&_span]:ml-2 [&_span]:text-[var(--foreground-subtle)]",
+].join(" ");
+
 /** First letter for the A–Z index; digits and symbols share "#". */
 function letterOf(name: string): string {
   const first = name.normalize("NFKD").replace(/[̀-ͯ]/g, "").trim().charAt(0).toUpperCase();
@@ -53,15 +66,15 @@ export default async function BrandsPage() {
                 <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mb-3 max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)] max-md:mb-1">
                   {letter}
                 </p>
-                <ul className="space-y-2 max-md:space-y-0 max-md:rounded-2xl max-md:bg-[var(--surface)] max-md:px-4">
+                {/* Each row's look is set once on the list, not on every one of
+                    the ~500 links: the class went into the HTML and again into
+                    the page's data, and was most of the page (G2-143). */}
+                <ul className={LIST}>
                   {list.map((brand) => (
-                    <li key={brand.path} className="max-md:not-first:shadow-[inset_0_1px_0_var(--border)]">
-                      <Link
-                        href={brand.path}
-                        className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors duration-150 max-md:flex max-md:h-11 max-md:items-center max-md:justify-between max-md:text-base max-md:text-[var(--foreground)]"
-                      >
+                    <li key={brand.path}>
+                      <Link href={brand.path}>
                         {brand.name}
-                        <span className="ml-2 text-[var(--foreground-subtle)]">{brand.count}</span>
+                        <span>{brand.count}</span>
                       </Link>
                     </li>
                   ))}

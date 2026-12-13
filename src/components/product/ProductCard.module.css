@@ -1,0 +1,65 @@
+/*
+ * The product card's own look (the card every page but Browse uses), written
+ * once here instead of in each card's markup (G2-143).
+ *
+ * A landing page has 96 cards, and each card carried ~1 KB of these class
+ * names in its HTML — a fifth of /c/tops. The rules are the same Tailwind
+ * utilities the markup had, word for word, applied here; the card looks and
+ * behaves exactly as before. Look for a recipe fragment here as well as in
+ * ProductCard.tsx (docs/wiki/design-system.md).
+ */
+@reference "../../app/globals.css";
+
+.card {
+  @apply relative flex flex-col overflow-hidden rounded-2xl md:rounded-xl bg-[var(--surface)] md:border md:border-[var(--border)] max-md:h-full;
+}
+
+.photo {
+  @apply relative bg-white overflow-hidden aspect-[3/4];
+}
+
+/* Below md the badge is a light pill, like every control on the photo
+   (docs/wiki/design-system.md §12.6). */
+.badge {
+  @apply absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10;
+}
+
+.badgeText {
+  @apply block rounded-full md:rounded-sm bg-white/80 text-black md:bg-[var(--foreground)] md:text-[var(--background)] text-[10px] md:text-[9px] font-semibold md:font-bold md:tracking-[0.18em] md:uppercase px-2 py-[3px] md:px-2.5 md:py-1;
+}
+
+/* Like button. Below md: a 44px target around a small light circle
+   (docs/wiki/design-system.md §12.6); the circle's box dissolves on desktop.
+   Its `md:opacity-0 md:group-hover:opacity-100` stay in the markup: in a CSS
+   module `group-hover` would look for a renamed `.group` and never match. */
+.like {
+  @apply absolute top-0.5 right-0.5 md:top-3 md:right-3 z-20 w-11 h-11 md:w-7 md:h-7 flex items-center justify-center md:bg-black/80 md:hover:bg-black md:backdrop-blur-sm md:rounded-full transition-[opacity,scale,background-color] duration-200 md:hover:scale-110 active:scale-[0.97];
+}
+
+.likeCircle {
+  @apply w-7 h-7 rounded-full bg-white/80 flex items-center justify-center md:contents;
+}
+
+.info {
+  @apply block px-3 pt-2.5 pb-3 md:px-5 md:pt-4 md:pb-5;
+}
+
+.brand {
+  @apply text-[13px] md:text-[15px] font-semibold text-[var(--foreground)] truncate leading-snug;
+}
+
+.name {
+  @apply text-[12.5px] md:text-[13px] text-[var(--foreground-muted)] truncate md:mt-0.5 leading-snug;
+}
+
+.priceRow {
+  @apply flex items-baseline justify-between md:justify-start gap-1.5 mt-1.5 md:mt-2;
+}
+
+.price {
+  @apply text-[13px] md:text-[14px] font-medium text-[var(--foreground)] max-md:min-w-0 max-md:truncate;
+}
+
+.meta {
+  @apply md:hidden mt-0.5 text-[12px] text-[var(--foreground-muted)] truncate;
+}

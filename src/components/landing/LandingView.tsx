@@ -9,7 +9,23 @@ import { absoluteUrl, breadcrumbJsonLd, clipText, pageMetadata } from "@/lib/seo
 import { pluralUk } from "@/lib/i18n/locale";
 import { formatCount } from "@/lib/price";
 import { displayProductName } from "@/lib/product-name";
+import { toListProduct } from "@/lib/data/list-product";
+import type { Product } from "@/lib/types";
 import { LANDING_MAX_PRODUCTS, landingPagePath, type Landing, type LandingCopy, type LandingLink } from "@/lib/server/landing";
+
+/**
+ * The row of links to neighbouring pages, each a pill. The pill's look is set
+ * once on the list (`[&_a]:`) instead of on each of the ~45 links: the class
+ * went into the HTML and again into the page's data (G2-143).
+ */
+const CHIPS = [
+  "flex flex-wrap gap-2",
+  "[&_a]:max-md:relative [&_a]:max-md:after:absolute [&_a]:max-md:after:inset-x-0 [&_a]:max-md:after:-inset-y-1",
+  "[&_a]:inline-flex [&_a]:items-center [&_a]:gap-1.5 [&_a]:h-9 [&_a]:md:h-auto [&_a]:px-3.5 [&_a]:md:px-3 [&_a]:md:py-1.5 [&_a]:rounded-full",
+  "[&_a]:bg-[var(--fg-overlay-08)] [&_a]:md:bg-transparent [&_a]:md:border [&_a]:md:border-[var(--border)]",
+  "[&_a]:text-[13px] [&_a]:md:text-[11px] [&_a]:text-[var(--foreground)] [&_a]:md:text-[var(--foreground-muted)]",
+  "[&_a]:md:hover:text-[var(--foreground)] [&_a]:md:hover:border-[var(--foreground-muted)] [&_a]:transition-colors [&_a]:duration-200",
+].join(" ");
 
 interface ShellProps {
   path: string;
@@ -104,13 +120,10 @@ export function LandingShell({
             <p id={`related-${i}`} className="text-[15px] md:text-[10px] font-semibold md:font-medium md:tracking-[0.18em] md:uppercase text-[var(--foreground)] md:text-[var(--foreground-subtle)] mb-2 md:mb-3">
               {tr(section.title, section.titleUk)}
             </p>
-            <ul className="flex flex-wrap gap-2">
+            <ul className={CHIPS}>
               {section.links.map((link) => (
                 <li key={link.path}>
-                  <Link
-                    href={link.path}
-                    className="max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1 inline-flex items-center gap-1.5 h-9 md:h-auto px-3.5 md:px-3 md:py-1.5 rounded-full bg-[var(--fg-overlay-08)] md:bg-transparent md:border md:border-[var(--border)] text-[13px] md:text-[11px] text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] md:hover:border-[var(--foreground-muted)] transition-colors duration-200"
-                  >
+                  <Link href={link.path}>
                     {/* No Ukrainian name: a brand or a line — a name, not words (G2-110). */}
                     {link.nameUk ? tr(link.name, link.nameUk) : <span translate="no">{link.name}</span>}
                     {link.count > 0 && <span className="text-[var(--foreground-subtle)]">{link.count}</span>}
@@ -121,7 +134,10 @@ export function LandingShell({
           </nav>
         ))}
 
-        <div className="mt-5 md:mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4">
+        {/* The cards' hover shadow is set once here, for every cell, rather
+            than on a frame around each of the 96 (G2-143): the frame's class
+            went into the HTML and again into the page's data. */}
+        <div className="mt-5 md:mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 *:hover:shadow-md *:transition-colors *:duration-200">
           {children}
         </div>
 
@@ -249,6 +265,63 @@ function LandingPager({ page }: { page: Landing }) {
 }
 
 /**
+ * A product as a landing card gets it: only what the card draws and what its
+ * bag button puts in the bag (G2-143). The card is a client component, so
+ * every prop is written into the page a second time, as data; the whole row —
+ * a description of up to 5,000 characters, every photo, sizes, styles,
+ * timestamps — made a page of 96 cards weigh over a megabyte. The product page
+ * reads its product in full on its own.
+ *
+ * On top of the catalogue list's cut (`toListProduct`: no description or
+ * sizes, four photos — the ones a hover cycles through) this drops what a card
+ * never reads: the stores' ratings, the colour variants' names, prices and
+ * photos (the card counts them), `imageUrl` when it is the first photo, and
+ * every `undefined` key — each one is written out in the page's data as
+ * "$undefined".
+ */
+function cardProduct(p: Product): Product {
+  const list = toListProduct(p);
+  const card: Product = {
+    id: list.id,
+    name: list.name,
+    brand: list.brand,
+    category: list.category,
+    subcategory: list.subcategory,
+    description: "",
+    // The card shows `images`; the same address again is ~120 bytes a card.
+    imageUrl: list.images[0] === list.imageUrl ? "" : list.imageUrl,
+    images: list.images,
+    colors: list.colors,
+    sizes: [],
+    material: "",
+    retailers: list.retailers.map((r) => ({
+      name: r.name,
+      url: r.url,
+      price: r.price,
+      currency: r.currency,
+      availability: r.availability,
+      isOfficial: r.isOfficial,
+    })),
+    priceMin: list.priceMin,
+    priceMax: list.priceMax,
+    currency: list.currency,
+    isNew: list.isNew,
+    isSaved: false,
+    styleKeywords: [],
+    // The card only counts a piece's other colours: their ids are enough.
+    variants: list.variants?.map((v) => ({
+      id: v.id, name: "", colorName: "", colorHex: "", priceMin: 0, priceMax: 0, imageUrl: "", images: [], sizes: [],
+    })),
+    cropData: list.cropData,
+    bgColor: list.bgColor,
+  };
+  for (const key of Object.keys(card) as (keyof Product)[]) {
+    if (card[key] === undefined) delete card[key];
+  }
+  return card;
+}
+
+/**
  * A landing page of products: a brand, a category, a brand's kind of thing.
  * One page of them — `LANDING_MAX_PRODUCTS` — with links to the others.
  */
@@ -275,9 +348,7 @@ export default function LandingView({ page, copy, eyebrow, eyebrowUk, crumbs, re
       pager={<LandingPager page={page} />}
     >
       {shown.map((product) => (
-        <div key={product.id} className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200">
-          <ProductCard product={product} />
-        </div>
+        <ProductCard key={product.id} product={cardProduct(product)} />
       ))}
     </LandingShell>
   );
