@@ -17,7 +17,7 @@ const DICT = defineDict({
     lead: "GOO gathers pieces from many brands in one catalogue. Build an outfit yourself or ask the AI stylist, then buy each piece in its own store.",
     cta: "Build a look",
     browse: "Browse the catalogue",
-    lookOfDay: "Look of the day",
+    ourPick: "Our pick",
     openLook: "Open the look",
     pieces: (n: number) => `${n} piece${n === 1 ? "" : "s"}`,
     stat: {
@@ -32,7 +32,7 @@ const DICT = defineDict({
     lead: "GOO збирає речі багатьох брендів в одному каталозі. Зберіть образ самі або попросіть AI-стиліста, а кожну річ купіть у її магазині.",
     cta: "Зібрати образ",
     browse: "Переглянути каталог",
-    lookOfDay: "Образ дня",
+    ourPick: "Наш вибір",
     openLook: "Відкрити образ",
     pieces: (n: number) => `${n} ${pluralUk(n, "річ", "речі", "речей")}`,
     stat: {
@@ -51,7 +51,7 @@ interface Props {
 
 /**
  * The first screen (G2-18, variant Б): what GOO is and one main button on one
- * side, the look of the day on the other half. On a phone the text comes first,
+ * side, the chosen look ("Our pick", G2-135) on the other half. On a phone the text comes first,
  * so the first screen still says what the site is; the look follows under it.
  */
 export default function HomeHero({ look, counts }: Props) {
@@ -111,14 +111,14 @@ export default function HomeHero({ look, counts }: Props) {
           )}
         </div>
 
-        {/* ── Look of the day ── */}
-        {look && <LookOfTheDay look={look} />}
+        {/* ── Our pick ── */}
+        {look && <OurPick look={look} />}
       </div>
     </section>
   );
 }
 
-function LookOfTheDay({ look }: { look: Outfit }) {
+function OurPick({ look }: { look: Outfit }) {
   const t = useDict(DICT);
   const { formatPrice } = useCurrency();
   const toReader = useMoneyText();
@@ -145,7 +145,7 @@ function LookOfTheDay({ look }: { look: Outfit }) {
             <OutfitCollage outfit={look} priority sizes="(max-width: 1024px) 100vw, 40vw" />
           )}
           <span className="absolute top-3 left-3 inline-flex items-center h-8 px-3 rounded-full bg-white/85 text-black text-[13px] font-medium backdrop-blur-sm">
-            {t.lookOfDay}
+            {t.ourPick}
           </span>
         </div>
 

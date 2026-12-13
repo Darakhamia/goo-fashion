@@ -1813,6 +1813,7 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 13.12: по умолчанию, обещанному Дамиру (ответа нет). Меняется только текст подписи — макет не нужен. Твои файлы: `src/components/home/HomeHero.tsx` (словарь подписи), `src/lib/analytics/timezone-country.ts`, `docs/wiki/known-issues.md`, `docs/wiki/analytics.md`. Wiki — `analytics.md`, `public-site.md`.
+- Сделано 13.12 (исполнитель G2-135): подпись на картинке главной — «Our pick», uk «Наш вибір» (`HomeHero.tsx`; отдельной подписи для дикторов нет — это видимый текст внутри ссылки). `Europe/Simferopol` → UA в `timezone-country.ts`, строка в проверке `scripts/analytics-check.mjs` (`ok Europe/Simferopol → UA`). Пункт про Крым убран из `known-issues.md`, обновлены `analytics.md` и `public-site.md`. Осталось: новая подпись на проде после деплоя.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
