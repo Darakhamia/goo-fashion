@@ -46,6 +46,15 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000" }],
       },
+      // Site icons (src/app/favicon.ico, icon.png, apple-icon.png). Next serves
+      // them with max-age=0 and no ETag, so every check downloaded ~27 KB again.
+      // Pages link them with a content hash (`/icon.png?icon.<hash>.png`), so a
+      // new icon reaches visitors with the next page; a week only delays the
+      // bare `/favicon.ico` some browsers ask for on their own.
+      ...["/favicon.ico", "/icon.png", "/apple-icon.png"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      })),
     ];
   },
   // The CSV import page used to live at /goo-studio/brightdata, although it

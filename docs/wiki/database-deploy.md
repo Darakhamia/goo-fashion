@@ -23,7 +23,7 @@
 | `outfit-images` | фото образов, загруженные в админке | `src/app/api/upload/route.ts` |
 | `site-assets` | логотипы брендов | `src/app/api/admin/brand-logo/route.ts` |
 
-Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`), и rewrite `?page=N` страниц брендов и категорий на `…/page/N` (G2-97, `docs/wiki/seo.md`). Постоянные редиректы там же: `/signup` → `/register` со строкой запроса (G2-106, `docs/wiki/auth-users.md`).
+Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`), и rewrite `?page=N` страниц брендов и категорий на `…/page/N` (G2-97, `docs/wiki/seo.md`). Постоянные редиректы там же: `/signup` → `/register` со строкой запроса (G2-106, `docs/wiki/auth-users.md`). Заголовки там же: HSTS на все адреса и `Cache-Control` на неделю для иконок `favicon.ico`, `icon.png`, `apple-icon.png` (G2-144, `docs/wiki/catalog.md`) — Next отдаёт их с `max-age=0` без ETag.
 
 **Миграции применяются сами при деплое.** `npm run start` сначала запускает `scripts/migrate.mjs`, потом `next start`. Скрипт:
 

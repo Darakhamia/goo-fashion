@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/server/admin-auth";
 import { logAdminAction } from "@/lib/server/audit";
 import { isMissingTable } from "@/lib/server/db-errors";
 import { MISSING_COLUMN_CODES } from "@/lib/server/retailer-domains";
+import { PUBLIC_LIST_CACHE } from "@/lib/server/cache-headers";
 
 // The default brand list lives in supabase-schema.sql alone: an unreachable or
 // missing table is reported as an error, never papered over with a stand-in list.
@@ -50,7 +51,10 @@ export async function GET() {
     return readFailed(withLogo.error.message);
   }
 
-  return NextResponse.json(rows.map((r) => ({ name: r.name, logoUrl: r.logo_url ?? null })));
+  return NextResponse.json(
+    rows.map((r) => ({ name: r.name, logoUrl: r.logo_url ?? null })),
+    { headers: { "Cache-Control": PUBLIC_LIST_CACHE } },
+  );
 }
 
 export async function POST(req: Request) {
