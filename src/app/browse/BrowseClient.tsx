@@ -481,14 +481,38 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const hasOutfits = Boolean(initial.outfits);
   const hasColorGroups = Boolean(initial.colorGroups);
 
+  // The server writes the outfits into the page on the outfits tab only
+  // (G2-142). On the pieces tab they are fetched once the page is idle, so the
+  // tab still opens at once, or straight away when it is opened first.
+  // Once asked for, they stay asked for: going back and forth between the
+  // tabs before the page is idle fetches them once.
+  const [outfitsIdle, setOutfitsIdle] = useState(false);
+  const outfitsAsked = useRef(false);
+  const outfitsDue = !hasOutfits && (outfitsIdle || view === "outfits");
   useEffect(() => {
-    if (outfitsAttempt === 0 && hasOutfits) return;
+    if (hasOutfits) return;
+    const due = () => setOutfitsIdle(true);
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(due, { timeout: 4000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(due, 2000);
+    return () => window.clearTimeout(id);
+  }, [hasOutfits]);
+
+  useEffect(() => {
+    if (outfitsAttempt === 0 && (!outfitsDue || outfitsAsked.current)) return;
+    outfitsAsked.current = true;
     fetch("/api/outfits")
       .then((r) => { if (!r.ok) throw new Error(`outfits ${r.status}`); return r.json(); })
       .then((d) => { if (!Array.isArray(d)) throw new Error("outfits: not a list"); setCatalogOutfits(d); setOutfitsFailed(false); })
       .catch(() => setOutfitsFailed(true))
       .finally(() => setLoadingOutfits(false));
-  }, [outfitsAttempt, hasOutfits]);
+  }, [outfitsAttempt, outfitsDue]);
 
   // The colour list is the live one: from the server, or once this fetch answers.
   const [colorsLive, setColorsLive] = useState(hasColorGroups);
