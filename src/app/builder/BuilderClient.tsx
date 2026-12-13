@@ -94,6 +94,7 @@ const BUILDER = defineDict({
     gender: "Gender",
     colors: "Colors",
     colour: "Colour",
+    colourIs: (name: string) => `Colour: ${name}`,
     designer: "Designer",
     brand: "Brand",
     price: "Price",
@@ -194,6 +195,7 @@ const BUILDER = defineDict({
     gender: "Для кого",
     colors: "Кольори",
     colour: "Колір",
+    colourIs: (name: string) => `Колір: ${name}`,
     designer: "Бренд",
     brand: "Бренд",
     price: "Ціна",
@@ -465,8 +467,11 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
   const colorName = (name: string) => (uk ? ukColor(name) : name);
   // A swatch's tooltip (G2-114): a basic colour in the reader's language, a
   // store's own colour name as written and marked as a name.
-  const swatchTitle = (name: string) => ({
+  /** A colour dot: its name on hover and for screen readers, and whether it is the one shown. */
+  const swatchTitle = (name: string, active: boolean) => ({
     title: colorName(name),
+    "aria-label": t.colourIs(colorName(name)),
+    "aria-pressed": active,
     translate: isBasicColor(name) ? undefined : ("no" as const),
   });
   /** "$2,000" by the reader's grouping, like the cards' prices. */
@@ -841,11 +846,24 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
   const retryCatalog = catalogue.retry;
   // Brands and count of the category asked for — not the last one's while
   // its answer is on the way.
-  const availableBrands = (catalogue.brands ?? []) as Brand[];
+  // A product with no brand gives an empty name: no empty button at the top of the list.
+  const availableBrands = useMemo(
+    () => ((catalogue.brands ?? []) as Brand[]).filter((b) => b.trim() !== ""),
+    [catalogue.brands],
+  );
   const catalogTotal = catalogue.total ?? 0;
   // A batch that failed below cards already shown: they stay, and a line under
   // them says so.
-  const catalogMoreFailed = catalogue.failed && catalogue.items.length > 0;
+  // When the failed list is a new one (another category, sort or filter), the
+  // cards on screen are the old list's: the error goes before them, where the
+  // visitor looks, not after them (G2-139).
+  const catalogKey = JSON.stringify([catalogQuery, likedOnly]);
+  const [shownCatalogKey, setShownCatalogKey] = useState(catalogKey);
+  if (!catalogue.stale && !catalogue.failed && !catalogue.loading && shownCatalogKey !== catalogKey) {
+    setShownCatalogKey(catalogKey);
+  }
+  const catalogOldFailed = catalogue.failed && catalogue.items.length > 0 && shownCatalogKey !== catalogKey;
+  const catalogMoreFailed = catalogue.failed && catalogue.items.length > 0 && !catalogOldFailed;
   const expandedCatalogItems = useMemo(
     (): CatalogItem[] =>
       catalogue.items.map(({ product, variantId }) => ({
@@ -941,8 +959,23 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
     setSaved(false);
   };
 
+  // "Remove" takes its own button off the page. Focus would fall to <body>, so
+  // it moves on once the look has redrawn: to the now empty slot (laptop), to
+  // the next piece's "Remove", or to the empty canvas (phone) (G2-139).
+  const focusAfterRemove = useRef<SlotId | null>(null);
+  useEffect(() => {
+    const id = focusAfterRemove.current;
+    if (!id) return;
+    focusAfterRemove.current = null;
+    const shown = (sel: string) =>
+      Array.from(document.querySelectorAll<HTMLElement>(sel)).find((el) => el.getClientRects().length > 0);
+    (shown(`[data-empty-slot="${id}"]`) ?? shown("[data-remove-slot]") ?? shown("[data-empty-look]"))?.focus();
+  }, [selection]);
+
   const clearSlot = (slotId: SlotId, e?: React.MouseEvent) => {
     e?.stopPropagation();
+    const active = typeof document === "undefined" ? null : document.activeElement;
+    if (active instanceof HTMLElement && active.dataset.removeSlot === slotId) focusAfterRemove.current = slotId;
     setSelection(prev => {
       const next = { ...prev };
       delete next[slotId];
@@ -1323,6 +1356,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <button
                   onClick={() => { setLikedOnly(v => !v); if (!likedOnly) setCatalogCategory(null); }}
+                  aria-pressed={likedOnly}
                   className="w-full flex items-center justify-between group"
                 >
                   <span className="flex items-center gap-2.5">
@@ -1339,7 +1373,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
 
               {/* CATEGORY */}
               <div className="border-b border-[var(--border)] px-5 py-4">
-                <button onClick={() => toggleSection("category")} className="w-full flex items-center justify-between group">
+                <button onClick={() => toggleSection("category")} aria-expanded={!collapsedSections.has("category")} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
                     {t.category}{(selectedSubcategories.length > 0 || catalogCategory) && <span className="ml-2 text-[9px] font-semibold opacity-60">{selectedSubcategories.length === 1 ? `— ${cat(selectedSubcategories[0])}` : selectedSubcategories.length > 1 ? `— ${t.selected(selectedSubcategories.length)}` : ""}</span>}
                   </p>
@@ -1351,6 +1385,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                   <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
                     <button
                       onClick={() => { setCatalogCategory(null); setSelectedSubcategories([]); }}
+                      aria-pressed={selectedSubcategories.length === 0 && !catalogCategory}
                       className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
                     >
                       <span className={`text-[14px] font-bold ${selectedSubcategories.length === 0 && !catalogCategory ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
@@ -1373,6 +1408,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                               next.has(group.id) ? next.delete(group.id) : next.add(group.id);
                               return next;
                             })}
+                            aria-expanded={grpOpen}
                             className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
                           >
                             <span className={`shrink-0 text-base ${grpActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{group.icon}</span>
@@ -1392,6 +1428,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                       : [...new Set([...prev, ...grpLabels])]
                                   );
                                 }}
+                                aria-pressed={grpViewAllChecked}
                                 className="w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors"
                               >
                                 <span className={`text-[13px] font-black tracking-wide uppercase ${grpViewAllChecked ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.viewAll}</span>
@@ -1405,6 +1442,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                   <button
                                     key={item.label}
                                     onClick={() => { setCatalogCategory(null); setSelectedSubcategories(prev => isChk ? prev.filter(l => l !== item.label) : [...prev, item.label]); }}
+                                    aria-pressed={isChk}
                                     className={`w-full flex items-center justify-between pl-6 pr-4 py-2.5 hover:bg-[var(--surface)] transition-colors ${isChk ? "bg-[var(--surface)]" : ""}`}
                                   >
                                     <span className={`text-[14px] font-semibold transition-opacity ${isChk ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-60"}`}>{cat(item.label)}</span>
@@ -1437,6 +1475,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                   <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
                     <button
                       onClick={() => setFilterStyles([])}
+                      aria-pressed={filterStyles.length === 0}
                       className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
                     >
                       <span className={`text-[14px] font-bold ${filterStyles.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
@@ -1468,7 +1507,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
 
               {/* GENDER */}
               <div className="border-b border-[var(--border)] px-5 py-4">
-                <button onClick={() => setGenderDropOpen(v => !v)} className="w-full flex items-center justify-between group">
+                <button onClick={() => setGenderDropOpen(v => !v)} aria-expanded={genderDropOpen} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
                     {t.gender}{selectedGender !== null && <span className="ml-2 text-[9px] font-semibold opacity-60">— {genderName(selectedGender)}</span>}
                   </p>
@@ -1485,6 +1524,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                         <button
                           key={label}
                           onClick={() => { setSelectedGender(g); setGenderDropOpen(false); }}
+                          aria-pressed={isActive}
                           className={`w-full flex items-center justify-between px-4 py-3.5 transition-colors hover:bg-[var(--surface)] ${g !== null ? "border-t border-[var(--border)]" : ""}`}
                         >
                           <span className={`text-[14px] font-bold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{label}</span>
@@ -1502,7 +1542,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
 
               {/* COLORS */}
               <div className="border-b border-[var(--border)] px-5 py-4">
-                <button onClick={() => toggleSection("color")} className="w-full flex items-center justify-between group">
+                <button onClick={() => toggleSection("color")} aria-expanded={!collapsedSections.has("color")} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.colors}</p>
                   <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("color") ? "" : "rotate-180"}`}>
                     <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1516,6 +1556,8 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                       <button
                         key={name}
                         title={colorName(name)}
+                        aria-label={colorName(name)}
+                        aria-pressed={isActive}
                         onClick={() => setSelectedColors(prev => isActive ? prev.filter(c => c !== name) : [...prev, name])}
                         className={`w-9 h-9 rounded-full cursor-pointer transition-[transform,opacity] ${isActive ? "scale-110" : "opacity-70 hover:opacity-100 hover:scale-105"}`}
                         style={{
@@ -1542,7 +1584,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
               {/* DESIGNER */}
               {availableBrands.length > 0 && (
                 <div className="border-b border-[var(--border)] px-5 py-4">
-                  <button onClick={() => toggleSection("brand")} className="w-full flex items-center justify-between group">
+                  <button onClick={() => toggleSection("brand")} aria-expanded={!collapsedSections.has("brand")} className="w-full flex items-center justify-between group">
                     <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.designer}</p>
                     <svg width="11" height="11" viewBox="0 0 9 9" fill="none" className={`text-[var(--foreground)] transition-transform duration-200 ${collapsedSections.has("brand") ? "" : "rotate-180"}`}>
                       <path d="M1.5 3L4.5 6L7.5 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1556,11 +1598,13 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                       value={brandSearch}
                       onChange={e => setBrandSearch(e.target.value)}
                       placeholder={t.searchBrands}
+                      aria-label={t.searchBrandsShort}
                       className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] outline-none focus:border-[var(--border-strong)] transition-colors"
                     />
                     {brandSearch && (
                       <button
                         onClick={() => setBrandSearch("")}
+                        aria-label={t.clear}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--foreground-subtle)] hover:text-[var(--foreground)]"
                       >
                         <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
@@ -1580,6 +1624,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                           <button
                             key={brand}
                             onClick={() => setSelectedBrands(prev => isActive ? prev.filter(b => b !== brand) : [...prev, brand])}
+                            aria-pressed={isActive}
                             className="w-full flex items-center justify-between px-1 py-2.5 hover:bg-[var(--surface)] rounded-lg transition-colors"
                           >
                             <span className={`text-[13px] truncate text-left font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-55"}`} translate="no">
@@ -1612,7 +1657,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
 
               {/* PRICE */}
               <div className="border-b border-[var(--border)] px-5 py-4">
-                <button onClick={() => toggleSection("price")} className="w-full flex items-center justify-between group">
+                <button onClick={() => toggleSection("price")} aria-expanded={!collapsedSections.has("price")} className="w-full flex items-center justify-between group">
                   <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
                     {t.price}{maxPrice !== null && maxPrice < 2000 && <span className="ml-2 text-[10px] font-semibold opacity-60">{`— < ${dollars(maxPrice)}`}</span>}
                   </p>
@@ -1638,6 +1683,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                         const val = Number(e.target.value);
                         setMaxPrice(val >= 2000 ? null : val === 0 ? 1 : val);
                       }}
+                      aria-label={t.maxPrice}
                       className="w-full cursor-pointer mb-3"
                       style={{ accentColor: "var(--foreground)" }}
                     />
@@ -1652,6 +1698,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                         <button
                           key={label}
                           onClick={() => setMaxPrice(maxPrice === max ? null : max)}
+                          aria-pressed={maxPrice === max}
                           className={`px-3.5 py-1.5 rounded-full border text-[12px] font-bold transition-colors ${
                             maxPrice === max
                               ? "bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]"
@@ -1746,6 +1793,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 {/* All chip */}
                 <button
                   onClick={() => { setCatalogCategory(null); setLikedOnly(false); }}
+                  aria-pressed={catalogCategory === null && !likedOnly}
                   className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 ${
                     catalogCategory === null && !likedOnly
                       ? "bg-[var(--foreground)] text-[var(--background)]"
@@ -1758,6 +1806,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 {/* Liked chip — right after All */}
                 <button
                   onClick={() => { setLikedOnly(v => !v); if (!likedOnly) setCatalogCategory(null); }}
+                  aria-pressed={likedOnly}
                   className={`shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 ${
                     likedOnly
                       ? "bg-[var(--foreground)] text-[var(--background)]"
@@ -1797,6 +1846,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                           setSelectedSubcategories([]);
                         }
                       }}
+                      aria-pressed={isActive}
                       className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 ${
                         isActive
                           ? "bg-[var(--foreground)] text-[var(--background)]"
@@ -1814,6 +1864,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 <div className="relative" ref={sortDropRef}>
                   <button
                     onClick={() => setSortDropOpen(v => !v)}
+                    aria-expanded={sortDropOpen}
                     className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[11px] font-semibold transition-colors duration-150 ${
                       sortDropOpen
                         ? "bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]"
@@ -1835,6 +1886,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                         <button
                           key={opt.value}
                           onClick={() => { setSortBy(opt.value); setSortDropOpen(false); }}
+                          aria-pressed={sortBy === opt.value}
                           className={`w-full text-left px-4 py-2.5 text-[10px] tracking-[0.12em] uppercase transition-colors duration-150 ${
                             sortBy === opt.value
                               ? "text-[var(--foreground)] bg-[var(--fg-overlay-05)]"
@@ -1870,7 +1922,19 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                     </p>
                   </div>
                 </div>
-              ) : (
+              ) : (<>
+                {catalogOldFailed && (
+                  <div role="alert" className="flex flex-col items-center gap-3 pt-3 pb-6 text-center">
+                    <p className="text-[13px] text-[var(--foreground-muted)]">{t.loadFailed}</p>
+                    <button
+                      type="button"
+                      onClick={retryCatalog}
+                      className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
+                    >
+                      {t.tryAgain}
+                    </button>
+                  </div>
+                )}
                 <motion.div
                   className="grid grid-cols-4 gap-3"
                   // No staggerChildren: at 0.05s each, the last of a few hundred
@@ -1997,7 +2061,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                     return (
                                       <button
                                         key={color}
-                                        {...swatchTitle(color)}
+                                        {...swatchTitle(color, isActive)}
                                         onClick={e => {
                                           e.stopPropagation();
                                           setCatalogColorPreviews(prev => ({ ...prev, [product.id]: color }));
@@ -2013,7 +2077,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                         }`}
                                       >
                                         {previewImg
-                                          ? <Image src={previewImg} alt={color} width={24} height={24} className="w-full h-full object-cover" />
+                                          ? <Image src={previewImg} alt="" width={24} height={24} className="w-full h-full object-cover" />
                                           : <span className="text-[6px] text-white leading-none capitalize block mt-1 text-center">{color[0]}</span>
                                         }
                                       </button>
@@ -2042,7 +2106,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                     return (
                                       <button
                                         key={swatch.id}
-                                        {...swatchTitle(swatch.colorName)}
+                                        {...swatchTitle(swatch.colorName, isSwatchActive)}
                                         onClick={e => {
                                           e.stopPropagation();
                                           setCatalogPreviews(prev => ({ ...prev, [product.id]: swatch.id }));
@@ -2086,7 +2150,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                         return (
                                           <button
                                             key={swatch.id}
-                                            {...swatchTitle(swatch.colorName)}
+                                            {...swatchTitle(swatch.colorName, isSwatchActive)}
                                             onClick={e => {
                                               e.stopPropagation();
                                               setCatalogPreviews(prev => ({ ...prev, [product.id]: swatch.id }));
@@ -2115,7 +2179,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                       );
                     })}
                 </motion.div>
-              )}
+              </>)}
               {/* The next batch is drawn as this comes within a screen of view. */}
               {gridCount < catalogTotal && <div ref={gridEndRef} aria-hidden="true" className="h-px" />}
               {catalogMoreFailed && (
@@ -2169,6 +2233,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                     <button
                       key={slot.id}
                       onClick={() => setCatalogCategory(slot.id)}
+                      data-empty-slot={slot.id}
                       className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)]/50 p-3 flex items-center gap-3 cursor-pointer hover:border-[var(--foreground-muted)] transition-colors text-left w-full"
                     >
                       <div className="w-16 h-20 rounded-lg bg-[var(--surface)] flex items-center justify-center shrink-0 text-[var(--foreground-subtle)] opacity-40">
@@ -2202,6 +2267,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                     {/* Remove button top-right */}
                     <button
                       onClick={e => clearSlot(slot.id, e)}
+                      data-remove-slot={slot.id}
                       className="absolute top-2 right-2 w-7 h-7 md:w-5 md:h-5 rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--foreground-muted)] hover:bg-[var(--foreground)] hover:text-[var(--background)] transition-colors"
                       aria-label={t.remove(t.slot[slot.id])}
                     >
@@ -2227,7 +2293,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                             return (
                               <div className="relative flex items-center gap-1 mt-1.5" onClick={e => e.stopPropagation()}>
                                 {visible.map(sw => (
-                                  <button key={sw.id} {...swatchTitle(sw.colorName)}
+                                  <button key={sw.id} {...swatchTitle(sw.colorName, (variantId ?? picked.id) === sw.id)}
                                     onClick={e => { e.stopPropagation(); selectVariant(slot.id, sw); }}
                                     className={`w-4 h-4 shrink-0 rounded-full transition-[transform,opacity] duration-200 ${(variantId ?? picked.id) === sw.id ? "scale-125" : "hover:scale-110 opacity-70 hover:opacity-100"}`}
                                     style={{
@@ -2259,7 +2325,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                     style={{ minWidth: "80px", maxWidth: "160px" }}
                                   >
                                     {variants.map(sw => (
-                                      <button key={sw.id} {...swatchTitle(sw.colorName)}
+                                      <button key={sw.id} {...swatchTitle(sw.colorName, (variantId ?? picked.id) === sw.id)}
                                         onClick={e => { e.stopPropagation(); selectVariant(slot.id, sw); setOpenSwatchPopup(null); }}
                                         className={`w-4 h-4 shrink-0 rounded-full transition-[transform,opacity] duration-200 ${(variantId ?? picked.id) === sw.id ? "scale-125" : "hover:scale-110 opacity-70 hover:opacity-100"}`}
                                         style={{
@@ -2288,11 +2354,11 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                   const img = picked.colorImages![color]?.[0];
                                   const isActive = (colorImageOverrides[slot.id] ?? colorKeys[0]) === color;
                                   return (
-                                    <button key={color} {...swatchTitle(color)}
+                                    <button key={color} {...swatchTitle(color, isActive)}
                                       onClick={e => { e.stopPropagation(); setColorImageOverrides(prev => ({ ...prev, [slot.id]: color })); }}
                                       className={`relative w-4 h-4 rounded-full overflow-hidden shrink-0 transition-[color,background-color,border-color,opacity,transform] duration-150 ${isActive ? "ring-2 ring-offset-1 ring-[var(--foreground)] scale-110" : "opacity-60 hover:opacity-100 hover:scale-105"}`}
                                     >
-                                      {img && <Image src={img} alt={color} width={16} height={16} className="w-full h-full object-cover" />}
+                                      {img && <Image src={img} alt="" width={16} height={16} className="w-full h-full object-cover" />}
                                     </button>
                                   );
                                 })}
@@ -2320,11 +2386,11 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                                       const img = picked.colorImages![color]?.[0];
                                       const isActive = (colorImageOverrides[slot.id] ?? colorKeys[0]) === color;
                                       return (
-                                        <button key={color} {...swatchTitle(color)}
+                                        <button key={color} {...swatchTitle(color, isActive)}
                                           onClick={e => { e.stopPropagation(); setColorImageOverrides(prev => ({ ...prev, [slot.id]: color })); setOpenSwatchPopup(null); }}
                                           className={`relative w-4 h-4 rounded-full overflow-hidden shrink-0 transition-[color,background-color,border-color,opacity,transform] duration-150 ${isActive ? "ring-2 ring-offset-1 ring-[var(--foreground)] scale-110" : "opacity-60 hover:opacity-100 hover:scale-105"}`}
                                         >
-                                          {img && <Image src={img} alt={color} width={16} height={16} className="w-full h-full object-cover" />}
+                                          {img && <Image src={img} alt="" width={16} height={16} className="w-full h-full object-cover" />}
                                         </button>
                                       );
                                     })}
@@ -2486,7 +2552,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 210px so it never collapses on short viewports). */}
             <div className="relative flex-1 min-h-0 mx-3 mt-3 rounded-3xl overflow-hidden" style={{ minHeight: 210 }}>
               {selectedCount === 0 ? (
-                <div className="absolute inset-0 rounded-3xl bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)] flex flex-col items-center justify-center text-center px-10">
+                <div data-empty-look tabIndex={-1} className="absolute inset-0 rounded-3xl bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)] flex flex-col items-center justify-center text-center px-10 outline-none!">
                   <span className="w-14 h-14 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[var(--foreground-muted)]">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M7 4L3 8v2.5L5.5 9V20h13V9l2.5 1.5V8l-4-4S15.5 6 12 6 7 4 7 4Z" />
@@ -2517,6 +2583,7 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 const removeButton = (item: { slotId: string; name: string }) => (
                   <button
                     onClick={() => clearSlot(item.slotId as SlotId)}
+                    data-remove-slot={item.slotId}
                     className="absolute top-0 right-0 w-11 h-11 flex items-center justify-center z-10"
                     aria-label={t.remove(item.name)}
                   >
@@ -2717,6 +2784,18 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
                 </div>
               ) : (
                 <div className="flex gap-2 px-3 pt-3 pb-1 items-start">
+                  {catalogOldFailed && (
+                    <div role="alert" className="shrink-0 w-[140px] flex flex-col items-center justify-center gap-3 px-2 text-center">
+                      <p className="text-[13px] text-[var(--foreground-muted)]">{t.loadFailed}</p>
+                      <button
+                        type="button"
+                        onClick={retryCatalog}
+                        className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold active:scale-[0.97] transition-transform"
+                      >
+                        {t.tryAgain}
+                      </button>
+                    </div>
+                  )}
                   {rowItems.map((item, cardIndex) => {
                     const { product, forcedVariant } = item;
                     const matchingSlots = SLOTS.filter(s => s.categories.includes(product.category));

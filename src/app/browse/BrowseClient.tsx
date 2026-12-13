@@ -81,6 +81,8 @@ const BROWSE = defineDict({
     title: "Browse",
     intro: "Clothes, shoes and bags from the stores we follow, in one place.",
     views: { pieces: "pieces", outfits: "outfits" } as Record<View, string>,
+    /** The grid's heading, for screen readers only: the cards' names are h3. */
+    gridHeading: { pieces: "Pieces", outfits: "Outfits" } as Record<View, string>,
     count: (n: number, view: View) => `${formatCount(n, "en")} ${view === "outfits" ? (n === 1 ? "outfit" : "outfits") : (n === 1 ? "piece" : "pieces")}`,
     forQuery: (q: string) => ` for “${q}”`,
     showCount: (n: number, view: View) => `Show ${formatCount(n, "en")} ${view === "outfits" ? (n === 1 ? "outfit" : "outfits") : (n === 1 ? "piece" : "pieces")}`,
@@ -159,6 +161,7 @@ const BROWSE = defineDict({
     title: "Каталог",
     intro: "Одяг, взуття та сумки з магазинів, за якими ми стежимо, в одному місці.",
     views: { pieces: "речі", outfits: "образи" },
+    gridHeading: { pieces: "Речі", outfits: "Образи" },
     count: (n: number, view: View) => `${formatCount(n, "uk")} ${view === "outfits" ? ukOutfits(n) : ukPieces(n)}`,
     forQuery: (q: string) => ` за запитом «${q}»`,
     showCount: (n: number, view: View) => `Показати ${formatCount(n, "uk")} ${view === "outfits" ? ukOutfits(n) : ukPieces(n)}`,
@@ -682,7 +685,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     if (brandList.length === 0 && piecesPages.brands?.length) setBrandList(piecesPages.brands);
   }, [brandList.length, piecesPages.brands]);
   /* eslint-enable react-hooks/set-state-in-effect */
-  const BRANDS = brandList;
+  // A product with no brand gives an empty name: no empty button at the top of the list.
+  const BRANDS = useMemo(() => brandList.filter((b) => b.trim() !== ""), [brandList]);
   const loadingProducts = piecesPages.loading;
   const productsFailed = piecesPages.failed;
 
@@ -724,6 +728,27 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       })),
     [piecesPages.items],
   );
+
+  // The list the cards on screen belong to: the query, "liked only" and the
+  // page. "Show more" only adds to it. When a load fails after this changed
+  // (a new sort or filter), the cards on screen are the old list's: the error
+  // goes over the grid, where the visitor looks, not under thousands of pixels
+  // of old cards (G2-139).
+  const gridKey = JSON.stringify([pieces, likedOnly, page]);
+  const [shownGridKey, setShownGridKey] = useState(gridKey);
+  if (!piecesPages.stale && !piecesPages.failed && !piecesPages.loading && shownGridKey !== gridKey) {
+    setShownGridKey(gridKey);
+  }
+  const piecesFailed = view === "pieces" && piecesPages.failed && pagedItems.length > 0;
+  const oldGridFailed = piecesFailed && shownGridKey !== gridKey;
+  // Scrolled far down the old cards, the visitor would not see it: brought into view.
+  const gridFailedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = gridFailedRef.current;
+    if (!oldGridFailed || !el) return;
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) el.scrollIntoView({ block: "center" });
+  }, [oldGridFailed]);
 
   const count =
     view === "outfits"
@@ -910,6 +935,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         <div className="mt-3 border border-[var(--border)] rounded-xl overflow-hidden">
           <button
             onClick={opts.clear}
+            aria-pressed={opts.selected.length === 0}
             className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
           >
             <span className={`text-[14px] font-bold ${opts.selected.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
@@ -938,11 +964,26 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     </div>
   );
 
+  /** "Couldn't load these pieces" and "Try again", over or under the grid. */
+  const renderPageFailed = (space: string) => (
+    <div role="alert" className={`flex flex-col items-center gap-3 text-center ${space}`}>
+      <p className="text-[14px] text-[var(--foreground-muted)]">{t.pageFailed}</p>
+      <button
+        type="button"
+        onClick={piecesPages.retry}
+        className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
+      >
+        {t.tryAgain}
+      </button>
+    </div>
+  );
+
   /* Gender — the same section in both views: pieces, and outfits (lib/outfit-gender). */
   const renderGenderFilter = () => (
     <div className="border-b border-[var(--border)] px-5 py-4">
       <button
         onClick={() => setGenderOpen(v => !v)}
+        aria-expanded={genderOpen}
         className="w-full flex items-center justify-between group"
       >
         <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
@@ -960,6 +1001,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
             return (
               <button key={label}
                 onClick={() => { setSelectedGender(g); setGenderOpen(false); }}
+                aria-pressed={isActive}
                 className={`w-full flex items-center justify-between px-4 py-3.5 transition-colors hover:bg-[var(--surface)] ${i > 0 ? "border-t border-[var(--border)]" : ""}`}
               >
                 <span className={`text-[14px] font-bold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{label}</span>
@@ -1028,6 +1070,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       <div className="border-b border-[var(--border)] px-5 py-4">
         <button
           onClick={() => setLikedOnly((v) => !v)}
+          aria-pressed={likedOnly}
           className="w-full flex items-center justify-between group"
         >
           <span className="flex items-center gap-2.5">
@@ -1085,6 +1128,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           <div className="border-b border-[var(--border)] px-5 py-4">
             <button
               onClick={() => setCategoryOpen(v => !v)}
+              aria-expanded={categoryOpen}
               className="w-full flex items-center justify-between mb-0 group"
             >
               <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.category}</p>
@@ -1097,6 +1141,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               {/* All */}
               <button
                 onClick={() => setSelectedSubcategories([])}
+                aria-pressed={selectedSubcategories.length === 0}
                 className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[var(--surface)] transition-colors"
               >
                 <span className={`text-[14px] font-bold ${selectedSubcategories.length === 0 ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-50"}`}>{t.all}</span>
@@ -1167,6 +1212,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           <div className="border-b border-[var(--border)] px-5 py-4">
             <button
               onClick={() => setColorsOpen(v => !v)}
+              aria-expanded={colorsOpen}
               className="w-full flex items-center justify-between group"
             >
               <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.colors}</p>
@@ -1182,6 +1228,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   <button
                     key={cg.id}
                     title={L.color(cg.name)}
+                    aria-label={L.color(cg.name)}
+                    aria-pressed={isActive}
                     onClick={() => toggleColorGroup(cg.id)}
                     className={`w-9 h-9 rounded-full cursor-pointer transition-[transform,opacity] ${isActive ? "scale-110" : "opacity-70 hover:opacity-100 hover:scale-105"}`}
                     style={{
@@ -1208,6 +1256,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
           <div className="border-b border-[var(--border)] px-5 py-4">
             <button
               onClick={() => setBrandsOpen(v => !v)}
+              aria-expanded={brandsOpen}
               className="w-full flex items-center justify-between group"
             >
               <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>{t.designer}</p>
@@ -1222,11 +1271,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 value={brandSearch}
                 onChange={(e) => setBrandSearch(e.target.value)}
                 placeholder={t.searchBrands}
+                aria-label={t.searchBrands}
                 className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-base md:text-[13px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] outline-none focus:border-[var(--border-strong)] transition-colors"
               />
               {brandSearch && (
                 <button
                   onClick={() => setBrandSearch("")}
+                  aria-label={t.clearSearch}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--foreground-subtle)] hover:text-[var(--foreground)]"
                 >
                   <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
@@ -1242,6 +1293,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   <button
                     key={brand}
                     onClick={() => toggleBrand(brand)}
+                    aria-pressed={isActive}
                     className="w-full flex items-center justify-between px-1 py-2.5 hover:bg-[var(--surface)] rounded-lg transition-colors"
                   >
                     <span translate="no" className={`text-[13px] truncate text-left font-semibold ${isActive ? "text-[var(--foreground)]" : "text-[var(--foreground)] opacity-55"}`}>
@@ -1273,6 +1325,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       <div className="border-b border-[var(--border)] px-5 py-4">
         <button
           onClick={() => setPriceOpen(v => !v)}
+          aria-expanded={priceOpen}
           className="w-full flex items-center justify-between group"
         >
           <p className="text-[13px] tracking-[0.15em] uppercase font-black text-[var(--foreground)] group-hover:opacity-80 transition-opacity" style={{ textShadow: "0 0 14px rgba(255,255,255,0.4)" }}>
@@ -1300,6 +1353,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 const val = Number(e.target.value);
                 setMaxPrice(val >= 2000 ? null : val === 0 ? 1 : val);
               }}
+              aria-label={t.maxPrice}
               className="w-full cursor-pointer mb-3"
               style={{ accentColor: "var(--foreground)" }}
             />
@@ -1314,6 +1368,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 <button
                   key={label}
                   onClick={() => setMaxPrice(maxPrice === max ? null : max)}
+                  aria-pressed={maxPrice === max}
                   className={`px-3.5 py-1.5 rounded-full border text-[12px] font-bold transition-colors ${
                     maxPrice === max
                       ? "bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]"
@@ -1634,7 +1689,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
         {/* Main content */}
         <div>
-          <main className="px-3 md:px-8 lg:px-10">
+          <div className="px-3 md:px-8 lg:px-10">
             {/* The bar over the grid (G2-20): sticks under the site header while
                 the grid scrolls. Phones: one row — pieces/outfits, card size,
                 search, filter & sort; search swaps the row for a field. */}
@@ -2027,6 +2082,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               transition={{ duration: 0.18 }}
               className="mt-2 md:mt-6 md:pb-16"
             >
+              <h2 className="sr-only">{t.gridHeading[view]}</h2>
+              {/* A new sort or filter failed: the old cards stay under it, and this says so at the top. */}
+              {oldGridFailed && <div ref={gridFailedRef}>{renderPageFailed("pb-5 md:pb-8")}</div>}
               {view === "outfits" && loadingOutfits ? (
                 <PiecesSkeleton size={cardSize} label={t.loading("outfits")} />
               ) : view === "pieces" && loadingProducts ? (
@@ -2095,19 +2153,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 />
               )}
 
-              {/* A page that failed below cards already shown: they stay, and this says so. */}
-              {view === "pieces" && piecesPages.failed && pagedItems.length > 0 && (
-                <div role="alert" className="flex flex-col items-center gap-3 pt-5 md:pt-10 text-center">
-                  <p className="text-[14px] text-[var(--foreground-muted)]">{t.pageFailed}</p>
-                  <button
-                    type="button"
-                    onClick={piecesPages.retry}
-                    className="h-11 px-5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-[15px] font-semibold"
-                  >
-                    {t.tryAgain}
-                  </button>
-                </div>
-              )}
+              {/* "Show more" failed below cards already shown: they stay, and this says so. */}
+              {piecesFailed && !oldGridFailed && renderPageFailed("pt-5 md:pt-10")}
 
               {/* ── Show more — appends the next page below the current one, so the
                   catalog can be read straight through without paging ── */}
@@ -2202,7 +2249,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               )}
             </motion.div>
             </AnimatePresence>
-          </main>
+          </div>
         </div>
       </div>
 
