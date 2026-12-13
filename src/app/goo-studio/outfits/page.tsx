@@ -363,7 +363,7 @@ export default function AdminOutfitsPage() {
    */
   const loadOutfits = useCallback(async () => {
     try {
-      const res = await fetch("/api/outfits");
+      const res = await fetch("/api/outfits?full=1");
       const data = await res.json().catch(() => null);
       if (!res.ok || !Array.isArray(data)) {
         setOutfitsError(data?.error ?? { key: "outfits.loadFailed", vars: { status: res.status } });
