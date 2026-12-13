@@ -214,13 +214,19 @@ export function priceRangeText(min: string, max: string): string {
 /** "1 store", "2 stores"; in Ukrainian "1 магазин", "2 магазини", "5 магазинів". */
 export function storeCountText(n: number, locale: Locale = "en"): string {
   if (locale === "uk") {
-    const form = new Intl.PluralRules("uk-UA").select(n);
+    const form = UK_PLURAL.select(n);
     return `${formatCount(n, locale)} ${UK_STORES[form] ?? UK_STORES.many}`;
   }
   return `${formatCount(n, locale)} ${n === 1 ? "store" : "stores"}`;
 }
 
+// Made once, not per call (G2-153): building an Intl formatter costs far more
+// than using it, and a page of cards prints hundreds of numbers.
+const EN_COUNT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const UK_COUNT = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 });
+const UK_PLURAL = new Intl.PluralRules("uk-UA");
+
 /** A count with thousands separators: "14,318" (English), "14 318" (Ukrainian). */
 export function formatCount(n: number, locale: Locale = "en"): string {
-  return new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits: 0 }).format(n);
+  return (locale === "uk" ? UK_COUNT : EN_COUNT).format(n);
 }

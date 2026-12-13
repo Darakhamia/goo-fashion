@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -33,6 +34,14 @@ const CURRENCY_KEY    = "goo-currency";
 const CACHE_TTL       = 3_600_000; // 1 h
 
 interface RateCache { rates: Record<string, number>; ts: number }
+
+/** Same currencies with the same rates — a new object with the old values. */
+function sameRates(a: Record<string, number>, b: Record<string, number>): boolean {
+  if (a === b) return true;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((k) => a[k] === b[k]);
+}
 
 // ── Context ────────────────────────────────────────────────────────────────
 interface CurrencyContextValue {
@@ -77,8 +86,15 @@ export function CurrencyProvider({
   initialRates?: Record<string, number>;
 }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>("USD");
-  const [rates, setRates]           = useState<Record<string, number>>(initialRates ?? FALLBACK_RATES);
+  const [rates, setRatesState]      = useState<Record<string, number>>(initialRates ?? FALLBACK_RATES);
   const { locale } = useLocale();
+
+  // The cache and /api/exchange-rates usually hand back the very table the
+  // page was rendered with. Keeping the old object then means no new
+  // formatPrice and no re-render of every price on the page (G2-154).
+  const setRates = useCallback((next: Record<string, number>) => {
+    setRatesState((prev) => (sameRates(prev, next) ? prev : next));
+  }, []);
 
   // Restore saved currency preference
   useEffect(() => {
@@ -121,7 +137,7 @@ export function CurrencyProvider({
       }
     };
     load();
-  }, [initialRates]);
+  }, [initialRates, setRates]);
 
   const setCurrency = useCallback((c: CurrencyCode) => {
     setCurrencyState(c);
@@ -151,8 +167,15 @@ export function CurrencyProvider({
     [currency, rates, locale],
   );
 
+  // One object per change, not per render: otherwise every useCurrency()
+  // consumer re-renders whenever the provider does (G2-154).
+  const value = useMemo(
+    () => ({ currency, setCurrency, formatPrice, convertToUsd, canConvert }),
+    [currency, setCurrency, formatPrice, convertToUsd, canConvert],
+  );
+
   return (
-    <CurrencyContext.Provider value={{ currency, setCurrency, formatPrice, convertToUsd, canConvert }}>
+    <CurrencyContext.Provider value={value}>
       {children}
     </CurrencyContext.Provider>
   );

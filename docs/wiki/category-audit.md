@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/taxonomy/garments.ts src/lib/taxonomy/not-catalogue.ts src/lib/server/parser/normalize.ts src/lib/server/product-fields.ts scripts/category-check/ -->
 # Вещи не в своих категориях (G2-113)
-Сверено с кодом: 2026-12-12 (G2-125, G2-123). Каталог прода на 11.12.2026: 14 315 карточек (публичный `GET /api/products`, цвета свёрнуты).
+Сверено с кодом: 2026-12-13 (G2-150, G2-125, G2-123). Каталог прода на 11.12.2026: 14 315 карточек (публичный `GET /api/products`, цвета свёрнуты).
 
 ## Где вещь получает категорию
 
@@ -40,6 +40,8 @@ AI категорию не ставит. После сбора её меняют
 Проверка — `npm run category:check` (в CI): все примеры прохода и ловушки («Pillow Slide», «Towelling Polo», «Biker Shorts», «Nike Book 1», «'Cocoa Powder'»). На всём каталоге новые правила меняют ответ у 32 названий, все 32 — в верную сторону.
 
 В том же `category:check` с G2-125 — сверка правила страниц `/c/…` (`answersToSubcategories`, `src/lib/categories.ts`) с фильтром каталога (`inCategory`): на всех группах и подкатегориях встроенного дерева обе стороны должны отобрать одни и те же вещи. Подробнее — [public-site.md](public-site.md). Там же лежит `prod-counts.mjs` — та же сверка на живом сайте по всем страницам `/c/…` (не входит в `category:check`: нужен сайт).
+
+С G2-150 в `category:check` — и украинские названия: каждая метка встроенного дерева и дерева прода на 13.12 должна быть в словаре `src/lib/i18n/catalog-uk.ts`, иначе проверка падает. С `npm run category:check -- --base=https://goo-fashion.com` сверяется и живое дерево (`/api/categories`). Подробнее — [i18n.md](i18n.md).
 
 ## Сколько сейчас не на месте
 

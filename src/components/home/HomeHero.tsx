@@ -3,7 +3,8 @@
 import Link from "next/link";
 import Image from "@/components/ui/Image";
 import OutfitCollage from "@/components/outfit/OutfitCollage";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useOutfitTotalText } from "@/components/outfit/OutfitTotal";
+import { shownAmount } from "@/lib/shown-total";
 import { useDict, useLocale } from "@/lib/context/locale-context";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useMoneyText } from "@/components/ui/MoneyText";
@@ -120,7 +121,10 @@ export default function HomeHero({ look, counts }: Props) {
 
 function OurPick({ look }: { look: Outfit }) {
   const t = useDict(DICT);
-  const { formatPrice } = useCurrency();
+  // The low end of the same total the outfit page prints: its piece rows
+  // added up at today's prices and rates (G2-146), not the total stored on
+  // the day the look was published.
+  const total = useOutfitTotalText(look.items, look.totalPriceMin, look.totalPriceMax);
   const toReader = useMoneyText();
   const name = toReader(outfitDisplayName(look));
   const pieces = look.items.slice(0, 4);
@@ -172,10 +176,10 @@ function OurPick({ look }: { look: Outfit }) {
           <p translate="no" className="text-[16px] md:text-[17px] font-semibold text-[var(--foreground)] truncate">{name}</p>
           <p className="mt-0.5 text-[13px] md:text-[14px] text-[var(--foreground-muted)]">
             {t.pieces(look.items.length)}
-            {look.totalPriceMin > 0 && (
+            {shownAmount(total.min) > 0 && (
               <>
                 {" · "}
-                {t.from} {formatPrice(look.totalPriceMin, look.currency)}
+                {t.from} {total.min}
               </>
             )}
           </p>

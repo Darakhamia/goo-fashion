@@ -47,6 +47,21 @@ export const DISPLAY_FALLBACK_RATES: Record<string, number> = {
   RON: 4.3, HUF: 335, BGN: 1.66, ZAR: 17.5, THB: 32, TWD: 30,
 };
 
+// One `Intl.NumberFormat` per language and digit count, made on first use
+// (G2-153). Building one costs far more than calling it: a category page of
+// cards made ~950 of them, 142 ms on a phone. price.ts keeps its own copy —
+// both files load in plain Node with no value imports.
+const NUMBER_FORMATS = new Map<string, Intl.NumberFormat>();
+function numberFormat(locale: "en" | "uk", maximumFractionDigits: number): Intl.NumberFormat {
+  const key = `${locale}:${maximumFractionDigits}`;
+  let f = NUMBER_FORMATS.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits });
+    NUMBER_FORMATS.set(key, f);
+  }
+  return f;
+}
+
 /**
  * A price as the storefront prints it. `amount` is in `sourceCurrency`
  * (default USD), `currency` is the one to show, `rates` are USD-based
@@ -73,14 +88,14 @@ export function applyFormat(
   // as dollars (G2-128): "35 XYZ" says what the store asks, "$35" would lie.
   const usdAmount = ratesToUsd(rates)(amount, sourceCurrency);
   if (usdAmount == null) {
-    const own = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits: 2 }).format(amount);
+    const own = numberFormat(locale, 2).format(amount);
     return `${own} ${sourceCurrency.trim().toUpperCase()}`;
   }
 
   // Step 2: convert USD → target
   const rate = currency === "USD" ? 1 : (rates[currency] ?? 1);
   const value = Math.round(usdAmount * rate);
-  const numStr = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US", { maximumFractionDigits: 0 }).format(value);
+  const numStr = numberFormat(locale, 0).format(value);
   return withCurrencySymbol(numStr, info);
 }
 

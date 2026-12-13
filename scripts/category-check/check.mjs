@@ -161,5 +161,40 @@ for (const [name, want] of NOT_CATALOGUE) {
   }
 }
 
+// G2-150: every group and subcategory has a Ukrainian name. The tree is edited
+// in the admin, so a new label shows in English on /uk pages until it is added
+// to catalog-uk.ts. Checked: the built-in tree, the live tree as it was on prod
+// (13.12.2026), and — with --base=URL — the tree that site serves now.
+{
+  const { DEFAULT_CATEGORY_GROUPS: tree } = await import(path.join(ROOT, "src/lib/categories.ts"));
+  const { hasUkCategory } = await import(path.join(ROOT, "src/lib/i18n/catalog-uk.ts"));
+  const LIVE_2026_12_13 = [
+    "Outerwear", "Jackets", "Coats", "Parkas", "Vests", "Bomber Jackets", "Raincoats", "Blazers", "Track Jackets", "Fleeces", "Puffers",
+    "Tops", "T-Shirts", "Hoodies", "Shirts", "Knitwear", "Sweatshirts", "Polo Shirts", "Long Sleeves", "Tank-Tops", "Blouses", "Corsets", "Bralettes",
+    "Bottoms", "Pants", "Jeans", "Shorts", "Skirts",
+    "Dresses", "Jumpsuits",
+    "Footwear", "Sneakers", "Sandals", "Boots", "Flip-Flops", "Shoes", "Clogs",
+    "Accessories", "Bags", "Hats", "Belts", "Sunglasses", "Watches", "Scarf/Shawl", "Neckwear",
+    "Other", "Suits",
+  ];
+  const labelsOf = (groups) => groups.flatMap((g) => [g.label, ...g.items.map((i) => i.label)]);
+  const sources = [["built-in tree", labelsOf(tree)], ["prod tree 13.12", LIVE_2026_12_13]];
+  const base = process.argv.find((a) => a.startsWith("--base="))?.slice(7).replace(/\/$/, "");
+  if (base) {
+    try {
+      const res = await fetch(`${base}/api/categories`);
+      const { groups } = await res.json();
+      sources.push([`live tree ${base}`, labelsOf(groups)]);
+    } catch (e) {
+      check(`live tree ${base}/api/categories read`, false, ` (${e.message})`);
+    }
+  }
+  for (const [name, labels] of sources) {
+    const missing = [...new Set(labels)].filter((l) => !hasUkCategory(l));
+    check(`G2-150: ${name} — every label has a Ukrainian name`, missing.length === 0,
+      missing.length ? ` (missing in src/lib/i18n/catalog-uk.ts: ${missing.join(", ")})` : "");
+  }
+}
+
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

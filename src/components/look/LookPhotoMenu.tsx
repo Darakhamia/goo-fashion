@@ -2,7 +2,7 @@
 import { useDict } from "@/lib/context/locale-context";
 import { LOOK } from "@/lib/i18n/look";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 
 /**
  * The "…" over a look's photo: download it, or shoot it again in a style
@@ -61,7 +61,7 @@ export function LookPhotoMenu({
         {open && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => onOpenChange(false)} />
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: -6, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
@@ -85,7 +85,7 @@ export function LookPhotoMenu({
                   {t.menuHint}
                 </p>
               )}
-            </motion.div>
+            </m.div>
           </>
         )}
       </AnimatePresence>
