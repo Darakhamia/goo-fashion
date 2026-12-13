@@ -88,6 +88,22 @@
 - задача `deploy: live site on master` в `speed-prod.yml` раз в 6 часов (`scripts/deploy-check/check.mjs`). Красная, если сайт отстаёт от master час и больше, его коммита нет в репозитории, он не из master или сайт не назвал коммит. GitHub шлёт письмо о красном запуске, как у проверки скорости. Ручной запуск с полем `commit` проверяет этот коммит вместо сайта;
 - дашборд: строка «Сайт собран из старого коммита» в Needs attention ([admin-health.md](admin-health.md)).
 
+**Две сборки сразу (G2-160).** 13.12 около 17:33 после слияния #1225 Coolify оставил работать два контейнера сайта: старый (`261dfe40`) и новый (`cfdbf303`). Прокси Coolify отдавал запросы им по очереди. Страница от одной сборки просила свои скрипты у другой, получала 404 и показывала «Application error». Так было на всех страницах много часов, и новые слияния тоже не выкатывались. Узнали случайно.
+
+Теперь это ловит `.github/workflows/prod-watch.yml` — задача `deploy: one build, from master`, раз в 10 минут (`scripts/deploy-check/builds.mjs`). Только внешние запросы, без секретов и без доступа к Coolify. Красная, если:
+- `/api/health` на 10 запросов (каждый — новое соединение, иначе прокси отдаёт их одному контейнеру) называет два и больше `commit`, и через 5 минут повторов (раз в 30 секунд) — всё ещё два. Обычная выкладка меняет контейнер за секунды, поэтому короткое раздвоение не красное;
+- `commit` отстаёт от master на 30 минут и больше, не из master или его нет в репозитории (та же сверка `src/lib/deploy-lag.mjs`, что у G2-75, но порог 30 минут вместо часа);
+- скрипт или стиль главной (`/_next/static/…`) отвечает не 200;
+- главная, открытая в Chrome 3 раза, показывает «Application error», не открывается или не грузит кусок скрипта.
+
+GitHub шлёт письмо о красном запуске владельцу задачи — тому, кто последним менял расписание в этом файле. Что именно не так, видно в Summary запуска. Ручной запуск — Actions → «Live site one build» → Run workflow. Локально: `NODE_PATH=$(npm root -g) node scripts/deploy-check/builds.mjs` (`--window=1` — ждать минуту, а не пять; `--no-browser` — без браузера).
+
+**Что делать, когда красная из-за двух сборок.** В Coolify у приложения сайта: Deployments → видно, какая выкладка последняя. Затем одно из двух:
+1. Остановить старый контейнер: на сервере `docker ps` покажет два контейнера приложения, остановить тот, чей `SOURCE_COMMIT` (или время запуска) старше: `docker stop <id>`.
+2. Или Redeploy последнего коммита master: Coolify поднимет один новый контейнер и уберёт остальные. Если старый всё равно остался — шаг 1.
+
+После этого `curl https://goo-fashion.com/api/health` несколько раз подряд должен давать один и тот же `commit`, а ручной запуск задачи — зелёный. Если красная из-за отставания от master при одной сборке — это зависшая выкладка, как в G2-75: Coolify → Redeploy, лог сборки.
+
 **Что сайт берёт у Supabase.** Только PostgREST (все `.from(...)` и `.rpc(...)`) и Storage. Вход — Clerk, не Supabase Auth. Realtime, Edge Functions и пулер подключений не используются. Функции базы, которые зовёт код: `match_products` (поиск по смыслу, расширение `vector`), `search_products` (полнотекстовый поиск), `stylist_candidates`, `admin_product_brands`, `goo_analytics_report`, `goo_record_mono_charge` и `goo_apply_migration`.
 
 **Ссылки на файлы хранятся полными.** При загрузке код берёт `getPublicUrl` и пишет в базу адрес целиком: `https://supabase.goo-fashion.com/storage/v1/object/public/…`. Поэтому домен `supabase.goo-fashion.com` менять нельзя: другой адрес потребует переписать все ссылки в товарах, образах, статьях и логотипах.
@@ -121,7 +137,7 @@
 | Применение миграций | `scripts/migrate.mjs`, функция в `supabase/migrations/026_migration_runner.sql` |
 | Settings → Database schema | `src/lib/server/schema-check.ts`, `src/app/api/admin/schema-check/`, «Apply now» — `src/app/api/admin/migrations/` |
 | Сборка и старт | `Dockerfile`, `.dockerignore`, `nixpacks.toml` (до переключения), `.npmrc`, `package.json` (`start`, `migrate`) |
-| CI | `.github/workflows/ci.yml`, скорость живого сайта — `.github/workflows/speed-prod.yml`, помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
+| CI | `.github/workflows/ci.yml`, скорость живого сайта — `.github/workflows/speed-prod.yml`, одна сборка на проде — `.github/workflows/prod-watch.yml` (`scripts/deploy-check/builds.mjs`), помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
 | Лимиты запросов | `src/lib/server/rate-limit.ts` |
 | Проверка живого сайта и Storage снаружи | `scripts/migration-smoke.sh` |
 
@@ -148,6 +164,7 @@
 - Wiki: `node scripts/wiki-check.mjs`, для PR — `node scripts/wiki-check.mjs --base=origin/master`.
 - После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`: «up to date (N applied)», «applied …» или «FAILED and was rolled back».
 - Дошла ли выкладка: `curl https://goo-fashion.com/api/health` → `commit`, или `node scripts/deploy-check/check.mjs` (`--commit=<sha>` — проверить любой коммит; выдуманный даёт красное).
+- Одна ли сборка отвечает: `curl` к `/api/health` несколько раз подряд — `commit` один и тот же; или `node scripts/deploy-check/builds.mjs` (раздел «Две сборки сразу»).
 - Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше». Число товаров берётся из заголовка `X-Total-Count` ответа `/api/products?limit=1`: весь каталог этот адрес больше не отдаёт (G2-94).
 
 ## Подводные камни
