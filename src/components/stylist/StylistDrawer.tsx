@@ -4,13 +4,16 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { cardsByIds, firstCards } from "@/lib/catalogue/fetch-pieces";
-import { useCurrency } from "@/lib/context/currency-context";
+import { useCurrency, useToUsd } from "@/lib/context/currency-context";
+import { hasPrice, itemPrice } from "@/lib/price";
+import { SHOP } from "@/lib/i18n/shop";
+import { builderSlots } from "@/lib/builder-slots";
 import { useAuth } from "@/lib/context/auth-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
 import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
 import { track } from "@/lib/analytics/track";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
-import { useDict } from "@/lib/context/locale-context";
+import { useDict, useLocale } from "@/lib/context/locale-context";
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 
 // ── Internal types ────────────────────────────────────────────────────────────
@@ -91,29 +94,13 @@ function renderMarkdown(text: string): React.ReactNode[] {
 
 // ── Builder URL builder ───────────────────────────────────────────────────────
 
-const CATEGORY_TO_SLOT: Record<string, string> = {
-  outerwear: "outerwear",
-  tops: "top",
-  knitwear: "top",
-  bottoms: "bottom",
-  dresses: "bottom",
-  footwear: "shoes",
-  accessories: "accessories",
-};
-
-/** The first piece for each builder slot, in reply order — what "Build this look" opens. */
+/** The pieces "Build this look" opens, by the builder's own slot groups (lib/builder-slots). */
 function lookPieces(products: Product[]): Product[] {
-  const used = new Set<string>();
-  return products.filter(p => {
-    const slot = CATEGORY_TO_SLOT[p.category];
-    if (!slot || used.has(slot)) return false;
-    used.add(slot);
-    return true;
-  });
+  return builderSlots(products).map(({ piece }) => piece);
 }
 
 function buildLookUrl(products: Product[]): string {
-  const params = lookPieces(products).map(p => `${CATEGORY_TO_SLOT[p.category]}=${p.id}`);
+  const params = builderSlots(products).map(({ slot, piece }) => `${slot}=${encodeURIComponent(piece.id)}`);
   return params.length > 0 ? `/builder?${params.join("&")}` : "/builder";
 }
 
@@ -377,8 +364,11 @@ export function StylistDrawer({
   }
   const [chatLoading, setChatLoading] = useState(false);
   const t = useDict(STYLIST);
+  const shop = useDict(SHOP);
+  const { locale } = useLocale();
   const [view, setView] = useState<"chat" | "history">("chat");
   const { formatPrice } = useCurrency();
+  const toUsd = useToUsd();
   const { isLoggedIn, signUp } = useAuth();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
@@ -671,6 +661,8 @@ export function StylistDrawer({
           conversationHistory,
           currentOutfit,
           surface,
+          // The interface language: the server answers in it (G2-148).
+          locale,
           ...(focusOutfitPiece && { focusProduct: focusOutfitPiece }),
           ...(browseContext && { browseContext }),
         }),
@@ -1031,7 +1023,12 @@ export function StylistDrawer({
                               {product.brand}
                             </p>
                             <p className="text-[13px] md:font-mono md:text-[9px] text-[var(--foreground)] truncate w-full text-left leading-tight mt-0.5">
-                              {formatPrice(product.priceMin, product.currency)}
+                              {(() => {
+                                // The price the product page shows (lib/price, G2-149).
+                                // A piece with no real price says so instead of "$0" (G2-98).
+                                const offer = itemPrice(product, toUsd);
+                                return hasPrice(offer) ? formatPrice(offer.amount, offer.currency) : shop.noPrice;
+                              })()}
                             </p>
                           </>
                         );
