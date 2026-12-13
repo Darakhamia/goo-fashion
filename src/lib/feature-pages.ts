@@ -83,7 +83,7 @@ export const FEATURE_DICT = defineDict({
     stylistName: "GOO stylist",
     // The budget comes from the example look's own sum (G2-83), so the answer always keeps to it.
     stylistAsk: (budget?: number) => (budget ? `A whole look for an evening out, up to $${budget} for the lot?` : "A whole look for an evening out?"),
-    stylistAnswer: (name: string, sum: number) => `Here is a look that works: ${name}, $${sum} for the lot. Each piece links to the store that sells it.`,
+    stylistAnswer: (name: string, sum: string) => `Here is a look that works: ${name}, ${sum} for the lot. Each piece links to the store that sells it.`,
     stylistInput: "Ask your stylist…",
     builderTotal: "Total",
     builderFrom: (n: number, shown: number) => (n > shown ? `${shown} of ${n} pieces shown` : `${n} pieces`),
@@ -184,7 +184,7 @@ export const FEATURE_DICT = defineDict({
     } as Record<FeatureId, string>,
     stylistName: "Стиліст GOO",
     stylistAsk: (budget?: number) => (budget ? `Повний образ на вечір, усе разом до $${budget}?` : "Повний образ на вечір?"),
-    stylistAnswer: (name: string, sum: number) => `Ось образ, який підійде: ${name}, усе разом $${sum}. Кожна річ веде в магазин, де її продають.`,
+    stylistAnswer: (name: string, sum: string) => `Ось образ, який підійде: ${name}, усе разом ${sum}. Кожна річ веде в магазин, де її продають.`,
     stylistInput: "Запитайте стиліста…",
     builderTotal: "Разом",
     builderFrom: (n: number, shown: number) => (n > shown ? `показано ${shown} з ${n} речей` : `речей: ${n}`),
