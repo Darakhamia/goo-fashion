@@ -2012,6 +2012,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 13.12: перевод и проверка — макет не нужен. Твои файлы: `src/lib/i18n/catalog-uk.ts`, `scripts/uk-pages-check.mjs`, `scripts/category-check/**` (сверка словаря), подписи цвета в билдере — только перевод базовых (`src/app/builder/**`, если они там не переводятся). Wiki — `product-language.md`.
+- Сделано 13.12 (исполнитель G2-150): (а) в `catalog-uk.ts` — Puffers «Пуховики», Flip-Flops «В’єтнамки», Neckwear «Аксесуари на шию», Suits «Костюми» (две последние — тоже метки живого дерева без перевода). `npm run category:check` сверяет со словарём встроенное дерево и дерево прода на 13.12 и падает на метке без перевода (проверено: без Puffers и Suits — FAIL); с `-- --base=URL` сверяет и живое `/api/categories` — на проде все метки есть в словаре. (б) Базовые цвета в подписях билдера уже переводились (`swatchTitle`, G2-114); `uk-pages-check` теперь вырезает название магазина (`title` элемента `translate="no"`) и из `aria-label` и выписывает такие названия строкой «Store names … (skipped)». Прогон на проде с новым скриптом: builder 390 и 1280 — ✓ (пропущены Chalk white, RACING JACKET BLACK/CREAM); browse 1280 — 2 строки Puffers, Flip-Flops: уйдут после деплоя этого PR. Wiki — `i18n.md` (страница о языке интерфейса; `product-language.md` — про перевод товаров на английский).
+- Осталось по «Готово, когда»: после деплоя — `node scripts/uk-pages-check.mjs --base=https://goo-fashion.com` → «No English interface text».
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
