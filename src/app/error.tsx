@@ -1,7 +1,41 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { defineDict } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+import { useHydrated } from "@/lib/hooks/useHydrated";
+
+const dict = defineDict({
+  en: {
+    title: "Something went wrong",
+    text: "An unexpected error occurred. It's on us — try again, or head back to the homepage.",
+    offlineTitle: "No connection",
+    offlineText: "The page couldn't load — check your internet connection and try again.",
+    retry: "Try again",
+    home: "Back to home",
+  },
+  uk: {
+    title: "Щось пішло не так",
+    text: "Сталася неочікувана помилка. Це наша провина — спробуйте ще раз або поверніться на головну.",
+    offlineTitle: "Немає зв'язку",
+    offlineText: "Сторінка не завантажилася — перевірте з'єднання з інтернетом і спробуйте ще раз.",
+    retry: "Спробувати ще раз",
+    home: "На головну",
+  },
+});
+
+/**
+ * Errors that come from a lost connection rather than from our code: a
+ * client chunk that failed to download (the usual case — click a link while
+ * offline, G2-140) or a fetch that never reached the server.
+ */
+function isNetworkError(error: Error): boolean {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return true;
+  const text = `${error.name} ${error.message}`;
+  return /ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch|NetworkError|Load failed|ERR_INTERNET_DISCONNECTED/i.test(text);
+}
 
 export default function Error({
   error,
@@ -10,9 +44,36 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useDict(dict);
+  const router = useRouter();
+  // navigator is unknown on the server: decide only after hydration, so the
+  // first client render matches the HTML (G2-69).
+  const hydrated = useHydrated();
+  const network = hydrated && isNetworkError(error);
+
   useEffect(() => {
     console.error("[app-error]", error);
   }, [error]);
+
+  // `reset` alone re-renders the same broken tree: the browser runtime keeps
+  // the failed chunk download and the router keeps the same page data, so
+  // after the connection comes back the page stays broken (G2-140).
+  function retry() {
+    if (isNetworkError(error)) {
+      // Still offline: reloading would only swap our page for the browser's
+      // "no internet" screen. The text already asks to check the connection.
+      if (!navigator.onLine) return;
+      // A failed chunk is cached for the life of the page — only a real
+      // reload downloads it again. The address is already the target page.
+      window.location.reload();
+      return;
+    }
+    // Anything else: fetch fresh page data from the server, then re-render.
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  }
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center bg-[var(--background)]">
@@ -30,25 +91,24 @@ export default function Error({
         GOO
       </p>
       <h1 className="mt-6 text-xl md:text-2xl font-semibold text-[var(--foreground)] max-md:mt-[18px] max-md:text-[22px]">
-        Something went wrong
+        {network ? t.offlineTitle : t.title}
       </h1>
       <p className="mt-3 max-w-md text-sm text-[var(--foreground-muted)] max-md:mt-2 max-md:text-[15px] max-md:leading-[1.5]">
-        An unexpected error occurred. It&apos;s on us — try again, or head back to the
-        homepage.
+        {network ? t.offlineText : t.text}
       </p>
       {/* Phones (mockup v2): one filled pill, the other action as plain text under it. */}
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3 max-md:mt-6 max-md:flex-col max-md:gap-1.5">
         <button
-          onClick={reset}
+          onClick={retry}
           className="px-6 py-3 rounded-full bg-[var(--foreground)] text-[var(--background)] text-sm font-semibold hover:opacity-80 transition-opacity max-md:inline-flex max-md:h-12 max-md:items-center max-md:py-0 max-md:text-[15px]"
         >
-          Try again
+          {t.retry}
         </button>
         <Link
           href="/"
           className="px-6 py-3 rounded-full border border-[var(--foreground)]/20 text-[var(--foreground)] text-sm font-semibold hover:bg-[var(--foreground)]/5 transition-colors max-md:inline-flex max-md:h-11 max-md:items-center max-md:px-4 max-md:py-0 max-md:border-0 max-md:text-[15px] max-md:font-normal"
         >
-          Back to home
+          {t.home}
         </Link>
       </div>
     </div>
