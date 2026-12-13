@@ -63,8 +63,8 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           activeVariant
             ? { id: currentId, name: activeVariant.name, imageUrl: activeVariant.imageUrl, price: activeVariant.priceMin, color: activeVariant.colorName }
             // A landing card leaves `imageUrl` out when it is the first of
-            // `images` (G2-143): then the photo the card shows.
-            : { imageUrl: product.imageUrl || shown.imageUrl },
+            // `images` (G2-143): then that first photo.
+            : { imageUrl: product.imageUrl || product.images?.[0] },
           toUsd,
         ),
       );
