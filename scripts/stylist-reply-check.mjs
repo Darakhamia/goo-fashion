@@ -67,6 +67,13 @@ const lang = [
   ["покажи кросівки Nike до $120", "en", "Ukrainian"],
   ["black streetwear outfit under $300", "en", "English"],
   ["black streetwear outfit under $300", null, "English"],
+  // Russian without ы/э/ъ/ё (review of #1214).
+  ["подбери куртку до 300 долларов", null, "Russian"],
+  ["покажи кроссовки", null, "Russian"],
+  ["помоги найти пальто", null, "Russian"],
+  ["покажи кросівки", null, "Ukrainian"],
+  ["підбери куртку до 300 доларів", null, "Ukrainian"],
+  ["подбери куртку до 300 долларов", "uk", "Ukrainian"],
 ];
 for (const [text, locale, want] of lang) {
   const got = r.replyLanguage(text, r.siteLocale(locale));
@@ -162,6 +169,32 @@ for (const q of QUESTIONS) {
     "retry fails: honest sum instead of the claim",
     settled.answer.reply === "Together these come to $360, which is over your $300 budget.",
     settled.answer.reply,
+  );
+}
+
+// Claims that contradict the honest sum are taken out (review of #1214).
+{
+  const over = { total: 360, budget: 300, over: true };
+  const cases = [
+    ["Hoodie, cargo and boots — all under $300!", "English"],
+    ["Hoodie, cargo and boots. It fits your price range.", "English"],
+    ["Hoodie, cargo and boots. The total is $299.", "English"],
+    ["Hoodie, cargo and boots. Keeps you at 300 dollars.", "English"],
+    ["Худі, карго й черевики. Усе вкладається в суму.", "Ukrainian"],
+    ["Худі, карго й черевики — до $300.", "Ukrainian"],
+    ["Худи, карго и ботинки. Итого $295 — в пределах.", "Russian"],
+  ];
+  for (const [text, language] of cases) {
+    const out = r.honestReply(text, over, language);
+    const rest = out.slice(0, out.length - (out.match(/(Together|Разом|Вместе).*$/)?.[0].length ?? 0));
+    const clean = !/under|fits|price range|299|295|300|вкладає|до \$|в пределах/i.test(rest);
+    check(`claim removed: «${text}»`, clean && /\$360/.test(out), out);
+  }
+  const kept = r.honestReply("The Vision Hoodie is $179 and works with black cargo. Boots by Dr. Martens finish it.", over, "English");
+  check(
+    "prices of single pieces and «Dr. Martens» stay",
+    kept.startsWith("The Vision Hoodie is $179 and works with black cargo. Boots by Dr. Martens finish it."),
+    kept,
   );
 }
 

@@ -48,8 +48,16 @@ const UK_WORDS = new Set([
 const RU_WORDS = new Set([
   "что", "чтобы", "как", "мне", "меня", "тебе", "или", "но", "это", "эта", "этот",
   "надеть", "одежда", "свидание", "зимой", "летом", "осенью", "весной", "ищу", "нужно",
-  "надо", "очень", "мужчины", "женщины", "девушки", "парня", "собери",
+  "надо", "очень", "мужчины", "женщины", "девушки", "парня", "собери", "и",
+  "подбери", "подобрать", "посоветуй", "кроссовки", "кроссовок", "платье", "брюки",
+  "сколько", "какой", "какие", "хочется", "вечеринку", "работу", "работы", "лучше",
+  "доллар", "доллара", "долларов", "рублей", "гривен", "теплее", "дешевле", "похожее",
+  "найти", "идти", "помоги", "одеться",
 ]);
+// Russian word endings Ukrainian writes otherwise: «долларов» / «доларів»,
+// «тёплое» is caught by ё, «какое» / «яке».
+const RU_ENDING = /^[а-я]{2,}(ов|ев|ое|ее|ые|ие|ый)$/;
+const UK_ENDING = /^[а-яіїєґ']{2,}(ів|їв|ти|ння)$/;
 
 /** "Ukrainian", "Russian" or null for text that is not Cyrillic or could be either. */
 export function cyrillicLanguage(text: string): "Ukrainian" | "Russian" | "either" | null {
@@ -61,8 +69,8 @@ export function cyrillicLanguage(text: string): "Ukrainian" | "Russian" | "eithe
   let ukWords = 0;
   let ruWords = 0;
   for (const w of text.toLowerCase().split(/[^\p{L}']+/u)) {
-    if (UK_WORDS.has(w)) ukWords++;
-    if (RU_WORDS.has(w)) ruWords++;
+    if (UK_WORDS.has(w) || UK_ENDING.test(w)) ukWords++;
+    if (RU_WORDS.has(w) || RU_ENDING.test(w)) ruWords++;
   }
   if (ukWords > ruWords) return "Ukrainian";
   if (ruWords > ukWords) return "Russian";
@@ -150,7 +158,36 @@ export function budgetRetryNote(check: BudgetCheck, picked: { name: string; bran
   ].join("\n");
 }
 
-const BUDGET_WORDS = /budget|бюджет/i;
+/**
+ * A sentence that claims the pieces fit: names the budget, says "under",
+ * "within", "fits", "price range", «до $…», «вкладається», «в пределах».
+ */
+const FIT_CLAIM =
+  /budget|бюджет|\bunder\b|\bwithin\b|\bfits?\b|price range|\bbelow\b|less than|no more than|\bдо\s*[$₴€]?\s*\d|вклада|уклада|вмеща|умеща|в пределах|в межах|не дорожч|не дороже|дешевле \$|дешевше \$/i;
+/** A sentence that states a sum: "The total is $299", «Разом $310», «Итого…». */
+const TOTAL_WORDS = /total|together|altogether|in all|for the lot|\bsum\b|разом|загалом|усього|всього|итого|вместе|в сумме|сума|сумма/i;
+
+/** The amounts a sentence writes: "$1,299", "299 $", "₴4 200" → 1299, 299, 4200. */
+function amountsIn(sentence: string): number[] {
+  const out: number[] = [];
+  for (const m of sentence.matchAll(/\d[\d,\s]*(?:\.\d+)?/g)) {
+    const n = Number(m[0].replace(/[,\s]/g, ""));
+    if (Number.isFinite(n)) out.push(Math.round(n));
+  }
+  return out;
+}
+
+/**
+ * Whether a sentence is taken out of a reply that is over budget: it claims
+ * the pieces fit, writes the budget's figure, or states a total that is not
+ * the one the server counted.
+ */
+function contradicts(sentence: string, check: BudgetCheck): boolean {
+  if (FIT_CLAIM.test(sentence)) return true;
+  const amounts = amountsIn(sentence);
+  if (amounts.includes(check.budget)) return true;
+  return TOTAL_WORDS.test(sentence) && amounts.some((n) => n !== check.total);
+}
 
 const OVER_TEXT: Record<ReplyLanguage, (total: number, budget: number) => string> = {
   English: (t, b) => `Together these come to $${t}, which is over your $${b} budget.`,
@@ -163,8 +200,9 @@ const OVER_TEXT: Record<ReplyLanguage, (total: number, budget: number) => string
  * said instead. Only for a pick that is over budget.
  */
 export function honestReply(reply: string, check: BudgetCheck, language: ReplyLanguage): string {
-  const sentences = reply.match(/[^.!?…]+[.!?…]*\s*/g) ?? [reply];
-  const kept = sentences.filter((s) => !BUDGET_WORDS.test(s)).join("").trim();
+  // Sentences end at . ! ? … before a space or the end ("$99.37" stays whole).
+  const sentences = reply.split(/(?<=[.!?…])\s+/).filter(Boolean);
+  const kept = sentences.filter((s) => !contradicts(s, check)).join(" ").trim();
   return `${kept}${kept ? " " : ""}${OVER_TEXT[language](check.total, check.budget)}`;
 }
 
