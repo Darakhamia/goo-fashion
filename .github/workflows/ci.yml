@@ -66,6 +66,11 @@ jobs:
       - name: Totals match rows
         run: npm run total:check
 
+      # Размеры на странице товара по порядку (G2-145): буквы XS…XXL, числа
+      # как числа — src/lib/size-order.ts.
+      - name: Size order
+        run: npm run size:check
+
       # Название товара на витрине (G2-93): без повтора бренда, КАПСА и
       # артикулов — 30 реальных названий из каталога, src/lib/product-name.ts.
       - name: Product names
