@@ -945,7 +945,8 @@ export function StoreRunBar({ items }: { items: CartItem[] }) {
     <div className="sticky top-[62px] z-30 rounded-2xl border border-[var(--border)] bg-[var(--surface-overlay-92)] backdrop-blur-md px-3 py-2.5">
       <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-semibold text-[var(--foreground)] truncate" aria-live="polite">
+          {/* Wraps instead of cutting: "Відкрито 0 з 2 магазинів" is wider than 360 leaves (G2-134). */}
+          <p className="text-[14px] leading-snug font-semibold text-[var(--foreground)] text-balance" aria-live="polite">
             {t.progress(doneCount, stores.length)}
           </p>
           <div className="mt-1.5"><ProgressSegments done={doneCount} total={stores.length} /></div>
