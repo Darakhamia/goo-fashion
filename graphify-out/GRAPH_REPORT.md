@@ -1,7 +1,7 @@
 # Graph Report - goo-fashion  (2026-12-13)
 
 ## Corpus Check
-- 765 files · ~934,764 words
+- 765 files · ~934,889 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 4, .ttf 3, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e854bb89`
+- Built from commit: `a4d1ce31`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -315,16 +315,16 @@
 10. `BuilderClient()` - 66 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `G2-02 · «Needs attention» показывает настоящие поломки` --references--> `summarizeBilling()`  [INFERRED]
-  docs/GOO_2_ROADMAP.md → src/lib/server/billing-health.ts
-- `G2-50 · Лимиты частоты работают на проде` --references--> `clientIp()`  [INFERRED]
-  docs/GOO_2_ROADMAP.md → src/lib/server/rate-limit.ts
-- `G2-56 · Скорость: каталог посетителю — по частям` --references--> `invalidateCatalogue()`  [INFERRED]
-  docs/GOO_2_ROADMAP.md → src/lib/data/db.ts
-- `G2-51 · Правки в админке сразу видны на сайте` --references--> `invalidateCatalogue()`  [INFERRED]
-  docs/GOO_2_ROADMAP.md → src/lib/data/db.ts
-- `G2-92 · Аналитика: отправлять события, которые сайт объявил, но не шлёт` --references--> `track()`  [INFERRED]
-  docs/GOO_2_ROADMAP.md → src/lib/analytics/track.ts
+- `Где лежит` --references--> `useSetting()`  [INFERRED]
+  docs/wiki/admin.md → src/app/goo-studio/_ui/settings.ts
+- `Экраны админки` --references--> `domainFromUrl()`  [INFERRED]
+  docs/wiki/catalog.md → src/lib/server/retailer-domains.ts
+- `10. Чеклист для нового элемента` --references--> `useOverlayPresence()`  [INFERRED]
+  docs/wiki/design-system.md → src/lib/hooks/useOverlayPresence.ts
+- `Мобильная версия админки` --references--> `useScrollLock()`  [INFERRED]
+  docs/wiki/design-system.md → src/lib/hooks/useScrollLock.ts
+- `Переменные окружения` --references--> `siteCommit()`  [INFERRED]
+  docs/wiki/public-site.md → src/lib/server/build-info.ts
 
 ## Import Cycles
 - None detected.
@@ -1424,7 +1424,7 @@ Nodes (4): fetchPublicUrl(), fetchStorePage(), PageFetch, readCapped()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `next` to `categories.ts`, `chat/route.ts`, `mono-subscriptions.ts`, `package.json`, `seo.ts`, `products/[id]/page.tsx`, `BuilderClient.tsx`, `db.ts`, `react`, `Product`, `ProductClient.tsx`, `ProductCard.tsx`, `subscriptions.ts`, `same-item.ts`, `plans.ts`, `translate-products/route.ts`, `[slug]/[subcategory]/view.tsx`, `collect/route.ts`, `report-bug/route.ts`, `seo.ts`, `useDict`, `answersToSubcategories`, `admin/stats/route.ts`, `parser/page.tsx`, `AnalyticsTracker.tsx`, `image-usage.ts`, `sitemap-page/page.tsx`, `products/page.tsx`, `bg-color.ts`, `FeatureView.tsx`, `store.ts`, `btn`, `privacy/page.tsx`, `useT`, `config/route.ts`, `catalogue/query.ts`, `stylist-history.ts`, `BuilderClient.tsx`, `outfits/page.tsx`, `sitemap-page/page.tsx`, `dependencies`, `export-images/route.ts`, `billing-test/route.ts`, `subscriptions/page.tsx`, `email/route.ts`, `retailers/page.tsx`, `a11y-states.js`, `AdminShell.tsx`, `cookie/page.tsx`, `AuthForm.tsx`, `[slug]/[subcategory]/view.tsx`, `landingPageCopy`, `profile/page.tsx`, `lib/types.ts`, `retailer-domains.ts`, `restyle/route.ts`, `invoice-payments.ts`, `locale-context.tsx`, `clerk-localization.ts`, `look/[id]/page.tsx`, `looks/image/route.ts`, `deploy-check/check.mjs`, `removed-products.ts`, `onboarding.ts`, `share/route.ts`, `[category]/view.tsx`, `saved/page.tsx`, `plans.ts`, `PlanSettings.tsx`, `landing.ts`, `blog-auto/run.ts`, `PlansView.tsx`, `opengraph-image.tsx`, `Сверка цен с магазинами`, `ref_node_fs`, `activity/layout.tsx`, `admin-products.ts`, `brand-merges.ts`, `price.ts`, `Limits.tsx`, `app/layout.tsx`, `allLandings`?**
-  _High betweenness centrality (0.221) - this node is a cross-community bridge._
+  _High betweenness centrality (0.216) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `requireAdmin()` (e.g. with `Как работает` and `Подводные камни`) actually correct?**
   _`requireAdmin()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `ADMIN_SCREENS_DIR`, `ADMIN_SCREENS_PORT`, `NEXT_PUBLIC_POSTHOG_KEY` to the rest of the system?**
@@ -1432,7 +1432,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `chat/route.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.08859357696567 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `react` to `categories.ts`, `package.json`, `seo.ts`, `landingPageCopy`, `BuilderClient.tsx`, `goo-studio/blog/page.tsx`, `products/[id]/page.tsx`, `profile/page.tsx`, `lib/types.ts`, `auth-context.tsx`, `Product`, `ProductClient.tsx`, `price.ts`, `StyleSection.tsx`, `users/page.tsx`, `Limits.tsx`, `app/layout.tsx`, `locale-context.tsx`, `ProductCard.tsx`, `plans.ts`, `landing.ts`, `[slug]/[subcategory]/view.tsx`, `look/[id]/page.tsx`, `seo.ts`, `useDict`, `AuthForm.tsx`, `parser/page.tsx`, `AnalyticsTracker.tsx`, `image-usage.ts`, `products/page.tsx`, `report/page.tsx`, `FeatureView.tsx`, `btn`, `onboarding.ts`, `privacy/page.tsx`, `likes-context.tsx`, `useT`, `[category]/view.tsx`, `saved/page.tsx`, `clerk-stub.tsx`, `outfits/page.tsx`, `PlanSettings.tsx`, `sitemap-page/page.tsx`, `dependencies`, `landing.ts`, `PlansView.tsx`, `settings/page.tsx`, `subscriptions/page.tsx`, `dict.ts`, `retailers/page.tsx`, `activity/layout.tsx`, `AdminShell.tsx`, `zip.ts`, `cookie/page.tsx`, `AuthForm.tsx`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `useDict()` (e.g. with `Где лежит` and `Как работает`) actually correct?**
   _`useDict()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `mono-subscriptions.ts` be split into smaller, more focused modules?**

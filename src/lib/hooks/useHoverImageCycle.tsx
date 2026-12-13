@@ -69,10 +69,20 @@ export function useHoverImageCycle(count: number, isHovered: boolean, resetKey?:
 }
 
 /** The progress pips under a cycling card. */
-export function ImageCycleDots({ count, activeIdx }: { count: number; activeIdx: number }) {
+export function ImageCycleDots({
+  count,
+  activeIdx,
+  hidden = false,
+}: {
+  count: number;
+  activeIdx: number;
+  /** Held at opacity 0 whatever the hover: for the frame after the pips are
+   *  mounted under a pointer, so they still fade in (G2-143). */
+  hidden?: boolean;
+}) {
   if (count <= 1) return null;
   return (
-    <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200">
+    <div className={`absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10 opacity-100 md:opacity-0 transition-opacity duration-200${hidden ? "" : " md:group-hover:opacity-100"}`}>
       {Array.from({ length: count }, (_, i) => (
         <div
           key={i}

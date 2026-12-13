@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "src/components/product/ProductCard.tsx": {
-    "mtime": 1797171631.894413,
-    "seen": 1797171641.8598275,
-    "ast_hash": "a2924c7667a88f4654d57fda89977184",
+    "mtime": 1797172082.8846653,
+    "seen": 1797172208.9720016,
+    "ast_hash": "91e3d00d92b0a49fde3d82a5faa7fe28",
     "semantic_hash": ""
   },
   "src/components/product/ProductClient.tsx": {
@@ -1502,9 +1502,9 @@
     "semantic_hash": ""
   },
   "src/lib/hooks/useHoverImageCycle.tsx": {
-    "mtime": 1797080733.9423082,
-    "seen": 1797171641.8600695,
-    "ast_hash": "9df8de2acf71b569d1e124c6ac79b019",
+    "mtime": 1797172078.1869843,
+    "seen": 1797172208.972972,
+    "ast_hash": "54524140fdb44d05489af346db19bd07",
     "semantic_hash": ""
   },
   "src/lib/hooks/useOverlayPresence.ts": {

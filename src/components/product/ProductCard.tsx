@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
 import ProductImage from "./ProductImage";
 import { motion } from "framer-motion";
 import { Product, ProductSwatch, CropData } from "@/lib/types";
@@ -103,6 +103,19 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
   // over a third of a landing page of 96 (G2-143). The strip keeps its full
   // width, so the first photo sits exactly where it did.
   const shownSlides = loadRest ? allImages : allImages.slice(0, 1);
+  // What mounts on the first hover mounts under the pointer, where
+  // `group-hover` would show it at once. It is held hidden for a frame and
+  // then let go, so it fades in over its 200–300 ms as it always did.
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!loadRest) return;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setRevealed(true));
+    });
+    return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
+  }, [loadRest]);
+  const onHover = revealed ? " md:group-hover:opacity-100" : "";
   const focusStart = () => setLoadRest(true);
 
   // A card that came in the server's HTML is there before any script runs: it
@@ -199,7 +212,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
             {!small && loadRest && (
               <div className="hidden md:contents">
-                <ImageCycleDots count={allImages.length} activeIdx={activeIdx} />
+                <ImageCycleDots count={allImages.length} activeIdx={activeIdx} hidden={!revealed} />
               </div>
             )}
 
@@ -303,7 +316,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
           {/* The pips follow a hover cycle, which a phone never starts. */}
           {loadRest && (
             <div className="hidden md:contents">
-              <ImageCycleDots count={allImages.length} activeIdx={activeIdx} />
+              <ImageCycleDots count={allImages.length} activeIdx={activeIdx} hidden={!revealed} />
             </div>
           )}
 
@@ -316,7 +329,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
 
           {/* Desktop hover strip. Phones show the store count under the price. */}
           {loadRest && product.retailers.length > 1 && (
-            <div className="absolute bottom-0 left-0 right-0 hidden md:block md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-10">
+            <div className={`absolute bottom-0 left-0 right-0 hidden md:block md:opacity-0 transition-opacity duration-300 z-10${onHover}`}>
               <div className="bg-[var(--bg-overlay-95)] backdrop-blur-sm px-3 py-2 rounded-b-xl">
                 <p className="text-[9px] tracking-[0.12em] uppercase text-[var(--foreground-muted)]">
                   {t.stores(product.retailers.length)}
@@ -332,7 +345,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
       {loadRest && <button
         onClick={handleAddToCart}
         aria-label={t.bag(inCart)}
-        className={`absolute ${product.isNew ? "top-11" : "top-3"} left-3 z-20 hidden md:flex md:w-7 md:h-7 items-center justify-center bg-black/80 backdrop-blur-sm rounded-full transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100`}
+        className={`absolute ${product.isNew ? "top-11" : "top-3"} left-3 z-20 hidden md:flex md:w-7 md:h-7 items-center justify-center bg-black/80 backdrop-blur-sm rounded-full transition-opacity duration-200 md:opacity-0${onHover}`}
       >
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="text-white">
           <path d="M1 1h2l1.5 7.5" />
