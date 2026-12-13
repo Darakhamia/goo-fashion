@@ -3,6 +3,20 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { displayProductName } from "@/lib/product-name";
 import { track } from "@/lib/analytics/track";
+import { defineDict, pluralUk } from "@/lib/i18n/locale";
+import { useDict } from "@/lib/context/locale-context";
+
+/** What the bag says aloud when something goes in (G2-137). */
+const ADDED = defineDict({
+  en: {
+    one: (name: string) => `Added to bag: ${name}`,
+    many: (n: number) => `Added to bag: ${n} pieces`,
+  },
+  uk: {
+    one: (name: string) => `Додано в кошик: ${name}`,
+    many: (n: number) => `Додано в кошик: ${n} ${pluralUk(n, "річ", "речі", "речей")}`,
+  },
+});
 
 /** One place a piece can be bought, as the cart keeps it. */
 export interface CartRetailer {
@@ -54,6 +68,12 @@ const STORAGE_KEY = "goo-cart";
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const said = useDict(ADDED);
+  // A screen reader hears an addition only through a live region: the buttons
+  // just change their words. Each message is a new node (the counter is its
+  // key), so adding a second piece with the same name is still spoken.
+  const [news, setNews] = useState<{ n: number; text: string } | null>(null);
+  const announce = (text: string) => setNews((prev) => ({ n: (prev?.n ?? 0) + 1, text }));
 
   useEffect(() => {
     try {
@@ -79,7 +99,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addToCart = (item: CartItem) => {
-    if (!cartItems.some(x => x.id === item.id)) track("add_to_cart", { targetId: item.id });
+    if (!cartItems.some(x => x.id === item.id)) {
+      track("add_to_cart", { targetId: item.id });
+      announce(said.one(item.name));
+    }
     setCartItems(prev => {
       if (prev.some(x => x.id === item.id)) return prev;
       const next = [...prev, item];
@@ -91,7 +114,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addManyToCart = (items: CartItem[]) => {
     const added = items.filter(i => !cartItems.some(x => x.id === i.id)).map(i => i.id);
     // One press, one event: a whole look's pieces go in together.
-    if (added.length) track("add_to_cart", { productIds: added, count: added.length });
+    if (added.length) {
+      track("add_to_cart", { productIds: added, count: added.length });
+      const only = added.length === 1 ? items.find(i => i.id === added[0]) : undefined;
+      announce(only ? said.one(only.name) : said.many(added.length));
+    }
     setCartItems(prev => {
       const existingIds = new Set(prev.map(x => x.id));
       const newItems = items.filter(i => !existingIds.has(i.id));
@@ -126,6 +153,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       isInCart: (id) => cartItems.some(x => x.id === id),
     }}>
       {children}
+      <div role="status" aria-live="polite" className="sr-only">
+        {news && <span key={news.n}>{news.text}</span>}
+      </div>
     </CartContext.Provider>
   );
 }

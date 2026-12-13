@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "@/components/ui/Image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import type { CartItem, CartRetailer } from "@/lib/context/cart-context";
 import type { Product } from "@/lib/types";
 import { toCartRetailers } from "@/lib/cart-item";
@@ -388,6 +389,45 @@ export function StoreLinks({ item, variant }: StoreLinksProps) {
   );
 }
 
+const isShown = (el: Element) => el.getClientRects().length > 0;
+
+/**
+ * Takes a piece out of the bag and puts focus where the keyboard expects it
+ * (G2-137): on the next piece's remove button, the previous one's if it was
+ * the last, and on the bag's heading once nothing is left. Without this the
+ * pressed button vanishes and focus falls to <body>, back at the top of the
+ * page. Works for every list here — the drawer, the phone sheet and /cart's
+ * store groups: the list is the nearest `[data-bag-list]` (else `ul`/`ol`),
+ * and of a page's phone and desktop copies only the visible one counts.
+ */
+export function removeKeepingFocus(button: HTMLElement, id: string, onRemove: (id: string) => void) {
+  const list = button.closest("[data-bag-list]") ?? button.closest("ul, ol");
+  const ids = list
+    ? [...list.querySelectorAll<HTMLElement>("[data-bag-remove]")].filter(isShown).map((b) => b.dataset.bagRemove ?? "")
+    : [];
+  const at = ids.indexOf(id);
+  const nextId = at >= 0 ? (ids[at + 1] ?? ids[at - 1]) : undefined;
+  const dialog = button.closest<HTMLElement>("[role=dialog]");
+  const scope: ParentNode = dialog ?? document;
+
+  // Render the shorter list now, so the next button can be found and focused.
+  flushSync(() => onRemove(id));
+
+  const next = nextId
+    ? [...scope.querySelectorAll<HTMLElement>("[data-bag-remove]")].find((b) => b.dataset.bagRemove === nextId && isShown(b))
+    : undefined;
+  if (next) { next.focus(); return; }
+  // Nothing left: the page's heading, or the dialog's own (its name if it has no heading).
+  const heading = [...scope.querySelectorAll<HTMLElement>(dialog ? "[data-bag-heading], h1, h2" : "[data-bag-heading]")].find(isShown) ?? dialog;
+  if (!heading) return;
+  // A landing spot, not a control: no ring, like <main> after "Skip to content".
+  if (!heading.hasAttribute("tabindex")) {
+    heading.setAttribute("tabindex", "-1");
+    heading.style.outline = "none";
+  }
+  heading.focus();
+}
+
 interface CartRowProps {
   item: CartItem;
   onRemove: (id: string) => void;
@@ -423,7 +463,8 @@ export function CartRow({ item, onRemove, onNavigate }: CartRowProps) {
 
       <div className="flex items-center gap-0.5 shrink-0">
         <button
-          onClick={() => onRemove(item.id)}
+          onClick={(e) => removeKeepingFocus(e.currentTarget, item.id, onRemove)}
+          data-bag-remove={item.id}
           aria-label={t.remove(item.name)}
           className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--foreground-subtle)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-[color,background-color,border-color,opacity] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
         >
@@ -461,7 +502,8 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
             <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate" translate="no">{item.name}</span>
           </Link>
           <button
-            onClick={() => onRemove(item.id)}
+            onClick={(e) => removeKeepingFocus(e.currentTarget, item.id, onRemove)}
+            data-bag-remove={item.id}
             aria-label={t.remove(item.name)}
             className="-mt-2.5 -mr-2.5 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
           >
@@ -480,8 +522,13 @@ export function BagRow({ item, onRemove, onNavigate }: CartRowProps) {
 }
 
 /** The empty bag on a phone (mockup v2 «Б · Корзина — пусто»); the page puts it on a plaque. */
-export function BagEmpty({ onNavigate }: { onNavigate?: () => void }) {
+export function BagEmpty({ onNavigate, headingLevel = 3 }: {
+  onNavigate?: () => void;
+  /** 3 under the sheet's h2; /cart passes 2, its heading being the h1 (G2-137). */
+  headingLevel?: 2 | 3;
+}) {
   const t = useDict(CART);
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div className="flex flex-col items-center text-center">
       <span className="w-16 h-16 rounded-full bg-[var(--fg-overlay-08)] flex items-center justify-center text-[var(--foreground-muted)]">
@@ -490,7 +537,7 @@ export function BagEmpty({ onNavigate }: { onNavigate?: () => void }) {
           <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
         </svg>
       </span>
-      <h3 className="mt-[18px] text-[19px] font-semibold text-[var(--foreground)]">{t.emptyTitle}</h3>
+      <Heading className="mt-[18px] text-[19px] font-semibold text-[var(--foreground)]">{t.emptyTitle}</Heading>
       <p className="mt-1.5 text-[14px] leading-normal text-[var(--foreground-muted)]">
         {t.emptyText}
       </p>
@@ -691,7 +738,7 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
   const { groups, isOpened, isDone } = useStoreRun(items);
 
   return (
-    <ol className="flex flex-col gap-3">
+    <ol data-bag-list className="flex flex-col gap-3">
       {/* Stores come first and the no-link group last, so a store's step is its index + 1. */}
       {groups.map((group, i) => {
         const store = Boolean(group.key);
@@ -729,7 +776,8 @@ export function StoreGroups({ items, onRemove }: StoreGroupsProps) {
                       </div>
                     </Link>
                     <button
-                      onClick={() => onRemove(item.id)}
+                      onClick={(e) => removeKeepingFocus(e.currentTarget, item.id, onRemove)}
+                      data-bag-remove={item.id}
                       aria-label={t.remove(item.name)}
                       className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-subtle)] hover:text-[var(--foreground)] hover:bg-[var(--fg-overlay-05)] transition-[color,background-color,opacity] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     >
@@ -776,7 +824,7 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
   const { groups, isOpened, isDone } = useStoreRun(items);
 
   return (
-    <ol className="flex flex-col gap-2.5">
+    <ol data-bag-list className="flex flex-col gap-2.5">
       {/* Stores come first and the no-link group last, so a store's step is its index + 1. */}
       {groups.map((group, i) => {
         const store = Boolean(group.key);
@@ -810,7 +858,8 @@ export function StoreGroupsPhone({ items, onRemove }: StoreGroupsProps) {
                           <span className="block mt-px text-[15px] font-medium text-[var(--foreground)] truncate" translate="no">{item.name}</span>
                         </Link>
                         <button
-                          onClick={() => onRemove(item.id)}
+                          onClick={(e) => removeKeepingFocus(e.currentTarget, item.id, onRemove)}
+                          data-bag-remove={item.id}
                           aria-label={t.remove(item.name)}
                           className="-mt-2.5 -mr-2.5 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[var(--foreground-muted)]"
                         >
