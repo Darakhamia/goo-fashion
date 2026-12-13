@@ -1,5 +1,5 @@
 # Роадмап GOO 2.0 — большое обновление
-Обновлено: 2026-12-13 · Готово: 90 из 145 (62 %)
+Обновлено: 2026-12-13 · Готово: 90 из 147 (61 %)
 
 Источник — ревью команды 5 декабря 2026: `docs/TEAM_REVIEW_2026-12-05.md`. Цель — к концу февраля 2027 выпустить обновлённый GOO: сайт понятен за несколько секунд, посетитель доходит до первого образа, трафик растёт сам (статьи, языки, письма), админка лёгкая и быстрая.
 
@@ -1942,6 +1942,28 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 13.12: исправление ошибок текста — макет не нужен. Твои файлы: `src/components/product/ProductClient.tsx`, `src/components/outfit/OutfitPieces.tsx`, `src/lib/i18n/catalog-uk.ts` (если нужен новый перевод). `ProductCard.tsx` — G2-143, не трогать. Русские названия Farfetch (689), цвета «纯灰/…» и «SPORTS BOTTLE» — данные, в предложение Давиду. Wiki — `product-language.md` или `public-site.md`.
+
+### G2-146 · «Our pick» на главной: цена как у образа
+- Зачем: проход 15 (13.12). Карточка на главной — «Monochrome Urban Edge · 5 pieces · from $1,033», а образ, который она открывает (`/outfit/6cb98bcf-…`), — «TOTAL $1,011». `src/components/home/HomeHero.tsx` (~175) печатает сохранённый `look.totalPriceMin`, а страница образа и `OutfitCard` складывают текущие цены вещей (`useOutfitTotalText` / `OutfitTotal`).
+- Готово, когда: «Our pick» показывает тот же итог, что страница образа (то же правило), en и uk; `price-agree-check.mjs` проверяет и главную; вид не меняется.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 13.12: цены — ревью агентом. Твои файлы: `src/components/home/HomeHero.tsx`, данные образа для главной (`src/app/page.tsx` или где он читается), `scripts/price-agree-check.mjs`. Wiki — `public-site.md`.
+
+### G2-147 · Живые примеры на страницах функций: цены сегодняшние
+- Зачем: проход 15 (13.12). `/look-builder`: «Black Statement Streetwear · 3 pieces · Total $2,532», а вещи стоят $1,344 + $285 + $850 = $2,479 (так же в билдере по «OPEN» и на `/outfit/1a1975d3…`). `/ai-stylist`: «Grey Street Sport, $784 for the lot», Reebok InstaPump Fury $475 и COLD CULTURE Newspaper V3 Pants $100 — на страницах товаров $458 и $96, образ $763. Причина: `src/lib/server/feature-example.ts` (стр. 62, `price: i.product.priceMin` — сохранённая цена, без перевода валют и правила карточки) и кэш страниц `revalidate = 3600`.
+- Готово, когда: цены вещей и итог в примерах на `/ai-stylist`, `/look-builder`, `/look-images` — по тому же правилу, что на товаре/образе (`storefrontRates`, `itemPrice`), и совпадают с ними на проде; страница обновляется не реже, чем меняются цены (или цены считаются при показе); `price-agree-check.mjs` проверяет эти 3 страницы; вид не меняется.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 13.12: цены — ревью агентом. Твои файлы: `src/lib/server/feature-example.ts`, `src/app/ai-stylist/**`, `src/app/look-builder/**`, `src/app/look-images/**` (только кэш и данные примера). `HomeHero.tsx` и `price-agree-check.mjs` — G2-146 (добавь свои страницы в скрипт после слияния G2-146 или напиши менеджеру). Wiki — `feature-pages.md`.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
