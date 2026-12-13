@@ -2,7 +2,7 @@
 //
 //   node scripts/price-agree-check.mjs [--base=https://goo-fashion.com] [--products=10] [--outfits=5]
 //                                      [--landings=5] [--styles=3] [--posts=1]
-//                                      [--ids=product:<id>,outfit:<id>,landing:/brands/x,style:/outfits/x,post:/blog/x,…]
+//                                      [--ids=home:/,product:<id>,outfit:<id>,landing:/brands/x,style:/outfits/x,post:/blog/x,…]
 //
 // For each product page: the price in <title>, in the meta description, in the
 // JSON-LD offer (lowPrice or price) and the page's "From $X" — once as the
@@ -24,7 +24,7 @@
 // on another page. Each such page's HTML response time is printed too
 // (median per kind), to compare before and after a change.
 //
-// Pages come from the site's own sitemap, spread evenly over it. Exits 1 if
+// Pages come from the site's own sitemap (the homepage is always checked), spread evenly over it. Exits 1 if
 // any page disagrees.
 //
 // Uses the preinstalled Playwright; reads only public pages.
@@ -220,6 +220,45 @@ async function checkPost(browser, path) {
   return out;
 }
 
+/** The homepage's "Our pick": its "from $X" is the outfit page's "Total" low end. */
+async function checkHome(browser) {
+  const out = { kind: "home", id: "/", views: {} };
+  const readPick = () => {
+    for (const a of document.querySelectorAll('a[href^="/outfit/"]')) {
+      if (![...a.querySelectorAll("span")].some((s) => s.textContent.trim() === "Our pick")) continue;
+      const from = [...a.querySelectorAll("p")].map((p) => p.textContent).find((t) => / · from \$/.test(t)) ?? "";
+      return { id: a.getAttribute("href").split("/")[2], from: from.match(/from (\$[\d,]+)/)?.[1] ?? null };
+    }
+    return null;
+  };
+  for (const js of [false, true]) {
+    const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}/`, { waitUntil: js ? "networkidle" : "domcontentloaded", timeout: 60_000 });
+    if (js) await page.waitForTimeout(1500);
+    out.views[js ? "live" : "html"] = await page.evaluate(readPick);
+    await ctx.close();
+  }
+  const pick = out.views.html ?? out.views.live;
+  if (!pick) {
+    // No look on the homepage: nothing to disagree.
+    out.figures = {};
+    out.agree = true;
+    return out;
+  }
+  const outfit = await check(browser, "outfit", pick.id);
+  out.id = `/ → /outfit/${pick.id}`;
+  out.figures = {
+    home_html: out.views.html?.from ?? null,
+    home_live: out.views.live?.from ?? null,
+    outfit_html: outfit.figures.page_html,
+    outfit_live: outfit.figures.page_live,
+  };
+  const values = Object.values(out.figures);
+  out.agree = values.every(Boolean) && values.every((v) => v === values[0]);
+  return out;
+}
+
 /** Up to n paths from the list, spread over it, that show every card on one page; with their response times. */
 async function pickOnePage(paths, n, times) {
   const picked = [];
@@ -243,6 +282,7 @@ if (IDS) {
     if (times[kind]) times[kind].push((await timedHtml(id)).ms);
   }
 } else {
+  targets.push(["home", "/"]);
   for (const id of spread(await sitemapIds("product"), N_PRODUCTS)) targets.push(["product", id]);
   for (const id of spread(await sitemapIds("outfit"), N_OUTFITS)) targets.push(["outfit", id]);
   const landings = (await sitemapPaths("brands")).filter((p) => p.startsWith("/c/") || p.startsWith("/brands/"));
@@ -273,6 +313,8 @@ for (const [kind, id] of targets) {
         ? await checkRange(browser, kind, id)
         : kind === "post"
           ? await checkPost(browser, id)
+          : kind === "home"
+            ? await checkHome(browser)
           : await check(browser, kind, id);
     if (!r.agree) bad++;
     console.log(`${r.agree ? "ok  " : "FAIL"} ${kind.padEnd(7)} ${id}  ${JSON.stringify(r.figures)}`);
