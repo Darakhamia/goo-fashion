@@ -11,6 +11,7 @@ import { MAX_SAVED_MESSAGES } from "@/lib/stylist-history";
 import { track } from "@/lib/analytics/track";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
@@ -385,6 +386,7 @@ export function StylistDrawer({
   const [dailyLimit, setDailyLimit] = useState<number | null>(null);
   const chatThreadRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // ── Floating window ───────────────────────────────────────────────────────
   // Only the site-wide (`fixed`) drawer becomes a window, and only from md up:
@@ -460,37 +462,23 @@ export function StylistDrawer({
     beginGesture(e, "move");
   }, [beginGesture]);
 
-  // Escape closes the drawer; Tab cycles focus inside it (focus trap).
+  // Keyboard (G2-138): on open focus goes to the "Ask your stylist" field, Tab
+  // and Shift+Tab cycle inside, Escape closes and gives focus back to the
+  // button that opened the stylist. The shared hook skips disabled controls —
+  // the drawer's own trap counted the disabled Send button as the last stop, so
+  // Tab from the field left the window.
+  useDialogFocus(isOpen, { containers: [drawerRef], initialFocus: inputRef, onEscape: onClose });
+
+  // The field is disabled while a reply is on its way, which drops focus to
+  // <body>; when the reply lands, put it back so the visitor can type on.
+  const prevLoading = useRef(false);
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab" || !drawerRef.current) return;
-      const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement;
-      // Pull focus into the drawer on first Tab, then keep it cycling inside
-      if (!drawerRef.current.contains(active)) {
-        e.preventDefault();
-        first.focus();
-      } else if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+    const wasLoading = prevLoading.current;
+    prevLoading.current = chatLoading;
+    if (!isOpen || !wasLoading || chatLoading) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) inputRef.current?.focus({ preventScroll: true });
+  }, [chatLoading, isOpen]);
 
   // Only an account has a count to show; a guest's limit comes with each chat
   // reply, so the stylist opening for a guest makes no request here (G2-90).
@@ -1157,6 +1145,7 @@ export function StylistDrawer({
               chatLoading ? "border-transparent md:border-[var(--border)] opacity-60" : "border-transparent md:border-[var(--border-strong)] focus-within:border-[var(--foreground)]"
             }`}>
               <input
+                ref={inputRef}
                 type="text"
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
