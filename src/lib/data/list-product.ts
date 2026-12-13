@@ -55,9 +55,53 @@ export function toListProduct(p: Product): Product {
 }
 
 /**
- * An outfit as a list carries it. Its pieces are full products in the database
- * read; an outfit card shows how many there are, so they travel as list items.
+ * A piece as an outfit card carries it (G2-142). An outfit card reads far less
+ * of a piece than a catalogue card: the collage takes its first photo (or the
+ * first of the colour the look picked) and its name, the total adds up its
+ * stores' prices, the gender filter reads its gender, and My likes adds it to
+ * the bag from its stores. Photos past the first, colourways, styles, crop and
+ * the rest stay on the outfit page, which reads the look in full.
+ *
+ * Kept: id, name, brand, category, subcategory, colors (the name is built from
+ * them), imageUrl, the selected colour's first photo, retailers, priceMin,
+ * priceMax, currency, gender. Everything the type requires is an empty value.
+ */
+function toOutfitPiece(p: Product, selectedColor: string | undefined): Product {
+  const colourPhoto = selectedColor ? p.colorImages?.[selectedColor]?.[0] : undefined;
+  return {
+    id: p.id,
+    name: p.name,
+    brand: p.brand,
+    category: p.category,
+    ...(p.subcategory && { subcategory: p.subcategory }),
+    description: "",
+    imageUrl: p.imageUrl,
+    images: [],
+    colors: p.colors ?? [],
+    ...(selectedColor && colourPhoto && { colorImages: { [selectedColor]: [colourPhoto] } }),
+    sizes: [],
+    material: "",
+    retailers: p.retailers ?? [],
+    priceMin: p.priceMin,
+    priceMax: p.priceMax,
+    currency: p.currency,
+    isNew: false,
+    isSaved: false,
+    styleKeywords: [],
+    ...(p.gender && { gender: p.gender }),
+  };
+}
+
+/**
+ * An outfit as a list carries it: what an outfit card, the outfits filters and
+ * My likes read. /browse used to carry all 43 looks with every piece as a
+ * catalogue list item — 383 KB of a 542 KB page, even on the pieces tab — and
+ * /api/outfits sent them whole (G2-142). The outfit page reads its look in full.
  */
 export function toListOutfit(o: Outfit): Outfit {
-  return { ...o, items: o.items.map((item) => ({ ...item, product: toListProduct(item.product) })) };
+  return {
+    ...o,
+    description: "",
+    items: o.items.map((item) => ({ ...item, product: toOutfitPiece(item.product, item.selectedColor) })),
+  };
 }

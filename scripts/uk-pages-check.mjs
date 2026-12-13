@@ -29,7 +29,10 @@
  * both its views — the chat with its greeting and quick replies, and the chat
  * history. In the builder, a colour swatch's tooltip is checked when it names
  * a basic colour ("Чорний"); a store's own colour name ("Eriskay grey
- * melange") is marked `translate="no"` and skipped like any other name.
+ * melange") is marked `translate="no"` and skipped like any other name — in
+ * its `title` and in the swatch's `aria-label` ("Колір: Iron grey", G2-150),
+ * where the name is cut out and the words around it still checked; skipped
+ * names are listed under the page's line.
  *
  * The signed-in screens (G2-115): /saved with its empty tabs, My looks with
  * two looks put in the browser's storage before the page loads (one with a
@@ -143,8 +146,14 @@ function collect() {
     for (const attr of ["aria-label", "title", "placeholder"]) {
       const v = el.getAttribute(attr);
       if (!v || !v.trim()) continue;
-      const own = el.getAttribute("translate") === "no" && attr !== "aria-label" ? "" : stripNames(v);
-      found.push({ kind: attr, text: own, raw: v.trim(), where: describe(el) });
+      const isName = el.getAttribute("translate") === "no";
+      // A name's own label ("Колір: Iron grey" on a builder swatch, G2-150):
+      // the name is its `title`, so it is cut out like a name in the text, and
+      // listed in the output; the words around it are still checked.
+      const title = (el.getAttribute("title") || "").trim();
+      const ownName = isName && attr === "aria-label" && title.length > 1 && v.includes(title) ? title : "";
+      const own = isName && attr !== "aria-label" ? "" : stripNames(ownName ? v.split(ownName).join(" ") : v);
+      found.push({ kind: attr, text: own, raw: v.trim(), where: describe(el), name: ownName || (isName && attr === "title" ? v.trim() : "") });
     }
   }
   return found;
@@ -445,8 +454,10 @@ try {
       if (crashed) bad.push(`page crashed in the browser: ${errors.join(" | ").slice(0, 300)}`);
       const seen = new Set();
       const clerkSkipped = new Set();
+      const namesSkipped = new Set();
       for (const i of items) {
         if (clerkNoKey(i)) { clerkSkipped.add(i.raw ?? i.text); continue; }
+        if (i.name && englishWords(i.name).length) namesSkipped.add(i.name);
         const words = englishWords(i.text);
         const num = englishNumber(i.text);
         if (!words.length && !num) continue;
@@ -467,6 +478,7 @@ try {
       }
       console.log(`${bad.length ? "✗" : "✓"} ${label}${bad.length ? ` — ${bad.length}` : ""}`);
       if (clerkSkipped.size) console.log(`    Clerk, no translation key (skipped): ${[...clerkSkipped].join(", ")}`);
+      if (namesSkipped.size) console.log(`    Store names in title/aria-label, translate="no" (skipped): ${[...namesSkipped].slice(0, 8).join(", ")}${namesSkipped.size > 8 ? ` +${namesSkipped.size - 8}` : ""}`);
       for (const b of bad) console.log(`    ${b}`);
       failures += bad.length;
     }

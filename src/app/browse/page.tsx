@@ -109,9 +109,17 @@ export default async function BrowsePage({ searchParams }: Props) {
   // catalogue read starts alongside: the first screen waits for the colour
   // groups only to read a ?color= link, and for the category tree to expand a
   // ?cat= link as the page will (G2-125).
+  //
+  // The outfits are written into the page only on the outfits tab. On the
+  // pieces tab the client fetches them from /api/outfits once the page is
+  // idle, or when the tab is opened: they were 383 KB of a 542 KB page there,
+  // even with no piece found (G2-142).
   void readStorefrontCatalogue();
+  const outfitsTab = params.get("view") === "outfits";
   const [outfits, colorGroups, categoryGroups] = await Promise.all([
-    withTimeout(readAllOutfits(), { outfits: [], error: "timed out" }, "browse outfits"),
+    outfitsTab
+      ? withTimeout(readAllOutfits(), { outfits: [], error: "timed out" }, "browse outfits")
+      : { outfits: [], error: "not on this tab" },
     withTimeout<ColorGroup[] | undefined>(getAllColorGroups(), undefined, "browse colour groups"),
     withTimeout<CategoryGroup[] | undefined>(
       loadCategoryTree().then((t) => t.groups),

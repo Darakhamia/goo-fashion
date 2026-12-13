@@ -11,6 +11,7 @@
     "i18n:check": "node scripts/i18n-check.mjs",
     "stylist:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/stylist-history-check.mjs",
     "onboarding:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/onboarding-check.mjs",
+    "size:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/size-order-check.mjs",
     "price:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/price-check.mjs",
     "total:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shown-total-check.mjs",
     "sort:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sort-check.mjs",

@@ -54,9 +54,20 @@ const CATEGORY_UK: Record<string, string> = {
   Shoes: "Туфлі",
   Fleeces: "Фліски",
   "Track Jackets": "Олімпійки",
+  // Added in the admin by 13.12 (G2-150). `npm run category:check` fails on a
+  // label of the built-in or the live tree that has no name here.
+  Puffers: "Пуховики",
+  "Flip-Flops": "В’єтнамки",
+  Neckwear: "Аксесуари на шию",
+  Suits: "Костюми",
   // The catalogue filter's group for whatever has no other place
   Other: "Інше",
 };
+
+/** Whether a group or subcategory label has a Ukrainian name (G2-150). */
+export function hasUkCategory(label: string): boolean {
+  return ukCategory(label) !== label;
+}
 
 /** Raw category values that some products carry instead of a subcategory label. */
 const VALUE_UK: Record<string, string> = {
