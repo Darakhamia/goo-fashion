@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/builder/ src/app/look/ src/app/saved/ src/app/api/looks/ src/app/api/user/looks/ src/app/api/user/look-submissions/ src/app/api/outfits/ src/app/api/generate-outfit/ src/app/api/stylist/ src/app/api/admin/ai-outfits/ src/app/api/admin/pending-looks/ src/app/api/admin/prompts/ src/app/api/admin/embeddings/ src/app/api/admin/users/[id]/stylist-usage/ src/app/goo-studio/outfits/ src/app/goo-studio/prompts/ src/lib/server/ai-outfits/ src/lib/server/stylist/ src/lib/server/embeddings.ts src/lib/server/get-openai-key.ts src/lib/server/get-prompt.ts src/lib/server/prompt-defaults.ts src/lib/server/replicate-ai.ts src/lib/server/outfit-image.ts src/lib/server/look-outfit.ts src/lib/looks-storage.ts src/lib/style-profile.ts src/lib/outfit-limits.ts src/lib/outfit-kind.ts src/lib/outfit-gender.ts src/lib/seasons.ts src/lib/look-generation.ts src/lib/look-copy.ts src/lib/suggest-look-copy.ts src/lib/download-look-photo.ts src/components/look/ src/components/stylist/ scripts/ai-outfits-check.ts scripts/stylist-eval/ supabase/migrations/000_baseline.sql supabase/migrations/003_stylist_usage.sql supabase/migrations/007_embeddings_openai_1536.sql supabase/migrations/008_pending_looks_look_id.sql supabase/migrations/009_user_looks_share.sql supabase/migrations/017_pending_look_details.sql supabase/migrations/030_outfit_seasons.sql supabase/migrations/031_ai_outfit_runs.sql supabase/migrations/032_outfit_gender.sql supabase/migrations/033_stylist_candidates.sql supabase/migrations/049_stylist_candidates_colour.sql -->
 # Образы и AI
-Сверено с кодом: 2026-12-12, G2-39 (шаг 2), G2-112, G2-114, G2-115, G2-120
+Сверено с кодом: 2026-12-13, G2-139, G2-39 (шаг 2), G2-112, G2-114, G2-115, G2-120
 
 ## Как работает
 
@@ -137,6 +137,8 @@
 | Проверка ключа в Settings | OpenAI `models.list`, бесплатно | [admin.md](admin.md) |
 
 Anthropic в коде нет: SDK убран в сентябре 2026, `ANTHROPIC_API_KEY` не нужен. Похожие на AI функции админки — подсказки полей, перекатегоризация, поиск дублей — моделей не зовут: они считают по статистике каталога и уже готовым векторам.
+
+**Дикторы и ошибка загрузки (G2-139).** Заголовки фильтров — `aria-expanded`, выборы и чипы — `aria-pressed`, точки цвета названы; пустой бренд в списках не показывается; не загрузившийся новый список (сортировка, фильтр) — строка ошибки над старыми карточками; после «Remove» в конструкторе фокус остаётся на странице. Подробно — `public-site.md`, проверка — `scripts/site-screens/a11y-states.js`.
 
 ## Где лежит
 
