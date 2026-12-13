@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { cardsByIds, firstCards } from "@/lib/catalogue/fetch-pieces";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
-import { itemPrice } from "@/lib/price";
+import { hasPrice, itemPrice } from "@/lib/price";
+import { SHOP } from "@/lib/i18n/shop";
 import { builderSlots } from "@/lib/builder-slots";
 import { useAuth } from "@/lib/context/auth-context";
 import type { ChatSession } from "@/app/api/stylist/chat/sessions/route";
@@ -363,6 +364,7 @@ export function StylistDrawer({
   }
   const [chatLoading, setChatLoading] = useState(false);
   const t = useDict(STYLIST);
+  const shop = useDict(SHOP);
   const [view, setView] = useState<"chat" | "history">("chat");
   const { formatPrice } = useCurrency();
   const toUsd = useToUsd();
@@ -1020,8 +1022,9 @@ export function StylistDrawer({
                             <p className="text-[13px] md:font-mono md:text-[9px] text-[var(--foreground)] truncate w-full text-left leading-tight mt-0.5">
                               {(() => {
                                 // The price the product page shows (lib/price, G2-149).
+                                // A piece with no real price says so instead of "$0" (G2-98).
                                 const offer = itemPrice(product, toUsd);
-                                return formatPrice(offer.amount, offer.currency);
+                                return hasPrice(offer) ? formatPrice(offer.amount, offer.currency) : shop.noPrice;
                               })()}
                             </p>
                           </>
