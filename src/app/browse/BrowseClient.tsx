@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useContext, type ReactNode } from "react";
-import { motion, AnimatePresence, PresenceContext } from "framer-motion";
+import { m, AnimatePresence, PresenceContext } from "framer-motion";
 import OutfitCard from "@/components/outfit/OutfitCard";
 import ProductCard from "@/components/product/ProductCard";
 import type { ColorGroup, Gender, Outfit, Product, ProductSwatch, Season, StyleKeyword } from "@/lib/types";
@@ -1677,7 +1677,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         {/* ── FILTER SIDEBAR OVERLAY ── */}
         <AnimatePresence>
           {filtersOpen && (
-            <motion.div
+            <m.div
               key="filter-backdrop"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1691,7 +1691,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
         <AnimatePresence>
           {filtersOpen && (
-            <motion.div
+            <m.div
               key="filter-sidebar"
               ref={sidebarRef}
               role="dialog"
@@ -1706,7 +1706,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] shrink-0">
                 <p className="text-[15px] tracking-[0.14em] uppercase font-black text-[var(--foreground)]">{t.filterSort}</p>
-                <motion.button
+                <m.button
                   onClick={() => setFiltersOpen(false)}
                   aria-label={t.closeFilters}
                   whileHover={{ scale: 1.1 }}
@@ -1716,13 +1716,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
                     <path d="M1 1L12 12M12 1L1 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
-                </motion.button>
+                </m.button>
               </div>
               {/* Scrollable content */}
               <div className="flex-1 overflow-y-auto">
                 {renderFilters()}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
@@ -1835,7 +1835,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 size and «Filter & sort» on the right. */}
             <div className="hidden md:flex items-center gap-4 py-3 border-b border-[var(--border)]">
               <div role="group" aria-label={t.show} className="shrink-0 w-[232px] h-11 relative grid grid-cols-2 rounded-full bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
-                <motion.span
+                <m.span
                   aria-hidden="true"
                   className="absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-[var(--foreground)]"
                   animate={{ x: view === "pieces" ? "0%" : "100%" }}
@@ -1863,7 +1863,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               <div className="ml-auto flex items-center gap-2 shrink-0">
                 <AnimatePresence mode="wait" initial={false}>
                   {!searchOpen ? (
-                    <motion.button
+                    <m.button
                       key="search-btn"
                       onClick={() => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 50); }}
                       aria-label={t.search}
@@ -1877,9 +1877,9 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="M16 16l4 4" />
                       </svg>
-                    </motion.button>
+                    </m.button>
                   ) : (
-                    <motion.label
+                    <m.label
                       key="search-input"
                       initial={{ opacity: 0, width: 120 }}
                       animate={{ opacity: 1, width: 260 }}
@@ -1910,7 +1910,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                           <path d="M7 7l10 10M17 7L7 17" />
                         </svg>
                       </button>
-                    </motion.label>
+                    </m.label>
                   )}
                 </AnimatePresence>
 
@@ -1950,7 +1950,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               <div className="flex items-center gap-1.5 md:gap-2 flex-wrap pt-3 md:pt-4">
                 <AnimatePresence>
                 {selectedBrands.map((brand) => (
-                  <motion.div
+                  <m.div
                     key={brand}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -1963,10 +1963,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       label={brand}
                       onRemove={() => toggleBrand(brand)}
                     />
-                  </motion.div>
+                  </m.div>
                 ))}
                 {pickedCategories.groups.map((group) => (
-                  <motion.div
+                  <m.div
                     key={`cat-${group.id}`}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -1975,10 +1975,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip label={L.category(group.label)} onRemove={() => removeGroup(group)} />
-                  </motion.div>
+                  </m.div>
                 ))}
                 {pickedCategories.singles.map((sub) => (
-                  <motion.div
+                  <m.div
                     key={sub}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -1990,10 +1990,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       label={L.category(sub)}
                       onRemove={() => toggleSubcategory(sub)}
                     />
-                  </motion.div>
+                  </m.div>
                 ))}
                 {selectedSeasons.map((season) => (
-                  <motion.div
+                  <m.div
                     key={`season-${season}`}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -2005,10 +2005,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       label={L.season(season)}
                       onRemove={() => toggleSeason(season)}
                     />
-                  </motion.div>
+                  </m.div>
                 ))}
                 {selectedGender && (
-                  <motion.div
+                  <m.div
                     key="gender"
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -2020,10 +2020,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       label={L.gender(selectedGender)}
                       onRemove={() => setSelectedGender(null)}
                     />
-                  </motion.div>
+                  </m.div>
                 )}
                 {maxPrice !== null && (
-                  <motion.div
+                  <m.div
                     key="price"
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -2035,13 +2035,13 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       label={maxPrice < 2000 ? `<$${formatCount(maxPrice, locale)}` : "<$2k"}
                       onRemove={() => setMaxPrice(null)}
                     />
-                  </motion.div>
+                  </m.div>
                 )}
                 {selectedColorGroupIds.map((id) => {
                   const cg = colorGroups.find((g) => g.id === id);
                   if (!cg) return null;
                   return (
-                    <motion.div
+                    <m.div
                       key={id}
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -2070,11 +2070,11 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                           <path d="M1 1L6 6M6 1L1 6" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
                         </svg>
                       </button>
-                    </motion.div>
+                    </m.div>
                   );
                 })}
                 {aiOnly && (
-                  <motion.div
+                  <m.div
                     key="aiOnly"
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -2083,10 +2083,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip label={t.aiOnly} onRemove={() => setAiOnly(false)} />
-                  </motion.div>
+                  </m.div>
                 )}
                 {selectedStyles.map((st) => (
-                  <motion.div
+                  <m.div
                     key={`style-${st}`}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -2095,7 +2095,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     layout
                   >
                     <ActiveChip label={L.style(st)} onRemove={() => toggleStyle(st)} />
-                  </motion.div>
+                  </m.div>
                 ))}
                 </AnimatePresence>
                 {/* Everything off in one tap, the search too (G2-91). */}
@@ -2115,7 +2115,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 opacity 0 and blurred, and a slow phone showed nothing until
                 framer-motion ran (12 s on Fast 3G, G2-102). */}
             <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
               key={view}
               initial={instantGrid ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2133,21 +2133,21 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
               ) : view === "outfits" ? (
                 filteredOutfits.length > 0 ? (
                   <AnimateLaterCards>
-                  <motion.div
+                  <m.div
                     className={`${PIECES_GRID[cardSize]} stagger-children`}
                     variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
                     initial={instantGrid ? false : "hidden"}
                     animate="show"
                   >
                     {pagedOutfits.map((outfit, i) => (
-                      <motion.div
+                      <m.div
                         key={outfit.id}
                         variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                       >
                         <OutfitCard outfit={outfit} size={cardSize} priority={i < FIRST_ROW[cardSize]} />
-                      </motion.div>
+                      </m.div>
                     ))}
-                  </motion.div>
+                  </m.div>
                   </AnimateLaterCards>
                 ) : (
                   <CatalogEmpty
@@ -2164,21 +2164,21 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                 )
               ) : pagedItems.length > 0 ? (
                 <AnimateLaterCards>
-                <motion.div
+                <m.div
                   className={`${PIECES_GRID[cardSize]} stagger-children`}
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
                   initial={instantGrid ? false : "hidden"}
                   animate="show"
                 >
                   {pagedItems.map(({ product, forcedVariant, key }, i) => (
-                    <motion.div
+                    <m.div
                       key={key}
                       variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(8px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring' as const, bounce: 0.2, duration: 0.8 } } }}
                     >
                       <ProductCard product={product} initialVariant={forcedVariant} size={cardSize} priority={i < FIRST_ROW[cardSize]} />
-                    </motion.div>
+                    </m.div>
                   ))}
-                </motion.div>
+                </m.div>
                 </AnimateLaterCards>
               ) : (
                 <CatalogEmpty
@@ -2288,7 +2288,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   </nav>
                 </div>
               )}
-            </motion.div>
+            </m.div>
             </AnimatePresence>
           </div>
         </div>

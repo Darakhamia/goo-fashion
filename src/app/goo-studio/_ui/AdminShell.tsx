@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useSetting, writeSetting } from "./settings";
 import { ConfirmProvider } from "@/components/admin/ConfirmDialog";
 import { ToastProvider } from "@/components/admin/Toast";
@@ -532,7 +532,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <div key={cat.key}>
             <AnimatePresence initial={false}>
               {!compact && (
-                <motion.div
+                <m.div
                   key={`cat-${cat.key}`}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -561,7 +561,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                       <path d="M2.5 3.75L5 6.25l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
             {compact && (
@@ -590,7 +590,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                     <span className="flex-shrink-0">{item.icon}</span>
                     <AnimatePresence initial={false}>
                       {!compact && (
-                        <motion.span
+                        <m.span
                           key={`label-${item.href}`}
                           initial={{ opacity: 0, width: 0 }}
                           animate={{ opacity: 1, width: "auto" }}
@@ -600,7 +600,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                         >
                           {t(item.label)}
                           {item.superAdminOnly && <SuperAdminMark />}
-                        </motion.span>
+                        </m.span>
                       )}
                     </AnimatePresence>
                   </Link>
@@ -649,7 +649,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <div className="h-14 flex items-center flex-shrink-0">
           <AnimatePresence initial={false}>
             {!collapsed && (
-              <motion.div
+              <m.div
                 key="logo"
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: "auto" }}
@@ -658,7 +658,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 className="overflow-hidden"
               >
                 {logo()}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
           <button
@@ -850,7 +850,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {/* ── Phone menu drawer ── */}
       <AnimatePresence>
         {mobileNavOpen && (
-          <motion.div
+          <m.div
             key="mobile-nav-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -862,7 +862,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           />
         )}
         {mobileNavOpen && (
-          <motion.div
+          <m.div
             key="mobile-nav"
             id="admin-mobile-nav"
             role="dialog"
@@ -890,14 +890,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               </button>
             </div>
             {renderMenu(false, () => setMobileNavOpen(false))}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       {/* ── Customize modal ── */}
       <AnimatePresence>
         {customizing && (
-          <motion.div
+          <m.div
             key="customize-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -906,7 +906,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
             onClick={() => setCustomizing(false)}
           >
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -1033,8 +1033,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                   {t("shell.customize.done")}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "@/components/ui/Image";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useMoneyText } from "@/components/ui/MoneyText";
 import { useOutfitTotalText } from "./OutfitTotal";
 import { Outfit } from "@/lib/types";
@@ -78,7 +78,7 @@ export default function OutfitCard({ outfit, size, priority = false }: OutfitCar
       ? "(max-width: 767px) 33vw, (max-width: 1023px) 20vw, 200px"
       : "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 340px";
     return (
-      <motion.div
+      <m.div
         className="group relative flex flex-col"
         initial={{ opacity: 0, y: 16, filter: "blur(8px)" }}
         whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -147,12 +147,12 @@ export default function OutfitCard({ outfit, size, priority = false }: OutfitCar
             </p>
           </Link>
         )}
-      </motion.div>
+      </m.div>
     );
   }
 
   return (
-    <motion.div
+    <m.div
       className="group relative flex flex-col overflow-hidden rounded-2xl md:border md:border-[var(--border)] bg-[var(--surface)] max-md:h-full"
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -249,6 +249,6 @@ export default function OutfitCard({ outfit, size, priority = false }: OutfitCar
           </span>
         </p>
       </Link>
-    </motion.div>
+    </m.div>
   );
 }

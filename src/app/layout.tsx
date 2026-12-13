@@ -15,6 +15,7 @@ import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import PostHogTracker from "@/components/analytics/PostHogTracker";
 import CookieConsentBanner from "@/components/consent/CookieConsentBanner";
 import BugReportButton from "@/components/internal/BugReportButton";
+import MotionProvider from "@/components/layout/MotionProvider";
 import { Suspense } from "react";
 
 const interTight = Inter_Tight({
@@ -115,7 +116,9 @@ export default async function RootLayout({
                 <LikesProvider>
                   <CartProvider>
                     <CurrencyProvider initialRates={rates}>
-                      <ConditionalSiteLayout>{children}</ConditionalSiteLayout>
+                      <MotionProvider>
+                        <ConditionalSiteLayout>{children}</ConditionalSiteLayout>
+                      </MotionProvider>
                       <AnalyticsTracker />
                       {/* useSearchParams requires a Suspense boundary */}
                       <Suspense fallback={null}>

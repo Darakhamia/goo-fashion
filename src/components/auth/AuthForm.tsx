@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { SignIn, SignUp, useClerk } from "@clerk/nextjs";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useEffect } from "react";
 import { useTheme } from "@/lib/context/theme-context";
 import { useDict } from "@/lib/context/locale-context";
@@ -146,7 +146,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             {t.why}
           </p>
 
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
@@ -185,7 +185,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 ))}
               </ul>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       </aside>
 
@@ -230,7 +230,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             </p>
           </div>
 
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
@@ -254,7 +254,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               // `redirect_url` and lands on the checkout, not the wizard.
               <SignUp appearance={appearance} signInUrl="/login" fallbackRedirectUrl="/welcome" />
             )}
-          </motion.div>
+          </m.div>
 
           {/* Phones: the gradient panel's pitch, as three quiet points pinned
               to the bottom of the screen (mockup v2). */}
