@@ -68,7 +68,9 @@ export default function OutfitPieces({ items }: { items: OutfitItem[] }) {
                 <p translate="no" className="max-md:truncate text-[12px] md:text-[9px] md:tracking-[0.16em] md:uppercase text-[var(--foreground-muted)] md:text-[var(--foreground-subtle)] md:mb-0.5">
                   {product.brand}
                 </p>
-                <p translate="no" className="text-sm max-md:font-medium text-[var(--foreground)] truncate">{name}</p>
+                {/* One line, but two at 1024–1279: the column there is ~200 px
+                    and a long name showed less than half (G2-133). */}
+                <p translate="no" className="text-sm max-md:font-medium text-[var(--foreground)] truncate lg:max-xl:whitespace-normal lg:max-xl:line-clamp-2">{name}</p>
               </div>
               <div className="text-right shrink-0">
                 <p className="text-sm max-md:font-semibold text-[var(--foreground)]">

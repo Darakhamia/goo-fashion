@@ -1400,9 +1400,9 @@
     "semantic_hash": ""
   },
   "src/components/cart/CartPanel.tsx": {
-    "mtime": 1797120221.7493684,
-    "seen": 1797121468.5182328,
-    "ast_hash": "13e1cba9fa421281a26f4cfe21a20874",
+    "mtime": 1797125211.4604795,
+    "seen": 1797125497.334017,
+    "ast_hash": "efa27eaeda8e19c39adff047dbf2da36",
     "semantic_hash": ""
   },
   "src/components/consent/CookieConsentBanner.tsx": {
@@ -1442,9 +1442,9 @@
     "semantic_hash": ""
   },
   "src/components/outfit/OutfitPieces.tsx": {
-    "mtime": 1797080733.9344084,
-    "seen": 1797109835.1365657,
-    "ast_hash": "4f873583c7c6d776bb2c737a29e448aa",
+    "mtime": 1797125224.9555047,
+    "seen": 1797125497.3346415,
+    "ast_hash": "0fe7ad2004bec1c41dee41e1293c85e5",
     "semantic_hash": ""
   },
   "src/components/ui/Image.tsx": {
@@ -2924,9 +2924,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1797121457.4294126,
-    "seen": 1797121468.522696,
-    "ast_hash": "aad7151802151d6375fc85f12c7048ef",
+    "mtime": 1797125486.2121892,
+    "seen": 1797125497.3387494,
+    "ast_hash": "dfef954add98f2f77b202379a4fb241c",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3248,9 +3248,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1797121446.0011024,
-    "seen": 1797121468.52322,
-    "ast_hash": "2b80de6a5f9bbcce8fa93bc3667e3ea7",
+    "mtime": 1797125486.2080553,
+    "seen": 1797125497.3393762,
+    "ast_hash": "81c2166b313507139cdeaed4fe680090",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
@@ -6968,9 +6968,9 @@
     "semantic_hash": ""
   },
   "scripts/tablet-pages-check.mjs": {
-    "mtime": 1797121126.5907457,
-    "seen": 1797121468.5128024,
-    "ast_hash": "dba39f3a12c7a018e7de328e3fccd7c4",
+    "mtime": 1797125224.9557705,
+    "seen": 1797125497.3285794,
+    "ast_hash": "72f6798eb7fe05155453639d34f9da50",
     "semantic_hash": ""
   },
   "docs/wiki/shots/g2-133/after-outfit-1024-dark.png": {
@@ -7139,6 +7139,66 @@
     "mtime": 1797121433.111586,
     "seen": 1797121468.525235,
     "ast_hash": "72755a445b66473cc1d7462362ef2a26",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-133/prod-emu2-outfit-1024-light.png": {
+    "mtime": 1797125486.2166343,
+    "seen": 1797125497.342033,
+    "ast_hash": "f781dcff25d6560224ef221857bb8384",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/after-cart-en--light-phone.png": {
+    "mtime": 1797125211.4564795,
+    "seen": 1797125497.342034,
+    "ast_hash": "0890db612ac0f7fade963fa04bd9fb3f",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/after-cart-en--light-small.png": {
+    "mtime": 1797125211.4564795,
+    "seen": 1797125497.3420355,
+    "ast_hash": "a376caed9620acaae6bf07a2db023b31",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/after-cart-uk--light-laptop.png": {
+    "mtime": 1797125211.4564795,
+    "seen": 1797125497.3420365,
+    "ast_hash": "32098825f5efa3e1c650a733c88329c4",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/after-cart-uk--light-phone.png": {
+    "mtime": 1797125211.4564795,
+    "seen": 1797125497.3420377,
+    "ast_hash": "c8216c0e1c8fb01ebabda96b5b82dec3",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/after-cart-uk--light-small.png": {
+    "mtime": 1797125211.4564795,
+    "seen": 1797125497.342039,
+    "ast_hash": "5db5056c6530bdb6987a4e4ff4284b92",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/before-cart-en--light-phone.png": {
+    "mtime": 1797125211.4564795,
+    "seen": 1797125497.3420403,
+    "ast_hash": "ff4a38656baf7a32cfd75bae7937db6f",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/before-cart-en--light-small.png": {
+    "mtime": 1797125211.4604795,
+    "seen": 1797125497.3420413,
+    "ast_hash": "ccd7f5e9addf55fd84c589cdc8717526",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/before-cart-uk--light-phone.png": {
+    "mtime": 1797125211.4604795,
+    "seen": 1797125497.3420422,
+    "ast_hash": "b08c801cd0203370b03fc7e534831c22",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-134/before-cart-uk--light-small.png": {
+    "mtime": 1797125211.4604795,
+    "seen": 1797125497.3420432,
+    "ast_hash": "0bc90dd2c224559f7d62300519ca20ab",
     "semantic_hash": ""
   },
   "package-lock.json": {
