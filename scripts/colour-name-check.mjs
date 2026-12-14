@@ -22,13 +22,14 @@ const check = (name, ok) => {
 const JUNK = [
   "纯灰/粉笔白/核心黑", "纯灰", "核心黑", "黒", "ブラック", "블랙", "黑色 / 白色",
   "SPORTS BOTTLE", "Sports Bottle", "Water Bottle", "Sticker", "Sticker Pack",
-  "Poster", "Keychain", "Key Ring", "Lanyard", "Lighter", "Mug", "Gift Card",
+  "Poster", "Keychain", "Key Ring", "Lanyard", "Lighter", "Cigarette Lighter", "Mug", "Gift Card",
 ];
 const GOOD = [
   "Black", "Core Black", "Cloud White", "Bottle Green", "BOTTLE GREEN", "Babymetal Storm",
   "Beige/White", "Off-White", "Navy Marl", "Sail/Black-Gum", "NEGROLILA", "ECRU",
   "OLIVE BROWN", "Aurora Ruby", "Multi", "Camo", "Noir", "Grün", "Blé", "Чорний",
   "Чёрный", "Сірий меланж", "grey/white/leather", "Black 黑色", "Jet Black",
+  "Lighter Blue", "Lighter Grey", "Light Grey",
 ];
 
 for (const c of JUNK) {
