@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { useCurrency, useToUsd } from "@/lib/context/currency-context";
 import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";

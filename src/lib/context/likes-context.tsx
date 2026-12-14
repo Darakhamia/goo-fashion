@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import {
   GUEST_LIKES_KEY,
   accountLikesKey,

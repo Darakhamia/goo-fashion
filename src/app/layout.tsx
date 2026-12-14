@@ -3,6 +3,7 @@ import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { Inter_Tight, Poppins } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
+import { clerkJsScriptUrl } from "@clerk/shared/loadClerkJsScript";
 import { LikesProvider } from "@/lib/context/likes-context";
 import { AuthProvider } from "@/lib/context/auth-context";
 import { ThemeProvider } from "@/lib/context/theme-context";
@@ -81,6 +82,20 @@ export const viewport: Viewport = {
 // so the build succeeds when the real key isn't present in the build environment.
 const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "pk_test_Y2xlcmsuZXhhbXBsZS5jb20k";
 
+// The script tag ClerkProvider prints loads our small stand-in instead of
+// Clerk's core (~90 KB): it loads the core at once for a signed-in visitor and
+// holds it back for a guest until a Clerk window or the idle page asks for it
+// (G2-162, public/clerk-deferred.js). The core's own address, worked out by
+// Clerk's own rule, rides along in `src`.
+const clerkCoreUrl = clerkJsScriptUrl({
+  publishableKey: clerkKey,
+  clerkJSUrl: process.env.NEXT_PUBLIC_CLERK_JS_URL,
+  clerkJSVersion: process.env.NEXT_PUBLIC_CLERK_JS_VERSION,
+  proxyUrl: process.env.NEXT_PUBLIC_CLERK_PROXY_URL,
+  domain: process.env.NEXT_PUBLIC_CLERK_DOMAIN,
+});
+const clerkJSUrl = `/clerk-deferred.js?v=1&src=${encodeURIComponent(clerkCoreUrl)}`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -89,7 +104,7 @@ export default async function RootLayout({
   // Every page prints prices with the table its title and markup use (G2-107).
   const { rates } = await storefrontRates();
   return (
-    <ClerkProvider publishableKey={clerkKey}>
+    <ClerkProvider publishableKey={clerkKey} clerkJSUrl={clerkJSUrl}>
       <html
         lang="en"
         suppressHydrationWarning

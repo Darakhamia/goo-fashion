@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { WELCOME_PATH, gateApplies, needsOnboarding, readLocalOnboarding } from "@/lib/onboarding";
 
 /**

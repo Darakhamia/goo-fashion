@@ -20,14 +20,17 @@
  * core does not already have: no appearance on our provider, and the options
  * it was loaded with.
  *
- * The visitor still loads the core: hooks (`useUser`, `<SignedIn>`) need it to
- * say who is signed in.
+ * A guest's core is held back as well (G2-162, public/clerk-deferred.js):
+ * releasing the hold here also asks for the core, so the first window, the
+ * forms on /login and /register, and the idle preload below bring it in.
  *
  * If a Clerk update renames these calls, the hold simply does not engage and
  * the UI loads on every page again, as before G2-103 — nothing breaks.
  * `scripts/guest-console-check.mjs` fails when the code comes during the first
  * 4 s after `load`.
  */
+
+import { loadClerkNow } from "./clerk-client";
 
 type UpdateProps = (props: Record<string, unknown>) => Promise<unknown>;
 
@@ -87,6 +90,8 @@ export function holdClerkUi(clerk: unknown): void {
  * `__unstable__updateProps` before the window opens.
  */
 export function releaseClerkUi(clerk: unknown): void {
+  // The windows need the core first; for a guest it is held back too (G2-162).
+  loadClerkNow();
   if (!clerk || typeof clerk !== "object") return;
   const gate = gates.get(clerk);
   if (!gate || gate.released) return;
@@ -100,7 +105,7 @@ export function releaseClerkUi(clerk: unknown): void {
 const PRELOAD_AFTER_LOAD_MS = 4000;
 
 /**
- * Loads the window code ahead of the first click, once the page is done:
+ * Loads the core and the window code ahead of the first click, once the page is done:
  * at least 4 s after `load`, when the browser is idle, and not under Data
  * Saver. The first screen and its photos never share the connection with
  * Clerk, and the sign-up window — the key conversion moment (G2-24) — still

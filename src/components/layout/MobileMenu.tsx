@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { useCategoryTree } from "@/lib/hooks/useCategoryTree";
 import { subcategoryPath } from "@/lib/landing-paths";
 import type { CategoryGroup } from "@/lib/categories";

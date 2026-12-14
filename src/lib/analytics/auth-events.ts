@@ -12,7 +12,7 @@
 // sign-in is not fresh, so nothing is sent.
 
 import { useEffect } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { track } from "./track";
 
 const SEEN_KEY = "goo_auth_seen";

@@ -18,7 +18,7 @@ import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 import { entryView, entryVisit, loadedByBackForward, newVisit, saveView, stampEntry, type SavedView } from "./return-view";
 import { DEFAULT_COLOR_GROUPS, FILTER_PARAM_NAMES, PAGE_SIZE, filtersFromParams, paramsFromFilters, piecesQuery, splitSubcategories, type SortOption, type View } from "./query";
 import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup } from "@/lib/categories";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import Link from "next/link";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
 import { useCardSize, useGridColumns, type CardSize } from "./card-size";
