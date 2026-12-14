@@ -1,18 +1,13 @@
 "use client";
 
 import "./globals.css";
-import { Poppins } from "next/font/google";
 import { LocaleProvider } from "@/lib/context/locale-context";
 import { useEffect } from "react";
 import ErrorScreen from "./error-screen";
 
-// The wordmark's font, as in layout.tsx (same options — the same font file).
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--font-poppins",
-  display: "swap",
-});
+// The wordmark's font comes with globals.css (@font-face and --font-poppins on
+// :root, G2-163): no next/font here, which would add a second stylesheet to
+// every page.
 
 const THEME_KEY = "goo-theme";
 
@@ -41,7 +36,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   }, []);
 
   return (
-    <html lang="en" suppressHydrationWarning className={`dark ${poppins.variable}`}>
+    <html lang="en" suppressHydrationWarning className="dark">
       <head>
         {/* Rendered on the server when the layout fails there: the saved theme before paint, as in layout.tsx. */}
         <script

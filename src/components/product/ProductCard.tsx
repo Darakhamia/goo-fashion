@@ -16,7 +16,24 @@ import { useCart } from "@/lib/context/cart-context";
 import { toCartItem } from "@/lib/cart-item";
 import { displayedProduct } from "@/lib/variant-display";
 import { useHoverImageCycle, ImageCycleDots, CYCLE_SLIDE_MS } from "@/lib/hooks/useHoverImageCycle";
-import css from "./ProductCard.module.css";
+
+// The card's own classes live in globals.css (section "Карточка товара"): as a
+// CSS module they were a separate stylesheet the browser waited for before the
+// first paint (G2-163).
+const css = {
+  card: "pc",
+  photo: "pc-photo",
+  badge: "pc-badge",
+  badgeText: "pc-badge-text",
+  like: "pc-like",
+  likeCircle: "pc-like-circle",
+  info: "pc-info",
+  brand: "pc-brand",
+  name: "pc-name",
+  priceRow: "pc-price-row",
+  price: "pc-price",
+  meta: "pc-meta",
+} as const;
 
 interface ProductCardProps {
   product: Product;
@@ -320,7 +337,7 @@ export default function ProductCard({ product, showBrand = true, initialVariant 
             </div>
           )}
 
-          {/* Below md the badge is a light pill (ProductCard.module.css). */}
+          {/* Below md the badge is a light pill (globals.css, .pc-badge-text). */}
           {product.isNew && (
             <div className={css.badge}>
               <span className={css.badgeText}>{t.isNew}</span>

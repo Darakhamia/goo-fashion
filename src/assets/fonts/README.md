@@ -2,7 +2,7 @@
 
 The card export (`src/lib/server/card-image.ts`) draws the brand, the name and
 the price into the exported picture itself, so it needs the site's typeface as a
-file — `next/font` only ever delivers it to a browser.
+file — the site's own fonts (`public/fonts/`, `@font-face` in `globals.css`) only ever reach a browser.
 
 These are the static Google Fonts builds of Inter Tight in the three weights the
 cards use: 400 for a piece's name, 500 for its price, 600 for the brand. They are

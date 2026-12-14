@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
-import { Inter_Tight, Poppins } from "next/font/google";
+import { preload } from "react-dom";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkJsScriptUrl } from "@clerk/shared/loadClerkJsScript";
 import { LikesProvider } from "@/lib/context/likes-context";
@@ -20,18 +20,11 @@ import MotionProvider from "@/components/layout/MotionProvider";
 import { Suspense } from "react";
 import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  variable: "--font-inter-tight",
-  display: "swap",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--font-poppins",
-  display: "swap",
-});
+// Inter Tight and Poppins 500 are declared in globals.css (G2-163): next/font
+// put them in a stylesheet of their own, a second file the browser waited for
+// before the first paint. Their Latin files are fetched at once, as next/font
+// did; the other scripts load only when a page has such letters.
+const FONT_PRELOADS = ["/fonts/inter-tight-latin.83d548cd.woff2", "/fonts/poppins-500-latin.289e0afc.woff2"];
 
 export const metadata: Metadata = {
   // Resolves all relative canonical/og URLs against the canonical non-www origin.
@@ -104,12 +97,13 @@ export default async function RootLayout({
 }>) {
   // Every page prints prices with the table its title and markup use (G2-107).
   const { rates } = await storefrontRates();
+  for (const href of FONT_PRELOADS) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
     <ClerkProvider publishableKey={clerkKey} clerkJSUrl={clerkJSUrl}>
       <html
         lang="en"
         suppressHydrationWarning
-        className={`dark ${interTight.variable} ${poppins.variable}`}
+        className="dark"
       >
         <head>
           {/* First in <head>: reloads once when a file of another build fails to load (G2-161, lib/chunk-recovery.ts) */}
