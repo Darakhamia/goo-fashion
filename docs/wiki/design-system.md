@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/globals.css src/lib/context/theme-context.tsx postcss.config.mjs -->
 # Дизайн-система
-Сверено с кодом: 2026-12-13, G2-143 (классы карточки товара в `ProductCard.module.css`); 2026-12-12, G2-122 (классы движения `/plans`)
+Сверено с кодом: 2026-12-14, G2-163 (шрифты и классы карточки товара — в `globals.css`); 2026-12-13, G2-143; 2026-12-12, G2-122 (классы движения `/plans`)
 
 ## Как работает
 
@@ -130,7 +130,7 @@ style={{ background: "#0a0a0a", color: "rgba(255,255,255,0.6)" }}
 
 ### 2. Типографика
 
-Шрифт **один** — Inter Tight, подключённый через `next/font`. `globals.css:15-17` присваивает `--font-body`, `--font-display` и `--font-mono` одно и то же семейство.
+Шрифт **один** — Inter Tight, объявленный `@font-face` в начале `globals.css` (до G2-163 — через `next/font`; файлы в `public/fonts/`, подробно — [public-site.md](public-site.md)). Вордмарк GOO — Poppins 500 оттуда же. `:root` в `globals.css` присваивает `--font-body`, `--font-display` и `--font-mono` одно и то же семейство.
 
 Следствие: **класс `font-mono` — визуальный no-op.** Он встречается в `src/` около 180 раз (`MobileBottomNav.tsx`, `plans/page.tsx`, `StylePicker.tsx` и т.д.) и не даёт никакого контраста. Не добавляй `font-mono` ради «технического» вида — он ничего не делает. Существующие использования читай как семантический маркер, не как шрифт.
 
@@ -317,7 +317,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 Канон. Не дублируй разметку, импортируй компонент: `import ProductCard from "@/components/product/ProductCard"`.
 
-С G2-143 классы обычной карточки (рамка, фото, сердечко, строки бренда, названия и цены, бейдж New) записаны в `src/components/product/ProductCard.module.css` теми же утилитами через `@apply` — фрагмент рецепта ищи и там. Так HTML страницы на 96 карточек стал легче на ~100 КБ. `group-hover:` в модуле не работает, такие классы остаются в разметке.
+С G2-143 классы обычной карточки (рамка, фото, сердечко, строки бренда, названия и цены, бейдж New) записаны теми же утилитами через `@apply` — с G2-163 в `src/app/globals.css`, раздел «Карточка товара», классы `pc-…` (до этого — `ProductCard.module.css`, отдельный CSS-файл). Фрагмент рецепта ищи и там. Так HTML страницы на 96 карточек стал легче на ~100 КБ. `group-hover:` у сердечка остаётся в разметке.
 
 ```tsx
 // src/components/product/ProductCard.tsx:79-84, 92-97, 161, 174-185
