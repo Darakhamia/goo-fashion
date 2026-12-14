@@ -45,9 +45,9 @@
   var fetching = null;
   var loading = null;
 
-  function fetchCore() {
-    if (fetching) return fetching;
-    fetching = new Promise(function (resolve, reject) {
+  // One try, then up to two more on a network error, like Clerk's own loader.
+  function attempt(tries) {
+    return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = src;
       s.async = true;
@@ -55,20 +55,31 @@
       // The key, proxy and domain the core reads from its own tag.
       for (var i = 0; i < tag.attributes.length; i++) {
         var a = tag.attributes[i];
-        if (/^data-clerk-(publishable-key|proxy-url|domain)$/.test(a.name) || a.name === "nonce") {
-          s.setAttribute(a.name, a.value);
-        }
+        if (/^data-clerk-(publishable-key|proxy-url|domain)$/.test(a.name)) s.setAttribute(a.name, a.value);
       }
+      if (tag.nonce) s.nonce = tag.nonce;
       s.onload = function () {
         resolve();
       };
       s.onerror = function () {
-        reject(new Error("Failed to load Clerk"));
+        s.remove();
+        if (tries > 1) {
+          setTimeout(function () {
+            attempt(tries - 1).then(resolve, reject);
+          }, 1000);
+        } else {
+          reject(new Error("Failed to load Clerk"));
+        }
       };
-      // The core builds `window.Clerk` only when there is none.
-      if (window.Clerk === stub) delete window.Clerk;
       document.head.appendChild(s);
     });
+  }
+
+  function fetchCore() {
+    if (fetching) return fetching;
+    // The core builds `window.Clerk` only when there is none.
+    if (window.Clerk === stub) delete window.Clerk;
+    fetching = attempt(3);
     return fetching;
   }
 

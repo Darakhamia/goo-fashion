@@ -103,7 +103,11 @@ async function firstLink(browser, path, prefix) {
         return e ? Math.round(e.startTime - load) : null;
       });
     }, held.map((c) => c.url));
-    const early = held.filter((_, i) => started[i] === null || started[i] < EARLIEST_MS);
+    // A file reached through a redirect (clerk-js@5 → clerk-js@5.128.3) has no
+    // timing entry of its own: it started no sooner than the first one that has.
+    const known = started.filter((t) => t !== null);
+    const first = known.length ? Math.min(...known) : null;
+    const early = held.filter((_, i) => (started[i] ?? first) === null || (started[i] ?? first) < EARLIEST_MS);
     const kb = (list) => Math.round(list.reduce((n, c) => n + c.bytes, 0) / 1024);
     const from = (list) => {
       const t = started.filter((s, i) => s !== null && list.includes(held[i]));
