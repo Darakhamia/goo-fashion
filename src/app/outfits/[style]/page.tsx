@@ -4,7 +4,7 @@ import { socialImageUrl } from "@/lib/image";
 import { notFound } from "next/navigation";
 import { LandingShell } from "@/components/landing/LandingView";
 import OutfitCard from "@/components/outfit/OutfitCard";
-import { otherStyles, outfitLanding, outfitLandingPageCopy } from "@/lib/server/outfit-landing";
+import { cardOutfit, otherStyles, outfitLanding, outfitLandingPageCopy } from "@/lib/server/outfit-landing";
 import { LANDING_MAX_PRODUCTS } from "@/lib/server/landing";
 import { clipText, outfitDisplayName, pageMetadata } from "@/lib/seo";
 
@@ -71,7 +71,7 @@ export default async function OutfitStylePage({ params }: Props) {
     >
       {shown.map((outfit) => (
         <div key={outfit.id} className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200">
-          <OutfitCard outfit={outfit} />
+          <OutfitCard outfit={cardOutfit(outfit)} />
         </div>
       ))}
     </LandingShell>

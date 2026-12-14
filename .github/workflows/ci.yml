@@ -51,6 +51,12 @@ jobs:
       - name: Stylist chat history
         run: npm run stylist:check
 
+      # Ответ стилиста (G2-148): язык = язык интерфейса, цены вещей как на
+      # странице товара, сумма при бюджете проверяется сервером (один повтор
+      # максимум). Записанные ответы модели, без ключа — src/lib/server/stylist/reply.ts.
+      - name: Stylist reply rules
+        run: npm run stylist:reply-check
+
       # Онбординг новичка (G2-24): `next` мастера уводит только на свой сайт
       # (открытый редирект), правила отправки свежего аккаунта в мастер.
       - name: Onboarding rules
