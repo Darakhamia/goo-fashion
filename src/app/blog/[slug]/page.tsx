@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { socialImageUrl } from "@/lib/image";
 import Image from "@/components/ui/Image";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -8,7 +9,7 @@ import { linkCatalogMentions, linkedProductIds, renderBlogBody, splitBlogSection
 import { isProductAvailable } from "@/lib/availability";
 import type { Product } from "@/lib/types";
 import { allLandings } from "@/lib/server/landing";
-import { withTimeout } from "@/lib/server/with-timeout";
+import { BUILD_DATA_TIMEOUT_MS, withTimeout } from "@/lib/server/with-timeout";
 import JsonLd from "@/components/seo/JsonLd";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import ShareRow from "@/components/blog/ShareRow";
@@ -21,13 +22,19 @@ import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fittedTitle, blogPo
 
 export const revalidate = 300;
 
-// `revalidate` alone cached nothing: a dynamic segment with no
-// generateStaticParams renders on every request. An empty list prerenders no
-// post at build time and caches each on its first visit; the blog API's
-// revalidatePath refreshes a post when it is edited.
+// G2-158: the published posts are rendered at build time, so the first visit
+// after a deploy is served from the cache instead of waiting for the database
+// (2.3 s on 13.12). A post published later is cached on its first visit; the
+// blog API's revalidatePath refreshes a post when it is edited. A database that
+// can't be read at build time prerenders none — each post is then cached on its
+// first visit, as before.
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  return [];
+  const posts = await withTimeout(getAllBlogPosts({ publishedOnly: true }), [], "journal build", BUILD_DATA_TIMEOUT_MS);
+  return posts.map((p) => ({ slug: p.slug }));
 }
+
+// generateMetadata and the page both need the post; one request reads it once.
+const loadPost = cache((slug: string) => getBlogPostBySlug(slug));
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -63,36 +70,44 @@ async function toSectionProduct(p: Product, rates: Record<string, number>): Prom
 /**
  * The post body cut into sections at its `<h2>` headings, each with the
  * products it links to (G2-68). A product linked from two sections shows under
- * the first only. A catalogue that can't be read costs the rails, not the post.
+ * the first only. `byId` holds the linked products that can be bought; a
+ * catalogue that can't be read costs the rails, not the post.
  */
-async function bodySections(html: string): Promise<{ html: string; products: SectionProduct[] }[]> {
-  const sections = splitBlogSections(html);
+function bodySections(html: string, byId: Map<string, SectionProduct>): { html: string; products: SectionProduct[] }[] {
   const seen = new Set<string>();
-  const idsBySection = sections.map((section) =>
-    linkedProductIds(section, SITE_URL).filter((id) => {
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    }),
-  );
-  // The rates the product page prints with (G2-108), so "$250" here is the
-  // "From $250" there. storefrontRates gives up on the provider after 3 s.
-  const [products, { rates }] = await Promise.all([
-    seen.size ? withTimeout(getProductsByIds([...seen]), [], "journal section products") : Promise.resolve([]),
-    storefrontRates(),
-  ]);
-  const byId = new Map<string, SectionProduct>();
-  const shown = await Promise.all(products.map((p) => toSectionProduct(p, rates)));
-  for (const s of shown) if (s) byId.set(s.id, s);
-  return sections.map((section, i) => ({
+  return splitBlogSections(html).map((section) => ({
     html: section,
-    products: idsBySection[i].map((id) => byId.get(id)).filter((p): p is SectionProduct => Boolean(p)),
+    products: linkedProductIds(section, SITE_URL)
+      .filter((id) => {
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      })
+      .map((id) => byId.get(id))
+      .filter((p): p is SectionProduct => Boolean(p)),
   }));
+}
+
+/**
+ * The products a post links to, as "Shop this section" shows them, by id. The
+ * rates are the ones the product page prints with (G2-108), so "$250" here is
+ * the "From $250" there; storefrontRates gives up on the provider after 3 s.
+ */
+async function sectionProducts(
+  ids: string[],
+  ratesP: Promise<{ rates: Record<string, number> }>,
+): Promise<Map<string, SectionProduct>> {
+  const [products, { rates }] = await Promise.all([
+    ids.length ? withTimeout(getProductsByIds(ids), [], "journal section products") : Promise.resolve([]),
+    ratesP,
+  ]);
+  const shown = await Promise.all(products.map((p) => toSectionProduct(p, rates)));
+  return new Map(shown.filter((p): p is SectionProduct => Boolean(p)).map((p) => [p.id, p]));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  const post = await loadPost(slug);
   if (!post) {
     return { title: "Post not found" };
   }
@@ -128,7 +143,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+
+  // G2-158: what doesn't depend on the post starts with it, not after it.
+  // Read one after another, the post, the catalogue pages, the products, the
+  // rates and the other posts made a first visit wait 2.3 s; now it is the
+  // post, then the products, with the rest alongside.
+  // Catalogue pages that are indexed — brands, categories, a brand's kinds of
+  // thing: the first mention of each in the post links there. A catalogue that
+  // can't be read costs the links, not the post.
+  const landingsP = withTimeout(allLandings(), [], "journal catalogue links");
+  const ratesP = storefrontRates();
+  const allP = getAllBlogPosts({ publishedOnly: true });
+
+  const post = await loadPost(slug);
   if (!post) {
     // An article removed with the old Journal (G2-12): its address leads to
     // the Journal, not to an error.
@@ -137,18 +164,14 @@ export default async function BlogPostPage({ params }: Props) {
   }
   if (!post.isPublished) notFound();
 
-  // Catalogue pages that are indexed — brands, categories, a brand's kinds of
-  // thing: the first mention of each in the post links there. A
-  // catalogue that can't be read costs the links, not the post.
-  const catalogLinks = (await withTimeout(allLandings(), [], "journal catalogue links"))
-    .filter((l) => l.indexable)
-    .map((l) => ({ name: l.name, path: l.path }));
-
-  const sections = post.body
-    ? await bodySections(linkCatalogMentions(renderBlogBody(post.body), catalogLinks))
-    : [];
-
-  const all = await getAllBlogPosts({ publishedOnly: true });
+  const body = post.body ? renderBlogBody(post.body) : "";
+  const [landings, byId, all] = await Promise.all([
+    landingsP,
+    sectionProducts(body ? linkedProductIds(body, SITE_URL) : [], ratesP),
+    allP,
+  ]);
+  const catalogLinks = landings.filter((l) => l.indexable).map((l) => ({ name: l.name, path: l.path }));
+  const sections = body ? bodySections(linkCatalogMentions(body, catalogLinks), byId) : [];
 
   // getAllBlogPosts returns newest first, so the neighbours in that array are
   // the neighbours in time: previous = published before, next = after.

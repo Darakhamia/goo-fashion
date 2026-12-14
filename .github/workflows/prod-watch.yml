@@ -1,0 +1,54 @@
+name: Live site one build
+
+# G2-160. On 13.12 Coolify left two containers of the site running after a
+# merge: requests alternated between the builds, pages got 404 for the other
+# build's scripts and showed "Application error" for hours, and nobody was
+# told. Every 10 minutes this asks /api/health ten times on fresh connections
+# and goes red — GitHub sends the usual failed-run email — when:
+#   - two builds answer, and still do after 5 minutes of re-asking;
+#   - a build is behind master for 30 minutes or more (or not on master);
+#   - a script of the home page does not load;
+#   - the home page in Chrome shows "Application error".
+# No secrets: only public requests. What to do when it is red:
+# docs/wiki/database-deploy.md, "Две сборки сразу".
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  # A change to the check itself runs it once on its PR. While the site is
+  # healthy that is green; red there is about the site, not the PR.
+  pull_request:
+    paths:
+      - .github/workflows/prod-watch.yml
+      - scripts/deploy-check/builds.mjs
+      - src/lib/deploy-lag.mjs
+
+permissions:
+  contents: read
+
+# A run that waits out a split can take ~6 minutes; never stack them.
+concurrency:
+  group: prod-watch
+  cancel-in-progress: false
+
+jobs:
+  builds:
+    name: "deploy: one build, from master"
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      # Only the driver: the runner's own Chrome does the browsing.
+      - name: Playwright driver
+        run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.56 --no-audit --no-fund --loglevel=error
+
+      - name: One build answers, from master, and the home page works
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NODE_PATH: /tmp/pw/node_modules
+        run: node scripts/deploy-check/builds.mjs --channel=chrome
