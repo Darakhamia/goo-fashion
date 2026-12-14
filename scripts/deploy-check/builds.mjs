@@ -18,9 +18,15 @@
 // Only public requests, no secrets. GITHUB_TOKEN, when set, is only for
 // GitHub's rate limit.
 //
+// After a push to master (G2-175) the workflow passes --wait-for=<sha>: first
+// wait up to --wait minutes until /api/health answers with that commit (or a
+// later master commit), then run the checks above. Red when it never shows up:
+// the deploy failed or is stuck. The 13.12 split came right after a merge, and
+// GitHub's schedule fires far less often than every 10 minutes.
+//
 //   node scripts/deploy-check/builds.mjs [--base=https://goo-fashion.com]
 //        [--samples=10] [--window=5] [--max-lag=30] [--pause=30]
-//        [--no-browser] [--channel=chrome]
+//        [--wait-for=<sha> [--wait=20]] [--no-browser] [--channel=chrome]
 //
 // --window and --max-lag are minutes, --pause is seconds between re-asks while
 // the site is split. Chromium comes from playwright-core or playwright on
@@ -31,7 +37,7 @@ import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { createRequire } from "node:module";
-import { compareWithMaster, cleanCommit } from "../../src/lib/deploy-lag.mjs";
+import { compareWithMaster, cleanCommit, REPO } from "../../src/lib/deploy-lag.mjs";
 
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => {
@@ -44,6 +50,8 @@ const SAMPLES = Number(args.samples || 10);
 const WINDOW_MS = Number(args.window ?? 5) * 60_000;
 const MAX_LAG_MS = Number(args["max-lag"] ?? 30) * 60_000;
 const PAUSE_MS = Number(args.pause ?? 30) * 1000;
+const WAIT_FOR = typeof args["wait-for"] === "string" ? cleanCommit(args["wait-for"]) : null;
+const WAIT_MS = Number(args.wait ?? 20) * 60_000;
 const UA = "goo-prod-watch (GitHub Actions)";
 
 const short = (s) => (s ? s.slice(0, 7) : "—");
@@ -93,6 +101,62 @@ async function sampleCommits() {
   return seen;
 }
 const describe = (seen) => [...seen].map(([k, n]) => `${k.length === 40 ? short(k) : k} ×${n}`).join(", ");
+
+// ── 0. After a push: wait until the site runs that commit ───────────────────
+/** Is `commit` the awaited one, or a later master commit that contains it? */
+const reached = new Map();
+async function hasArrived(commit) {
+  if (commit.startsWith(WAIT_FOR) || WAIT_FOR.startsWith(commit)) return true;
+  if (!reached.has(commit)) {
+    const headers = { accept: "application/vnd.github+json", "user-agent": "goo-deploy-check" };
+    if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/compare/${WAIT_FOR}...${commit}?per_page=1`, {
+        headers,
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!r.ok) return false; // GitHub busy or rate-limited: ask again next round
+      // "ahead": the site's commit comes after ours and contains it.
+      reached.set(commit, (await r.json()).status === "ahead");
+    } catch {
+      return false; // ask again next round
+    }
+  }
+  return reached.get(commit);
+}
+if (args["wait-for"] && !WAIT_FOR) {
+  console.log(`RED: --wait-for=${args["wait-for"]} is not a commit id`);
+  process.exit(1);
+}
+if (WAIT_FOR) {
+  const t0 = Date.now();
+  let last = "";
+  let arrived = false;
+  while (!arrived) {
+    const r = await get(`${BASE}/api/health?w=${Date.now()}`);
+    let commit = null;
+    try {
+      commit = r.status === 200 ? cleanCommit(JSON.parse(r.body).commit) : null;
+    } catch {
+      /* not JSON: the site is restarting */
+    }
+    const now = commit ? short(commit) : `HTTP ${r.status || r.error}`;
+    if (now !== last) console.log(`  waiting for ${short(WAIT_FOR)}: site answers ${now} after ${Math.round((Date.now() - t0) / 1000)} s`);
+    last = now;
+    if (commit && (await hasArrived(commit))) arrived = true;
+    else if (Date.now() - t0 >= WAIT_MS) break;
+    else await sleep(20_000);
+  }
+  const mins = Math.round((Date.now() - t0) / 60_000);
+  if (!arrived) {
+    red.push(
+      `RED: ${short(WAIT_FOR)} did not reach ${BASE} in ${mins} min (the site still answers ${last}) — the deploy failed or is stuck. ` +
+        `Look at the deployment in Coolify (docs/wiki/database-deploy.md).`,
+    );
+  } else {
+    say(`ok: ${short(WAIT_FOR)} is live after ${mins} min`);
+  }
+}
 
 // ── 1. One build? ────────────────────────────────────────────────────────────
 const start = Date.now();
