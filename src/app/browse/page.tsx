@@ -87,8 +87,10 @@ async function firstScreen(
     search: f.search, brands: f.brands, subcategories: f.subcategories, gender: f.gender,
     maxPrice: f.maxPrice, colorGroupIds: f.colorGroupIds, styles: f.styles, sort: f.sort,
   });
-  const { page } = await cataloguePage(query, { limit: FIRST_SCREEN, facets: true });
-  return page ? { query, page } : undefined;
+  // A link to a later page (`?page=3`, G2-171) starts there: its two pages.
+  const offset = (f.page - 1) * PAGE_SIZE;
+  const { page } = await cataloguePage(query, { offset, limit: FIRST_SCREEN, facets: true });
+  return page ? { query, page, offset } : undefined;
 }
 
 /**
