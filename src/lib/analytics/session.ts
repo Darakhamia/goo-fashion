@@ -4,8 +4,6 @@
 // A new session is created only after 30 minutes of inactivity.
 // Stored in localStorage so it survives browser close/reopen within the window.
 
-import { countryFromTimezone } from "./timezone-country";
-
 const SESSION_KEY = "goo_sid";
 const SESSION_TS_KEY = "goo_sid_ts";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
@@ -81,8 +79,11 @@ export function detectOS(ua: string): string {
 }
 
 // ── Country detection via timezone: lib/analytics/timezone-country ───────────
-function getCountryFromTimezone(): string | null {
+// Loaded only when the trace below fails (G2-164): the table is 12 KB of the
+// first JS of every page, and most visitors never need it.
+async function getCountryFromTimezone(): Promise<string | null> {
   try {
+    const { countryFromTimezone } = await import("./timezone-country");
     return countryFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   } catch {
     return null;

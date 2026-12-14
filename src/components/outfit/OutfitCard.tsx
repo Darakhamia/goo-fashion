@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { memo } from "react";
 import Image from "@/components/ui/Image";
 import { m } from "framer-motion";
 import { useMoneyText } from "@/components/ui/MoneyText";
@@ -46,7 +47,7 @@ function SparkIcon() {
   );
 }
 
-export default function OutfitCard({ outfit, size, priority = false }: OutfitCardProps) {
+function OutfitCard({ outfit, size, priority = false }: OutfitCardProps) {
   // Eager + <link rel="preload"> (Next 16 `preload`) and fetchpriority="high".
   const eager = priority ? { preload: true, fetchPriority: "high" as const } : {};
   const kind = outfitKind(outfit);
@@ -252,3 +253,7 @@ export default function OutfitCard({ outfit, size, priority = false }: OutfitCar
     </m.div>
   );
 }
+
+// Memoised, like ProductCard (G2-164): the grid around it re-renders while the
+// page starts up, with the same outfit each time.
+export default memo(OutfitCard);

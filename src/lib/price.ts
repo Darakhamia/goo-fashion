@@ -221,12 +221,28 @@ export function storeCountText(n: number, locale: Locale = "en"): string {
 }
 
 // Made once, not per call (G2-153): building an Intl formatter costs far more
-// than using it, and a page of cards prints hundreds of numbers.
-const EN_COUNT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-const UK_COUNT = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 });
-const UK_PLURAL = new Intl.PluralRules("uk-UA");
+// than using it, and a page of cards prints hundreds of numbers. And made on
+// first use, not when the module loads (G2-164): this module is in the first
+// JS of every page, and the first NumberFormat a page builds loads the
+// browser's number data — 50–65 ms of a phone's main thread while hydrating.
+let enCount: Intl.NumberFormat | undefined;
+let ukCount: Intl.NumberFormat | undefined;
+let ukPlural: Intl.PluralRules | undefined;
+const UK_PLURAL = { select: (n: number) => (ukPlural ??= new Intl.PluralRules("uk-UA")).select(n) };
 
 /** A count with thousands separators: "14,318" (English), "14 318" (Ukrainian). */
 export function formatCount(n: number, locale: Locale = "en"): string {
-  return (locale === "uk" ? UK_COUNT : EN_COUNT).format(n);
+  // Whole counts — all of them in practice — are grouped by hand, exactly as
+  // Intl prints them (no-break space in Ukrainian), so no NumberFormat is
+  // built at all. The same as `groupDigits` in currency.ts: this file loads in
+  // plain Node with no value imports.
+  if (Number.isSafeInteger(n) && n >= 0 && !Object.is(n, -0)) {
+    const s = String(n);
+    return s.length > 3 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, locale === "uk" ? " " : ",") : s;
+  }
+  const f =
+    locale === "uk"
+      ? (ukCount ??= new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 }))
+      : (enCount ??= new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }));
+  return f.format(n);
 }

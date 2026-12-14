@@ -63,6 +63,20 @@ function numberFormat(locale: "en" | "uk", maximumFractionDigits: number): Intl.
 }
 
 /**
+ * A whole number with thousands separators exactly as `Intl.NumberFormat`
+ * prints it for en-US ("1,016") and uk-UA ("1 016", with a no-break space),
+ * without building one (G2-164). The first NumberFormat a page makes loads
+ * the browser's number data: 50–65 ms of a phone's main thread, and every
+ * page printed a price while hydrating. Anything but a safe non-negative
+ * integer goes to Intl. price.ts keeps its own copy (see above).
+ */
+export function groupDigits(n: number, locale: "en" | "uk"): string | null {
+  if (!Number.isSafeInteger(n) || n < 0 || Object.is(n, -0)) return null;
+  const s = String(n);
+  return s.length > 3 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, locale === "uk" ? " " : ",") : s;
+}
+
+/**
  * A price as the storefront prints it. `amount` is in `sourceCurrency`
  * (default USD), `currency` is the one to show, `rates` are USD-based
  * (`rates.EUR = 0.92` means $1 = €0.92).
@@ -95,7 +109,7 @@ export function applyFormat(
   // Step 2: convert USD → target
   const rate = currency === "USD" ? 1 : (rates[currency] ?? 1);
   const value = Math.round(usdAmount * rate);
-  const numStr = numberFormat(locale, 0).format(value);
+  const numStr = groupDigits(value, locale) ?? numberFormat(locale, 0).format(value);
   return withCurrencySymbol(numStr, info);
 }
 

@@ -9,7 +9,7 @@ import { STYLE_KEYWORD_LIST, matchesStyles, styleLabel } from "@/lib/style-keywo
 import { SEASON_LIST, matchesSeasons, seasonLabel } from "@/lib/seasons";
 import { matchesOutfitGender } from "@/lib/outfit-gender";
 import { useCategoryTreeState } from "@/lib/hooks/useCategoryTree";
-import { StylistDrawer } from "@/components/stylist/StylistDrawer";
+import dynamic from "next/dynamic";
 import { useLikes } from "@/lib/context/likes-context";
 import { track } from "@/lib/analytics/track";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
@@ -27,6 +27,13 @@ import { formatCount } from "@/lib/price";
 import { defineDict, type Locale } from "@/lib/i18n/locale";
 import { useDict, useLocale } from "@/lib/context/locale-context";
 import { ukCategory, ukColor, ukGender, ukOutfits, ukPieces, ukSeason, ukStyle } from "@/lib/i18n/catalog-uk";
+
+// The stylist window is drawn only once it is opened (G2-164). Mounted closed
+// it still put ~30 KB of code and a dozen effects into the page's hydration.
+const StylistDrawer = dynamic(
+  () => import("@/components/stylist/StylistDrawer").then((m) => m.StylistDrawer),
+  { ssr: false },
+);
 
 export type { View, SortOption } from "./query";
 
@@ -2295,12 +2302,14 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
       </div>
 
       {/* ── AI Stylist drawer ── */}
-      <StylistDrawer
-        isOpen={stylistOpen}
-        onClose={() => setStylistOpen(false)}
-        surface="browse"
-        browseContext={browseContext}
-      />
+      {stylistOpen && (
+        <StylistDrawer
+          isOpen={stylistOpen}
+          onClose={() => setStylistOpen(false)}
+          surface="browse"
+          browseContext={browseContext}
+        />
+      )}
 
     </div>
   );

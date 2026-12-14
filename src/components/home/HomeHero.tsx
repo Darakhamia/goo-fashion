@@ -5,6 +5,7 @@ import Image from "@/components/ui/Image";
 import OutfitCollage from "@/components/outfit/OutfitCollage";
 import { useOutfitTotalText } from "@/components/outfit/OutfitTotal";
 import { shownAmount } from "@/lib/shown-total";
+import { formatCount } from "@/lib/price";
 import { useDict, useLocale } from "@/lib/context/locale-context";
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useMoneyText } from "@/components/ui/MoneyText";
@@ -58,7 +59,8 @@ interface Props {
 export default function HomeHero({ look, counts }: Props) {
   const t = useDict(DICT);
   const { locale } = useLocale();
-  const number = (n: number) => n.toLocaleString(locale === "uk" ? "uk-UA" : "en-US");
+  // Not toLocaleString: that builds an Intl.NumberFormat, 50–65 ms on a phone (G2-164).
+  const number = (n: number) => formatCount(n, locale);
 
   const stats = (
     [

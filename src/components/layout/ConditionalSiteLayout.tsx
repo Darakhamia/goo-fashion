@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import Navigation from "@/components/layout/Navigation";
 import Footer from "@/components/layout/Footer";
 import MobileBottomNav, { hasBuyBar } from "@/components/layout/MobileBottomNav";
@@ -39,7 +40,9 @@ function SkipLink() {
 }
 
 // The drawer is ~800 lines and only needed once the user opens the stylist —
-// keep it out of the initial bundle of every page.
+// keep it out of the initial bundle of every page. It is also drawn only from
+// the first time it opens (G2-164): rendered closed, `dynamic` still fetched
+// and ran its code and effects right after hydration on every page.
 const StylistDrawer = dynamic(
   () => import("@/components/stylist/StylistDrawer").then((m) => m.StylistDrawer),
   { ssr: false }
@@ -66,6 +69,9 @@ function PageSlot({ children }: ConditionalSiteLayoutProps) {
 function SiteLayout({ children }: ConditionalSiteLayoutProps) {
   const pathname = usePathname();
   const { isOpen, close } = useStylist();
+  // Stays mounted after the first open, so a reopened chat keeps its state.
+  const [stylistUsed, setStylistUsed] = useState(false);
+  if (isOpen && !stylistUsed) setStylistUsed(true);
 
   // Both auth routes are Clerk catch-alls, so a single sign-in walks through
   // /login, /login/factor-one, /login/reset-password-… . Matching only the exact
@@ -118,7 +124,7 @@ function SiteLayout({ children }: ConditionalSiteLayoutProps) {
         </div>
       )}
       {/* Stylist drawer — skip on builder page (builder manages its own with outfit context) */}
-      {!isBuilder && (
+      {!isBuilder && stylistUsed && (
         <StylistDrawer
           isOpen={isOpen}
           onClose={close}
