@@ -9,8 +9,8 @@
 // second it comes from the server's own memory of recent answers — both are
 // printed. A cache-busting `limit` keeps the CDN out of the first one.
 // Exits 1 when a query finds fewer pieces than it should, a different number
-// of pieces than the word it stands for (`same`), or (`not`) pieces it should
-// not.
+// of pieces than the word it stands for (`same`), any piece when it should find
+// none (`none`), or (`not`) pieces it should not.
 
 const BASE = (process.argv[2] ?? "https://goo-fashion.com").replace(/\/$/, "");
 
@@ -65,6 +65,12 @@ const QUERIES = [
   { q: "hermes", min: 1, not: /herman/i, but: /herm[eè]s/i },
   { q: "boss", min: 0, not: /boston/i, but: /boss/i },
   { q: "vans", min: 1, not: /vanessa/i, but: /\bvans\b/i },
+  // Only signs: nothing to look for, so nothing found — not the whole
+  // catalogue (G2-173).
+  { q: '"<>&', none: true },
+  { q: "&", none: true },
+  // Past 100 characters the server cuts the query, as the field does (G2-173).
+  { q: `hoodie${" ".repeat(100)}zzzzzz`, same: "hoodie" },
 ];
 
 /** Every piece a query finds, page by page: brand, name, category, subcategory. */
@@ -92,7 +98,7 @@ async function count(params) {
 const bust = Date.now() % 1000;
 let failed = 0;
 const times = [];
-for (const { q, min, brand, same, not, but } of QUERIES) {
+for (const { q, min, brand, same, none, not, but } of QUERIES) {
   const params = new URLSearchParams({ surface: "browse", q, limit: String(20 + bust % 7) });
   const first = await count(params);
   const again = await count(params);
@@ -103,12 +109,14 @@ for (const { q, min, brand, same, not, but } of QUERIES) {
   }
   if (same) need = (await count(new URLSearchParams({ surface: "browse", q: same, limit: "1" }))).total;
   const wrong = not ? (await allFound(q)).filter((text) => not.test(text) && !but.test(text)) : [];
-  const ok = (same ? first.total === need && need > 0 : first.total >= need) && !wrong.length;
+  const ok = none
+    ? first.total === 0
+    : (same ? first.total === need && need > 0 : first.total >= need) && !wrong.length;
   if (!ok) failed++;
   times.push(first.ms);
   console.log(
     `${ok ? "ok  " : "FAIL"} ${JSON.stringify(q).padEnd(24)} ${String(first.total).padStart(6)} found` +
-      `${brand ? ` (brand has ${need})` : ""}${same ? ` (${JSON.stringify(same)} finds ${need})` : ""}` +
+      `${none ? " (should find none)" : ""}${brand ? ` (brand has ${need})` : ""}${same ? ` (${JSON.stringify(same)} finds ${need})` : ""}` +
       `   ${first.ms} ms, again ${again.ms} ms` +
       (wrong.length ? `\n     should not find: ${wrong.slice(0, 3).join(" ; ")}` : ""),
   );

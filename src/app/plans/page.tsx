@@ -1,5 +1,7 @@
 import { PLAN_PRICE_UAH } from "@/lib/plans";
-import { getLatestOutfits } from "@/lib/data/db";
+import { getLatestOutfits, getProductById } from "@/lib/data/db";
+import { primaryVariantId } from "@/lib/seo";
+import type { Product } from "@/lib/types";
 import { PlansView, type ExampleLook } from "./PlansView";
 import { PLAN_CARDS_ID, riseOnView } from "./rise-on-view";
 
@@ -14,19 +16,37 @@ import { PLAN_CARDS_ID, riseOnView } from "./rise-on-view";
  */
 export const revalidate = 3600;
 
+/**
+ * The product page a piece links to: its colour group's main product, the one
+ * every colour names as canonical and the sitemap lists (G2-167). An outfit
+ * stores the exact colour it was made with, so linking to that id sent
+ * crawlers to a page that points elsewhere.
+ */
+async function linkedProductId(product: Product): Promise<string> {
+  if (!product.variantGroupId) return product.id;
+  const withGroup = await getProductById(product.id).catch(() => undefined);
+  return withGroup ? primaryVariantId(withGroup) : product.id;
+}
+
 async function exampleLook(): Promise<ExampleLook | null> {
   try {
     const looks = await getLatestOutfits({ limit: 24 });
     const look = looks.find((o) => o.imageUrl && o.items.length >= 3) ?? looks.find((o) => o.imageUrl);
     if (!look) return null;
+    const shown = look.items.filter((i) => i.product.imageUrl).slice(0, 4);
+    const pieces = await Promise.all(
+      shown.map(async ({ product }) => ({
+        id: await linkedProductId(product),
+        name: product.name,
+        brand: product.brand,
+        imageUrl: product.imageUrl,
+      })),
+    );
     return {
       id: look.id,
       name: look.name,
       imageUrl: look.imageUrl,
-      pieces: look.items
-        .filter((i) => i.product.imageUrl)
-        .slice(0, 4)
-        .map((i) => ({ id: i.product.id, name: i.product.name, brand: i.product.brand, imageUrl: i.product.imageUrl })),
+      pieces,
       total: look.items.length,
     };
   } catch {

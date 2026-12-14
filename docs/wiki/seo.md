@@ -1,6 +1,6 @@
-<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs scripts/outfits-seo-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql scripts/og-image-check.mjs src/lib/image.ts src/app/look/[id]/page.tsx scripts/title-length-check.mjs src/app/about/layout.tsx src/app/plans/layout.tsx src/app/contacts/ src/app/cookie/ src/app/privacy/ src/app/blog/page.tsx -->
+<!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs scripts/outfits-seo-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql scripts/og-image-check.mjs src/lib/image.ts src/app/look/[id]/page.tsx scripts/title-length-check.mjs src/app/about/layout.tsx src/app/plans/layout.tsx src/app/plans/page.tsx src/app/builder/layout.tsx src/app/contacts/ src/app/cookie/ src/app/privacy/ src/app/blog/page.tsx -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-14, G2-161, G2-158, G2-157, G2-145, G2-143, G2-132, G2-131, G2-125, G2-123 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей; G2-110 — нижняя цена категории и бренда считается по карточкам)
+Сверено с кодом: 2026-12-14, G2-173, G2-172, G2-171, G2-161, G2-158, G2-157, G2-145, G2-143, G2-132, G2-131, G2-125, G2-123 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей; G2-110 — нижняя цена категории и бренда считается по карточкам)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -79,7 +79,8 @@
 - Место под «— Page N» правило оставляет заранее: страница 2 и дальше не вылезает за 65 (на ней может быть на один бренд меньше).
 - Короче 30 — к заголовку добавляются правдивые слова по очереди, пока не хватит: для кого вещи («for Women», «for Men & Women»), потом «— Compare Prices». «Coach Bags | GOO Fashion» (24) → «Coach Bags for Women | GOO Fashion».
 - Служебные страницы — свои заголовки по содержанию: «About GOO: AI Stylist & Outfit Builder», «Journal: Style Essays & Shopping Guides», «Sitemap: All Categories, Brands & Products», «Contacts & Operator Details», «All Brands: Compare Prices Across Stores», «Cookie Policy & Browser Storage», «Privacy Policy: How We Use Your Data», «Plans & Pricing for the AI Stylist». Юридическое «Goo Fashion» в текстах политик не менялось.
-- Проверка — `npm run title:check` (шаг CI «Page title length»: правило на случаях прода 12.12 и заголовки служебных страниц из их файлов), `npm run title:check -- https://goo-fashion.com` — все бренды, категории и служебные страницы из sitemap.
+- У 404 свой заголовок (G2-173): «Page not found — GOO Fashion», на украинском «Сторінку не знайдено — GOO Fashion» (`src/app/not-found-title.ts`). Раньше — просто «GOO Fashion» из `layout.tsx`. Сервер отдаёт английский целиком (`title.absolute`, без шаблона «%s | GOO Fashion»); после загрузки `NotFoundView` ставит язык посетителя и возвращает его, когда Next дописывает заголовок в `<head>` (как `AdminShell`). 404 нет в sitemap и в индексе, поэтому правило 30–65 к нему не относится.
+- Проверка — `npm run title:check` (шаг CI «Page title length»: правило на случаях прода 12.12 и заголовки служебных страниц из их файлов), заголовок 404 на обоих языках, `npm run title:check -- https://goo-fashion.com` — все бренды, категории и служебные страницы из sitemap.
 
 - Под сеткой — ряд номеров страниц, как в каталоге `/browse`, но обычными ссылками `<a href>` с `rel="prev"`/`rel="next"`: робот по ним доходит до каждой вещи.
 - Текст наверху (число вещей, цены, магазины) — по всем вещам бренда, на каждой странице одинаковый.
@@ -94,6 +95,8 @@
 Страница `/c/dresses` и её числа не меняются. Правило общее: на проде 12.12 такая пара одна — `dresses/dresses` (по 45 адресам `/c/` из sitemap). Все ссылки сразу ведут на `/c/dresses`, без 308: `subcategoryPath` для такого подраздела отдаёт адрес раздела — так строятся плитки меню телефона и чипы. В крошках товара (на странице и в разметке BreadcrumbList) шага «Dresses» второй раз нет: Home → Browse → Dresses → товар. Адрес `/c/dresses/dresses` отвечает 308 для старых ссылок и закладок.
 
 С G2-91 каталог сам пишет все фильтры в адрес (`q`, `cat`, `subcat`, `color`, `brand`, `max`, `sort` и другие, список — [catalog.md](catalog.md)), так что такие адреса появляются при каждом выборе фильтра и в ссылках, которыми делятся. Правило то же: любой параметр, кроме `view`, — `noindex, follow`. Повторяющиеся параметры (`brand=A&brand=B`) сервер читает все, а не первый.
+
+С G2-171 в адрес пишется и номер страницы (`?page=2`; страница 1 — без него). Это такой же адрес с параметром: `noindex, follow`, без canonical. Сервер отдаёт в HTML карточки именно этой страницы (`offset` в `firstScreen`, `src/app/browse/page.tsx`): ссылка на страницу 2 и без JS показывает её товары. Кнопки страниц — по-прежнему кнопки, не ссылки.
 
 Поисковик видит товары в самой странице: сервер пишет в HTML первые 40 карточек под фильтры ссылки, со ссылками на товары. Остальные страницы браузер берёт из `/api/products/list` (G2-56, [catalog.md](catalog.md)), а `/api/` закрыт в `robots.txt`. Ссылка с фильтром раньше несла весь каталог (22,7 МБ HTML на стенде), теперь — тоже только первые 40.
 
@@ -110,6 +113,17 @@
 ## Страницы функций (G2-27)
 
 `/ai-stylist`, `/look-builder`, `/look-images` — по странице на функцию, под запросы вроде «AI stylist» и «outfit builder». Они стоят в файле `pages` sitemap (`sitemap-sections.ts`) с датой самого нового образа: живой пример на странице — новейший образ. Разметка — BreadcrumbList, WebPage и FAQPage. Подробно — [feature-pages.md](feature-pages.md).
+
+## Адреса без противоречий (G2-167)
+
+Что сайт говорит поисковику об адресе, должно совпадать везде.
+
+- **Адрес главной** — `https://goo-fashion.com`, без косой черты в конце. Так Next.js пишет canonical, так же он стоит в sitemap (файл `pages`) и в хлебных крошках JSON-LD на всех страницах. Правило одно: `absoluteUrl("/")` в `src/lib/seo.ts` отдаёт `SITE_URL`. До 14.12 sitemap и крошки страниц функций, брендов и категорий писали `…com/`.
+- **Ссылки на товары с `/plans`** (пример образа) ведут на главный цвет группы — `primaryVariantId`, как canonical товара и sitemap. Раньше вели на цвет, из которого собран образ: у такой страницы canonical другой и в sitemap её нет. Сервер страницы (`src/app/plans/page.tsx`) дочитывает группу цветов только у вещей, у которых она есть (до 4 вещей).
+- **`/builder`** — `noindex, follow`, без canonical (`pageMetadata({ noindex: true })` в `src/app/builder/layout.tsx`). В `robots.txt` его больше нет: товары ссылаются на `/builder?top=…`, а закрытую страницу Google мог бы взять в индекс по ссылкам, не прочитав noindex.
+- **`robots.txt`** закрывает только `/api/`, `/goo-studio/`, `/saved`, `/profile`. Последние два без входа отдают переход на вход, своей страницы с noindex у них нет. Остальное, что не нужно в индексе (`/builder`, `/cart`, `/subscribe`, `/login`, `/register`), открыто и говорит `noindex`.
+
+Проверено 14.12 на стенде: canonical главной, `<loc>` главной в `sitemap/pages.xml` и `item` главной в крошках `/ai-stylist` — все `https://goo-fashion.com`; `/builder` — `<meta name="robots" content="noindex, follow">`; `outfits-seo-check` (20 адресов, 0 проблем), `landing-pages-check` (4/4), `title:check` — зелёные.
 
 ## Образы в выдаче (G2-46)
 
@@ -157,10 +171,12 @@
 | Alternate page with proper canonical tag (1 279) | Цвета одной вещи: страница цвета отдаёт canonical на главный цвет группы (`primaryVariantId`, `src/lib/seo.ts`). 4 из 4 проверенных — так. | Так и надо: Google принял наш canonical. |
 | Not found (404) (1 162), проверка исправления — Failed | Удалённые товары. Удаление в админке (`DELETE /api/products/[id]`) и слияние дублей в бывшем разделе Duplicates (`products.duplicates_merged`, удалён в G2-10) стирают строку товара, и его адрес навсегда отвечает 404. Старых форм адресов нет: в `next.config.ts` один редирект, и он в админке. Проверка исправления не прошла, потому что эти адреса и сейчас 404 — чинить там было нечего. | Задача G2-72. Кнопку «Проверить исправление» по этой причине больше не нажимать. |
 | Soft 404 (34) | Страница отвечает 200, но выглядит пустой. Без адресов не понять какие. | Нужны примеры адресов, потом задача или «так и надо». |
-| Blocked by robots.txt (3) | `/saved`, `/profile`, `/builder` — ссылки в шапке каждой страницы, закрыты в `robots.txt` нарочно. | Так и надо. |
+| Blocked by robots.txt (3) | `/saved`, `/profile`, `/builder` — ссылки в шапке каждой страницы, закрыты в `robots.txt` нарочно. | Так и надо. С G2-167 (14.12) `/builder` открыт и говорит noindex. |
 | Page with redirect (3) | Похоже, `http://` и `www.` → `https://goo-fashion.com`. | Так и надо. |
 | 401 (1) | Без адреса не понять. Похоже, страница со входом. | Так и надо, если это вход. Уточнить по примеру. |
 | Indexed without content (1) | Без адреса не понять. | Уточнить по примеру. |
+
+Ссылки внутри сайта в 404 тоже не ведут (G2-170): блок «Brands» на странице подкатегории называет только бренды, у которых есть страница `/brands/<бренд>/<подкатегория>` — до правки на проде их было 76 битых, Google видел их на каждой `/c/…`. Проверка — `node scripts/brand-links-check/live.mjs https://goo-fashion.com`, подробно — [catalog.md](catalog.md), «Как проверить».
 
 **Какие примеры выгрузить из Search Console.** «Индексирование → Страницы» → щёлкнуть строку причины → «Экспорт». Нужны: Crawled — currently not indexed, Not found (404), Soft 404, 401, Indexed without content. И отчёт «Файлы Sitemap»: сколько адресов найдено в `sitemap.xml`.
 
@@ -253,7 +269,7 @@
 - 410 отдаёт ту же страницу «не найдено», что и 404, с `X-Robots-Tag: noindex`. Посетитель разницы не видит.
 - Решение «301 или 410» — за Давидом. Если он решит иначе, это одна функция `answerFor` в `src/lib/server/removed-products.ts`.
 
-**Даты юридических страниц** в `sitemap/pages.xml` (`<lastmod>`) вписаны руками в `LEGAL_UPDATED` (`src/lib/server/sitemap-sections.ts`) и совпадают с «Last updated» на странице. `/cookie` — 2026-12-14 (G2-118 — полный список ключей браузера; G2-161 — ключ `goo-chunk-reload`), остальные три — 2026-10-14.
+**Даты юридических страниц** в `sitemap/pages.xml` (`<lastmod>`) вписаны руками в `LEGAL_UPDATED` (`src/lib/server/sitemap-sections.ts`) и совпадают с «Last updated» на странице. `/cookie` — 2026-12-14 (G2-118 — полный список ключей браузера; G2-161 — ключ `goo-chunk-reload`; G2-172 — ключ `goo-builder-draft`, в тот же день, дата не менялась), остальные три — 2026-10-14.
 
 ## Карта сайта для людей `/sitemap-page` (G2-86)
 

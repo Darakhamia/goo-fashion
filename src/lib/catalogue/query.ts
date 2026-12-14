@@ -18,7 +18,7 @@ import type { StyleKeyword } from "@/lib/types";
 import { fallbackToUsd } from "@/lib/currency";
 import { hasPrice, piecePrice, type ToUsd } from "@/lib/price";
 import { STANDARD_COLORS } from "./standard-colors";
-import { normalise, phraseOf, searchText, wordsMatcher } from "./search";
+import { LONGEST_SEARCH, normalise, phraseOf, searchText, wordsMatcher } from "./search";
 
 export type CatalogueSurface = "browse" | "builder";
 
@@ -91,9 +91,9 @@ const LISTS = {
 } as const;
 
 /**
- * Most values a request may repeat a list parameter with, and the longest
- * search. More than any page sends; a request past them is cut down to them,
- * so nobody makes the server filter by ten thousand brands.
+ * Most values a request may repeat a list parameter with (the longest search
+ * is `LONGEST_SEARCH`, lib/catalogue/search). More than any page sends; a
+ * request past them is cut down to them, so nobody makes the server filter by ten thousand brands.
  */
 const MOST: Record<keyof typeof LISTS | "colors", number> = {
   brands: 50,
@@ -105,7 +105,6 @@ const MOST: Record<keyof typeof LISTS | "colors", number> = {
   ids: 200,
   colors: 30,
 };
-const LONGEST_SEARCH = 200;
 
 /**
  * The query as URL parameters, in a fixed order, so one query is always one
@@ -355,9 +354,12 @@ export function runQuery(
   } else if (query.surface === "builder") {
     picked = pick((i) => index.name[i].includes(q) || index.brand[i].includes(q));
   } else {
-    picked = pick(wordsMatcher(index.text, index.brandWords, q, false));
+    // Only signs ("<>&"): no word to look for, so nothing is found — not the
+    // whole catalogue, as when nothing is typed (G2-173).
+    const exactly = wordsMatcher(index.text, index.brandWords, q, false);
+    picked = exactly ? pick(exactly) : [];
     // Nothing: forgive one typo in a brand ("burbery", "new rok").
-    if (!picked.length) picked = pick(wordsMatcher(index.text, index.brandWords, q, true));
+    if (!picked.length && exactly) picked = pick(wordsMatcher(index.text, index.brandWords, q, true));
     // The whole query as typed first ("M-994" before "1994"); a sort by price
     // or newness still reorders everything.
     const phrase = phraseOf(q);

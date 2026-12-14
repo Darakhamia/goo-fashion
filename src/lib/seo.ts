@@ -23,8 +23,14 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashio
  */
 export const SITE_NAME = "GOO Fashion";
 
-/** Build an absolute, canonical (non-www) URL for a given path. */
+/**
+ * Build an absolute, canonical (non-www) URL for a given path. The homepage is
+ * the bare origin, `https://goo-fashion.com`, with no trailing slash: that is
+ * how Next.js writes its canonical, so the sitemap and the JSON-LD say it the
+ * same way (G2-167).
+ */
 export function absoluteUrl(path = "/"): string {
+  if (path === "" || path === "/") return SITE_URL;
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
