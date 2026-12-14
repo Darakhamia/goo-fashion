@@ -397,6 +397,16 @@ function brandSub(g: BrandGroup, sub: { label: string; group: CategoryGroup }, t
   return { ...sub, facets, count: sum(facets) };
 }
 
+/**
+ * The brand's subcategory its address `/brands/<brand>/<subSlug>` names, or
+ * undefined when none of the brand's pieces is filed under it — then that
+ * address is a 404, and no link may lead there (G2-170).
+ */
+function brandSubBySlug(g: BrandGroup, subSlug: string, tree: CategoryGroup[]) {
+  const sub = subcategoriesOf(g.facets, tree).find((s) => landingSlug(s.label) === subSlug);
+  return sub && brandSub(g, sub, tree);
+}
+
 function brandSubPage(g: BrandGroup, sub: { label: string; group: CategoryGroup; facets: Facet[] }): Landing {
   return landing(
     "brand-subcategory",
@@ -587,8 +597,8 @@ export async function brandSubcategoryLanding(slug: string, subSlug: string, pag
   const { facets, tree } = await loadLandingCatalog();
   const g = brandGroups(facets).get(slug);
   if (!g) return undefined;
-  const sub = subcategoriesOf(g.facets, tree).find((s) => landingSlug(s.label) === subSlug);
-  return sub ? withProducts(brandSubPage(g, brandSub(g, sub, tree)), pageNo) : undefined;
+  const sub = brandSubBySlug(g, subSlug, tree);
+  return sub ? withProducts(brandSubPage(g, sub), pageNo) : undefined;
 }
 
 export async function categoryLanding(groupId: string, pageNo = 1): Promise<Landing | undefined> {
@@ -936,10 +946,15 @@ export async function relatedLinks(page: Landing): Promise<RelatedSection[]> {
     if (slug) counts.set(slug, (counts.get(slug) ?? 0) + f.count);
   }
   const brandLinks = [...counts.entries()]
-    .map(([slug, count]) => {
-      const name = brands.get(slug)?.name ?? slug;
-      const path = page.kind === "subcategory" ? brandSubcategoryPath(name, page.name) : brandPath(name);
-      return { name, path, count };
+    .flatMap(([slug, count]) => {
+      const g = brands.get(slug);
+      const name = g?.name ?? slug;
+      if (page.kind !== "subcategory") return [{ name, path: brandPath(name), count }];
+      // A brand whose pieces here only answer to the subcategory (tops with no
+      // subcategory of their own on /c/tops/bralettes) has no page of it: the
+      // link would be a 404 (G2-170). The link counts what its page counts.
+      const sub = g && brandSubBySlug(g, landingSlug(page.name), tree);
+      return sub?.count ? [{ name, path: brandSubcategoryPath(name, page.name), count: sub.count }] : [];
     })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, 12);

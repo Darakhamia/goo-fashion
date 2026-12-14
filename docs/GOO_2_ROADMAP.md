@@ -2275,6 +2275,7 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 14.12: Твои файлы: `src/lib/server/landing.ts` (`relatedLinks`/`brandGroups` и счёт), `src/app/brands/[slug]/[subcategory]/**`. Сетку и шапку не трогать (G2-169).
+- Сделано 14.12 (PR #1252): ссылка из блока «Brands» подкатегории идёт через `brandSubBySlug` — тот же поиск, что у самой страницы; бренд без вещей, записанных в подкатегорию, не выводится, число — число страницы. До слияния `scripts/brand-links-check/live.mjs` на проде — 76 битых; `npm run brandlinks:check` (демо): было 5, стало 0. После деплоя проверить: `node scripts/brand-links-check/live.mjs https://goo-fashion.com` → `OK: 0 broken`.
 
 ### G2-171 · Номер страницы каталога в адресе
 - Зачем: проход 18 (14.12): на `/browse?cat=tops&sort=price-desc` клик «2» не меняет адрес; перезагрузка — снова страница 1; «Назад» уводит из каталога; ссылкой на страницу 2 не поделиться (`BrowseClient.tsx:2229-2287` — только `setPage`, `page` нет в `FILTER_PARAM_NAMES` в `src/app/browse/query.ts`).
