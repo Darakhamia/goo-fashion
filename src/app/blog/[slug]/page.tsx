@@ -73,10 +73,11 @@ async function toSectionProduct(p: Product, rates: Record<string, number>): Prom
  * the first only. `byId` holds the linked products that can be bought; a
  * catalogue that can't be read costs the rails, not the post.
  */
-function bodySections(html: string, byId: Map<string, SectionProduct>): { html: string; products: SectionProduct[] }[] {
+function bodySections(html: string, byId: Map<string, SectionProduct>): { html: string; heading: string | null; products: SectionProduct[] }[] {
   const seen = new Set<string>();
   return splitBlogSections(html).map((section) => ({
     html: section,
+    heading: sectionHeading(section),
     products: linkedProductIds(section, SITE_URL)
       .filter((id) => {
         if (seen.has(id)) return false;
@@ -86,6 +87,27 @@ function bodySections(html: string, byId: Map<string, SectionProduct>): { html: 
       .map((id) => byId.get(id))
       .filter((p): p is SectionProduct => Boolean(p)),
   }));
+}
+
+/**
+ * A section's `<h2>` as plain text, for the name of its "Shop this section"
+ * (G2-168). Null for the opening part before the first heading.
+ */
+function sectionHeading(section: string): string | null {
+  const h2 = /<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(section);
+  const text = h2
+    ? h2[1]
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/g, " ")
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;|&apos;|&rsquo;/g, "'")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&")
+        .replace(/\s+/g, " ")
+        .trim()
+    : "";
+  return text || null;
 }
 
 /**
@@ -282,7 +304,7 @@ export default async function BlogPostPage({ params }: Props) {
                   className="blog-prose text-[var(--foreground)]"
                   dangerouslySetInnerHTML={{ __html: section.html }}
                 />
-                <ShopTheSection products={section.products} />
+                <ShopTheSection products={section.products} id={`shop-section-${i}`} heading={section.heading ?? post.title} />
               </div>
             ))}
           </div>

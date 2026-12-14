@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { socialImageUrl } from "@/lib/image";
 import { notFound } from "next/navigation";
-import { LandingShell } from "@/components/landing/LandingView";
+import { LandingShell, LANDING_FIRST_ROW } from "@/components/landing/LandingView";
 import OutfitCard from "@/components/outfit/OutfitCard";
 import { cardOutfit, otherStyles, outfitLanding, outfitLandingPageCopy } from "@/lib/server/outfit-landing";
 import { LANDING_MAX_PRODUCTS } from "@/lib/server/landing";
@@ -69,9 +69,9 @@ export default async function OutfitStylePage({ params }: Props) {
       browseHref={`/browse?view=outfits&style=${page.style}`}
       browseLabel={hidden > 0 ? `See all ${page.outfits.length} in the catalog` : "Filter and sort in the catalog"}
     >
-      {shown.map((outfit) => (
+      {shown.map((outfit, i) => (
         <div key={outfit.id} className="rounded-xl bg-[var(--background)] hover:shadow-md transition-colors duration-200">
-          <OutfitCard outfit={cardOutfit(outfit)} />
+          <OutfitCard outfit={cardOutfit(outfit)} priority={i < LANDING_FIRST_ROW} />
         </div>
       ))}
     </LandingShell>

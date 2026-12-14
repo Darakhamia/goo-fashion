@@ -80,11 +80,12 @@ function readPage(kind) {
         }
       } catch { /* not ours */ }
     }
-    // The price line over "Price varies by retailer": "From $X", or just "$X"
-    // when one store sells it (G2-145). Not any "$" on the page — the store
+    // The price line over the tax note ("[Price varies by retailer · ]All prices
+    // include tax"): "From $X", or just "$X" when the stores ask one price
+    // (G2-145, G2-165). Not any "$" on the page — the store
     // rows carry prices too.
     const priceLine = /^(?:From )?\$[\d,]+(?:\.\d+)?$/;
-    const note = [...document.querySelectorAll("p")].find((p) => p.textContent.trim().startsWith("Price varies by retailer"));
+    const note = [...document.querySelectorAll("p")].find((p) => p.textContent.trim().endsWith("All prices include tax"));
     const line = note?.previousElementSibling?.textContent.trim();
     const from = line && priceLine.test(line) ? line : undefined;
     const h1 = document.querySelector("h1")?.textContent ?? "";

@@ -47,7 +47,8 @@ const PAGE = defineDict({
     photos: (name: string) => `${name} photos`,
     viewIn: (colour: string) => `View in ${colour}`,
     colours: "Colours",
-    priceNote: "Price varies by retailer · All prices include tax",
+    priceVaries: "Price varies by retailer",
+    taxNote: "All prices include tax",
     material: "Material",
     colour: "Color",
     availableIn: "Available in",
@@ -73,7 +74,8 @@ const PAGE = defineDict({
     photos: (name: string) => `Фото: ${name}`,
     viewIn: (colour: string) => `Колір ${colour}`,
     colours: "Кольори",
-    priceNote: "Ціна залежить від магазину · Усі ціни з податками",
+    priceVaries: "Ціна залежить від магазину",
+    taxNote: "Усі ціни з податками",
     material: "Матеріал",
     colour: "Колір",
     availableIn: "Є в кольорах",
@@ -134,9 +136,15 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const toggleBag = () => (inBag ? removeFromCart(product.id) : addToCart(toCartItem(product, {}, toUsd)));
   const storeCount = product.retailers.length;
   // "From $X", or — when no store has a real price — say so instead of "$0" (G2-98).
-  // One store has one price, so no "From" (G2-145).
   const shownPrice = formatPrice(lowestPrice, lowestPriceCurrency ?? product.currency);
-  const fromText = lowestPrice > 0 ? (storeCount > 1 ? `${s.from} ${shownPrice}` : shownPrice) : s.noPrice;
+  // "From" and "Price varies by retailer" only when the stores ask 2+ different
+  // real prices, as the store rows show them (G2-165): one store, or several at
+  // the same price, is just the price.
+  const shownPrices = new Set(
+    product.retailers.filter((r) => isRealPrice(r.price, r.currency, toUsd)).map((r) => formatPrice(r.price, r.currency || product.currency)),
+  );
+  const pricesVary = shownPrices.size > 1;
+  const fromText = lowestPrice > 0 ? (pricesVary ? `${s.from} ${shownPrice}` : shownPrice) : s.noPrice;
   // A basic colour in the reader's language ("Black" → "Чорний"), a store's own name as written (G2-145).
   const colourName = (name: string) => (uk ? ukColor(name) : name);
   const colourTranslate = (name: string) => (uk && isBasicColor(name) ? undefined : ("no" as const));
@@ -314,7 +322,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                       alt={i === 0 ? s.byBrand(shownName, product.brand) : `${shownName} ${i + 1}`}
                       fill
                       priority={i === 0}
-                      sizes="(max-width: 768px) 100vw, 480px"
+                      sizes={MAIN_PHOTO_SIZES}
                       className="object-contain"
                     />
                   )}
@@ -404,7 +412,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   alt={s.byBrand(shownName, product.brand)}
                   fill
                   priority
-                  sizes="(max-width: 1023px) 100vw, 480px"
+                  sizes={MAIN_PHOTO_SIZES}
                   className="object-contain transition-opacity duration-[260ms] ease-in-out"
                   style={{ opacity: imgVisible ? 1 : 0 }}
                 />
@@ -526,7 +534,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
               {fromText}
             </p>
             <p className="text-xs text-[var(--foreground-muted)] mt-1">
-              {t.priceNote}
+              {pricesVary ? `${t.priceVaries} · ${t.taxNote}` : t.taxNote}
             </p>
           </div>
 
@@ -908,9 +916,16 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   );
 }
 
+/** One `sizes` for the main photo in the phone carousel and the desktop
+ *  gallery: both ask for the same file, so the page preloads it once at any
+ *  width instead of two files between 769 and 1023 px (G2-166). */
+const MAIN_PHOTO_SIZES = "(max-width: 1023px) 100vw, 480px";
+
 /**
  * A store's mark: the logo from the admin store library, else the site's
- * favicon, else its initials. Size comes from `className`.
+ * favicon, else its initials. Size comes from `className`. The logos are
+ * `loading="lazy"`: without it React preloads every plain `<img>` in <head>,
+ * and a store's favicon took a slot ahead of the product photo (G2-166).
  */
 function RetailerLogo({ name, url, libraryLogo, className }: { name: string; url: string; libraryLogo: string | null; className: string }) {
   let domain = "";
@@ -924,6 +939,7 @@ function RetailerLogo({ name, url, libraryLogo, className }: { name: string; url
           alt={name}
           width={40}
           height={40}
+          loading="lazy"
           className="w-full h-full object-contain p-1.5"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).style.display = "none";
@@ -937,6 +953,7 @@ function RetailerLogo({ name, url, libraryLogo, className }: { name: string; url
           alt={name}
           width={40}
           height={40}
+          loading="lazy"
           className="w-full h-full object-cover"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).style.display = "none";
