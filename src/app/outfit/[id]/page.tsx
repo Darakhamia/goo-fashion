@@ -206,9 +206,16 @@ export default async function OutfitDetailPage({ params }: Props) {
               </div>
               {/* Prices in the words follow the reader's currency (MoneyText).
                   No description, no paragraph: one made up from the brands
-                  read as the studio's words when they were not (CEO, 2026-10-29). */}
+                  read as the studio's words when they were not (CEO, 2026-10-29).
+                  md:min-h-7 holds the chevron's 28px from the first paint: the
+                  line is 22.4px, and the chevron, which appears only once the
+                  browser has measured the text, pushed the total and the
+                  buttons down 5.6px (G2-168). On the wrapper, not the line:
+                  a taller clamped line shows the top of the hidden one. */}
               {description && (
-                <ClampedDescription text={description} money lines={1} className="max-md:line-clamp-none" />
+                <div className="md:min-h-7">
+                  <ClampedDescription text={description} money lines={1} className="max-md:line-clamp-none" />
+                </div>
               )}
 
               {/* Total and count — phones read them in the buy bar */}

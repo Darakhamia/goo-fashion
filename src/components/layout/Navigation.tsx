@@ -8,7 +8,7 @@ import { useLikes } from "@/lib/context/likes-context";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency, CURRENCIES } from "@/lib/context/currency-context";
 import { useClerk } from "@clerk/nextjs";
-import { SignedIn, SignedOut, useUser } from "@/components/auth/clerk-client";
+import { SignedIn, SignedOut, useAuth, useUser } from "@/components/auth/clerk-client";
 import { useStylist } from "@/lib/context/stylist-context";
 import { useTheme } from "@/lib/context/theme-context";
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
@@ -199,6 +199,31 @@ const DICT = defineDict({
     signOut: "Вийти",
   },
 });
+
+// The guest's sign-in links. AuthPending draws them invisible in the same
+// classes, so the place they take is held from the first paint (G2-168).
+const SIGN_IN_DESKTOP = "h-11 px-2 lg:px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors";
+const SIGN_UP_DESKTOP = "ml-1 h-11 px-4 lg:px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80";
+const SIGN_IN_PHONE = "h-11 px-2.5 flex items-center text-[14px] whitespace-nowrap text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors";
+
+/**
+ * Holds the guest's place in the header until we know who is visiting
+ * (G2-168). The server never knows (G2-69), so the sign-in links used to
+ * appear only after hydration and push the buttons beside them sideways. This
+ * draws the same links, invisible and out of reach, until `SignedIn` or
+ * `SignedOut` takes over: a guest — almost every first visit — then sees no
+ * move at all. A signed-in visitor's likes and profile replace it as before.
+ */
+function AuthPending({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const { isLoaded } = useAuth();
+  const known = useHydrated() && isLoaded;
+  if (known) return null;
+  return (
+    <div aria-hidden="true" inert className={`invisible flex items-center ${className}`}>
+      {children}
+    </div>
+  );
+}
 
 export default function Navigation() {
   const t = useDict(DICT);
@@ -577,27 +602,25 @@ export default function Navigation() {
             </div>
           </SignedIn>
           <SignedOut>
-            <Link href="/login"
-              className="h-11 px-2 lg:px-3 flex items-center text-[14px] font-medium text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
-              {t.signIn}
-            </Link>
+            <Link href="/login" className={SIGN_IN_DESKTOP}>{t.signIn}</Link>
             {/* Registering is its own door — /register is where ads and bookmarks land. */}
-            <Link href="/register"
-              className="ml-1 h-11 px-4 lg:px-5 inline-flex items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-[14px] font-semibold leading-none transition-opacity hover:opacity-80">
-              {t.signUp}
-            </Link>
+            <Link href="/register" className={SIGN_UP_DESKTOP}>{t.signUp}</Link>
           </SignedOut>
+          <AuthPending className="gap-1">
+            <span className={SIGN_IN_DESKTOP}>{t.signIn}</span>
+            <span className={SIGN_UP_DESKTOP}>{t.signUp}</span>
+          </AuthPending>
         </div>
 
         {/* Phones: AI, bag and the menu, 44px targets with no rings. Profile and
             likes live in the bottom tab bar; a guest finds Sign in in the menu. */}
         <div className="md:hidden ml-auto flex items-center">
           <SignedOut>
-            <Link href="/login" onClick={closeMenu}
-              className="h-11 px-2.5 flex items-center text-[14px] whitespace-nowrap text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors">
-              {t.signIn}
-            </Link>
+            <Link href="/login" onClick={closeMenu} className={SIGN_IN_PHONE}>{t.signIn}</Link>
           </SignedOut>
+          <AuthPending>
+            <span className={SIGN_IN_PHONE}>{t.signIn}</span>
+          </AuthPending>
           <button {...stylistIntent} onClick={() => { closeMenu(); toggleStylist(); }} aria-label={t.openStylist} aria-pressed={stylistOpen}
             className={`w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold text-[var(--foreground)] transition-colors duration-200 ${
               stylistOpen ? "bg-[var(--fg-overlay-08)]" : "hover:bg-[var(--fg-overlay-05)]"
