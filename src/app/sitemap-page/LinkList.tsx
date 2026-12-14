@@ -13,7 +13,9 @@ const LIST = [
 
 export interface LinkRow {
   href: string;
-  title: string;
+  title: React.ReactNode;
+  /** The title is a name (a brand, a page of brands): not translated (G2-177). */
+  name?: boolean;
   note: React.ReactNode;
 }
 
@@ -23,7 +25,7 @@ export default function LinkList({ rows }: { rows: LinkRow[] }) {
       {rows.map((r) => (
         <li key={r.href}>
           <a href={r.href}>
-            <span>{r.title}</span>
+            <span translate={r.name ? "no" : undefined}>{r.title}</span>
             <span>{r.note}</span>
           </a>
         </li>

@@ -10,6 +10,7 @@ import MoneyText from "@/components/ui/MoneyText";
 import { FEATURE_DICT, FEATURE_IDS, FEATURE_SEO, featurePath } from "@/lib/feature-pages";
 import ByLocale from "@/components/i18n/ByLocale";
 import { pluralUk } from "@/lib/i18n/locale";
+import { ukCategory, ukStyle } from "@/lib/i18n/catalog-uk";
 import { productPages, sitemapProducts } from "./products";
 import LinkList from "./LinkList";
 
@@ -95,7 +96,7 @@ export default async function SitemapPage() {
   // Outfit ideas by style, the ones with enough outfits to be indexed.
   const styleLinks = outfitLandingsFrom(outfits)
     .filter((l) => l.indexable)
-    .map((l) => ({ href: l.path, en: `${l.label} outfits`, uk: `Образи: ${l.label}` }));
+    .map((l) => ({ href: l.path, en: `${l.label} outfits`, uk: `Образи: ${ukStyle(l.style)}` }));
   const sections = styleLinks.length
     ? [SITE_SECTIONS[0], { key: "ideas", en: "Outfit ideas", uk: "Ідеї образів", links: styleLinks }, ...SITE_SECTIONS.slice(1)]
     : SITE_SECTIONS;
@@ -200,11 +201,11 @@ export default async function SitemapPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-sm text-[var(--foreground)] group-hover:opacity-60 transition-opacity duration-150 truncate max-md:text-base">
-                          <MoneyText text={outfitDisplayName(outfit)} />
+                          <span translate="no"><MoneyText text={outfitDisplayName(outfit)} /></span>
                         </p>
                         {outfit.styleKeywords.length > 0 && (
                           <p className="text-[10px] text-[var(--foreground-subtle)] mt-0.5 capitalize max-md:text-[13px] max-md:text-[var(--foreground-muted)]">
-                            {outfit.styleKeywords.join(", ")}
+                            <T en={outfit.styleKeywords.join(", ")} uk={outfit.styleKeywords.map(ukStyle).join(", ")} />
                           </p>
                         )}
                       </div>
@@ -229,7 +230,16 @@ export default async function SitemapPage() {
           <LinkList
             rows={categories.map((c) => ({
               href: c.path,
-              title: c.kind === "category" ? c.name : `${c.parent?.name ?? ""} · ${c.name}`,
+              // Names in Ukrainian from the same list as the footer and the catalogue (G2-177).
+              title:
+                c.kind === "category" ? (
+                  <T en={c.name} uk={ukCategory(c.name)} />
+                ) : (
+                  <T
+                    en={`${c.parent?.name ?? ""} · ${c.name}`}
+                    uk={`${ukCategory(c.parent?.name ?? "")} · ${ukCategory(c.name)}`}
+                  />
+                ),
               note: itemsNote(c.count),
             }))}
           />
@@ -239,7 +249,7 @@ export default async function SitemapPage() {
       {/* Brands */}
       {brands.length > 0 && (
         <ListSection label={<T en="Brands" uk="Бренди" />} title={count(brands.length, "brands", "бренд", "бренди", "брендів")} surface>
-          <LinkList rows={brands.map((b) => ({ href: b.path, title: b.name, note: itemsNote(b.count) }))} />
+          <LinkList rows={brands.map((b) => ({ href: b.path, title: b.name, name: true, note: itemsNote(b.count) }))} />
           <Link
             href="/brands"
             className="mt-8 inline-block text-[10px] tracking-[0.14em] uppercase text-[var(--foreground)] border border-[var(--border)] px-4 py-2 hover:border-[var(--foreground)] transition-colors duration-200 max-md:mt-5 max-md:inline-flex max-md:h-11 max-md:items-center max-md:px-4 max-md:py-0 max-md:rounded-full max-md:border-0 max-md:bg-[var(--fg-overlay-08)] max-md:text-[15px] max-md:normal-case max-md:tracking-normal"
@@ -256,6 +266,7 @@ export default async function SitemapPage() {
             rows={pages.map((p) => ({
               href: p.path,
               title: p.label,
+              name: true,
               note: (
                 <T
                   en={`Products ${formatCount(p.from, "en")}–${formatCount(p.to, "en")}`}
@@ -291,7 +302,7 @@ export default async function SitemapPage() {
                       className="group flex items-start justify-between gap-6"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm text-[var(--foreground)] group-hover:opacity-60 transition-opacity duration-150 max-md:text-base">
+                        <p className="text-sm text-[var(--foreground)] group-hover:opacity-60 transition-opacity duration-150 max-md:text-base" translate="no">
                           {post.title}
                         </p>
                         {post.publishedAt && (
@@ -316,7 +327,7 @@ export default async function SitemapPage() {
       <section className="border-t border-[var(--border)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 py-6 md:py-10 flex items-center justify-between gap-4 flex-wrap">
           <p className="text-[10px] tracking-[0.14em] uppercase text-[var(--foreground-subtle)] max-md:text-[13px] max-md:normal-case max-md:tracking-normal max-md:text-[var(--foreground-muted)]">
-            goo-fashion.com · <T en="Updated hourly" uk="Оновлюється щогодини" />
+            <span translate="no">goo-fashion.com</span> · <T en="Updated hourly" uk="Оновлюється щогодини" />
           </p>
           <a
             href="/sitemap.xml"
