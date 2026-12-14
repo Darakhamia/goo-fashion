@@ -55,6 +55,13 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
       })),
+      // Site fonts (G2-163, declared in globals.css). Each name carries a hash
+      // of its contents, so a file never changes under its name: cached for good,
+      // like next/font's own files were. Next serves public/ with max-age=0.
+      {
+        source: "/fonts/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   // The CSV import page used to live at /goo-studio/brightdata, although it
