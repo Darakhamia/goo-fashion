@@ -18,6 +18,7 @@ import CookieConsentBanner from "@/components/consent/CookieConsentBanner";
 import BugReportButton from "@/components/internal/BugReportButton";
 import MotionProvider from "@/components/layout/MotionProvider";
 import { Suspense } from "react";
+import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 
 const interTight = Inter_Tight({
   subsets: ["latin"],
@@ -111,6 +112,8 @@ export default async function RootLayout({
         className={`dark ${interTight.variable} ${poppins.variable}`}
       >
         <head>
+          {/* First in <head>: reloads once when a file of another build fails to load (G2-161, lib/chunk-recovery.ts) */}
+          <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }} />
           {/* Inline script prevents flash of wrong theme on load */}
           <script
             dangerouslySetInnerHTML={{
