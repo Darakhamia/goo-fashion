@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useContext, type ReactNode } from "react";
+import { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useContext, type ReactNode } from "react";
 import { m, AnimatePresence, PresenceContext } from "framer-motion";
 import OutfitCard from "@/components/outfit/OutfitCard";
 import ProductCard from "@/components/product/ProductCard";
@@ -368,7 +368,7 @@ export interface BrowseInitial {
    * the query (app/browse/query.ts) — its cards, the count and the brands.
    * Every later page is fetched from /api/products/list.
    */
-  pieces?: { query: CatalogueQuery; page: CataloguePage };
+  pieces?: { query: CatalogueQuery; page: CataloguePage; offset?: number };
   outfits?: Outfit[];
   colorGroups?: ColorGroup[];
   /**
@@ -383,6 +383,17 @@ export interface BrowseInitial {
 const subscribeNever = () => () => {};
 
 /**
+ * A catalogue address with the visit's own parameters (utm_*, gclid, fbclid…)
+ * kept after ours: analytics reads the visit's source from them.
+ */
+function withExtras(address: string): string {
+  const extras = new URLSearchParams(location.search);
+  for (const name of FILTER_PARAM_NAMES) extras.delete(name);
+  const rest = extras.toString();
+  return rest ? `${address}${address.includes("?") ? "&" : "?"}${rest}` : address;
+}
+
+/**
  * Back from a piece, the catalogue opens where it was left (return-view.ts).
  * A client render (Back within the page) mounts it with that view at once. A
  * page loaded by Back first hydrates as the server rendered it, then remounts
@@ -392,6 +403,13 @@ export default function BrowseClient({ initial }: { initial: BrowseInitial }) {
   // False while hydrating, as on the server; true in a client render.
   const client = useSyncExternalStore(subscribeNever, () => true, () => false);
   const [restore, setRestore] = useState<SavedView | null>(() => (client ? entryView() : null));
+  // Back or Forward to an entry of other filters (a filter changed after a
+  // page was picked, G2-171): the catalogue starts again from that address.
+  const [reopened, setReopened] = useState<{ search: string; n: number } | null>(null);
+  const reopen = useCallback(() => {
+    setRestore(null);
+    setReopened((r) => ({ search: location.search.replace(/^\?/, ""), n: (r?.n ?? 0) + 1 }));
+  }, []);
   const hydrated = useRef(!client);
   // Read once: the catalogue it replaces saves its own view as it unmounts.
   const loadedView = useRef<SavedView | null | undefined>(undefined);
@@ -401,10 +419,17 @@ export default function BrowseClient({ initial }: { initial: BrowseInitial }) {
     // The server's render first, then the saved view.
     if (loadedView.current) setRestore(loadedView.current);
   }, []);
-  return <Catalogue key={restore ? "restored" : "fresh"} initial={initial} restore={restore} />;
+  return (
+    <Catalogue
+      key={reopened ? `reopened-${reopened.n}` : restore ? "restored" : "fresh"}
+      initial={reopened ? { ...initial, search: reopened.search } : initial}
+      restore={reopened ? null : restore}
+      onReopen={reopen}
+    />
+  );
 }
 
-function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: SavedView | null }) {
+function Catalogue({ initial, restore, onReopen }: { initial: BrowseInitial; restore: SavedView | null; onReopen: () => void }) {
   const t = useDict(BROWSE);
   const { locale } = useLocale();
   const L = labelsFor(locale);
@@ -448,7 +473,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
   const [sort, setSort] = useState<SortOption>(restore?.sort ?? fromUrl.sort);
   const [sortOpen, setSortOpen] = useState(true);
-  const [page, setPage] = useState(restore?.page ?? 1);
+  // The page is in the address (G2-171): a reload or a link opens it.
+  const [page, setPage] = useState(restore?.page ?? fromUrl.page);
   // Pages appended below the current one via "Show more". Reset whenever the
   // page or the filters change, so it never silently carries over.
   const [extraPages, setExtraPages] = useState(restore?.extraPages ?? 0);
@@ -700,7 +726,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   );
   const [brandList, setBrandList] = useState<string[]>(initial.pieces?.page.brands ?? []);
   // One object for the mount: the server's answer is used once (use-catalogue-pages).
-  const [initialPieces] = useState(() => (initial.pieces ? { ...initial.pieces, offset: 0 } : null));
+  const [initialPieces] = useState(() => (initial.pieces ? { ...initial.pieces, offset: initial.pieces.offset ?? 0 } : null));
   // A page ends on a full row (G2-136). Twenty cards don't fill rows of 3 or 7,
   // so the last row of the grid was short, and every "Show more" carried the gap
   // down the page. Each page edge is rounded up to the next full row instead:
@@ -830,14 +856,19 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   // the parameters). The search goes in once typing settles. A colour or a
   // category the lists don't know yet holds the address as it is: written
   // before it resolves, it would drop out.
-  const address = useMemo(() => {
+  //
+  // The page number goes in too (G2-171), but a picked page is a new history
+  // entry (`goToPage`): Back returns to the page before. A filter starts again
+  // from page 1, so the number drops out of the address it rewrites.
+  const addressFor = useCallback((p: number) => {
     const qs = paramsFromFilters({
       view, search: searchSettled, subcategories: selectedSubcategories, brands: selectedBrands,
       colorGroupIds: selectedColorGroupIds, gender: selectedGender, styles: selectedStyles,
-      seasons: selectedSeasons, aiOnly, maxPrice, sort,
+      seasons: selectedSeasons, aiOnly, maxPrice, sort, page: p,
     }, colorGroups, categoryGroups).toString();
     return qs ? `/browse?${qs}` : "/browse";
   }, [view, searchSettled, selectedSubcategories, selectedBrands, selectedColorGroupIds, selectedGender, selectedStyles, selectedSeasons, aiOnly, maxPrice, sort, colorGroups, categoryGroups]);
+  const address = useMemo(() => addressFor(page), [addressFor, page]);
   const resolving = pendingColorNames.length > 0 || pendingCategoryGroups.length > 0;
   // Back here after signing in, with the filters as they are.
   const signInHref = `/login?redirect_url=${encodeURIComponent(address)}`;
@@ -845,16 +876,48 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const searchOnly = searchQuery.trim() !== "" && activeFiltersCount === 0;
   useEffect(() => {
     if (resolving) return;
-    // Parameters that aren't filters (utm_*, gclid, fbclid…) stay, after ours:
-    // analytics reads the visit's source from them.
-    const extras = new URLSearchParams(location.search);
-    for (const name of FILTER_PARAM_NAMES) extras.delete(name);
-    const rest = extras.toString();
-    const target = rest ? `${address}${address.includes("?") ? "&" : "?"}${rest}` : address;
+    const target = withExtras(address);
     if (location.pathname + location.search === target) return;
     // Next's own state is kept, and the visit's stamp with it (return-view.ts).
     window.history.replaceState(window.history.state, "", target);
   }, [address, resolving]);
+
+  // A page number, the arrows: a new history entry, so Back is the page before.
+  const goToPage = (p: number) => {
+    setExtraPages(0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (p === page) return;
+    setPage(p);
+    if (resolving) return;
+    // Next copies its own state into the entry; the visit's stamp goes along.
+    const visitStamp = entryVisit();
+    window.history.pushState(visitStamp ? { gooBrowse: visitStamp } : null, "", withExtras(addressFor(p)));
+  };
+
+  // Back and Forward between the catalogue's own entries. Same filters: just
+  // the page. Other filters (one was changed after a page was picked): the
+  // catalogue starts again from that address.
+  const filtersAddress = addressFor(1);
+  const popRef = useRef({ filtersAddress, colorGroups, categoryGroups, onReopen });
+  useEffect(() => {
+    popRef.current = { filtersAddress, colorGroups, categoryGroups, onReopen };
+  });
+  useEffect(() => {
+    const onPop = () => {
+      if (location.pathname !== "/browse") return;
+      const cur = popRef.current;
+      const f = filtersFromParams(new URLSearchParams(location.search), cur.colorGroups, cur.categoryGroups);
+      const qs = paramsFromFilters({ ...f, page: 1 }, cur.colorGroups, cur.categoryGroups).toString();
+      if ((qs ? `/browse?${qs}` : "/browse") !== cur.filtersAddress) {
+        cur.onReopen();
+        return;
+      }
+      setPage(f.page);
+      setExtraPages(0);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // ── Where the catalogue is, for Back from a piece (return-view.ts) ──────────
   // This history entry's visit: the one it is stamped with, or a new one.
@@ -2226,7 +2289,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                   </span>
                   <nav aria-label={t.pages} className="flex flex-wrap items-center justify-center gap-1 max-w-full">
                     <button
-                      onClick={() => { setPage((p) => Math.max(1, p - 1)); setExtraPages(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onClick={() => goToPage(Math.max(1, page - 1))}
                       disabled={page === 1}
                       aria-label={t.previousPage}
                       className="w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
@@ -2242,7 +2305,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         ) : (
                           <button
                             key={`m-${p}`}
-                            onClick={() => { setPage(p); setExtraPages(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                            onClick={() => goToPage(p)}
                             aria-current={page === p ? "page" : undefined}
                             className={`w-11 h-11 rounded-full flex items-center justify-center text-[14px] transition-colors duration-150 ${
                               page === p ? "bg-[var(--foreground)] text-[var(--background)] font-semibold" : "text-[var(--foreground)]"
@@ -2271,7 +2334,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                       return (
                         <button
                           key={p}
-                          onClick={() => { setPage(p); setExtraPages(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                          onClick={() => goToPage(p)}
                           className={`w-9 h-9 md:w-8 md:h-8 flex items-center justify-center text-[10px] tracking-[0.08em] transition-colors duration-150 ${
                             page === p
                               ? "bg-[var(--foreground)] text-[var(--background)] rounded-lg"
@@ -2284,7 +2347,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                     })}
                     </div>
                     <button
-                      onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); setExtraPages(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onClick={() => goToPage(Math.min(totalPages, page + 1))}
                       disabled={page === totalPages}
                       aria-label={t.nextPage}
                       className="w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[var(--foreground)] md:text-[var(--foreground-muted)] md:hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
