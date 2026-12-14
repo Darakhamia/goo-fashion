@@ -699,6 +699,18 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
     if (!url.searchParams.has("editId")) writeDraft(draftOf(url.searchParams, SLOT_IDS));
   }, []);
 
+  // The address and the draft follow the look: every piece with its colour
+  // (G2-174). Written from state in one place, so adding or removing one piece
+  // can no longer drop the colours of the others. Not before the look from the
+  // link or the draft is back, or the first empty render would wipe them. A
+  // link whose pieces could not be loaded stays as it is until the shopper
+  // picks something.
+  const [lookRestored, setLookRestored] = useState(false);
+  const lookStarted = lookRestored || Object.values(selection).some(Boolean);
+  useEffect(() => {
+    if (lookStarted) updateURL(selection, variantOverrides);
+  }, [lookStarted, selection, variantOverrides, updateURL]);
+
   // Restore selection from URL params — runs only ONCE, with the cards of the
   // pieces the link names (fetched by id, not found in a downloaded catalogue).
   // Must not re-run later or it overwrites user edits.
@@ -747,26 +759,23 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
       }
     }
     if (fromDraft) {
-      // Into the address too (share, reload), without the pieces that are gone.
+      // Into the address too (share, reload), without the pieces that are gone
+      // — the effect above writes it once the look is set.
       // A piece the shopper picked while the cards loaded wins over the draft.
-      if (Object.values(selectionNow.current).some(Boolean)) return;
+      if (Object.values(selectionNow.current).some(Boolean)) {
+        setLookRestored(true);
+        return;
+      }
       setSelection(restored);
       if (Object.keys(restoredVariants).length > 0) setVariantOverrides(restoredVariants);
-      updateURL(restored, restoredVariants);
     } else if (found) {
       setSelection(restored);
       if (Object.keys(restoredVariants).length > 0) setVariantOverrides(restoredVariants);
-      // A shared link is now this device's look; editing a saved look is not.
-      if (!params.has("editId")) {
-        const draft: Record<string, string> = {};
-        for (const { id } of SLOTS) {
-          if (!restored[id]) continue;
-          draft[id] = restored[id]!.id;
-          if (restoredVariants[id]) draft[`${id}_variant`] = restoredVariants[id]!;
-        }
-        writeDraft(draft);
-      }
+      // A shared link is now this device's look (the effect above writes the
+      // draft); editing a saved look is not — updateURL skips it with editId.
     }
+    // A link whose pieces are all gone (or did not load) keeps its address.
+    if (found || fromDraft || !SLOTS.some(({ id }) => params.get(id))) setLookRestored(true);
 
     // Restore generated image from the saved look so that if items are changed
     // (which calls setGeneratedImage(null)), the save will correctly clear it.
@@ -937,7 +946,6 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
       setSelection(prev => {
         const next = { ...prev };
         delete next[alreadyInSlot.id];
-        updateURL(next);
         return next;
       });
       setVariantOverrides(vo => { const n = { ...vo }; delete n[alreadyInSlot.id]; return n; });
@@ -952,7 +960,6 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
 
     setSelection(prev => {
       const next = { ...prev, [emptySlot.id]: product };
-      updateURL(next);
       return next;
     });
     setVariantOverrides(vo => {
@@ -983,7 +990,6 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
   const selectVariant = (slotId: SlotId, swatch: ProductSwatch) => {
     setVariantOverrides(prev => {
       const next = { ...prev, [slotId]: swatch.id };
-      updateURL(selection, next);
       return next;
     });
     setSaved(false);
@@ -1009,7 +1015,6 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
     setSelection(prev => {
       const next = { ...prev };
       delete next[slotId];
-      updateURL(next);
       return next;
     });
     setVariantOverrides(prev => { const n = { ...prev }; delete n[slotId]; return n; });
@@ -1021,7 +1026,6 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
     setSelection({});
     setVariantOverrides({});
     setColorImageOverrides({});
-    updateURL({});
     setSaved(false);
     setGeneratedImage(null);
   };
