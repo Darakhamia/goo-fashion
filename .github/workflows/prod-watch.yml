@@ -9,11 +9,17 @@ name: Live site one build
 #   - a build is behind master for 30 minutes or more (or not on master);
 #   - a script of the home page does not load;
 #   - the home page in Chrome shows "Application error".
+# G2-175: GitHub fires the schedule far less often than asked (once on 14.12
+# instead of ~80), and the 13.12 split came right after a merge. So it also
+# runs on every push to master: it waits up to 20 minutes for the site to
+# report that commit — red if it never does — then checks the same things.
 # No secrets: only public requests. What to do when it is red:
 # docs/wiki/database-deploy.md, "Две сборки сразу".
 on:
   schedule:
     - cron: "*/10 * * * *"
+  push:
+    branches: [master]
   workflow_dispatch:
   # A change to the check itself runs it once on its PR. While the site is
   # healthy that is green; red there is about the site, not the PR.
@@ -26,16 +32,19 @@ on:
 permissions:
   contents: read
 
-# A run that waits out a split can take ~6 minutes; never stack them.
+# Never stack runs. A new push cancels the run still waiting for the previous
+# push (the new one checks a later commit anyway); scheduled and manual runs
+# queue in their own group, so they never cancel a post-merge check.
 concurrency:
-  group: prod-watch
-  cancel-in-progress: false
+  group: prod-watch-${{ github.event_name == 'push' && 'push' || 'watch' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   builds:
     name: "deploy: one build, from master"
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # 20 min waiting for the deploy + up to 5 min of a split + the checks.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
 
@@ -51,4 +60,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NODE_PATH: /tmp/pw/node_modules
-        run: node scripts/deploy-check/builds.mjs --channel=chrome
+          WAIT_FOR: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: node scripts/deploy-check/builds.mjs --channel=chrome ${WAIT_FOR:+--wait-for=$WAIT_FOR --wait=20}
