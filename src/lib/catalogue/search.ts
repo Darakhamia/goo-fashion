@@ -24,6 +24,22 @@
 import { displayProductName } from "@/lib/product-name";
 import type { Product } from "@/lib/types";
 
+/**
+ * The longest search the catalogue takes (G2-173): the search field stops at
+ * it, and a longer `q` in an address or a request is cut to it — the page, its
+ * heading and the server all see the same words.
+ */
+export const LONGEST_SEARCH = 100;
+
+/**
+ * Whether a query has nothing to search by once its signs are gone ("<>&",
+ * "&", "!!!") — G2-173. Such a query finds nothing; it used to find the whole
+ * catalogue, as if nothing had been typed.
+ */
+export function blankQuery(query: string): boolean {
+  return query.trim() !== "" && normalise(query) === "";
+}
+
 /** Lower case, accents off, every run of other characters one space. */
 export function normalise(text: string): string {
   return text

@@ -23,6 +23,8 @@ import Link from "next/link";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
 import { useCardSize, useGridColumns, type CardSize } from "./card-size";
 import type { CatalogueQuery, CataloguePage } from "@/lib/catalogue/query";
+import { LONGEST_SEARCH, blankQuery } from "@/lib/catalogue/search";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { formatCount } from "@/lib/price";
 import { defineDict, type Locale } from "@/lib/i18n/locale";
 import { useDict, useLocale } from "@/lib/context/locale-context";
@@ -418,7 +420,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
     ),
   );
   const [view, setView] = useState<View>(restore?.view ?? fromUrl.view);
-  const [searchQuery, setSearchQuery] = useState(restore?.search ?? fromUrl.search);
+  const [searchQuery, setSearchQuery] = useState((restore?.search ?? fromUrl.search).slice(0, LONGEST_SEARCH));
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
@@ -454,7 +456,10 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
   const [extraPages, setExtraPages] = useState(restore?.extraPages ?? 0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Phones get a bottom sheet instead of the side drawer; it plays its exit.
-  const sheetOv = useOverlayPresence(filtersOpen);
+  // One filter dialog in the page at a time (G2-173): the drawer from `md:` up,
+  // the sheet below it — the other is not rendered, not just hidden by CSS.
+  const wide = useMediaQuery("(width >= 48rem)");
+  const sheetOv = useOverlayPresence(filtersOpen && !wide);
   const sheetCloseRef = useRef<HTMLButtonElement>(null);
   const [likedOnly, setLikedOnly] = useState(restore?.likedOnly ?? false);
   const { likedProducts } = useLikes();
@@ -733,6 +738,8 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
   const filteredOutfits = useMemo(() => {
     const q = searchQuery.toLowerCase();
+    // Only signs ("<>&"): nothing to look for, so nothing found (G2-173), as pieces.
+    if (blankQuery(q)) return [];
     let r = catalogOutfits
       .filter((o) => matchesSeasons(o.seasons, selectedSeasons))
       .filter((o) => matchesOutfitGender(o, selectedGender))
@@ -1683,7 +1690,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
 
         {/* ── FILTER SIDEBAR OVERLAY ── */}
         <AnimatePresence>
-          {filtersOpen && (
+          {filtersOpen && wide && (
             <m.div
               key="filter-backdrop"
               initial={{ opacity: 0 }}
@@ -1697,7 +1704,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
         </AnimatePresence>
 
         <AnimatePresence>
-          {filtersOpen && (
+          {filtersOpen && wide && (
             <m.div
               key="filter-sidebar"
               ref={sidebarRef}
@@ -1807,6 +1814,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         aria-label={t.searchView(view)}
                         placeholder={t.searchView(view)}
                         value={searchQuery}
+                        maxLength={LONGEST_SEARCH}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="flex-1 min-w-0 bg-transparent outline-none! text-base text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] [&::-webkit-search-cancel-button]:hidden"
                       />
@@ -1904,6 +1912,7 @@ function Catalogue({ initial, restore }: { initial: BrowseInitial; restore: Save
                         aria-label={t.searchView(view)}
                         placeholder={t.searchView(view)}
                         value={searchQuery}
+                        maxLength={LONGEST_SEARCH}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
                         className="flex-1 min-w-0 bg-transparent outline-none! text-[14px] text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] [&::-webkit-search-cancel-button]:hidden"
