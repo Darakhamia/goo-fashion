@@ -7,6 +7,7 @@
  */
 import { garmentCategory } from "@/lib/taxonomy/garments";
 import { escapeRegExp } from "@/lib/text";
+import { isJunkColourName } from "@/lib/colour-name";
 import {
   COLOUR_PHRASES,
   COLOUR_STEMS,
@@ -945,6 +946,8 @@ export function looksLikeColourLabel(raw: string | undefined | null): boolean {
   if (v.startsWith("#")) return false;
   if (!/\s/.test(v) && /\d.*\d/.test(v)) return false;
   if (/^(?:select|choose|pick)\b/i.test(v)) return false;
+  // No Latin or Cyrillic letter ("纯灰/粉笔白/核心黑"), or a thing ("SPORTS BOTTLE") — G2-159.
+  if (isJunkColourName(v)) return false;
   return true;
 }
 

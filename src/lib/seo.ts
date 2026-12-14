@@ -11,6 +11,7 @@ import { displayProductName } from "@/lib/product-name";
 import { isRealPrice, itemPrice, totalUsdRange } from "@/lib/price";
 import { shownTotal } from "@/lib/shown-total";
 import { styleLabel } from "@/lib/style-keywords";
+import { shownColourName } from "@/lib/colour-name";
 
 /** Canonical site origin — always the non-www apex domain. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://goo-fashion.com").replace(/\/$/, "");
@@ -347,7 +348,7 @@ export function clipText(text: string, max = 155): string {
 
 /** The product's colour as a plain word, or undefined: retailers also write "25 Years/Black/Silver". */
 function plainColor(product: Product): string | undefined {
-  const first = product.colors?.[0] ?? "";
+  const first = shownColourName(product.colors?.[0]);
   return /^[a-z][a-z -]{2,19}$/i.test(first) ? first : undefined;
 }
 
@@ -492,7 +493,7 @@ export interface StylingNotes {
  */
 export function buildStylingNotes(product: Product): StylingNotes {
   const style = product.styleKeywords?.[0];
-  const color = product.colors?.[0]?.toLowerCase();
+  const color = shownColourName(product.colors?.[0]).toLowerCase() || undefined;
   const category = product.category;
   const pairWith = COMPLEMENTARY[category] ?? ["footwear", "accessories"];
 

@@ -102,6 +102,12 @@ jobs:
       - name: Page title length
         run: npm run title:check
 
+      # Мусорные названия цветов (G2-159): без латиницы и кириллицы
+      # («纯灰») и вещи («SPORTS BOTTLE») не импортируются и не видны;
+      # настоящие цвета («Bottle Green», «Чорний») остаются.
+      - name: Junk colour names
+        run: npm run colour:check
+
       - name: Build
         run: npm run build
 
