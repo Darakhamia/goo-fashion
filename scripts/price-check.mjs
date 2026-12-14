@@ -146,6 +146,41 @@ check("uk prices print as before",
   check(`2000 prices and counts reuse their formatters (made ${made})`, made === 0);
 }
 
+// G2-164: whole numbers are grouped by hand, without Intl.NumberFormat (the
+// first one a page builds costs a phone 50–65 ms). They must print exactly as
+// Intl does, or the server's HTML and the browser's render disagree.
+{
+  const nums = [0, 7, 42, 999, 1000, 1016, 9999, 10000, 14318, 99999, 100000, 123456, 999999, 1000000, 2162078, 123456789, Number.MAX_SAFE_INTEGER];
+  for (let i = 0; i < 2000; i++) nums.push(Math.floor(Math.random() * 10 ** (1 + (i % 12))));
+  const bad = [];
+  for (const n of nums) {
+    for (const [l, tag] of [["en", "en-US"], ["uk", "uk-UA"]]) {
+      const want = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(n);
+      if (c.groupDigits(n, l) !== want || p.formatCount(n, l) !== want) bad.push(`${l} ${n}`);
+    }
+  }
+  check(`whole numbers group exactly as Intl prints them (${nums.length * 2} cases${bad.length ? `, wrong: ${bad.slice(0, 5).join("; ")}` : ""})`, bad.length === 0);
+  check("fractions, negatives and -0 still go to Intl", c.groupDigits(1.5, "en") === null && c.groupDigits(-5, "en") === null && c.groupDigits(-0, "en") === null);
+
+  const Real = Intl.NumberFormat;
+  let made = 0;
+  Intl.NumberFormat = function (...a) { made++; return new Real(...a); };
+  try {
+    // A fresh copy of both modules: no formatter cached from the checks above.
+    const fresh = `?fresh=${Date.now()}`;
+    const c2 = await import(path.join(ROOT, "src/lib/currency.ts") + fresh);
+    const p2 = await import(path.join(ROOT, "src/lib/price.ts") + fresh);
+    for (const l of ["en", "uk"]) {
+      c2.applyFormat(1016, "USD", fxr, "USD", l);
+      c2.applyFormat(49, "EUR", fxr, "EUR", l);
+      p2.formatCount(14318, l);
+    }
+  } finally {
+    Intl.NumberFormat = Real;
+  }
+  check(`whole prices and counts build no NumberFormat at all (made ${made})`, made === 0);
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);

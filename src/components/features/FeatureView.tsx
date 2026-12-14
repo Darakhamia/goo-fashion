@@ -1,5 +1,6 @@
 "use client";
 
+import { stylistIntent } from "@/components/stylist/preload";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "@/components/ui/Image";
@@ -112,6 +113,7 @@ function StylistExample({ example, t }: { example: FeatureExample; t: Dict }) {
         )}
       </div>
       <button
+        {...stylistIntent}
         onClick={open}
         className="mx-[18px] md:mx-6 mb-[18px] md:mb-6 h-12 rounded-full px-5 flex items-center text-left text-[15px] md:text-sm text-[var(--foreground-muted)] bg-[var(--background)] border border-[var(--border)] hover:border-[var(--foreground-muted)] transition-colors duration-200 cursor-pointer"
       >
@@ -207,7 +209,7 @@ function ImagesExample({ example, t }: { example: FeatureExample; t: Dict }) {
 
 function PrimaryCta({ feature, label }: { feature: FeatureId; label: string }) {
   const { open } = useStylist();
-  if (feature === "ai-stylist") return <button onClick={open} className={PRIMARY}>{label}</button>;
+  if (feature === "ai-stylist") return <button {...stylistIntent} onClick={open} className={PRIMARY}>{label}</button>;
   return <Link href="/builder" className={PRIMARY}>{label}</Link>;
 }
 

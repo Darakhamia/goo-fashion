@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
+import { memo, useEffect, useState, useMemo, useSyncExternalStore } from "react";
 import ProductImage from "./ProductImage";
 import { m } from "framer-motion";
 import { Product, ProductSwatch, CropData } from "@/lib/types";
@@ -48,7 +48,7 @@ interface ProductCardProps {
   priority?: boolean;
 }
 
-export default function ProductCard({ product, showBrand = true, initialVariant = null, size, priority = false }: ProductCardProps) {
+function ProductCard({ product, showBrand = true, initialVariant = null, size, priority = false }: ProductCardProps) {
   const { isProductLiked, toggleProductLike } = useLikes();
   const { isLoggedIn, signUp } = useAuth();
   const { formatPrice } = useCurrency();
@@ -504,3 +504,9 @@ function CroppedImage({
     </div>
   );
 }
+
+// Memoised (G2-164): a grid re-renders several times while a page starts up —
+// a measured header, the column count, a fetched category tree — and each
+// pass re-rendered every card with the same props: 7 passes of 20 cards on
+// /browse. A card still re-renders for its own state and the contexts it reads.
+export default memo(ProductCard);
