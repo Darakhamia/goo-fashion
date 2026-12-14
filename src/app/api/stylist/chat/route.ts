@@ -20,6 +20,18 @@ import {
 } from "@/lib/server/stylist/facets";
 import { finishCandidates, hasColour, poolParams, withoutColour } from "@/lib/server/stylist/candidates";
 import { EMPTY_STYLE_PREFERENCES, sanitizeStylePreferences, styleProfileLines, type StylePreferences } from "@/lib/style-profile";
+import {
+  FALLBACK_REPLY,
+  keepWithinBudget,
+  replyLanguage,
+  rowPricer,
+  siteLocale,
+  type PriceRow,
+} from "@/lib/server/stylist/reply";
+import { storefrontRates } from "@/lib/server/fx";
+import { applyFormat, ratesToUsd } from "@/lib/currency";
+import { itemPrice } from "@/lib/price";
+import { shownAmount } from "@/lib/shown-total";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -73,6 +85,8 @@ interface StylistChatRequest {
   surface?: "builder" | "browse" | "product";
   focusProduct?: OutfitPiece;
   browseContext?: BrowseContext;
+  /** The site's interface language, "en" or "uk": the reply is written in it (G2-148). */
+  locale?: string;
 }
 
 interface SuggestedProduct {
@@ -84,6 +98,8 @@ interface SuggestedProduct {
   currency: string;
   imageUrl: string;
   styleKeywords: string[];
+  /** The stores' own prices, so the card can print `itemPrice` like the product page (G2-148). */
+  retailers: { price: number; currency?: string }[];
 }
 
 interface StylistChatResponse {
@@ -112,7 +128,18 @@ interface MatchedProduct {
   material?: string | null;
   /** Type, colour, season, occasion, style (G2-39), read in stylist/facets. */
   facets?: ProductFacets;
+  currency?: string | null;
+  retailers?: StoreOffer[] | null;
+  /** Whole dollars its product page prints (`priceRow`); 0 is no price (G2-148). */
+  shown_usd?: number;
 }
+
+type StoreOffer = { price: number; currency?: string };
+
+/** Whole dollars a piece reads on its product page (G2-148); 0 is no price. */
+type PriceRowFn = (row: PriceRow) => number;
+
+const PRICE_LIB = { itemPrice, ratesToUsd, applyFormat, shownAmount };
 
 // ── Input helpers ─────────────────────────────────────────────────────────────
 
@@ -229,24 +256,6 @@ function sanitizeHistory(
       role: m.role as "user" | "assistant",
       content: (m.content as string).slice(0, 1000),
     }));
-}
-
-// ── Language detection ────────────────────────────────────────────────────────
-
-/**
- * Detect the language the user is writing in so we can force the model to reply
- * in it. Lightweight script/keyword heuristic — good enough to pin the language.
- */
-function detectLanguage(text: string): string {
-  if (/[Ѐ-ӿ]/.test(text)) return "Russian";          // Cyrillic
-  if (/[一-鿿]/.test(text)) return "Chinese";          // CJK
-  if (/[぀-ヿ]/.test(text)) return "Japanese";         // Hiragana/Katakana
-  if (/[가-힯]/.test(text)) return "Korean";           // Hangul
-  if (/[؀-ۿ]/.test(text)) return "Arabic";
-  if (/[áéíóúñ¿¡]/i.test(text)) return "Spanish";
-  if (/[àâçéèêëîïôûùüœ]/i.test(text)) return "French";
-  if (/[äöüß]/i.test(text)) return "German";
-  return "English";
 }
 
 // Map RU/EN words to catalog category names so we can fetch a category directly
@@ -406,18 +415,26 @@ async function semanticMatches(
  * does not return, in one request by id. Best effort: without them the facets
  * are read from the names.
  */
-async function candidateExtras(
-  ids: string[]
-): Promise<Map<string, { colors: string[]; material: string }>> {
-  const out = new Map<string, { colors: string[]; material: string }>();
+type CandidateExtra = { colors: string[]; material: string; price: PriceRow };
+
+async function candidateExtras(ids: string[]): Promise<Map<string, CandidateExtra>> {
+  const out = new Map<string, CandidateExtra>();
   if (!supabase || ids.length === 0) return out;
-  const { data, error } = await supabase.from("products").select("id, colors, material").in("id", ids);
+  // The price fields too (G2-148): stylist_candidates returns only price_min.
+  const { data, error } = await supabase
+    .from("products")
+    .select("id, colors, material, price_min, currency, retailers")
+    .in("id", ids);
   if (error) {
     console.warn("[stylist/chat] colours of the candidates not read:", error.message);
     return out;
   }
-  for (const row of (data ?? []) as Array<{ id: string; colors: string[] | null; material: string | null }>) {
-    out.set(row.id, { colors: row.colors ?? [], material: row.material ?? "" });
+  for (const row of (data ?? []) as Array<{ id: string; colors: string[] | null; material: string | null } & PriceRow>) {
+    out.set(row.id, {
+      colors: row.colors ?? [],
+      material: row.material ?? "",
+      price: { price_min: row.price_min, currency: row.currency, retailers: row.retailers },
+    });
   }
   return out;
 }
@@ -464,7 +481,10 @@ async function findCandidates(
   }));
   debug.poolCount = rows.length;
   const extras = await candidateExtras(rows.map((p) => p.id));
-  const products: MatchedProduct[] = finishCandidates(rows, extras, wanted, params);
+  const products: MatchedProduct[] = finishCandidates(rows, extras, wanted, params).map((p) => {
+    const price = extras.get(p.id)?.price;
+    return price ? { ...p, currency: price.currency, retailers: price.retailers } : p;
+  });
 
   // Semantic matches, when enabled, join the list after the keyword ones.
   if (SEMANTIC_SEARCH_ENABLED && products.length < params.match_count) {
@@ -486,7 +506,7 @@ async function findCandidates(
 // ── Catalog search ─────────────────────────────────────────────────────────────
 
 const PRODUCT_COLUMNS =
-  "id, name, brand, category, price_min, style_keywords, description, image_url, currency, colors, material";
+  "id, name, brand, category, price_min, style_keywords, description, image_url, currency, colors, material, retailers";
 
 /** Genders the catalog stores. Anything else is treated as "no preference". */
 const GENDERS = new Set(["women", "men", "unisex"]);
@@ -675,8 +695,10 @@ function buildCatalogBlock(products: MatchedProduct[]): string {
       const f = p.facets ?? productFacets(p);
       const kind = `${cat}/${f.type || p.subcategory || cat}`;
       const who = p.gender ? ` | ${p.gender}` : "";
-      const price = Math.round(p.price_usd ?? p.price_min);
-      lines.push(`  "${p.name}" by ${p.brand} | ${kind}${who} | $${price} | ${facetText(f)} | ID:${p.id}`);
+      // The price its product page prints (G2-148), set by the route.
+      const price = p.shown_usd ?? Math.round(p.price_usd ?? p.price_min);
+      const priceText = price > 0 ? `$${price}` : "price not stated";
+      lines.push(`  "${p.name}" by ${p.brand} | ${kind}${who} | ${priceText} | ${facetText(f)} | ID:${p.id}`);
     }
   }
   lines.push(
@@ -746,7 +768,7 @@ function buildShopperBlock(intent: StylistIntent, gender: string | null, wanted?
     const { amount, currency, usd } = intent.budget;
     const stated = currency === "USD" ? `$${amount}` : `${amount.toLocaleString("en-US")} ${currency}`;
     lines.push(
-      `- Budget: about $${usd} in total (${stated}). The SUM of all the items you suggest must stay within it. Product prices below are in USD.`
+      `- Budget: $${usd} in total (${stated}). The SUM of the prices of all the items you suggest must be at most $${usd} — add them up before you answer. Product prices below are in USD. Never say the pieces fit the budget unless their sum does.`
     );
   }
   if (wanted) {
@@ -936,6 +958,58 @@ function recoverSuggestions(
   return recovered;
 }
 
+/** One model answer: the visible reply and the catalogue ids it suggests. */
+interface Answer {
+  reply: string;
+  ids: string[];
+  styleKeywords: unknown[];
+  /** The ids were recovered from the text, not the JSON block. */
+  recovered: boolean;
+}
+
+function readAnswer(raw: string, relevantProducts: MatchedProduct[], catalogIds: Set<string>): Answer {
+  const { clean: reply, parsed } = extractJsonBlock(raw);
+  let ids = parsed.suggestedProductIds.filter((id) => catalogIds.has(id)).slice(0, 6);
+  let recovered = false;
+  // Contract recovery: if the model gave us no usable IDs but clearly talked
+  // about catalog items, recover them from the raw output and reply text.
+  if (ids.length === 0) {
+    const found = recoverSuggestions(raw, reply, relevantProducts)
+      .filter((id) => catalogIds.has(id))
+      .slice(0, 6);
+    if (found.length > 0) {
+      ids = found;
+      recovered = true;
+    }
+  }
+  return { reply, ids, styleKeywords: parsed.styleKeywords, recovered };
+}
+
+/**
+ * The shopper's own pieces (builder outfit, the product the drawer was opened
+ * on) carry the price the browser sent. Read again by id and priced like the
+ * product page, so "Total so far" and the price the model repeats agree with
+ * the site (G2-148). Best effort: a failed read keeps the browser's figures.
+ */
+async function repriceOwnPieces(pieces: Array<OutfitPiece | null | undefined>, priceRow: PriceRowFn): Promise<void> {
+  const own = pieces.filter((p): p is OutfitPiece => Boolean(p && /^[0-9a-f-]{36}$/i.test(p.productId)));
+  if (!own.length || !supabase) return;
+  try {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, price_min, currency, retailers")
+      .in("id", [...new Set(own.map((p) => p.productId))]);
+    if (error) throw error;
+    const byId = new Map(((data ?? []) as Array<{ id: string } & PriceRow>).map((r) => [r.id, r]));
+    for (const p of own) {
+      const row = byId.get(p.productId);
+      if (row) p.priceMin = priceRow(row);
+    }
+  } catch (err) {
+    console.warn("[stylist/chat] own pieces not re-priced:", err instanceof Error ? err.message : err);
+  }
+}
+
 // ── Daily usage ───────────────────────────────────────────────────────────────
 
 async function getDailyUsage(userId: string): Promise<number> {
@@ -984,8 +1058,11 @@ export async function POST(req: Request) {
   if (!userMessage)
     return NextResponse.json({ error: "userMessage is required." }, { status: 400 });
 
-  const language = detectLanguage(userMessage);
+  // The interface language decides; see stylist/reply (G2-148).
+  const language = replyLanguage(userMessage, siteLocale(rawBody.locale));
   const ru = language === "Russian";
+  // The site's rates, read while the rest of the request is checked.
+  const ratesPromise = storefrontRates().catch(() => null);
 
   // ── Rate limiting ─────────────────────────────────────────────────────────
   const minuteLimit = await checkRateLimit(req);
@@ -1157,6 +1234,24 @@ export async function POST(req: Request) {
     (await findRelevantProducts(searchQuery, fullLook, gender ?? undefined));
   const catalogIds = new Set(relevantProducts.map((p) => p.id));
 
+  // ── Prices as the product pages print them (G2-148) ──────────────────────
+  // The list the model quotes from, and the pieces the shopper already has
+  // (their prices come from the browser, so they are read again here).
+  const rates = (await ratesPromise)?.rates ?? null;
+  const priceRow = rates ? rowPricer(rates, PRICE_LIB) : null;
+  if (priceRow) {
+    for (const p of relevantProducts) {
+      // Rows without their currency (an older search path, or the price read
+      // failed) keep the dollar figure the search gave.
+      if (p.currency !== undefined) p.shown_usd = priceRow(p);
+    }
+  }
+  const shownPriceOf = (id: string): number => {
+    const p = relevantProducts.find((r) => r.id === id);
+    if (!p) return 0;
+    return p.shown_usd ?? Math.round(p.price_usd ?? p.price_min);
+  };
+
   // Diagnostic: ?debug=1 returns what the catalog search produced. Admin-only —
   // it exposes prompt internals, which would aid prompt-injection probing.
   const wantDebug =
@@ -1166,6 +1261,8 @@ export async function POST(req: Request) {
     for (const p of relevantProducts) catCount[p.category] = (catCount[p.category] ?? 0) + 1;
     searchDebug.matchedByCategory = catCount;
   }
+
+  if (priceRow) await repriceOwnPieces([...Object.values(currentOutfit ?? {}), focusProduct], priceRow);
 
   // ── Build system prompt ───────────────────────────────────────────────────
   const outfitContext = focusProduct
@@ -1187,21 +1284,20 @@ export async function POST(req: Request) {
 
   // ── Call Replicate LLM ────────────────────────────────────────────────────
   try {
-    const raw = await chatCompletion({
-      systemPrompt,
-      history: conversationHistory,
-      userMessage,
-      maxTokens: 600,
-      temperature: 0.6,
-    });
+    const ask = (prompt: string) =>
+      chatCompletion({
+        systemPrompt: prompt,
+        history: conversationHistory,
+        userMessage,
+        maxTokens: 600,
+        temperature: 0.6,
+      });
+    const raw = await ask(systemPrompt);
 
     // Diagnostic: log what the model actually returned (visible in server logs)
     console.log("[stylist/chat] raw model output:", JSON.stringify(raw).slice(0, 500));
 
-    const fallbackReply =
-      language === "Russian"
-        ? "Чем могу помочь со стилем? Опиши, что ищешь."
-        : "How can I help with your style? Tell me what you're looking for.";
+    const fallbackReply = FALLBACK_REPLY[language];
 
     if (!raw) {
       await saveReply(fallbackReply, []);
@@ -1215,24 +1311,33 @@ export async function POST(req: Request) {
       });
     }
 
-    const { clean: reply, parsed } = extractJsonBlock(raw);
-    let suggestedProductIds = parsed.suggestedProductIds
-      .filter((id) => catalogIds.has(id))
-      .slice(0, 6);
+    let answer = readAnswer(raw, relevantProducts, catalogIds);
+    if (answer.recovered) searchDebug.recoveredSuggestions = answer.ids.length;
 
-    // Contract recovery: if the model gave us no usable IDs but clearly talked
-    // about catalog items, recover them from the raw output and reply text.
-    if (suggestedProductIds.length === 0) {
-      const recovered = recoverSuggestions(raw, reply, relevantProducts)
-        .filter((id) => catalogIds.has(id))
-        .slice(0, 6);
-      if (recovered.length > 0) {
-        suggestedProductIds = recovered;
-        searchDebug.recoveredSuggestions = recovered.length;
-      }
+    // ── Budget: the server adds the pieces up (G2-148) ────────────────────
+    // Over the budget → ask once more with the sum spelled out; still over →
+    // keep the cheaper pick and say its real sum instead of "within budget".
+    if (intent.budget) {
+      const settled = await keepWithinBudget(answer, {
+        budgetUsd: intent.budget.usd,
+        price: shownPriceOf,
+        describe: (id) => {
+          const p = relevantProducts.find((r) => r.id === id);
+          return { name: p?.name ?? "", brand: p?.brand ?? "" };
+        },
+        retry: async (note) => {
+          const again = await ask(`${systemPrompt}\n\n${note}`);
+          return again ? readAnswer(again, relevantProducts, catalogIds) : null;
+        },
+        language,
+      });
+      answer = settled.answer;
+      if (settled.checks.length) searchDebug.budget = settled.checks;
     }
 
-    const styleKeywords = normalizeStyleKeywords(parsed.styleKeywords);
+    const reply = answer.reply;
+    const suggestedProductIds = answer.ids;
+    const styleKeywords = normalizeStyleKeywords(answer.styleKeywords);
 
     // ── Fetch full product data for suggested IDs ─────────────────────────
     let suggestedProducts: SuggestedProduct[] = [];
@@ -1240,18 +1345,22 @@ export async function POST(req: Request) {
       try {
         const { data: fullData } = await supabase
           .from("products")
-          .select("id, name, brand, category, price_min, currency, image_url, style_keywords")
+          .select("id, name, brand, category, price_min, currency, image_url, style_keywords, retailers")
           .in("id", suggestedProductIds);
         if (fullData) {
           const order = new Map(suggestedProductIds.map((id, i) => [id, i]));
           suggestedProducts = (fullData as Array<{
             id: string; name: string; brand: string; category: string;
             price_min: number; currency: string; image_url: string; style_keywords: string[];
+            retailers: StoreOffer[] | null;
           }>)
             .map(p => ({
               id: p.id, name: p.name, brand: p.brand, category: p.category,
               priceMin: p.price_min, currency: p.currency ?? "USD",
               imageUrl: p.image_url ?? "", styleKeywords: normalizeStyleKeywords(p.style_keywords),
+              retailers: (Array.isArray(p.retailers) ? p.retailers : [])
+                .filter((r) => r && typeof r.price === "number")
+                .map((r) => ({ price: r.price, ...(r.currency ? { currency: r.currency } : {}) })),
             }))
             .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
         }
@@ -1280,7 +1389,7 @@ export async function POST(req: Request) {
       styleKeywords,
       remaining,
       limit,
-      ...(wantDebug ? { _debug: { ...searchDebug, rawModelOutput: raw.slice(0, 800) } } : {}),
+      ...(wantDebug ? { _debug: { ...searchDebug, language, rawModelOutput: raw.slice(0, 800) } } : {}),
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

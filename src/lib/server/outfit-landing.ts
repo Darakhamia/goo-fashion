@@ -13,7 +13,7 @@ import { DISPLAY_FALLBACK_RATES } from "@/lib/currency";
 import { shownEnds } from "@/lib/shown-total";
 import { storefrontRates } from "@/lib/server/fx";
 import { LANDING_MIN_PRODUCTS, listPhrase, type LandingCopy, type LandingLink } from "@/lib/server/landing";
-import type { Outfit, StyleKeyword } from "@/lib/types";
+import type { Outfit, OutfitItem, Product, StyleKeyword } from "@/lib/types";
 
 export interface OutfitLanding {
   style: StyleKeyword;
@@ -107,4 +107,80 @@ export async function otherStyles(page: OutfitLanding): Promise<LandingLink[]> {
 export async function outfitLandingPageCopy(page: OutfitLanding): Promise<LandingCopy> {
   const { rates } = await storefrontRates();
   return outfitLandingCopy(page, rates);
+}
+
+/**
+ * An outfit as a style page's card gets it (G2-157): only what `OutfitCard`
+ * draws. The card is a client component, so every prop is written into the
+ * page a second time, as data; each look carried its pieces whole —
+ * descriptions, sizes, every photo, stores' links, codes, timestamps — and
+ * 28 looks made /outfits/streetwear weigh 514 KB, over half of it that data.
+ *
+ * Kept: the look's id, name, photo, kind and stored totals; for each piece its
+ * role and prices (the card's total adds up its stores' prices, `price.ts`),
+ * and — only when the look has no photo of its own and the card draws the
+ * collage — its photo, the picked colour's first photo and what its name is
+ * built from (`displayProductName`). Everything the type requires is an empty
+ * value; no key is `undefined` (each is written out as "$undefined").
+ * The title, the opening paragraph and `price-agree-check` read the full looks.
+ */
+export function cardOutfit(o: Outfit): Outfit {
+  const collage = !o.imageUrl;
+  return {
+    id: o.id,
+    name: o.name,
+    description: "",
+    imageUrl: o.imageUrl ?? "",
+    items: o.items.map((item) => cardPiece(item, collage)),
+    totalPriceMin: o.totalPriceMin,
+    totalPriceMax: o.totalPriceMax,
+    currency: o.currency,
+    styleKeywords: [],
+    isAIGenerated: Boolean(o.isAIGenerated),
+    isSaved: false,
+    seasons: [],
+  };
+}
+
+function cardPiece(item: OutfitItem, collage: boolean): OutfitItem {
+  const p = item.product;
+  const piece: Product = {
+    id: "",
+    name: "",
+    brand: p.brand,
+    category: p.category,
+    description: "",
+    imageUrl: "",
+    images: [],
+    colors: [],
+    sizes: [],
+    material: "",
+    retailers: (p.retailers ?? []).map((r) => ({
+      name: "",
+      url: "",
+      price: r.price,
+      currency: r.currency,
+      availability: r.availability,
+      isOfficial: r.isOfficial,
+    })),
+    priceMin: p.priceMin,
+    priceMax: p.priceMax,
+    currency: p.currency,
+    isNew: false,
+    isSaved: false,
+    styleKeywords: [],
+  };
+  const out: OutfitItem = { product: piece, role: item.role };
+  if (!collage) return out;
+  const colourPhoto = item.selectedColor ? p.colorImages?.[item.selectedColor]?.[0] : undefined;
+  Object.assign(piece, {
+    name: p.name,
+    ...(p.subcategory && { subcategory: p.subcategory }),
+    imageUrl: p.imageUrl,
+    // `displayProductName` reads only the first colour.
+    colors: p.colors?.length ? [p.colors[0]] : [],
+    ...(item.selectedColor && colourPhoto && { colorImages: { [item.selectedColor]: [colourPhoto] } }),
+  });
+  if (item.selectedColor && colourPhoto) out.selectedColor = item.selectedColor;
+  return out;
 }
