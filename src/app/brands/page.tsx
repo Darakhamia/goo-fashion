@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { allLandings } from "@/lib/server/landing";
 import { pageMetadata } from "@/lib/seo";
+import ByLocale from "@/components/i18n/ByLocale";
+import { pluralUk } from "@/lib/i18n/locale";
 
 // Regenerated at most every five minutes, like the brand pages it lists.
 export const revalidate = 300;
@@ -48,13 +50,17 @@ export default async function BrandsPage() {
     <div className="min-h-screen">
       <section className="max-w-[1440px] mx-auto px-5 md:px-12 pt-6 md:pt-24 pb-8 md:pb-16">
         <p className="text-[10px] tracking-[0.18em] uppercase font-medium text-[var(--foreground-subtle)] mb-4 max-md:hidden">
-          Brands
+          <ByLocale en="Brands" uk="Бренди" />
         </p>
         <h1 className="text-5xl md:text-6xl font-black uppercase text-[var(--foreground)] leading-[1.05] max-md:text-[28px] max-md:font-semibold max-md:normal-case max-md:leading-[1.15]">
-          All brands
+          <ByLocale en="All brands" uk="Усі бренди" />
         </h1>
         <p className="mt-4 text-sm text-[var(--foreground-muted)] max-w-sm max-md:mt-1.5 max-md:text-[15px]">
-          {brands.length} brands in the catalog, A to Z.
+          {/* Rendered in English on the server; the Ukrainian is swapped in after mount (G2-177). */}
+          <ByLocale
+            en={`${brands.length} brands in the catalog, A to Z.`}
+            uk={`${brands.length} ${pluralUk(brands.length, "бренд", "бренди", "брендів")} у каталозі, від A до Z.`}
+          />
         </p>
       </section>
 
@@ -72,7 +78,7 @@ export default async function BrandsPage() {
                 <ul className={LIST}>
                   {list.map((brand) => (
                     <li key={brand.path}>
-                      <Link href={brand.path}>
+                      <Link href={brand.path} translate="no">
                         {brand.name}
                         <span>{brand.count}</span>
                       </Link>
