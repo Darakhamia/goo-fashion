@@ -174,6 +174,7 @@ export const SECTIONS_UK: LegalSection[] = [
             <StorageKey name="goo-likes:<id акаунта>" purpose="копія вподобань вашого акаунта, яка використовується лише тоді, коли наш сервер недоступний" />
             <StorageKey name="goo-wishlist-seen:<id акаунта або guest>" purpose="які вподобані речі ви вже бачили, щоб позначати як нові лише нові" />
             <StorageKey name="goo-saved-outfits / goo-synced-looks" purpose="образи з конструктора, збережені локально, і позначки синхронізації" />
+            <StorageKey name="goo-builder-draft" purpose="речі вашого останнього незбереженого образу в конструкторі (лише їхні id), щоб конструктор відкрився з ним знову; стирається, коли ви очищаєте образ" />
             <StorageKey name="goo-onboarding:<id акаунта>" purpose="чи ви пройшли або пропустили вітальні запитання, щоб вони не з’являлися знову" />
           </ul>
         </div>
