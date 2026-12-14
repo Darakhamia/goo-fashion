@@ -158,6 +158,9 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   const storeRows = [...product.retailers].sort(
     (a, b) => Number(realPrice(b)) - Number(realPrice(a)) || a.price - b.price,
   );
+  // "Best price" only means something against another price: two or more
+  // stores with a real one (G2-176). The top row is then the cheapest.
+  const comparesPrices = storeRows.filter(realPrice).length >= 2;
   const defaultColor = useMemo(() => {
     if (!product.colorImages) return null;
     return product.colors.find((c) => (product.colorImages![c]?.length ?? 0) > 0) ?? null;
@@ -702,7 +705,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                           ) : (
                             <span className="block text-[12px] text-[var(--foreground-muted)]">{s.noPrice}</span>
                           )}
-                          {i === 0 && realPrice(retailer) && <span className="block text-[11px] font-medium text-[var(--foreground)]">{t.bestPrice}</span>}
+                          {i === 0 && comparesPrices && <span className="block text-[11px] font-medium text-[var(--foreground)]">{t.bestPrice}</span>}
                         </span>
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-[var(--foreground-muted)]">
                           <path d="M9 6l6 6-6 6" />
@@ -731,7 +734,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <p translate="no" className="text-sm text-[var(--foreground)] truncate">{retailer.name}</p>
-                            {i === 0 && realPrice(retailer) && (
+                            {i === 0 && comparesPrices && (
                               <span className="shrink-0 text-[8px] tracking-[0.14em] uppercase font-medium text-[var(--foreground)] bg-[var(--fg-overlay-08)] rounded-full px-2 py-0.5">
                                 {t.best}
                               </span>

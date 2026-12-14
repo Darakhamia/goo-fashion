@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { allLandings } from "@/lib/server/landing";
+import { allLandings, catalogueCounts } from "@/lib/server/landing";
+import { formatCount } from "@/lib/price";
 import { pageMetadata } from "@/lib/seo";
 
 // Regenerated at most every five minutes, like the brand pages it lists.
@@ -34,7 +35,8 @@ function letterOf(name: string): string {
 
 /** Every brand page, A to Z — the hub the brand pages hang from. */
 export default async function BrandsPage() {
-  const brands = (await allLandings())
+  const [landings, counts] = await Promise.all([allLandings(), catalogueCounts()]);
+  const brands = landings
     .filter((l) => l.kind === "brand")
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
@@ -54,7 +56,7 @@ export default async function BrandsPage() {
           All brands
         </h1>
         <p className="mt-4 text-sm text-[var(--foreground-muted)] max-w-sm max-md:mt-1.5 max-md:text-[15px]">
-          {brands.length} brands in the catalog, A to Z.
+          {formatCount(counts.brands)} brands in the catalog, A to Z.
         </p>
       </section>
 

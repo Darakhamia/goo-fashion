@@ -5,7 +5,8 @@ export const revalidate = 60;
 import type { Metadata } from "next";
 import HomeHero from "@/components/home/HomeHero";
 import { HomeLooks, HowGooWorks, NewInRail } from "@/components/home/HomeSections";
-import { getCatalogueCounts, getHomepageLooks, getNewInProducts, getOutfitById, readHomepageLookId } from "@/lib/data/db";
+import { getHomepageLooks, getNewInProducts, getOutfitById, readHomepageLookId } from "@/lib/data/db";
+import { catalogueCounts } from "@/lib/server/landing";
 import JsonLd from "@/components/seo/JsonLd";
 import { SITE_NAME, organizationJsonLd, pageMetadata, websiteJsonLd } from "@/lib/seo";
 import type { Outfit } from "@/lib/types";
@@ -57,7 +58,8 @@ export default async function HomePage() {
   const [{ outfits, total }, newIn, counts, chosen] = await Promise.all([
     getHomepageLooks(LOOKS),
     getNewInProducts(NEW_IN),
-    getCatalogueCounts(),
+    // The same numbers /brands and /sitemap-page quote (G2-176).
+    catalogueCounts(),
     chosenLook(),
   ]);
   const look = chosen ?? lookOfTheDay(outfits);

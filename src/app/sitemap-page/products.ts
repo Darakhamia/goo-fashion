@@ -13,6 +13,7 @@
 import { cache } from "react";
 import { readSitemapProducts, type SitemapProduct } from "@/lib/server/sitemap-products";
 import { withTimeout } from "@/lib/server/with-timeout";
+import { hiddenListedPieces } from "@/lib/server/hidden-pieces";
 
 /** Products on one page. 500 keep a page well under 1 MB. */
 export const PRODUCTS_PER_PAGE = 500;
@@ -39,10 +40,18 @@ const byBrandThenName = (a: SitemapProduct, b: SitemapProduct) =>
   a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
   a.id.localeCompare(b.id);
 
-/** Every listed product in sitemap order. Bounded: the page is prerendered during `next build`. */
+/**
+ * Every listed product in sitemap order, less those the storefront hides
+ * (no photo): the page counts as the homepage and /browse do (G2-176), and its
+ * last page ends at that count. Bounded: the page is prerendered during `next build`.
+ */
 export const sitemapProducts = cache(async (): Promise<SitemapProduct[]> => {
-  const list = await withTimeout(readSitemapProducts(), [], "sitemap products");
-  return [...list].sort(byBrandThenName);
+  const [list, hidden] = await Promise.all([
+    withTimeout(readSitemapProducts(), [], "sitemap products"),
+    withTimeout(hiddenListedPieces(), [], "sitemap hidden pieces"),
+  ]);
+  const gone = new Set(hidden.map((h) => h.id));
+  return list.filter((p) => !gone.has(p.id)).sort(byBrandThenName);
 });
 
 /** "Acne Studios – Arket": the first and last brand among some products. */
