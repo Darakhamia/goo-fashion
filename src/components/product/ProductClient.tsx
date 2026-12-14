@@ -322,7 +322,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                       alt={i === 0 ? s.byBrand(shownName, product.brand) : `${shownName} ${i + 1}`}
                       fill
                       priority={i === 0}
-                      sizes="(max-width: 768px) 100vw, 480px"
+                      sizes={MAIN_PHOTO_SIZES}
                       className="object-contain"
                     />
                   )}
@@ -412,7 +412,7 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
                   alt={s.byBrand(shownName, product.brand)}
                   fill
                   priority
-                  sizes="(max-width: 1023px) 100vw, 480px"
+                  sizes={MAIN_PHOTO_SIZES}
                   className="object-contain transition-opacity duration-[260ms] ease-in-out"
                   style={{ opacity: imgVisible ? 1 : 0 }}
                 />
@@ -916,9 +916,16 @@ export default function ProductClient({ product, relatedProducts, outfitsWithPro
   );
 }
 
+/** One `sizes` for the main photo in the phone carousel and the desktop
+ *  gallery: both ask for the same file, so the page preloads it once at any
+ *  width instead of two files between 769 and 1023 px (G2-166). */
+const MAIN_PHOTO_SIZES = "(max-width: 1023px) 100vw, 480px";
+
 /**
  * A store's mark: the logo from the admin store library, else the site's
- * favicon, else its initials. Size comes from `className`.
+ * favicon, else its initials. Size comes from `className`. The logos are
+ * `loading="lazy"`: without it React preloads every plain `<img>` in <head>,
+ * and a store's favicon took a slot ahead of the product photo (G2-166).
  */
 function RetailerLogo({ name, url, libraryLogo, className }: { name: string; url: string; libraryLogo: string | null; className: string }) {
   let domain = "";
@@ -932,6 +939,7 @@ function RetailerLogo({ name, url, libraryLogo, className }: { name: string; url
           alt={name}
           width={40}
           height={40}
+          loading="lazy"
           className="w-full h-full object-contain p-1.5"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).style.display = "none";
@@ -945,6 +953,7 @@ function RetailerLogo({ name, url, libraryLogo, className }: { name: string; url
           alt={name}
           width={40}
           height={40}
+          loading="lazy"
           className="w-full h-full object-cover"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).style.display = "none";
