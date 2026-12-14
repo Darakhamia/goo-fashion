@@ -21,7 +21,9 @@
  *   node scripts/uk-pages-check.mjs --only=product,outfit
  *
  * The product and outfit pages are the first ones `/browse` links to; the brand
- * page is the first brand on `/brands`. The look builder (G2-112) opens with
+ * page is the first brand on `/brands`. `/brands` itself and `/sitemap-page`
+ * are read too (G2-177): their names — brands, outfits, articles — are marked
+ * `translate="no"`, while categories and styles are translated. The look builder (G2-112) opens with
  * the first three pieces of `/browse` in its top, bottom and shoes slots; the
  * bag (`/cart`, and the header's bag opened over it) holds three pieces from
  * two stores, put in the browser's storage before the page loads. The AI
@@ -188,6 +190,8 @@ const PAGES = [
   ["browse", "/browse"],
   ["browse-outfits", "/browse?view=outfits"],
   ["category", "/c/tops"],
+  ["brands", "/brands"],
+  ["sitemap", "/sitemap-page"],
   ["brand", null],
   ["product", null],
   ["outfit", null],

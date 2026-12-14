@@ -2371,6 +2371,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 14.12: числа лимитов и тарифы не трогать. Твои файлы: `src/app/brands/page.tsx` (строки, не числа — числа в G2-176: влей master перед PR), `src/app/sitemap-page/page.tsx` (названия), `src/app/api/stylist/chat/route.ts` (только тексты лимита), `scripts/uk-pages-check.mjs`.
+- Сделано 14.12 (исполнитель G2-177): `/brands` — «Бренди», «Усі бренди», «N брендів у каталозі, від A до Z.» (`pluralUk`), названия брендов `translate="no"`; числа не трогал. `/sitemap-page` — категории и подкатегории через `ukCategory` («Верхній одяг · Фліски»), стили через `ukStyle` («Образи: Стрітвір», стили под образами тоже), названия брендов, образов, статей, диапазонов товаров и домен — `translate="no"`. Стилист: сообщения 429 (`too_fast`, `guest_limit`, `daily_limit`) по-украински, когда язык ответа украинский (`replyLanguage` с `locale` из запроса); русский — только если сообщение русское на английском сайте; числа лимитов те же. `uk-pages-check` читает `/brands` и `/sitemap-page`. Wiki — `public-site.md`, `looks-ai.md`.
+- Проверено (стенд `site-screens`, 14.12): `node scripts/uk-pages-check.mjs --only=brands,sitemap` — 390 и 1280: «No English interface text.» (до правки домена в подвале был 1 найденный текст). `replyLanguage`: hello+uk → Ukrainian, «привет как дела»+uk → Ukrainian, +en → Russian, hello+en → English; 20/50/150 → «повідомлень». Сам 429 на стенде не воспроизвести: без Upstash лимитов нет.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

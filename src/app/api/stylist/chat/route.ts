@@ -32,6 +32,7 @@ import { storefrontRates } from "@/lib/server/fx";
 import { applyFormat, ratesToUsd } from "@/lib/currency";
 import { itemPrice } from "@/lib/price";
 import { shownAmount } from "@/lib/shown-total";
+import { pluralUk } from "@/lib/i18n/locale";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -1061,6 +1062,8 @@ export async function POST(req: Request) {
   // The interface language decides; see stylist/reply (G2-148).
   const language = replyLanguage(userMessage, siteLocale(rawBody.locale));
   const ru = language === "Russian";
+  // Limit messages in the reply's language; Russian only when the message is (G2-177).
+  const uk = language === "Ukrainian";
   // The site's rates, read while the rest of the request is checked.
   const ratesPromise = storefrontRates().catch(() => null);
 
@@ -1069,7 +1072,9 @@ export async function POST(req: Request) {
   if (!minuteLimit.allowed) {
     return NextResponse.json(
       {
-        error: ru
+        error: uk
+          ? "Занадто швидко — зачекайте трохи й спробуйте знову."
+          : ru
           ? "Слишком быстро — подождите немного и попробуйте снова."
           : "Too fast — wait a moment and try again.",
         // For the page to say it in the reader's language (G2-114).
@@ -1117,7 +1122,9 @@ export async function POST(req: Request) {
     if (!anonDaily.allowed) {
       return NextResponse.json(
         {
-          error: ru
+          error: uk
+            ? "Денний безкоштовний ліміт вичерпано. Увійдіть в акаунт, щоб далі спілкуватися зі стилістом."
+            : ru
             ? "Дневной бесплатный лимит исчерпан. Войдите в аккаунт, чтобы продолжить общение со стилистом."
             : "You've reached today's free limit. Sign in to keep chatting with the stylist.",
           code: "guest_limit",
@@ -1133,10 +1140,12 @@ export async function POST(req: Request) {
   if (userId && dailyLimit !== null) {
     usageCount = await getDailyUsage(userId);
     if (usageCount >= dailyLimit) {
-      const planLabel = userPlan === "premium" ? "Premium" : ru ? "более высокий план" : "a higher plan";
+      const planLabel = userPlan === "premium" ? "Premium" : uk ? "вищий тариф" : ru ? "более высокий план" : "a higher plan";
       return NextResponse.json(
         {
-          error: ru
+          error: uk
+            ? `Ви використали всі ${dailyLimit} ${pluralUk(dailyLimit, "повідомлення", "повідомлення", "повідомлень")} на сьогодні. Оформіть ${planLabel}, щоб отримати більше.`
+            : ru
             ? `Вы использовали все ${dailyLimit} сообщений на сегодня. Оформите ${planLabel}, чтобы получить больше.`
             : `You've used all ${dailyLimit} messages for today. Upgrade to ${planLabel} for more.`,
           code: "daily_limit",
