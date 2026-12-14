@@ -11,8 +11,8 @@ import { defineDict } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 
 const LABELS = defineDict({
-  en: { "/browse": "Browse", "/builder": "Builder", "/blog": "Journal", "/saved": "My likes", "/profile": "Profile", main: "Main" },
-  uk: { "/browse": "Каталог", "/builder": "Конструктор", "/blog": "Журнал", "/saved": "Вподобане", "/profile": "Профіль", main: "Головне меню" },
+  en: { "/browse": "Browse", "/builder": "Builder", "/blog": "Journal", "/saved": "My likes", "/profile": "Profile", main: "Sections" },
+  uk: { "/browse": "Каталог", "/builder": "Конструктор", "/blog": "Журнал", "/saved": "Вподобане", "/profile": "Профіль", main: "Розділи" },
 });
 
 const TABS = [

@@ -24,15 +24,30 @@ export interface SectionProduct {
  * card's surface, like and bag buttons — a reading aid inside an article, not
  * a shop grid.
  */
-export default function ShopTheSection({ products }: { products: SectionProduct[] }) {
+export default function ShopTheSection({
+  products,
+  id,
+  heading,
+}: {
+  products: SectionProduct[];
+  /** Unique on the page: the region's name is read from `${id}-title` and `${id}-heading`. */
+  id: string;
+  /** The section's own heading as plain text, so each region has its own name (G2-168). */
+  heading: string;
+}) {
   if (!products.length) return null;
+  // Named by the visible title in the reader's language and, after it, the
+  // section's heading kept in a hidden span: an article has a rail per
+  // section, and four landmarks all called "Shop this section" can't be told
+  // apart in a screen reader's list (axe landmark-unique, G2-168).
   return (
     <aside
-      aria-label="Shop this section"
+      aria-labelledby={`${id}-title ${id}-heading`}
       className="mt-8 mb-2 border-y border-[var(--border)] py-5 max-md:mt-6 max-md:py-4"
     >
+      <span id={`${id}-heading`} hidden>{heading}</span>
       <div className="flex items-baseline justify-between mb-3">
-        <p className="text-[15px] font-semibold text-[var(--foreground)] max-md:text-[17px]"><ByLocale en="Shop this section" uk="Купити з цього розділу" /></p>
+        <p id={`${id}-title`} className="text-[15px] font-semibold text-[var(--foreground)] max-md:text-[17px]"><ByLocale en="Shop this section" uk="Купити з цього розділу" /></p>
         <span className="text-[11px] text-[var(--foreground-muted)] max-md:text-[12px]">
           <ByLocale
             en={`${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
