@@ -36,7 +36,7 @@ export const STRINGS_UK: CookieStrings = {
   kicker: "Юридична інформація",
   title: "Політика щодо файлів cookie",
   // The date sitemap.xml gives this page: keep LEGAL_UPDATED in app/sitemap.ts in step.
-  lastUpdated: "Оновлено: 11 грудня 2026 р.",
+  lastUpdated: "Оновлено: 14 грудня 2026 р.",
   introBeforeLink:
     "Ця Політика щодо файлів cookie перелічує всі файли cookie та ключі сховища браузера, які фактично використовує Goo Fashion, пояснює, для чого потрібен кожен із них і як ви можете ними керувати. Вона доповнює нашу",
   introLink: "Політику конфіденційності",
@@ -190,6 +190,7 @@ export const SECTIONS_UK: LegalSection[] = [
           <ul className="list-none space-y-2">
             <StorageKey name="stylist_chat_v1" purpose="зберігає вашу розмову з AI-стилістом, поки ви переходите між сторінками; очищується, коли ви закриваєте вкладку" />
             <StorageKey name="goo-cart-opened" purpose="які магазини з вашого кошика ви вже відкрили в цій вкладці" />
+            <StorageKey name="goo-chunk-reload" purpose="коли сторінка востаннє сама перезавантажилася після оновлення сайту, щоб це сталося лише раз" />
             <StorageKey name="goo-browse-views" purpose="ваші останні фільтри каталогу й місце прокрутки, щоб кнопка «Назад» повертала туди ж" />
           </ul>
         </div>
