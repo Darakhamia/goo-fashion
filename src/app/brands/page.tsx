@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { allLandings } from "@/lib/server/landing";
+import { allLandings, catalogueCounts } from "@/lib/server/landing";
+import { formatCount } from "@/lib/price";
 import { pageMetadata } from "@/lib/seo";
 import ByLocale from "@/components/i18n/ByLocale";
 import { pluralUk } from "@/lib/i18n/locale";
@@ -36,7 +37,8 @@ function letterOf(name: string): string {
 
 /** Every brand page, A to Z — the hub the brand pages hang from. */
 export default async function BrandsPage() {
-  const brands = (await allLandings())
+  const [landings, counts] = await Promise.all([allLandings(), catalogueCounts()]);
+  const brands = landings
     .filter((l) => l.kind === "brand")
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
@@ -58,8 +60,8 @@ export default async function BrandsPage() {
         <p className="mt-4 text-sm text-[var(--foreground-muted)] max-w-sm max-md:mt-1.5 max-md:text-[15px]">
           {/* Rendered in English on the server; the Ukrainian is swapped in after mount (G2-177). */}
           <ByLocale
-            en={`${brands.length} brands in the catalog, A to Z.`}
-            uk={`${brands.length} ${pluralUk(brands.length, "бренд", "бренди", "брендів")} у каталозі, від A до Z.`}
+            en={`${formatCount(counts.brands, "en")} brands in the catalog, A to Z.`}
+            uk={`${formatCount(counts.brands, "uk")} ${pluralUk(counts.brands, "бренд", "бренди", "брендів")} у каталозі, від A до Z.`}
           />
         </p>
       </section>

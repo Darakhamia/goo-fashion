@@ -631,6 +631,27 @@ export async function allLandings(): Promise<Landing[]> {
   return landingsFrom(facets, tree);
 }
 
+/**
+ * How many pieces and brands the catalogue shows (G2-176): the homepage, /brands
+ * and /sitemap-page all quote these. Pieces are the cards /browse lists — one
+ * per colour group, those without a photo left out (G2-125); brands are the
+ * brand pages /brands lists — one per brand with at least one such piece,
+ * "Adidas" and "adidas" one. Pure, for a check without a database.
+ */
+export function catalogueCountsFrom(facets: Facet[]): { pieces: number; brands: number } {
+  return { pieces: sum(facets), brands: brandGroups(facets).size };
+}
+
+/** `catalogueCountsFrom` the catalogue as it is. Zeros when it cannot be read: the pages then leave the numbers out. */
+export async function catalogueCounts(): Promise<{ pieces: number; brands: number }> {
+  try {
+    return catalogueCountsFrom((await loadLandingCatalog()).facets);
+  } catch (e) {
+    console.error("[landing] catalogueCounts:", e instanceof Error ? e.message : e);
+    return { pieces: 0, brands: 0 };
+  }
+}
+
 /** `allLandings` for given facets: pure, so it can be checked without a database. */
 export function landingsFrom(facets: Facet[], tree: CategoryGroup[]): Landing[] {
   const out: Landing[] = [];

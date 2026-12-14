@@ -18,8 +18,8 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { hasPhoto } from "@/lib/data/db";
 import { gonePhotoUrls, photoChecksReady } from "@/lib/data/photo-check";
 
-/** A hidden listed piece, as a facet counts it: [brand, category, subcategory]. */
-export type HiddenPiece = { brand: string; category: string; sub: string | null };
+/** A hidden listed piece, as a facet counts it: [brand, category, subcategory]; and its id, for lists (G2-176). */
+export type HiddenPiece = { id: string; brand: string; category: string; sub: string | null };
 
 type Row = {
   id: string;
@@ -87,7 +87,7 @@ export async function hiddenListedPieces(): Promise<HiddenPiece[]> {
         )[0];
         if (listed.id !== r.id || group.some(visible)) continue;
       }
-      hidden.push({ brand: r.brand, category: r.category, sub: r.subcategory });
+      hidden.push({ id: r.id, brand: r.brand, category: r.category, sub: r.subcategory });
     }
     return hidden;
   } catch (e) {

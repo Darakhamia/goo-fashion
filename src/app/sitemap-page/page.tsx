@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllOutfits, getAllBlogPosts } from "@/lib/data/db";
 import { withTimeout } from "@/lib/server/with-timeout";
-import { allLandings } from "@/lib/server/landing";
+import { allLandings, catalogueCounts } from "@/lib/server/landing";
+import { formatCount } from "@/lib/price";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
 import { outfitDisplayName, pageMetadata } from "@/lib/seo";
 import MoneyText from "@/components/ui/MoneyText";
@@ -31,10 +32,14 @@ function T({ en, uk }: { en: string; uk: string }) {
   return <ByLocale en={en} uk={uk} />;
 }
 
-/** "12 items" / «12 товарів». */
+/** "12 items" / «12 товарів»; "14,318" / «14 318» (G2-176). */
 function count(n: number, en: string, one: string, few: string, many: string) {
-  const num = n.toLocaleString("en-US");
-  return <T en={`${num} ${en}`} uk={`${n.toLocaleString("uk-UA")} ${pluralUk(n, one, few, many)}`} />;
+  return <T en={`${formatCount(n, "en")} ${en}`} uk={`${formatCount(n, "uk")} ${pluralUk(n, one, few, many)}`} />;
+}
+
+/** A bare number with its digits grouped by the visitor's language. */
+function Num({ n }: { n: number }) {
+  return <T en={formatCount(n, "en")} uk={formatCount(n, "uk")} />;
 }
 
 type SiteLink = { href: string; en: string; uk: string };
@@ -72,11 +77,13 @@ export default async function SitemapPage() {
   // Bounded, not just error-handled: this runs during `next build`, and a
   // database that goes quiet rather than failing would otherwise hang the deploy
   // until the platform's own timeout kills it. See lib/server/with-timeout.
-  const [products, outfits, blogPosts, landings] = await Promise.all([
+  const [products, outfits, blogPosts, landings, counts] = await Promise.all([
     sitemapProducts(),
     withTimeout(getAllOutfits(), [], "sitemap outfits"),
     withTimeout(getAllBlogPosts({ publishedOnly: true }), [], "sitemap posts"),
     withTimeout(allLandings(), [], "sitemap landing pages"),
+    // The number of pieces the homepage and /browse quote (G2-176).
+    withTimeout(catalogueCounts(), { pieces: 0, brands: 0 }, "sitemap counts"),
   ]);
   // The products themselves are on pages of their own (G2-86): all of them
   // here made this page 23 MB.
@@ -140,7 +147,7 @@ export default async function SitemapPage() {
                 <T en="Outfits" uk="Образи" />
               </p>
               <p className="text-5xl font-black text-[var(--foreground)] max-md:text-[32px] max-md:font-semibold">
-                {outfits.length}
+                <Num n={outfits.length} />
               </p>
               <Link
                 href="/browse"
@@ -156,7 +163,7 @@ export default async function SitemapPage() {
                 <T en="Products" uk="Товари" />
               </p>
               <p className="text-5xl font-black text-[var(--foreground)] max-md:text-[32px] max-md:font-semibold">
-                {products.length}
+                <Num n={counts.pieces || products.length} />
               </p>
               <Link
                 href="/browse"
@@ -254,13 +261,18 @@ export default async function SitemapPage() {
 
       {/* Products, a page per PRODUCTS_PER_PAGE */}
       {pages.length > 0 && (
-        <ListSection label={<T en="Products" uk="Товари" />} title={count(products.length, "items", "товар", "товари", "товарів")}>
+        <ListSection label={<T en="Products" uk="Товари" />} title={count(counts.pieces || products.length, "items", "товар", "товари", "товарів")}>
           <LinkList
             rows={pages.map((p) => ({
               href: p.path,
               title: p.label,
               name: true,
-              note: <T en={`Products ${p.from}–${p.to}`} uk={`Товари ${p.from}–${p.to}`} />,
+              note: (
+                <T
+                  en={`Products ${formatCount(p.from, "en")}–${formatCount(p.to, "en")}`}
+                  uk={`Товари ${formatCount(p.from, "uk")}–${formatCount(p.to, "uk")}`}
+                />
+              ),
             }))}
           />
         </ListSection>
