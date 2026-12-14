@@ -147,6 +147,7 @@ const SECTIONS: LegalSection[] = [
           <ul className="list-none space-y-2">
             <StorageKey name="stylist_chat_v1" purpose="keeps your AI Stylist conversation while you move between pages; cleared when the tab closes" />
             <StorageKey name="goo-cart-opened" purpose="which stores from your cart you have already opened in this tab" />
+            <StorageKey name="goo-chunk-reload" purpose="the time the page last reloaded itself after a site update, so it does so only once" />
             <StorageKey name="goo-browse-views" purpose="your last catalogue filters and scroll position, so the Back button returns you to the same place" />
           </ul>
         </div>
@@ -238,7 +239,7 @@ const STRINGS_EN: CookieStrings = {
   kicker: "Legal",
   title: "Cookie Policy",
   // The date sitemap.xml gives this page: keep LEGAL_UPDATED in app/sitemap.ts in step.
-  lastUpdated: "Last updated: December 11, 2026",
+  lastUpdated: "Last updated: December 14, 2026",
   introBeforeLink:
     "This Cookie Policy lists every cookie and browser-storage key Goo Fashion actually uses, what each one is for, and how you can control them. It supplements our",
   introLink: "Privacy Policy",

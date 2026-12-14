@@ -71,5 +71,8 @@ export function reloadOnceForChunkError(): boolean {
  * - `error` in the capture phase: a <script> or <link rel=stylesheet> from
  *   `/_next/static/` that failed to load (no bubbling, hence capture);
  * - `unhandledrejection`: a lazy import that failed outside any boundary.
+ *
+ * The key is spelled out (= STORAGE_KEY): `npm run cookie:check` reads the
+ * keys written in code from their literal text, and /cookie names this one.
  */
-export const CHUNK_RECOVERY_SCRIPT = `(function(){var K=${JSON.stringify(STORAGE_KEY)},W=${RELOAD_WINDOW_MS},R=new RegExp(${JSON.stringify(CHUNK_ERROR_SOURCE)},"i");function go(){try{if(!navigator.onLine)return;var l=Number(sessionStorage.getItem(K)||0);if(Date.now()-l<W)return;sessionStorage.setItem(K,String(Date.now()))}catch(e){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||(t.tagName==="LINK"&&t.rel==="stylesheet"))){var u=t.src||t.href||"";if(u.indexOf("/_next/static/")>=0)go()}},true);addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&R.test(String(r.name)+" "+String(r.message)))go()})})()`;
+export const CHUNK_RECOVERY_SCRIPT = `(function(){var W=${RELOAD_WINDOW_MS},R=new RegExp(${JSON.stringify(CHUNK_ERROR_SOURCE)},"i");function go(){try{if(!navigator.onLine)return;var l=Number(sessionStorage.getItem("goo-chunk-reload")||0);if(Date.now()-l<W)return;sessionStorage.setItem("goo-chunk-reload",String(Date.now()))}catch(e){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||(t.tagName==="LINK"&&t.rel==="stylesheet"))){var u=t.src||t.href||"";if(u.indexOf("/_next/static/")>=0)go()}},true);addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&R.test(String(r.name)+" "+String(r.message)))go()})})()`;

@@ -414,9 +414,9 @@
     "semantic_hash": ""
   },
   "src/app/cookie/page.tsx": {
-    "mtime": 1797247654.392031,
-    "seen": 1797248937.5498533,
-    "ast_hash": "45c99073ccd1b7308e27f281cbf40daf",
+    "mtime": 1797249197.7662442,
+    "seen": 1797249264.5494444,
+    "ast_hash": "72bbb1092ef405b25c907235d09e2f8a",
     "semantic_hash": ""
   },
   "src/app/error.tsx": {
@@ -2558,9 +2558,9 @@
     "semantic_hash": ""
   },
   "src/app/cookie/uk.tsx": {
-    "mtime": 1797080733.913436,
-    "seen": 1797205138.594879,
-    "ast_hash": "be3c248c5d145c8ccd2f9f4e006e6126",
+    "mtime": 1797249197.768404,
+    "seen": 1797249264.549447,
+    "ast_hash": "95a39c09f655d751b6fcfaf99d3e89f2",
     "semantic_hash": ""
   },
   "src/app/privacy/uk.tsx": {
@@ -3236,9 +3236,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/public-site.md": {
-    "mtime": 1797248921.8307478,
-    "seen": 1797248937.5592601,
-    "ast_hash": "ffbdea1f82ad2b6544ee062f18d53028",
+    "mtime": 1797249260.120856,
+    "seen": 1797249264.5623677,
+    "ast_hash": "5a46ca5f64798c25fb8fedda4301c2d5",
     "semantic_hash": ""
   },
   "scripts/db-speed/clerk-server-stub.ts": {
@@ -3638,9 +3638,9 @@
     "semantic_hash": ""
   },
   "src/lib/server/sitemap-sections.ts": {
-    "mtime": 1797247654.412031,
-    "seen": 1797248937.5576968,
-    "ast_hash": "7bd599e1baed80e6de677f40a8e0e753",
+    "mtime": 1797249197.7690842,
+    "seen": 1797249264.5602913,
+    "ast_hash": "acbadd3d061a13d7e89e93dac4297568",
     "semantic_hash": ""
   },
   "scripts/hydration-check.mjs": {
@@ -7556,9 +7556,33 @@
     "semantic_hash": ""
   },
   "src/lib/chunk-recovery.ts": {
-    "mtime": 1797248437.0626671,
-    "seen": 1797248937.554633,
-    "ast_hash": "b52595e3d88f8c4575c8537bd8aca6f5",
+    "mtime": 1797249197.7694848,
+    "seen": 1797249264.5564308,
+    "ast_hash": "f3131f2a41103e425259019d799c2eb3",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-161/global-error-1280-dark-en.png": {
+    "mtime": 1797248988.4844317,
+    "seen": 1797249264.5675206,
+    "ast_hash": "f634bc69da895ecf0eb25323ae8f8139",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-161/global-error-1280-light-uk.png": {
+    "mtime": 1797248988.4823196,
+    "seen": 1797249264.5675228,
+    "ast_hash": "59b893b2be92f64c042f3393d66cf2a3",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-161/global-error-390-dark-uk.png": {
+    "mtime": 1797248988.4807012,
+    "seen": 1797249264.5675244,
+    "ast_hash": "3bfe880a263d64394d50f7bf01701d07",
+    "semantic_hash": ""
+  },
+  "docs/wiki/shots/g2-161/global-error-390-light-en.png": {
+    "mtime": 1797248988.4790142,
+    "seen": 1797249264.5675256,
+    "ast_hash": "47a4a8546495ebe3018627a6b942d01c",
     "semantic_hash": ""
   },
   "package-lock.json": {
