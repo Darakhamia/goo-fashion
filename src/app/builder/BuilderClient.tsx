@@ -35,6 +35,7 @@ import type { CatalogueQuery } from "@/lib/catalogue/query";
 import { useCataloguePages, useSettled } from "@/lib/catalogue/use-catalogue-pages";
 import { CATALOG_BATCH, openingQuery, type BuilderInitial } from "./first-screen";
 import { cardsByIds } from "@/lib/catalogue/fetch-pieces";
+import { draftOf, readDraft, writeDraft } from "./draft";
 import { STYLE_KEYWORD_LIST, normalizeStyleKeywords, styleLabel } from "@/lib/style-keywords";
 import ProductImage from "@/components/product/ProductImage";
 import Image from "@/components/ui/Image";
@@ -57,6 +58,7 @@ const SLOTS = [
   { id: "accessories"  as SlotId, label: "Acc 1",       categories: ["accessories", "bags", "swimwear"] },
   { id: "accessories2" as SlotId, label: "Acc 2",       categories: ["accessories", "bags", "swimwear"] },
 ];
+const SLOT_IDS = SLOTS.map(s => s.id);
 
 type CatalogItem = { kind: "product"; key: string; product: Product; forcedVariant?: ProductSwatch | null };
 
@@ -560,6 +562,9 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
   const mobileScrollRef = useRef<HTMLDivElement>(null);
   const catalogScrollRef = useRef<HTMLDivElement>(null);
   const hasRestoredFromURL = useRef(false);
+  // The selection as last drawn, for the draft restore that lands after a fetch.
+  const selectionNow = useRef(selection);
+  useEffect(() => { selectionNow.current = selection; }, [selection]);
 
   // Generation state
   const [generating, setGenerating] = useState(false);
@@ -689,6 +694,9 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
       }
     });
     window.history.replaceState({}, "", url.toString());
+    // The same ids as this device's draft, so a bare /builder opens the look
+    // again (G2-172). Editing a saved look keeps that look, not the draft.
+    if (!url.searchParams.has("editId")) writeDraft(draftOf(url.searchParams, SLOT_IDS));
   }, []);
 
   // Restore selection from URL params — runs only ONCE, with the cards of the
@@ -706,15 +714,20 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
       url.searchParams.delete("ask");
       window.history.replaceState({}, "", url.toString());
     }
+    // A bare /builder starts from this device's last look (G2-172); an address
+    // that names pieces wins over it.
+    const named = SLOTS.some(({ id }) => params.get(id));
+    const draft = !named && !params.has("editId") ? readDraft(SLOT_IDS) : null;
+    draft?.forEach((v, k) => params.set(k, v));
     const pids = SLOTS.map(({ id }) => params.get(id)).filter((pid): pid is string => Boolean(pid));
-    const restore = (cards: Map<string, Product>) => restoreFromURL(params, cards);
+    const restore = (cards: Map<string, Product>) => restoreFromURL(params, cards, draft !== null);
     if (pids.length === 0) restore(new Map());
     else cardsByIds(pids).then(restore, () => restore(new Map()));
     // Once, on entry: re-running would overwrite the shopper's edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function restoreFromURL(params: URLSearchParams, cards: Map<string, Product>) {
+  function restoreFromURL(params: URLSearchParams, cards: Map<string, Product>, fromDraft = false) {
     const restored: Partial<Record<SlotId, Product>> = {};
     const restoredVariants: Partial<Record<SlotId, string>> = {};
     let found = false;
@@ -733,9 +746,26 @@ export default function BuilderClient({ initial }: { initial: BuilderInitial }) 
         }
       }
     }
-    if (found) {
+    if (fromDraft) {
+      // Into the address too (share, reload), without the pieces that are gone.
+      // A piece the shopper picked while the cards loaded wins over the draft.
+      if (Object.values(selectionNow.current).some(Boolean)) return;
       setSelection(restored);
       if (Object.keys(restoredVariants).length > 0) setVariantOverrides(restoredVariants);
+      updateURL(restored, restoredVariants);
+    } else if (found) {
+      setSelection(restored);
+      if (Object.keys(restoredVariants).length > 0) setVariantOverrides(restoredVariants);
+      // A shared link is now this device's look; editing a saved look is not.
+      if (!params.has("editId")) {
+        const draft: Record<string, string> = {};
+        for (const { id } of SLOTS) {
+          if (!restored[id]) continue;
+          draft[id] = restored[id]!.id;
+          if (restoredVariants[id]) draft[`${id}_variant`] = restoredVariants[id]!;
+        }
+        writeDraft(draft);
+      }
     }
 
     // Restore generated image from the saved look so that if items are changed
