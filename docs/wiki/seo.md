@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/seo.ts src/lib/server/fx.ts src/app/product/[id]/page.tsx src/app/outfit/[id]/page.tsx src/app/api/exchange-rates/ scripts/price-agree-check.mjs src/app/browse/page.tsx src/app/robots.ts src/app/page.tsx src/app/sitemap.ts src/app/sitemap-index.xml/ src/lib/server/sitemap-sections.ts src/lib/server/sitemap-products.ts src/app/sitemap-page/ src/lib/server/landing.ts src/components/landing/LandingView.tsx src/app/brands/ src/app/c/ src/lib/server/outfit-landing.ts src/app/outfits/[style]/ src/app/blog/[slug]/page.tsx next.config.ts supabase/migrations/051_landing_page_offset.sql scripts/landing-pages-check.mjs scripts/outfits-seo-check.mjs src/proxy.ts src/lib/server/removed-products.ts supabase/migrations/044_removed_products.sql supabase/migrations/050_landing_real_price_range.sql supabase/migrations/052_landing_cheapest_cards.sql scripts/og-image-check.mjs src/lib/image.ts src/app/look/[id]/page.tsx scripts/title-length-check.mjs src/app/about/layout.tsx src/app/plans/layout.tsx src/app/plans/page.tsx src/app/builder/layout.tsx src/app/contacts/ src/app/cookie/ src/app/privacy/ src/app/blog/page.tsx -->
 # Публичный сайт и SEO: товар и каталог в выдаче
-Сверено с кодом: 2026-12-14, G2-171, G2-161, G2-158, G2-157, G2-145, G2-143, G2-132, G2-131, G2-125, G2-123 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей; G2-110 — нижняя цена категории и бренда считается по карточкам)
+Сверено с кодом: 2026-12-14, G2-172, G2-171, G2-161, G2-158, G2-157, G2-145, G2-143, G2-132, G2-131, G2-125, G2-123 (G2-80, G2-84; G2-105 — украинский на товаре и образе только в браузере; G2-91 — фильтры каталога в адресе; G2-97 — страницы брендов и категорий по 96 вещей; G2-98 — цена 0 и длина заголовка товара; G2-107 — один курс для заголовка и страницы, товар без бренда; G2-108 — тот же курс в диапазонах цен категорий, брендов, образов по стилю и в карточках статей; G2-110 — нижняя цена категории и бренда считается по карточкам)
 
 Страница описывает, что Google видит у товара, у каталога и у главной. Остальное про SEO пока в `README.md`.
 
@@ -175,6 +175,8 @@
 | 401 (1) | Без адреса не понять. Похоже, страница со входом. | Так и надо, если это вход. Уточнить по примеру. |
 | Indexed without content (1) | Без адреса не понять. | Уточнить по примеру. |
 
+Ссылки внутри сайта в 404 тоже не ведут (G2-170): блок «Brands» на странице подкатегории называет только бренды, у которых есть страница `/brands/<бренд>/<подкатегория>` — до правки на проде их было 76 битых, Google видел их на каждой `/c/…`. Проверка — `node scripts/brand-links-check/live.mjs https://goo-fashion.com`, подробно — [catalog.md](catalog.md), «Как проверить».
+
 **Какие примеры выгрузить из Search Console.** «Индексирование → Страницы» → щёлкнуть строку причины → «Экспорт». Нужны: Crawled — currently not indexed, Not found (404), Soft 404, 401, Indexed without content. И отчёт «Файлы Sitemap»: сколько адресов найдено в `sitemap.xml`.
 
 **Временные сбои.** При проверке 2 из 304 страниц брендов в первый раз ответили 502 и тайм-аутом 30 с, со второго раза — 200 за 1 с. Это первая отрисовка страницы, которой нет в кеше, под одновременной нагрузкой. Если Google попадёт на такой ответ, он отложит страницу. Отдельной задачи пока нет: два случая из трёхсот.
@@ -266,7 +268,7 @@
 - 410 отдаёт ту же страницу «не найдено», что и 404, с `X-Robots-Tag: noindex`. Посетитель разницы не видит.
 - Решение «301 или 410» — за Давидом. Если он решит иначе, это одна функция `answerFor` в `src/lib/server/removed-products.ts`.
 
-**Даты юридических страниц** в `sitemap/pages.xml` (`<lastmod>`) вписаны руками в `LEGAL_UPDATED` (`src/lib/server/sitemap-sections.ts`) и совпадают с «Last updated» на странице. `/cookie` — 2026-12-14 (G2-118 — полный список ключей браузера; G2-161 — ключ `goo-chunk-reload`), остальные три — 2026-10-14.
+**Даты юридических страниц** в `sitemap/pages.xml` (`<lastmod>`) вписаны руками в `LEGAL_UPDATED` (`src/lib/server/sitemap-sections.ts`) и совпадают с «Last updated» на странице. `/cookie` — 2026-12-14 (G2-118 — полный список ключей браузера; G2-161 — ключ `goo-chunk-reload`; G2-172 — ключ `goo-builder-draft`, в тот же день, дата не менялась), остальные три — 2026-10-14.
 
 ## Карта сайта для людей `/sitemap-page` (G2-86)
 

@@ -131,6 +131,7 @@ const SECTIONS: LegalSection[] = [
             <StorageKey name="goo-likes:<account id>" purpose="a copy of your account’s likes, used only when our server cannot be reached" />
             <StorageKey name="goo-wishlist-seen:<account id or guest>" purpose="which liked items you have already seen, so only new ones are marked as new" />
             <StorageKey name="goo-saved-outfits / goo-synced-looks" purpose="builder looks saved locally and sync markers" />
+            <StorageKey name="goo-builder-draft" purpose="the pieces of your last unsaved look in the builder (only their ids), so the builder opens with it again; removed when you clear the look" />
             <StorageKey name="goo-onboarding:<account id>" purpose="whether you finished or skipped the welcome questions, so they are not shown again" />
           </ul>
         </div>
