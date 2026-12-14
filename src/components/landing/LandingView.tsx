@@ -55,6 +55,10 @@ interface ShellProps {
  * catalogue. Server-rendered throughout, so the
  * list is in the HTML a crawler reads.
  */
+/** Cards in the grid's first row at its widest (`lg:grid-cols-4`). They load
+ *  with priority, as on /browse, because one of them is the page's LCP (G2-166). */
+export const LANDING_FIRST_ROW = 4;
+
 export function LandingShell({
   path,
   copy,
@@ -347,8 +351,8 @@ export default function LandingView({ page, copy, eyebrow, eyebrowUk, crumbs, re
       }
       pager={<LandingPager page={page} />}
     >
-      {shown.map((product) => (
-        <ProductCard key={product.id} product={cardProduct(product)} />
+      {shown.map((product, i) => (
+        <ProductCard key={product.id} product={cardProduct(product)} priority={i < LANDING_FIRST_ROW} />
       ))}
     </LandingShell>
   );
