@@ -1,6 +1,6 @@
 <!-- wiki:code src/app/ai-stylist/ src/app/look-builder/ src/app/look-images/ src/components/features/ src/lib/feature-pages.ts src/lib/server/feature-example.ts src/components/layout/Footer.tsx -->
 # Страницы функций
-Сверено с кодом: 2026-12-13, G2-147, G2-120, G2-123, G2-80, G2-83
+Сверено с кодом: 2026-12-14, G2-164, G2-147, G2-120, G2-123, G2-80, G2-83
 
 ## Как работает
 
@@ -8,7 +8,7 @@
 
 | Адрес | Про что | Главная кнопка |
 |---|---|---|
-| `/ai-stylist` | AI-стилист (чат) | открывает окно стилиста на этой же странице |
+| `/ai-stylist` | AI-стилист (чат) | открывает окно стилиста на этой же странице; его код начинает грузиться при наведении или касании кнопки (`stylistIntent`, G2-164) |
 | `/look-builder` | Конструктор образов | `/builder` |
 | `/look-images` | Картинки образов | `/builder` |
 

@@ -6,6 +6,7 @@ import {
   beacon,
   getSessionId,
   getCountryCode,
+  cachedCountryCode,
   parseUTM,
   detectDevice,
   detectBrowser,
@@ -35,15 +36,36 @@ function reportVital(m: Metric, path: string, device: string) {
 }
 
 /**
- * Runs `work` once the main thread is free (G2-164). Analytics is not what the
- * visitor came for: run straight from the first effects, its work landed in the
- * long task right after hydration, when a phone is busiest and a tap waits.
- * Nothing is lost by waiting — the view is sent within 3 s at the latest, and
- * web-vitals reads the paint and shift entries the browser has buffered.
+ * Page views wait for a free moment of the main thread (G2-164). Analytics is
+ * not what the visitor came for: sent straight from the first effects, its
+ * work landed in the long task right after hydration, when a phone is busiest
+ * and a tap waits. A view still waiting is sent at once when the page is
+ * hidden or left (`pagehide`, `visibilitychange`), so a visitor who leaves
+ * within a second is still counted; otherwise within 3 s.
  */
-function whenIdle(work: () => void): void {
-  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(work, { timeout: 3000 });
-  else window.setTimeout(work, 200);
+const waiting = new Set<(leaving: boolean) => void>();
+let flushOnHide = false;
+
+function runWaiting(work: (leaving: boolean) => void, leaving: boolean): void {
+  if (waiting.delete(work)) work(leaving);
+}
+
+function flushWaiting(): void {
+  for (const work of [...waiting]) runWaiting(work, true);
+}
+
+function whenIdle(work: (leaving: boolean) => void): void {
+  waiting.add(work);
+  if (!flushOnHide) {
+    flushOnHide = true;
+    window.addEventListener("pagehide", flushWaiting);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushWaiting();
+    });
+  }
+  const run = () => runWaiting(work, false);
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(run, { timeout: 3000 });
+  else window.setTimeout(run, 200);
 }
 
 export default function AnalyticsTracker() {
@@ -67,7 +89,16 @@ export default function AnalyticsTracker() {
     if (lastPathRef.current === pathname) return;
     lastPathRef.current = pathname;
 
-    whenIdle(() => sendView(pathname, isHardLoad));
+    // What the view records is read now, at the address it belongs to: a
+    // quick click to the next page must not take this page's UTM or referrer.
+    const view: ViewInput = {
+      pathname,
+      isHardLoad,
+      ua: navigator.userAgent,
+      search: window.location.search,
+      referrer: document.referrer || null,
+    };
+    whenIdle((leaving) => sendView(view, leaving));
   }, [pathname]);
 
   // ── Web vitals (attach once) ────────────────────────────────────────────
@@ -78,23 +109,30 @@ export default function AnalyticsTracker() {
     // admin panel measured an admin page, whatever path it reports from.
     if (shouldSkip(location.pathname)) return;
 
+    // Attached at once, not when idle: web-vitals reports LCP when the page is
+    // first hidden, and a library that arrives after that misses it.
     let cancelled = false;
-    whenIdle(() => {
-      if (!cancelled) attachVitals(() => cancelled);
-    });
+    attachVitals(() => cancelled);
     return () => { cancelled = true; };
   }, []);
 
   return null;
 }
 
+interface ViewInput {
+  pathname: string;
+  isHardLoad: boolean;
+  ua: string;
+  search: string;
+  referrer: string | null;
+}
+
 /** The page view, with the hard load's timings when this is the tab's first page. */
-function sendView(pathname: string, isHardLoad: boolean) {
-  const ua = navigator.userAgent;
+function sendView({ pathname, isHardLoad, ua, search, referrer }: ViewInput, leaving: boolean) {
   const device  = detectDevice(ua);
   const browser = detectBrowser(ua);
   const os      = detectOS(ua);
-  const { utmSource, utmMedium, utmCampaign } = parseUTM(window.location.search);
+  const { utmSource, utmMedium, utmCampaign } = parseUTM(search);
 
   const nav = isHardLoad
     ? (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
@@ -104,12 +142,11 @@ function sendView(pathname: string, isHardLoad: boolean) {
   // so the two cannot disagree.
   const ttfb_ms = nav ? Math.round(nav.responseStart - nav.startTime) : null;
 
-  // Resolve country via Cloudflare trace (cached 24h), then beacon.
-  getCountryCode().then((country) => {
+  const send = (country: string | null) =>
     beacon("/api/analytics/pageview", {
       session_id: getSessionId(),
       path:     pathname,
-      referrer: document.referrer || null,
+      referrer,
       utm_source:   utmSource   ?? null,
       utm_medium:   utmMedium   ?? null,
       utm_campaign: utmCampaign ?? null,
@@ -120,7 +157,11 @@ function sendView(pathname: string, isHardLoad: boolean) {
       load_ms: load_ms && load_ms > 0 && load_ms < 600_000 ? load_ms : null,
       ttfb_ms: ttfb_ms && ttfb_ms > 0 && ttfb_ms < 600_000 ? ttfb_ms : null,
     });
-  });
+  // Leaving the page: send now, with the saved country if there is one (the
+  // server finds it from the IP otherwise) — a request to Cloudflare would not
+  // finish. Otherwise resolve it via Cloudflare's trace (cached 24 h), then send.
+  if (leaving) send(cachedCountryCode());
+  else getCountryCode().then(send);
 }
 
 function attachVitals(cancelled: () => boolean) {

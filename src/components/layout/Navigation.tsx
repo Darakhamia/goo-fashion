@@ -1,5 +1,6 @@
 "use client";
 
+import { stylistIntent } from "@/components/stylist/preload";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
@@ -386,6 +387,7 @@ export default function Navigation() {
           {/* AI Stylist — the one labelled button, so a new visitor sees what it is */}
           <div className="relative mr-1">
             <button
+              {...stylistIntent}
               onClick={() => { toggleStylist(); dismissAiTooltip(); }}
               aria-label={t.openStylist}
               aria-pressed={stylistOpen}
@@ -596,7 +598,7 @@ export default function Navigation() {
               {t.signIn}
             </Link>
           </SignedOut>
-          <button onClick={() => { closeMenu(); toggleStylist(); }} aria-label={t.openStylist} aria-pressed={stylistOpen}
+          <button {...stylistIntent} onClick={() => { closeMenu(); toggleStylist(); }} aria-label={t.openStylist} aria-pressed={stylistOpen}
             className={`w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold text-[var(--foreground)] transition-colors duration-200 ${
               stylistOpen ? "bg-[var(--fg-overlay-08)]" : "hover:bg-[var(--fg-overlay-05)]"
             }`}>
