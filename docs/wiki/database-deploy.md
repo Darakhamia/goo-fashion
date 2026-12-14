@@ -1,6 +1,6 @@
 <!-- wiki:code src/lib/deploy-lag.mjs src/lib/server/build-info.ts scripts/deploy-check/ src/lib/supabase.ts src/lib/server/with-timeout.ts src/lib/server/db-errors.ts src/lib/server/write-row.ts src/lib/server/schema-check.ts src/lib/server/rate-limit.ts src/lib/server/storage/ src/lib/storage.ts src/app/api/admin/schema-check/ src/app/api/admin/migrations/ src/app/api/health/ scripts/migrate.mjs scripts/wiki-check.mjs scripts/ci/ supabase/migrations/000_baseline.sql supabase/migrations/026_migration_runner.sql supabase/migrations/039_schema_snapshot.sql .github/workflows/ nixpacks.toml .npmrc next.config.ts scripts/migration-smoke.sh Dockerfile .dockerignore -->
 # База, миграции, деплой
-Сверено с кодом: 2026-12-13, G2-148, G2-145, G2-75, G2-97
+Сверено с кодом: 2026-12-14, G2-161, G2-148, G2-145, G2-75, G2-97
 
 ## Как работает
 
@@ -97,6 +97,8 @@
 - главная, открытая в Chrome 3 раза, показывает «Application error», не открывается или не грузит кусок скрипта.
 
 GitHub шлёт письмо о красном запуске владельцу задачи — тому, кто последним менял расписание в этом файле. Что именно не так, видно в Summary запуска. Ручной запуск — Actions → «Live site one build» → Run workflow. Локально: `NODE_PATH=$(npm root -g) node scripts/deploy-check/builds.mjs` (`--window=1` — ждать минуту, а не пять; `--no-browser` — без браузера).
+
+**Вкладки посетителей при деплое (G2-161).** Пока Coolify меняет контейнер, или если два контейнера остались надолго, страница от одной сборки может просить файлы другой. Сайт сам перезагружает такую страницу один раз (`src/lib/chunk-recovery.ts`), а ошибка корневого макета показывает обычный экран ошибки (`global-error.tsx`), не белый. Подробно — [public-site.md](public-site.md). Это не заменяет починку двух сборок: при долгом раздвоении страница после перезагрузки всё равно частично сломана.
 
 **Что делать, когда красная из-за двух сборок.** В Coolify у приложения сайта: Deployments → видно, какая выкладка последняя. Затем одно из двух:
 1. Остановить старый контейнер: на сервере `docker ps` покажет два контейнера приложения, остановить тот, чей `SOURCE_COMMIT` (или время запуска) старше: `docker stop <id>`.

@@ -3,6 +3,7 @@ import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { preload } from "react-dom";
 import { ClerkProvider } from "@clerk/nextjs";
+import { clerkJsScriptUrl } from "@clerk/shared/loadClerkJsScript";
 import { LikesProvider } from "@/lib/context/likes-context";
 import { AuthProvider } from "@/lib/context/auth-context";
 import { ThemeProvider } from "@/lib/context/theme-context";
@@ -17,6 +18,7 @@ import CookieConsentBanner from "@/components/consent/CookieConsentBanner";
 import BugReportButton from "@/components/internal/BugReportButton";
 import MotionProvider from "@/components/layout/MotionProvider";
 import { Suspense } from "react";
+import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 
 // Inter Tight and Poppins 500 are declared in globals.css (G2-163): next/font
 // put them in a stylesheet of their own, a second file the browser waited for
@@ -74,6 +76,20 @@ export const viewport: Viewport = {
 // so the build succeeds when the real key isn't present in the build environment.
 const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "pk_test_Y2xlcmsuZXhhbXBsZS5jb20k";
 
+// The script tag ClerkProvider prints loads our small stand-in instead of
+// Clerk's core (~90 KB): it loads the core at once for a signed-in visitor and
+// holds it back for a guest until a Clerk window or the idle page asks for it
+// (G2-162, public/clerk-deferred.js). The core's own address, worked out by
+// Clerk's own rule, rides along in `src`.
+const clerkCoreUrl = clerkJsScriptUrl({
+  publishableKey: clerkKey,
+  clerkJSUrl: process.env.NEXT_PUBLIC_CLERK_JS_URL,
+  clerkJSVersion: process.env.NEXT_PUBLIC_CLERK_JS_VERSION,
+  proxyUrl: process.env.NEXT_PUBLIC_CLERK_PROXY_URL,
+  domain: process.env.NEXT_PUBLIC_CLERK_DOMAIN,
+});
+const clerkJSUrl = `/clerk-deferred.js?v=1&src=${encodeURIComponent(clerkCoreUrl)}`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -83,13 +99,15 @@ export default async function RootLayout({
   const { rates } = await storefrontRates();
   for (const href of FONT_PRELOADS) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
-    <ClerkProvider publishableKey={clerkKey}>
+    <ClerkProvider publishableKey={clerkKey} clerkJSUrl={clerkJSUrl}>
       <html
         lang="en"
         suppressHydrationWarning
         className="dark"
       >
         <head>
+          {/* First in <head>: reloads once when a file of another build fails to load (G2-161, lib/chunk-recovery.ts) */}
+          <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }} />
           {/* Inline script prevents flash of wrong theme on load */}
           <script
             dangerouslySetInnerHTML={{

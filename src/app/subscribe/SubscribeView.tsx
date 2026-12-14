@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useAuth, useUser } from "@clerk/nextjs";
+import { useAuth, useUser } from "@/components/auth/clerk-client";
 import { IMAGE_MONTHLY_LIMITS, PAID_PLAN_IDS, PLANS, STYLIST_DAILY_LIMITS, type PlanId } from "@/lib/plans";
 import { defineDict } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";

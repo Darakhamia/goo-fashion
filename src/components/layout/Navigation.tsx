@@ -6,7 +6,8 @@ import { useState, useEffect, useRef } from "react";
 import { useLikes } from "@/lib/context/likes-context";
 import { useCart } from "@/lib/context/cart-context";
 import { useCurrency, CURRENCIES } from "@/lib/context/currency-context";
-import { SignedIn as ClerkSignedIn, SignedOut as ClerkSignedOut, useClerk, useUser } from "@clerk/nextjs";
+import { useClerk } from "@clerk/nextjs";
+import { SignedIn, SignedOut, useUser } from "@/components/auth/clerk-client";
 import { useStylist } from "@/lib/context/stylist-context";
 import { useTheme } from "@/lib/context/theme-context";
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
@@ -17,17 +18,6 @@ import { CloseIcon, cartTotalText, useCartStores } from "@/components/cart/bag-b
 import { defineDict, pluralUk } from "@/lib/i18n/locale";
 import { useDict } from "@/lib/context/locale-context";
 import MobileMenu from "@/components/layout/MobileMenu";
-
-// Clerk's own <SignedIn>/<SignedOut>, held back until hydration is over. The
-// server never knows who is signed in and renders neither; when Clerk's script
-// loads before React hydrates, Clerk's versions would answer on the first
-// client render and the header no longer matches the server HTML (#418, G2-69).
-function SignedIn({ children }: { children: React.ReactNode }) {
-  return useHydrated() ? <ClerkSignedIn>{children}</ClerkSignedIn> : null;
-}
-function SignedOut({ children }: { children: React.ReactNode }) {
-  return useHydrated() ? <ClerkSignedOut>{children}</ClerkSignedOut> : null;
-}
 
 // What the bag shows inside — its rows and the buy step — loads on the way to
 // the first open, not with every page (G2-156). The bag opens once the code is

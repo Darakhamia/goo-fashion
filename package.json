@@ -26,6 +26,7 @@
   "dependencies": {
     "@clerk/localizations": "3.37.2",
     "@clerk/nextjs": "^6.39.0",
+    "@clerk/shared": "^3.47.2",
     "@supabase/supabase-js": "^2.98.0",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.37.0",

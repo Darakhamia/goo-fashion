@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import type { Gender, Product, StyleKeyword } from "@/lib/types";
 import { STYLE_KEYWORD_LIST, styleLabel } from "@/lib/style-keywords";
 import { sanitizeStylePreferences } from "@/lib/style-profile";

@@ -9,6 +9,7 @@ import { useDict } from "@/lib/context/locale-context";
 import { defineDict } from "@/lib/i18n/locale";
 import { AUTH_VARS, ELEMENTS, PALETTES } from "./clerk-appearance";
 import { setSignUpReasonLine } from "./clerk-localization";
+import { releaseClerkUi } from "./clerk-ui-gate";
 
 /**
  * Sign-in / sign-up, laid out as a page of this site rather than a Clerk card
@@ -116,6 +117,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   useEffect(() => {
     void setSignUpReasonLine(clerk, undefined);
   }, [clerk]);
+
+  // Clerk draws <SignIn>/<SignUp> only once its core is there, and a guest's
+  // core is held back (G2-162): ask for it and the window code as the form
+  // mounts. public/clerk-deferred.js already does on a cold /login or
+  // /register; this covers arriving by a link inside the site.
+  useEffect(() => releaseClerkUi(clerk), [clerk]);
 
   const appearance = {
     variables: {
