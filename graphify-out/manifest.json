@@ -1090,9 +1090,9 @@
     "semantic_hash": ""
   },
   "src/components/auth/AuthForm.tsx": {
-    "mtime": 1797248001.6317036,
-    "seen": 1797249148.4185665,
-    "ast_hash": "59cdfe1f78c1b3e5f7993afb3d0d76da",
+    "mtime": 1797249696.9786055,
+    "seen": 1797249869.0676856,
+    "ast_hash": "1d4355ef331621b4753d011666fa39f7",
     "semantic_hash": ""
   },
   "src/components/product/ProductImage.tsx": {
@@ -2912,9 +2912,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1797249107.5190303,
-    "seen": 1797249148.4235382,
-    "ast_hash": "91d8e2ca661fef2c089648193a180de2",
+    "mtime": 1797249863.2998142,
+    "seen": 1797249869.0771682,
+    "ast_hash": "d2a14df95b227e3a78400978e75c0983",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3188,9 +3188,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/auth-users.md": {
-    "mtime": 1797248931.122226,
-    "seen": 1797249148.423969,
-    "ast_hash": "eb4ec082712481e2b1349e2790c39a60",
+    "mtime": 1797249863.2964365,
+    "seen": 1797249869.077724,
+    "ast_hash": "8e83dd01ea59ea3e9898e4eb7da3d268",
     "semantic_hash": ""
   },
   "docs/wiki/billing.md": {
@@ -5258,9 +5258,9 @@
     "semantic_hash": ""
   },
   "scripts/guest-console-check.mjs": {
-    "mtime": 1797249057.8895462,
-    "seen": 1797249148.4118187,
-    "ast_hash": "be17ce848cd59160ba2d8b41414d71cb",
+    "mtime": 1797249728.6633158,
+    "seen": 1797249869.056875,
+    "ast_hash": "06c9866811874f3c53e441c3303e79fd",
     "semantic_hash": ""
   },
   "docs/wiki/shots/g2-80/about--dark-1280.png": {
@@ -7532,9 +7532,9 @@
     "semantic_hash": ""
   },
   "public/clerk-deferred.js": {
-    "mtime": 1797248917.0356357,
-    "seen": 1797249148.410464,
-    "ast_hash": "bf9ec5d6a72833567093dd3a4bc260a8",
+    "mtime": 1797249690.9685466,
+    "seen": 1797249869.055225,
+    "ast_hash": "437024ac670488b44ae61d2668e2a284",
     "semantic_hash": ""
   },
   "src/components/auth/clerk-client.ts": {

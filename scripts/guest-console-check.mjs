@@ -16,7 +16,10 @@
 // --map serves the base host from that address (a local `next start` behind
 // HTTPS on :443), as in guest-signup-check.mjs.
 //
-// Exits 1 on any console error, early Clerk code or a wrong redirect.
+// Then it opens /login and /register cold, with and without Data Saver: Clerk's
+// form must show within 2 s of `load` (the core is not held back there).
+//
+// Exits 1 on any console error, early Clerk code, a wrong redirect or a slow form.
 // Read-only: it only loads pages.
 import { createRequire } from "node:module";
 
@@ -52,6 +55,19 @@ async function firstLink(browser, path, prefix) {
   );
   await context.close();
   return href;
+}
+
+// Clerk's sign-in or sign-up form on screen within FORM_MS of `load`; 0 or 1 failure.
+const FORM_MS = 2000;
+async function formShows(page, label) {
+  await page.waitForLoadState("load");
+  const seen = await page
+    .waitForSelector(".cl-formButtonPrimary, .cl-socialButtonsBlockButton", { state: "visible", timeout: 15000 })
+    .then(() => page.evaluate(() => Math.round(performance.now() - (performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? 0))))
+    .catch(() => null);
+  const ok = seen !== null && seen <= FORM_MS;
+  console.log(`${label}: Clerk form ${seen === null ? "never shown" : `shown ${seen} ms after load`} ${ok ? "ok" : "SLOW"}`);
+  return ok ? 0 : 1;
 }
 
 (async () => {
@@ -134,7 +150,25 @@ async function firstLink(browser, path, prefix) {
       url.searchParams.get("redirect_url") === path;
     console.log(`${path} as a guest → ${page.url()} ${ok ? "ok" : "WRONG"}`);
     if (!ok) failed++;
+    failed += await formShows(page, `${path} → /login`);
     await context.close();
+  }
+
+  // A cold /login and /register show Clerk's form soon after `load`, Data Saver
+  // or not: the guest's held-back core comes at once there (G2-162).
+  for (const path of ["/login", "/register"]) {
+    for (const saveData of [false, true]) {
+      const context = await browser.newContext(CONTEXT);
+      if (saveData) {
+        await context.addInitScript(() => {
+          Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true });
+        });
+      }
+      const page = await context.newPage();
+      await page.goto(BASE + path, { waitUntil: "load", timeout: 60000 });
+      failed += await formShows(page, `${path}${saveData ? " (Data Saver)" : ""}`);
+      await context.close();
+    }
   }
 
   await browser.close();

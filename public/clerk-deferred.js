@@ -10,9 +10,10 @@
  *
  *  - a visitor with a Clerk session cookie (`__client_uat` above 0): no wait,
  *    the core starts loading as soon as this file runs, as before;
- *  - a guest: until the page asks for it — `window.__gooClerk.now()`, called
- *    by the first Clerk window or form, or once the page is done and the
- *    browser is idle (src/components/auth/clerk-ui-gate.ts).
+ *  - on /login and /register (Clerk's forms): no wait either;
+ *  - a guest elsewhere: until the page asks for it — `window.__gooClerk.now()`,
+ *    called by the first Clerk window or form, or once the page is done and
+ *    the browser is idle (src/components/auth/clerk-ui-gate.ts).
  *
  * Then the stand-in steps aside: the real script runs, makes the real
  * `window.Clerk` (it only does when none is there), and the stand-in passes
@@ -79,7 +80,12 @@
     if (fetching) return fetching;
     // The core builds `window.Clerk` only when there is none.
     if (window.Clerk === stub) delete window.Clerk;
-    fetching = attempt(3);
+    fetching = attempt(3).catch(function (err) {
+      // Every try failed: forget it, so the next call (a tap, a new page) tries again.
+      fetching = null;
+      if (!window.Clerk) window.Clerk = stub;
+      throw err;
+    });
     return fetching;
   }
 
@@ -93,6 +99,9 @@
         if (!real || real === stub || typeof real.load !== "function") throw new Error("Failed to load Clerk");
         return real.load(options);
       });
+      loading.catch(function () {
+        loading = null;
+      });
       return loading;
     },
   };
@@ -104,5 +113,9 @@
 
   window.Clerk = stub;
   window.__gooClerk = { now: now };
-  if (signedIn || window.__gooClerkWanted) now();
+  // /login and /register are Clerk's forms: Clerk draws them only once the core
+  // is there, so it comes at once — also on the way back from Google
+  // (/login/sso-callback) and under Data Saver.
+  var formPage = /^\/(login|register)(\/|$)/.test(location.pathname);
+  if (signedIn || formPage || window.__gooClerkWanted) now();
 })();
