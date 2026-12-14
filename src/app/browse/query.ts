@@ -38,11 +38,13 @@ export const DEFAULT_COLOR_GROUPS: ColorGroup[] = [
  */
 export const FILTER_PARAM_NAMES = [
   "view", "q", "search", "cat", "category", "subcat", "color", "brand",
-  "gender", "style", "season", "ai", "max", "sort",
+  "gender", "style", "season", "ai", "max", "sort", "page",
 ] as const;
 
 /** Prices the filter offers; a link may name any other whole number of dollars. */
 const MOST_PRICE = 100000;
+/** A page number past any catalogue; a bigger one in a link is read as page 1. */
+const MOST_PAGE = 10000;
 const SORTS: readonly SortOption[] = ["featured", "price-asc", "price-desc", "newest"];
 
 /**
@@ -61,6 +63,8 @@ const SORTS: readonly SortOption[] = ["featured", "price-asc", "price-desc", "ne
  *   max      price ceiling in dollars
  *   sort     newest | price-asc | price-desc ("featured" is the default, left out)
  *   view     outfits (pieces is the default, left out)
+ *   page     the page number (G2-171); page 1 is left out. A new filter or
+ *            sort starts again from page 1, so it drops out then too.
  *
  * The older names links and breadcrumbs carry — `search`, `category` — are
  * still read. "Only my likes" is not in the address: a friend's likes are not
@@ -99,6 +103,7 @@ export function filtersFromParams(
 
   const max = Number(params.get("max"));
   const sort = params.get("sort") as SortOption | null;
+  const page = Number(params.get("page"));
 
   return {
     view,
@@ -116,6 +121,7 @@ export function filtersFromParams(
     sort: sort && SORTS.includes(sort) ? sort : ("featured" as SortOption),
     colorGroupIds: [...new Set(colorGroupIds)],
     pendingColorNames,
+    page: Number.isInteger(page) && page > 1 && page <= MOST_PAGE ? page : 1,
   };
 }
 
@@ -132,6 +138,8 @@ export interface ViewFilters {
   aiOnly: boolean;
   maxPrice: number | null;
   sort: SortOption;
+  /** The page number; 1 when left out. */
+  page?: number;
 }
 
 /**
@@ -182,6 +190,7 @@ export function paramsFromFilters(
   if (!pieces && f.aiOnly) params.set("ai", "1");
   if (f.maxPrice !== null) params.set("max", String(f.maxPrice));
   if (f.sort !== "featured") params.set("sort", f.sort);
+  if (f.page && f.page > 1) params.set("page", String(f.page));
   return params;
 }
 

@@ -12,9 +12,9 @@
     "semantic_hash": "b0a99eeaae337e5a567f3e72cece4cea"
   },
   "eslint.config.mjs": {
-    "mtime": 1797258159.0018983,
-    "seen": 1797266366.8316212,
-    "ast_hash": "700f2c1a1a141011a825328e4fd572f8",
+    "mtime": 1797266660.1443295,
+    "seen": 1797266675.0625176,
+    "ast_hash": "b678c925236a91157baa80faea5a2cd3",
     "semantic_hash": ""
   },
   "next.config.ts": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "src/app/browse/page.tsx": {
-    "mtime": 1797258159.1398613,
-    "seen": 1797266366.832079,
-    "ast_hash": "1dfd3fb5a46c73c6ed2932e0c3978370",
+    "mtime": 1797266660.1443295,
+    "seen": 1797266675.0691738,
+    "ast_hash": "6644220b858f0bd24b4130a71e1a55c9",
     "semantic_hash": ""
   },
   "src/app/builder/page.tsx": {
@@ -2444,9 +2444,9 @@
     "semantic_hash": ""
   },
   "src/app/browse/BrowseClient.tsx": {
-    "mtime": 1797265414.5149834,
-    "seen": 1797266366.832076,
-    "ast_hash": "c833766efcdb1c320e3f75b50cb30844",
+    "mtime": 1797266660.1443295,
+    "seen": 1797266675.0691426,
+    "ast_hash": "fc2d3e08f1f2a1ebe5cea2679606ec9f",
     "semantic_hash": ""
   },
   "src/app/builder/layout.tsx": {
@@ -2912,9 +2912,9 @@
     "semantic_hash": ""
   },
   "docs/GOO_2_ROADMAP.md": {
-    "mtime": 1797266351.8123112,
-    "seen": 1797266366.832727,
-    "ast_hash": "f6688e76985bf4aee402b29076382d6c",
+    "mtime": 1797266660.1403296,
+    "seen": 1797266675.0821266,
+    "ast_hash": "4f4d96190234a36d7ebe42105b9c4e2c",
     "semantic_hash": ""
   },
   "docs/TEAM_REVIEW_2026-12-05.md": {
@@ -3068,9 +3068,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/seo.md": {
-    "mtime": 1797266351.8123112,
-    "seen": 1797266366.8327909,
-    "ast_hash": "4a860d65ed9610a72137bffa7ff4b452",
+    "mtime": 1797266665.0721824,
+    "seen": 1797266675.0831969,
+    "ast_hash": "1d7b83934cf81947d02c9ccff582ba8a",
     "semantic_hash": ""
   },
   "src/app/api/admin/translate-products/route.ts": {
@@ -3200,9 +3200,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/catalog.md": {
-    "mtime": 1797266357.6904056,
-    "seen": 1797266366.8327668,
-    "ast_hash": "6c20debafcade02666013406c2d2599a",
+    "mtime": 1797266665.068492,
+    "seen": 1797266675.082744,
+    "ast_hash": "d87f1e2fd6cf7de91de1f9233d035b61",
     "semantic_hash": ""
   },
   "docs/wiki/database-deploy.md": {
@@ -3512,9 +3512,9 @@
     "semantic_hash": ""
   },
   "src/app/browse/query.ts": {
-    "mtime": 1797265406.766089,
-    "seen": 1797266366.8320801,
-    "ast_hash": "ef8594c25158e3262c2af3a36adc3ac9",
+    "mtime": 1797266660.1443295,
+    "seen": 1797266675.0691764,
+    "ast_hash": "14a9ee22b458f1e2a081ad2af3f897ed",
     "semantic_hash": ""
   },
   "src/lib/catalogue/fetch-pieces.ts": {
@@ -7727,6 +7727,12 @@
     "mtime": 1797265513.095801,
     "seen": 1797266366.8322356,
     "ast_hash": "756a810cb047f6b030f835cd39e850c3",
+    "semantic_hash": ""
+  },
+  "scripts/browse-page/check.js": {
+    "mtime": 1797266660.1443295,
+    "seen": 1797266675.0634954,
+    "ast_hash": "7ca698837df916ad339a4b2a459e03f3",
     "semantic_hash": ""
   },
   "package-lock.json": {
