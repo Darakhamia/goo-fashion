@@ -19,7 +19,7 @@ import { readSitemapProducts } from "@/lib/server/sitemap-products";
 import { withTimeout } from "@/lib/server/with-timeout";
 import { allLandings } from "@/lib/server/landing";
 import { outfitLandingsFrom } from "@/lib/server/outfit-landing";
-import { SITE_URL, isOutfitIndexable } from "@/lib/seo";
+import { SITE_URL, absoluteUrl, isOutfitIndexable } from "@/lib/seo";
 import { FEATURE_IDS, featurePath } from "@/lib/feature-pages";
 
 /** The parts, in the order the index lists them. Each id is a file: /sitemap/<id>.xml. */
@@ -124,7 +124,7 @@ async function buildSections(): Promise<SitemapSections> {
 
   // Only public, crawlable pages — no protected, noindex or robots-disallowed routes
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, lastModified: latest([newestOutfit, newestProduct]), changeFrequency: "weekly", priority: 1.0 },
+    { url: absoluteUrl("/"), lastModified: latest([newestOutfit, newestProduct]), changeFrequency: "weekly", priority: 1.0 },
     { url: `${SITE_URL}/browse`, lastModified: latest([newestProduct, newestOutfit]), changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/blog`, lastModified: newestPost, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/brands`, lastModified: newestProduct, changeFrequency: "weekly", priority: 0.6 },
