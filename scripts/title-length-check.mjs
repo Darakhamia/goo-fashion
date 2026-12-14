@@ -86,6 +86,19 @@ for (const file of SERVICE) {
   seen.add(title);
 }
 
+// ── 404: its own title, whole, in both languages (G2-173) ──────────────────
+// Not in the sitemap and never indexed, so the 30–65 rule does not apply.
+console.log("404");
+{
+  const titles = fs.readFileSync(path.join(ROOT, "src/app/not-found-title.ts"), "utf8");
+  const page = fs.readFileSync(path.join(ROOT, "src/app/not-found.tsx"), "utf8");
+  const view = fs.readFileSync(path.join(ROOT, "src/app/NotFoundView.tsx"), "utf8");
+  check('en: "Page not found — GOO Fashion"', titles.includes('en: "Page not found — GOO Fashion"'));
+  check('uk: "Сторінку не знайдено — GOO Fashion"', titles.includes('uk: "Сторінку не знайдено — GOO Fashion"'));
+  check("the server sends it whole, not through the template", /title:\s*\{\s*absolute:\s*NOT_FOUND_TITLE\.en\s*\}/.test(page));
+  check("the page switches it with the language", /document\.title\s*=\s*t\.tab/.test(view) && view.includes("NOT_FOUND_TITLE.uk"));
+}
+
 // ── A live site: every landing and service page ─────────────────────────────
 const site = process.argv[2]?.replace(/\/$/, "");
 if (site) {

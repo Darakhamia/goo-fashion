@@ -10,6 +10,7 @@ import { DEFAULT_CATEGORY_GROUPS, type CategoryGroup } from "@/lib/categories";
 import { stylesFromParam } from "@/lib/style-keywords";
 import { seasonsFromParam } from "@/lib/seasons";
 import type { CatalogueQuery } from "@/lib/catalogue/query";
+import { LONGEST_SEARCH } from "@/lib/catalogue/search";
 
 export type View = "outfits" | "pieces";
 export type SortOption = "featured" | "price-asc" | "price-desc" | "newest";
@@ -106,7 +107,9 @@ export function filtersFromParams(
 
   return {
     view,
-    search: params.get("q") ?? params.get("search") ?? "",
+    // Cut as the search field cuts (G2-173): a 300-letter link does not put
+    // 300 letters in the heading.
+    search: (params.get("q") ?? params.get("search") ?? "").slice(0, LONGEST_SEARCH),
     subcategories: [...new Set(subcategories)],
     categoryGroupIds,
     gender: gender === "women" || gender === "men" || gender === "unisex" ? (gender as Gender) : null,
