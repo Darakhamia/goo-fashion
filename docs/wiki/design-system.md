@@ -130,7 +130,7 @@ style={{ background: "#0a0a0a", color: "rgba(255,255,255,0.6)" }}
 
 ### 2. Типографика
 
-Шрифт **один** — Inter Tight, объявленный `@font-face` в начале `globals.css` (до G2-163 — через `next/font`; файлы в `public/fonts/`, подробно — [public-site.md](public-site.md)). Вордмарк GOO — Poppins 500 оттуда же. `:root` в `globals.css` присваивает `--font-body`, `--font-display` и `--font-mono` одно и то же семейство.
+Шрифт **один** — Inter Tight, объявленный `@font-face` в начале `globals.css` (до G2-163 — через `next/font`; файлы в `public/fonts/`, подробно — [public-site.md](public-site.md)). Вордмарк GOO — Poppins 500 оттуда же. `:root` в `globals.css` присваивает `--font-body`, `--font-display` и `--font-mono` одно и то же семейство. Пока шрифт грузится, текст рисуется запасным: Arial или его двойники (Liberation Sans, Arimo), на Android — Roboto, с подгонкой размеров под Inter Tight, чтобы страница не прыгала (G2-169). Новый шрифт — только с такой же парой запасных.
 
 Следствие: **класс `font-mono` — визуальный no-op.** Он встречается в `src/` около 180 раз (`MobileBottomNav.tsx`, `plans/page.tsx`, `StylePicker.tsx` и т.д.) и не даёт никакого контраста. Не добавляй `font-mono` ради «технического» вида — он ничего не делает. Существующие использования читай как семантический маркер, не как шрифт.
 

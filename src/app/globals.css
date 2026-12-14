@@ -11,8 +11,14 @@
    кэш у них вечный (next.config.ts → headers). Латиницу обоих шрифтов
    layout.tsx грузит заранее (preload), как делал next/font.
    «… Fallback» — Arial, подогнанный под метрики шрифта (значения next/font),
-   чтобы текст не прыгал, когда шрифт догрузится. Обновить шрифт — правило
-   в docs/wiki/public-site.md, раздел «Шрифты». */
+   чтобы текст не прыгал, когда шрифт догрузится. Arial есть на Windows,
+   macOS и iOS; на Linux и ChromeOS его заменяют Liberation Sans и Arimo —
+   у них те же размеры букв, поэтому подгонка та же. На Android Arial нет:
+   там «… Fallback Roboto» (G2-169: без него текст рисовался системным
+   шрифтом без подгонки, шапка и ряды плашек сдвигались при приходе шрифта,
+   CLS до 0,2). Подгонка Roboto — отношение ширины текста сайта в Inter Tight
+   (Poppins) к Roboto. Обновить шрифт — правило в docs/wiki/public-site.md,
+   раздел «Шрифты». */
 @font-face {
   font-family: "Inter Tight";
   font-style: normal;
@@ -95,19 +101,35 @@
 }
 @font-face {
   font-family: "Inter Tight Fallback";
-  src: local("Arial");
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo");
   ascent-override: 100.51%;
   descent-override: 25.03%;
   line-gap-override: 0%;
   size-adjust: 96.39%;
 }
 @font-face {
+  font-family: "Inter Tight Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  ascent-override: 100.21%;
+  descent-override: 24.96%;
+  line-gap-override: 0%;
+  size-adjust: 96.68%;
+}
+@font-face {
   font-family: "Poppins Fallback";
-  src: local("Arial");
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo");
   ascent-override: 93.62%;
   descent-override: 31.21%;
   line-gap-override: 8.92%;
   size-adjust: 112.16%;
+}
+@font-face {
+  font-family: "Poppins Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  ascent-override: 94.72%;
+  descent-override: 31.57%;
+  line-gap-override: 9.02%;
+  size-adjust: 110.85%;
 }
 
 @theme inline {
@@ -120,8 +142,8 @@
 :root {
   /* Font families. The two variables were set on <html> by next/font until
      G2-163; the faces are declared at the top of this file. */
-  --font-inter-tight: "Inter Tight", "Inter Tight Fallback";
-  --font-poppins: "Poppins", "Poppins Fallback";
+  --font-inter-tight: "Inter Tight", "Inter Tight Fallback", "Inter Tight Fallback Roboto";
+  --font-poppins: "Poppins", "Poppins Fallback", "Poppins Fallback Roboto";
   --font-body:    var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
   --font-display: var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
   --font-mono:    var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
