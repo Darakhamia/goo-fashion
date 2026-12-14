@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { useAuth } from "@/lib/context/auth-context";
 import { useDict } from "@/lib/context/locale-context";
 import { DICT, PLAQUE, PRIMARY, SECTIONS, type SectionId } from "./_parts/dict";

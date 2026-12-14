@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { m } from "framer-motion";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { useLikes } from "@/lib/context/likes-context";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { defineDict } from "@/lib/i18n/locale";

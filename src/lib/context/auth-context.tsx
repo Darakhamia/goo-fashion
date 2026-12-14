@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect } from "react";
-import { useUser, useClerk } from "@clerk/nextjs";
+import { useClerk } from "@clerk/nextjs";
+import { useUser } from "@/components/auth/clerk-client";
 import { coercePlan, type PlanId } from "@/lib/plans";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useTheme } from "@/lib/context/theme-context";
