@@ -1,5 +1,5 @@
 # Роадмап GOO 2.0 — большое обновление
-Обновлено: 2026-12-14 · Готово: 121 из 176 (69 %)
+Обновлено: 2026-12-19 · Готово: 126 из 178 (71 %)
 
 Источник — ревью команды 5 декабря 2026: `docs/TEAM_REVIEW_2026-12-05.md`. Цель — к концу февраля 2027 выпустить обновлённый GOO: сайт понятен за несколько секунд, посетитель доходит до первого образа, трафик растёт сам (статьи, языки, письма), админка лёгкая и быстрая.
 
@@ -2376,6 +2376,28 @@
 - Сделано 14.12 (исполнитель G2-177): `/brands` — «Бренди», «Усі бренди», «N брендів у каталозі, від A до Z.» (`pluralUk`), названия брендов `translate="no"`; числа не трогал. `/sitemap-page` — категории и подкатегории через `ukCategory` («Верхній одяг · Фліски»), стили через `ukStyle` («Образи: Стрітвір», стили под образами тоже), названия брендов, образов, статей, диапазонов товаров и домен — `translate="no"`. Стилист: сообщения 429 (`too_fast`, `guest_limit`, `daily_limit`) по-украински, когда язык ответа украинский (`replyLanguage` с `locale` из запроса); русский — только если сообщение русское на английском сайте; числа лимитов те же. `uk-pages-check` читает `/brands` и `/sitemap-page`. Wiki — `public-site.md`, `looks-ai.md`.
 - Проверено (стенд `site-screens`, 14.12): `node scripts/uk-pages-check.mjs --only=brands,sitemap` — 390 и 1280: «No English interface text.» (до правки домена в подвале был 1 найденный текст). `replyLanguage`: hello+uk → Ukrainian, «привет как дела»+uk → Ukrainian, +en → Russian, hello+en → English; 20/50/150 → «повідомлень». Сам 429 на стенде не воспроизвести: без Upstash лимитов нет.
 - Проверено (менеджер Дамира, 14.12 18:20 UTC): прод `f0f13d86` (= master); `uk-pages-check` (теперь с `/brands` и `/sitemap-page`) — «No English interface text». Сообщения лимита стилиста — по коду (на проде лимит не вызывали).
+### G2-178 · Заголовки защиты браузера
+- Зачем: проход 20 (безопасность, 19.12): у HTML и API только `strict-transport-security`; нет `X-Frame-Options`/`frame-ancestors` (страницы `/login`, `/subscribe`, `/goo-studio` можно встроить в чужой сайт — кликджекинг), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`; виден `x-powered-by: Next.js` (`next.config.ts` `headers()`, строки 43–66).
+- Готово, когда: на всех ответах: `X-Frame-Options: DENY` и CSP `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, минимальный `Permissions-Policy` (камера/микрофон/геолокация выключены, если сайт их не использует — проверить по коду), `poweredByHeader: false`; полный CSP — только `Content-Security-Policy-Report-Only` (Clerk, Replicate, хранилище, аналитика разрешены), без поломки; проверка Playwright: вход, оплата до шага банка, стилист, конструктор, картинки — 0 ошибок консоли и 0 нарушений CSP в режиме report-only на 6 страницах; скрипт проверки заголовков в `scripts/` и в PR; wiki — `database-deploy.md` или `public-site.md`.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 19.12: ревью агентом (вход и оплата могут сломаться от CSP). Твои файлы: `next.config.ts` (`headers`, `poweredByHeader`), новый скрипт проверки.
+
+### G2-179 · Вход в студию, лимит стилиста без ключей, адреса возврата
+- Зачем: проход 20 (19.12): гость на `/goo-studio` получает 307 на `/login?redirect_url=https%3A%2F%2F0.0.0.0%3A3000%2Fgoo-studio` — виден внутренний адрес, после входа админ попадает в никуда (`src/proxy.ts`, ветка админки: `redirect_url` = `req.url`); без ключей Upstash все ограничители пропускают всё (`src/lib/server/rate-limit.ts` `runLimit()`), а чат стилиста для гостя платный за каждое сообщение; `/login?redirect_url=https://evil.example/x` рендерится — надо, чтобы Clerk вёл только на свой сайт.
+- Готово, когда: `redirect_url` из студии — путь (`req.nextUrl.pathname + search`), как у `/profile`; если ограничитель не настроен — чат стилиста гостю отвечает 503 с понятным текстом (en/uk), вошедшим — как сейчас, остальное по решению в PR; в `ClerkProvider` задан `allowedRedirectOrigins` (только goo-fashion.com и локальный адрес разработки); проверки: curl `/goo-studio` → `redirect_url=%2Fgoo-studio`; тест на `runLimit` без ключей; вход с `redirect_url` на чужой сайт ведёт на главную (проверить кодом Clerk, без живого входа); лимиты и цены не менять; wiki — `admin.md`, `looks-ai.md`, `auth-users.md`.
+- Объём: S
+- Недели: 1
+- Кто: Claude
+- Зависит от: —
+- Ведёт: Дамир
+- Статус: In Progress
+- Заметки менеджера Дамира 19.12: ревью агентом (вход). Твои файлы: `src/proxy.ts` (только адрес возврата), `src/lib/server/rate-limit.ts`, `src/app/api/stylist/chat/route.ts` (только ветка «ограничитель не настроен»), `src/app/layout.tsx` (только `allowedRedirectOrigins`).
+
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.
 - Проверено (менеджер Дамира, 10.12): прод: `GET /report` без входа → 307 на `/login?redirect_url=%2Freport`. PR #1084.
