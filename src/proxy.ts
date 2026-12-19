@@ -23,8 +23,11 @@ const clerk = clerkMiddleware(async (auth, req: NextRequest) => {
     const { userId, sessionClaims } = await auth();
 
     if (!userId) {
+      // A path, as for Saved and Profile below: behind the reverse proxy
+      // `req.url` carries the server's own address (https://0.0.0.0:3000),
+      // which leaked into the link and led nowhere after sign-in (G2-179).
       const loginUrl = new URL("/login", req.url);
-      loginUrl.searchParams.set("redirect_url", req.url);
+      loginUrl.searchParams.set("redirect_url", req.nextUrl.pathname + req.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
 

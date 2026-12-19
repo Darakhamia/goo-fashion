@@ -108,6 +108,12 @@ jobs:
       - name: Junk colour names
         run: npm run colour:check
 
+      # Ограничитель без ключей Upstash (G2-179): всё пропускает, но помечен
+      # `off`, и чат стилиста отвечает гостю 503 вместо безлимита —
+      # src/lib/server/rate-limit.ts.
+      - name: Rate limits without keys
+        run: npm run ratelimit:check
+
       - name: Build
         run: npm run build
 
