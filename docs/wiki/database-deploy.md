@@ -25,6 +25,8 @@
 
 Фото магазинов копируются к себе, потому что чужие ссылки умирают и режут частые запросы. Хосты Storage разрешены для `next/image` в `next.config.ts`. Там же rewrite `/sitemap.xml` → `/sitemap-index.xml` — оглавление карты сайта (G2-70, `docs/wiki/public-site.md`), и rewrite `?page=N` страниц брендов и категорий на `…/page/N` (G2-97, `docs/wiki/seo.md`). Постоянные редиректы там же: `/signup` → `/register` со строкой запроса (G2-106, `docs/wiki/auth-users.md`). Заголовки там же: HSTS на все адреса и `Cache-Control` на неделю для иконок `favicon.ico`, `icon.png`, `apple-icon.png` (G2-144, `docs/wiki/catalog.md`) — Next отдаёт их с `max-age=0` без ETag.
 
+**Заголовки защиты браузера (G2-178).** На всех ответах, кроме голых редиректов из `next.config.ts` (их Next отдаёт без `headers()`): `X-Frame-Options: DENY` и `Content-Security-Policy: frame-ancestors 'none'` — сайт нельзя встроить в чужую страницу; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy: camera=(), microphone=(), geolocation=()` — сайт их не просит, а «Поделиться» и буфер обмена работают. `x-powered-by` выключен (`poweredByHeader: false`). Полная политика содержимого (CSP — список, откуда странице можно грузить код) пока только `Content-Security-Policy-Report-Only`: браузер пишет в консоль, что запретил бы, и ничего не запрещает. Разрешены Clerk (хост берётся из ключа `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, плюс `clerk.goo-fashion.com`), Cloudflare Turnstile, PostHog, `cloudflare.com` (страна для аналитики), картинки с любого https (фото с CDN магазинов). Встроенные скрипты Next и темы требуют `'unsafe-inline'`; включать CSP всерьёз — после nonce у скриптов, отдельной задачей. Всё описано в `src/lib/security-headers.ts`; новый внешний сервис в браузере — добавить его хост туда.
+
 **Миграции применяются сами при деплое.** `npm run start` сначала запускает `scripts/migrate.mjs`, потом `next start`. Скрипт:
 
 1. берёт файлы `supabase/migrations/NNN_имя.sql` по порядку номеров;
@@ -143,6 +145,7 @@ GitHub шлёт письмо о красном запуске владельцу
 | Сборка и старт | `Dockerfile`, `.dockerignore`, `nixpacks.toml` (до переключения), `.npmrc`, `package.json` (`start`, `migrate`) |
 | CI | `.github/workflows/ci.yml`, скорость живого сайта — `.github/workflows/speed-prod.yml`, одна сборка на проде — `.github/workflows/prod-watch.yml` (`scripts/deploy-check/builds.mjs`), помощники `scripts/ci/`, проверка wiki `scripts/wiki-check.mjs` |
 | Лимиты запросов | `src/lib/server/rate-limit.ts` |
+| Заголовки защиты браузера и их проверка | `src/lib/security-headers.ts`, `scripts/security-headers-check.mjs` |
 | Проверка живого сайта и Storage снаружи | `scripts/migration-smoke.sh` |
 
 ## Переменные окружения
@@ -169,6 +172,7 @@ GitHub шлёт письмо о красном запуске владельцу
 - После деплоя: Settings → Database schema, строка «Last deploy». Или лог деплоя, строки `[migrate]`: «up to date (N applied)», «applied …» или «FAILED and was rolled back».
 - Дошла ли выкладка: `curl https://goo-fashion.com/api/health` → `commit`, или `node scripts/deploy-check/check.mjs` (`--commit=<sha>` — проверить любой коммит; выдуманный даёт красное).
 - Одна ли сборка отвечает: `curl` к `/api/health` несколько раз подряд — `commit` один и тот же; или `node scripts/deploy-check/builds.mjs` (раздел «Две сборки сразу»).
+- Заголовки защиты: `node scripts/security-headers-check.mjs [--base=…]` — 10 адресов (страницы, API, файл, 404, редирект). С `--browser` (Playwright, `NODE_PATH=$(npm root -g)`) открывает 10 страниц — главная с согласием на cookies, каталог, товар, вход и регистрация (формы Clerk), тарифы, оплата, окно стилиста, конструктор, картинки образов — и считает ошибки консоли и нарушения CSP; потом встраивает `/login` в чужую страницу и ждёт отказа. `--inject` подставляет заголовки этой ветки в ответы прода — проверка до деплоя. Ответы сервера 4xx/5xx (упавшее хранилище, API) печатаются отдельно и проверку не валят; `--strict` — валят.
 - Сайт снаружи: `scripts/migration-smoke.sh` — главная, каталог, sitemap, картинки из Storage. Код выхода — число провалов. `BASE=` и `SUPA=` меняют адреса, `RESOLVE_IP=` и `INSECURE=1` проверяют другой сервер в обход DNS. Ожидаемые числа товаров и адресов в sitemap сняты в августе 2026, проверка идёт на «не меньше». Число товаров берётся из заголовка `X-Total-Count` ответа `/api/products?limit=1`: весь каталог этот адрес больше не отдаёт (G2-94).
 
 ## Подводные камни
