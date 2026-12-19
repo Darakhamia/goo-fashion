@@ -1117,24 +1117,6 @@ export async function POST(req: Request) {
   let anonLimit: number | null = null;
   if (!userId) {
     const anonDaily = await checkAnonDailyLimit(req);
-    // No Upstash keys: a guest would get unlimited paid replies, so the
-    // stylist is closed to guests until the limiter is set up (G2-179).
-    // Signed-in visitors keep their per-plan daily limit from the database.
-    if (anonDaily.off) {
-      return NextResponse.json(
-        {
-          error: uk
-            ? "Стиліст для гостей тимчасово недоступний. Увійдіть в акаунт, щоб поспілкуватися зі стилістом."
-            : ru
-            ? "Стилист для гостей временно недоступен. Войдите в аккаунт, чтобы пообщаться со стилистом."
-            : "The stylist is unavailable to guests right now. Sign in to chat with the stylist.",
-          code: "guest_unavailable",
-          remaining: 0,
-          limit: null,
-        },
-        { status: 503 }
-      );
-    }
     anonRemaining = anonDaily.remaining;
     anonLimit = anonDaily.limit;
     if (!anonDaily.allowed) {

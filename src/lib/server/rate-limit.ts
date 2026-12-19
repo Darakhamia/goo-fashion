@@ -47,8 +47,9 @@ export interface RateLimitResult {
   limit: number | null;
   /**
    * The Upstash keys are missing, so nothing was counted and `allowed` is a
-   * passthrough (G2-179). A route that spends money per request for guests
-   * checks this and refuses instead of serving unlimited. A failed Upstash
+   * passthrough (G2-179), so a route can tell "not counted" from "counted and
+   * allowed". Nothing refuses on it yet: closing the stylist to guests without
+   * keys waits on a decision (roadmap, G2-179). A failed Upstash
    * call is not "off": that stays a passthrough without this flag.
    */
   off?: true;
@@ -88,8 +89,7 @@ export async function runLimit(
   windowSize: number
 ): Promise<RateLimitResult> {
   if (!limiter) {
-    // Upstash not configured — passthrough, marked `off` so a route that must
-    // not run uncounted (the stylist for guests) can tell (G2-179).
+    // Upstash not configured — passthrough, marked `off` (G2-179).
     return { ...OFF };
   }
   try {
