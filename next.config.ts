@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { brandRedirects } from "./src/lib/brand-merges";
+import { securityHeaders } from "./src/lib/security-headers";
 import { execSync } from "node:child_process";
 
 // The commit this build is made from, for /api/health and the dashboard's
@@ -17,6 +18,9 @@ function buildCommit(): string {
 }
 
 const nextConfig: NextConfig = {
+  // No `x-powered-by: Next.js` on responses (G2-178): it only tells a scanner
+  // what to try.
+  poweredByHeader: false,
   // GOO_BUILD_DATE: the day the build ran (UTC), for the version stamp in the
   // footer (G2-100) — it used to print the visitor's today.
   env: { GOO_BUILD_COMMIT: buildCommit(), GOO_BUILD_DATE: new Date().toISOString().slice(0, 10) },
@@ -40,11 +44,16 @@ const nextConfig: NextConfig = {
   // includeSubDomains or preload until every subdomain is known to serve https.
   // Browsers ignore it on plain-http responses, so
   // a local `next start` is unaffected.
+  // The rest — no framing, nosniff, referrer, permissions and the report-only
+  // content policy — is described in src/lib/security-headers.ts (G2-178).
   async headers() {
     return [
       {
         source: "/:path*",
-        headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000" }],
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          ...securityHeaders(process.env),
+        ],
       },
       // Site icons (src/app/favicon.ico, icon.png, apple-icon.png). Next serves
       // them with max-age=0 and no ETag, so every check downloaded ~27 KB again.
