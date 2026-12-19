@@ -6,8 +6,8 @@
 // Without the keys every limiter lets everything through, and says so with
 // `off`, so a route can tell "not counted" from "counted and allowed". The
 // checks: runLimit() with no limiter answers `off`; a limiter that counts, or
-// one whose Upstash call fails, does not. Whether the stylist should close to
-// guests on `off` waits on a decision (G2-179 block in the roadmap). Exits 1 if anything failed, after printing every result.
+// one whose Upstash call fails, does not. The stylist stays open to guests on
+// `off` (Damir, 19.12, G2-179 block in the roadmap). Exits 1 if anything failed, after printing every result.
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");

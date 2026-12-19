@@ -48,8 +48,8 @@ export interface RateLimitResult {
   /**
    * The Upstash keys are missing, so nothing was counted and `allowed` is a
    * passthrough (G2-179), so a route can tell "not counted" from "counted and
-   * allowed". Nothing refuses on it yet: closing the stylist to guests without
-   * keys waits on a decision (roadmap, G2-179). A failed Upstash
+   * allowed". Nothing refuses on it: the stylist stays open to guests without
+   * keys (Damir, 19.12, roadmap G2-179). A failed Upstash
    * call is not "off": that stays a passthrough without this flag.
    */
   off?: true;
