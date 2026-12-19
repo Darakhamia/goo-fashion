@@ -45,6 +45,14 @@ export interface RateLimitResult {
   remaining: number | null;
   /** Window size of this limiter; null when the limiter is off. */
   limit: number | null;
+  /**
+   * The Upstash keys are missing, so nothing was counted and `allowed` is a
+   * passthrough (G2-179), so a route can tell "not counted" from "counted and
+   * allowed". Nothing refuses on it: the stylist stays open to guests without
+   * keys (Damir, 19.12, roadmap G2-179). A failed Upstash
+   * call is not "off": that stays a passthrough without this flag.
+   */
+  off?: true;
 }
 
 /** Upstash keys are set, so the limits in this file count anything at all. */
@@ -71,14 +79,18 @@ export function clientIp(req: Request): string {
   return last || req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
 }
 
-async function runLimit(
+/** What every check answers while the Upstash keys are missing. */
+const OFF: RateLimitResult = { allowed: true, retryAfterSeconds: 0, remaining: null, limit: null, off: true };
+
+/** Exported for scripts/rate-limit-check.mjs; routes use the checks below. */
+export async function runLimit(
   limiter: Ratelimit | null,
   key: string,
   windowSize: number
 ): Promise<RateLimitResult> {
   if (!limiter) {
-    // Upstash not configured — passthrough (safe for dev / internal deployments)
-    return { allowed: true, retryAfterSeconds: 0, remaining: null, limit: null };
+    // Upstash not configured — passthrough, marked `off` (G2-179).
+    return { ...OFF };
   }
   try {
     const result = await limiter.limit(key);
@@ -126,7 +138,7 @@ export async function checkNamedRateLimit(
   req: Request,
   { name, requests, window, key }: NamedRateLimit,
 ): Promise<RateLimitResult> {
-  if (!redisClient) return { allowed: true, retryAfterSeconds: 0, remaining: null, limit: null };
+  if (!redisClient) return { ...OFF };
 
   let limiter = namedLimiters.get(name);
   if (!limiter) {

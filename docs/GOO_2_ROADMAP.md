@@ -2397,6 +2397,8 @@
 - Ведёт: Дамир
 - Статус: In Progress
 - Заметки менеджера Дамира 19.12: ревью агентом (вход). Твои файлы: `src/proxy.ts` (только адрес возврата), `src/lib/server/rate-limit.ts`, `src/app/api/stylist/chat/route.ts` (только ветка «ограничитель не настроен»), `src/app/layout.tsx` (только `allowedRedirectOrigins`).
+- Сделано 19.12 (исполнитель G2-179, ветка `claude/g2-179-studio-login`, PR #1265): студия шлёт гостя на `/login?redirect_url=` с путём, а не с `req.url`. Ограничитель без ключей Upstash по-прежнему пропускает, но помечает ответ `off`; тест `npm run ratelimit:check` (10 проверок, в CI). `allowedRedirectOrigins` = `https://goo-fashion.com`, `http://localhost:3000`. Проверки на локальном сервере: `curl /goo-studio` → 307 `/login?redirect_url=%2Fgoo-studio` (и с `Host: 0.0.0.0:3000` так же), `/goo-studio/users?tab=admins` → `%2Fgoo-studio%2Fusers%3Ftab%3Dadmins`. Clerk: функция проверки адреса из clerk-js 5.128.3 (её грузит сайт) отклоняет `https://evil.example/x`, `//evil.example/x`, `goo-fashion.com.evil.example`, `javascript:` → вход ведёт на главную (`fallbackRedirectUrl="/"`); `/goo-studio` и `https://goo-fashion.com/profile` пропускает. Лимиты и цены те же. Wiki — `admin.md`, `looks-ai.md`, `auth-users.md`.
+- Решение: Дамир 19.12 (через менеджера) — стилист для гостей без ключей Upstash остаётся открытым, ветки 503 нет. Пометка `off` у ограничителя осталась: по ней можно закрыть позже, если решение изменится.
 
 ## Этап 3. Рост трафика
 Статьи, страницы под каждую функцию, языки, письма и карточки Google.

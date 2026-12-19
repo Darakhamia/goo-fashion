@@ -76,6 +76,11 @@ export const viewport: Viewport = {
 // so the build succeeds when the real key isn't present in the build environment.
 const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "pk_test_Y2xlcmsuZXhhbXBsZS5jb20k";
 
+// Where Clerk may send a visitor after sign-in or sign-up (`redirect_url`):
+// only our own site. Any other address falls back to the form's default, the
+// home page (G2-179). The page's own origin is always allowed by Clerk too.
+const ALLOWED_REDIRECT_ORIGINS = ["https://goo-fashion.com", "http://localhost:3000"];
+
 // The script tag ClerkProvider prints loads our small stand-in instead of
 // Clerk's core (~90 KB): it loads the core at once for a signed-in visitor and
 // holds it back for a guest until a Clerk window or the idle page asks for it
@@ -99,7 +104,7 @@ export default async function RootLayout({
   const { rates } = await storefrontRates();
   for (const href of FONT_PRELOADS) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
-    <ClerkProvider publishableKey={clerkKey} clerkJSUrl={clerkJSUrl}>
+    <ClerkProvider publishableKey={clerkKey} clerkJSUrl={clerkJSUrl} allowedRedirectOrigins={ALLOWED_REDIRECT_ORIGINS}>
       <html
         lang="en"
         suppressHydrationWarning
